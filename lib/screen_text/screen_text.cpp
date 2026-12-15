@@ -8,7 +8,7 @@ namespace {
 // A hand-timed exposure: "2.4s", "37s", "2m 14s" or "4h 12m". Each is rounded
 // first, so a time that rounds up moves to the next way of writing it.
 std::string timeText(float seconds) {
-  char text[16];
+  char text[48];  // room for two of the longest numbers a long can hold
   long tenths = std::lround(seconds * 10.0f);
   long whole = std::lround(seconds);
   if (tenths < 100) {
