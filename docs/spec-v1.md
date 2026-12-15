@@ -48,12 +48,20 @@ v1 is done when one working unit exists and someone else could build it from thi
 - The corrected time is shown large and the metered time small.
 - Corrected times over 24 hours show "too long".
 
-Built-in films, each to be taken from the maker's datasheet:
+Built-in films. Each film's numbers come from its maker's own data sheet; the makers' figures and sources are in [`docs/research/film-reciprocity.md`](research/film-reciprocity.md), and `tools/fit_films.py` reproduces the fitted ones.
 
 - Ilford: HP5+, FP4+, Delta 100, Delta 400, Pan F+
 - Kodak: Tri-X, T-Max 100, T-Max 400, Portra 400
 - Foma: Fomapan 100, 200, 400
 - Fuji: Acros II
+
+How closely each maker's figures are followed:
+
+- Ilford publishes the exponent itself, so those five are exact.
+- Kodak's black-and-white films are fitted to Kodak's tables, to within 0.04 stop.
+- The Fomapan films are fitted loosely, up to 0.4 stop from Foma's figures, and start correcting before Foma's stated 1/2 s.
+- Acros II follows Fuji's single step to within a quarter of a stop.
+- Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
 There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only. A new named film is added by contributing to the built-in list.
 
@@ -90,12 +98,13 @@ None of these has been measured on real parts.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
 
+- **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
+
 ## Not yet decided
 
 - The allowed ranges for rated ISO and compensation
 - Screen layout and the settings menu
 - Pin assignments, wiring and the case design
-- The reciprocity numbers for each built-in film
 
 ## Sources
 
