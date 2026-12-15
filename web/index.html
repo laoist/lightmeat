@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lightmeat simulator</title>
+<style>
+  :root {
+    --page: #f4f2ee;
+    --ink: #1d1d1b;
+    --soft: #5f5c55;
+    --body: #2b2b2e;
+    --edge: #18181a;
+    --glass: #050505;
+    --lit: #f2f5f7;
+    --accent: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem 3rem;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 30rem; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+  p { margin: 0 0 1rem; color: var(--soft); }
+
+  .meter {
+    background: var(--body);
+    border: 2px solid var(--edge);
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+  }
+  .screen {
+    background: var(--glass);
+    color: var(--lit);
+    border-radius: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    min-height: 8.2rem;
+  }
+  .row { display: flex; justify-content: space-between; gap: 0.5rem; min-height: 1.6rem; }
+  .row span, .large span { padding: 0 0.2rem; white-space: pre; }
+  .large { font-size: 2rem; line-height: 1.5; margin-top: 0.4rem; min-height: 3rem; }
+  .on { background: var(--lit); color: var(--glass); border-radius: 0.15rem; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
+  .knob {
+    width: 6rem; height: 6rem; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #77777c, #3a3a3e 70%);
+    border: 2px solid var(--edge);
+    position: relative; cursor: grab; touch-action: none; user-select: none;
+  }
+  .knob::after {
+    content: ""; position: absolute; left: 50%; top: 0.4rem;
+    width: 0.35rem; height: 1.1rem; margin-left: -0.175rem;
+    background: var(--lit); border-radius: 0.2rem;
+  }
+  .read {
+    width: 4.5rem; height: 4.5rem; border-radius: 50%;
+    background: var(--accent); color: #fff; border: 2px solid var(--edge);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .read:active { filter: brightness(0.85); }
+
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.25rem; }
+  button.plain {
+    font: inherit; padding: 0.45rem 0.8rem; border-radius: 0.5rem;
+    border: 1px solid #b9b5ab; background: #fff; color: var(--ink); cursor: pointer;
+  }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  label { display: block; font-weight: 600; }
+  input[type="range"] { width: 100%; margin: 0.4rem 0 0.1rem; accent-color: var(--accent); }
+  .scene { color: var(--soft); margin-bottom: 1.25rem; }
+  kbd {
+    font: 0.85em ui-monospace, Menlo, Consolas, monospace;
+    border: 1px solid #b9b5ab; border-radius: 0.3rem; padding: 0.05rem 0.35rem; background: #fff;
+  }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>lightmeat simulator</h1>
+  <p>A light meter for film cameras, pinhole or lens. This page runs the meter's own
+  code, so what it does here is what the real one will do.</p>
+
+  <div class="meter">
+    <div class="screen" aria-hidden="true">
+      <div class="row"><span id="piece0"></span><span id="piece1"></span></div>
+      <div class="row"><span id="piece2"></span><span id="piece3"></span></div>
+      <div class="large"><span id="piece4"></span></div>
+    </div>
+    <div class="controls">
+      <div class="knob" id="knob" title="Scroll to turn, press to click, press and hold for settings"></div>
+      <button class="read" id="read">Read</button>
+    </div>
+  </div>
+  <div class="hidden" aria-live="polite" id="spoken"></div>
+
+  <div class="buttons">
+    <button class="plain" id="left">◀ Turn</button>
+    <button class="plain" id="right">Turn ▶</button>
+    <button class="plain" id="click">Click</button>
+    <button class="plain" id="hold">Hold</button>
+  </div>
+
+  <label for="scene">Scene brightness</label>
+  <input type="range" id="scene" min="-2" max="17" step="0.1" value="15">
+  <div class="scene" id="sceneText"></div>
+
+  <p>The slider stands in for the scene in front of the sensor. Set it, then press
+  <strong>Read</strong>. Turn the knob to change the highlighted value, click it to move to the
+  next one, and hold it to open or leave the settings.</p>
+  <p>Keys: <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>Enter</kbd> click, <kbd>H</kbd> hold,
+  <kbd>R</kbd> read. Sleeping after 30 seconds is not simulated.</p>
+</main>
+
+<script src="sim.js"></script>
+<script>
+createSim().then((sim) => {
+  const turn = sim.cwrap('sim_turn', null, ['number']);
+  const click = sim.cwrap('sim_click', null, []);
+  const hold = sim.cwrap('sim_hold', null, []);
+  const reading = sim.cwrap('sim_reading', null, ['number']);
+  const screen = sim.cwrap('sim_screen', 'string', []);
+
+  const scene = document.getElementById('scene');
+  const knob = document.getElementById('knob');
+  let angle = 0;
+
+  function draw() {
+    const parts = screen().split('\n');
+    const highlighted = Number(parts[5]);
+    for (let i = 0; i < 5; i++) {
+      const piece = document.getElementById('piece' + i);
+      piece.textContent = parts[i];
+      piece.classList.toggle('on', i === highlighted && parts[i] !== '');
+    }
+    document.getElementById('spoken').textContent =
+      parts.slice(0, 5).filter(Boolean).join(', ') + '. Knob is on ' + parts[highlighted] + '.';
+  }
+
+  function act(action) { action(); draw(); }
+  function turnBy(clicks) {
+    angle += clicks * 18;
+    knob.style.transform = 'rotate(' + angle + 'deg)';
+    act(() => turn(clicks));
+  }
+
+  const scenes = [[0, 'night, by moonlight'], [4, 'street lights at night'], [7, 'a lit room'],
+                  [10, 'just after sunset'], [12, 'heavy overcast'], [13, 'cloudy bright'],
+                  [14, 'hazy sun'], [15, 'bright sun'], [99, 'sun on snow or sand']];
+  function describeScene() {
+    const ev = Number(scene.value);
+    document.getElementById('sceneText').textContent =
+      'EV ' + ev.toFixed(1) + ': ' + scenes.find((s) => ev <= s[0])[1];
+  }
+  scene.addEventListener('input', describeScene);
+
+  document.getElementById('left').addEventListener('click', () => turnBy(-1));
+  document.getElementById('right').addEventListener('click', () => turnBy(1));
+  document.getElementById('click').addEventListener('click', () => act(click));
+  document.getElementById('hold').addEventListener('click', () => act(hold));
+  document.getElementById('read').addEventListener('click', () => act(() => reading(Number(scene.value))));
+
+  // The knob itself: scroll to turn, a short press to click, a long press to hold.
+  knob.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    turnBy(event.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+  let pressTimer = null;
+  knob.addEventListener('pointerdown', () => {
+    pressTimer = setTimeout(() => { pressTimer = null; act(hold); }, 600);
+  });
+  const release = (isClick) => {
+    if (pressTimer === null) return;
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    if (isClick) act(click);
+  };
+  knob.addEventListener('pointerup', () => release(true));
+  knob.addEventListener('pointerleave', () => release(false));
+
+  document.addEventListener('keydown', (event) => {
+    // Leave keys alone while a button or the slider has them.
+    if (event.target.closest('button, input')) return;
+    if (event.key === 'ArrowLeft') turnBy(-1);
+    else if (event.key === 'ArrowRight') turnBy(1);
+    else if (event.key === 'Enter') act(click);
+    else if (event.key === 'h' || event.key === 'H') act(hold);
+    else if (event.key === 'r' || event.key === 'R') act(() => reading(Number(scene.value)));
+    else return;
+    event.preventDefault();
+  });
+
+  describeScene();
+  draw();
+});
+</script>
+</body>
+</html>

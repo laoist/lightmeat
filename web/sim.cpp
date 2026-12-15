@@ -1,0 +1,37 @@
+// The meter in a browser: the firmware's own code compiled to WebAssembly, with
+// the page standing in for the reading button, the knob, the sensor and the screen.
+#include <emscripten/emscripten.h>
+
+#include <cmath>
+#include <string>
+
+#include "meter.h"
+#include "screen.h"
+
+namespace {
+Meter meter = newMeter();
+std::string text;
+}  // namespace
+
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE void sim_turn(int clicks) { turn(meter, clicks); }
+EMSCRIPTEN_KEEPALIVE void sim_click() { click(meter); }
+EMSCRIPTEN_KEEPALIVE void sim_hold() { hold(meter); }
+
+// Takes a reading of a scene of the given EV, as an ideal sensor and tube would see it.
+EMSCRIPTEN_KEEPALIVE void sim_reading(float sceneEv) {
+  takeReading(meter, std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)));
+}
+
+// The screen's five pieces of text, one to a line, then the number of the
+// highlighted piece (0 to 4, in the same order).
+EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
+  ScreenText screen = screenText(meter);
+  text = screen.topLeft + "\n" + screen.topRight + "\n" + screen.middleLeft + "\n" +
+         screen.middleRight + "\n" + screen.large + "\n" +
+         std::to_string(static_cast<int>(screen.highlighted));
+  return text.c_str();
+}
+
+}  // extern "C"
