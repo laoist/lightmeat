@@ -33,14 +33,14 @@ v1 is done when one working unit exists and someone else could build it from thi
 - Each camera carries its loaded **film**, its **rated ISO** and its **compensation**. Switching camera switches all three.
 - **Pinhole camera**: one aperture, entered as a whole f-number from 1 to 999. The meter gives an exact time, such as "2 min 14 s".
 - **Lens camera**: the user sets either the aperture or the time and the meter gives the other.
-  - Shutter speeds are on a full-stop scale; apertures are in thirds of a stop.
+  - Shutter speeds are on a full-stop scale from 1/8000 s to 1 s; apertures are in thirds of a stop from f/1 to f/64.
   - The result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +⅓".
   - Times longer than 1 second are exact, as for a pinhole camera.
 
 ### Film and reciprocity
 
 - A film is a name, a **box speed** and a reciprocity correction.
-- The reciprocity correction is a threshold and an exponent `p`: above the threshold, **corrected time** = **metered time** raised to `p`. See [ADR 0001](adr/0001-reciprocity-as-threshold-and-exponent.md).
+- The reciprocity correction is a threshold and an exponent `p`. Above the threshold, **corrected time** = threshold × (**metered time** ÷ threshold) ^ `p`; at or below it, nothing changes. With a threshold of 1 second this is the metered time raised to `p`. See [ADR 0001](adr/0001-reciprocity-as-threshold-and-exponent.md).
 - The rated ISO starts at box speed and can be changed per camera. Exposures are calculated from the rated ISO.
 - Compensation is one value in stops, in thirds, per camera. Positive means more exposure: a 3-stop ND filter is +3.
 - Reciprocity correction applies to every camera. When the user sets a time on a lens camera, that time is the real time on the shutter, and the meter works the correction backwards to find the aperture.
@@ -91,9 +91,7 @@ None of these has been measured on real parts.
 
 ## Not yet decided
 
-- The fast end of the lens-camera shutter scale and the ends of the aperture scale
 - The allowed ranges for rated ISO and compensation
-- How threshold and exponent combine when the threshold is not 1 second, since raising to `p` is only continuous at 1 second
 - Screen layout and the settings menu
 - Pin assignments, wiring and the case design
 - The reciprocity numbers for each built-in film
