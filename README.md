@@ -1,5 +1,8 @@
 # 💡🥩 lightmeat
 
+[![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
+[![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
+
 An open-source physical light meter for film photographers. It is built for
 what small shoe-mount meters leave out: very small apertures, very long times
 and reciprocity correction, so it serves pinhole cameras as well as lens

@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   build:
+    name: Build and check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: mymindstorm/setup-emsdk@v16
@@ -33,17 +35,36 @@ jobs:
         run: web/build.sh _site
       - name: Check the simulator behaves before publishing it
         run: node web/smoke.js _site/sim.js
+      - name: Report what was built
+        run: |
+          {
+            echo "### Simulator"
+            echo
+            echo "Built from the firmware's own code. The behaviour check passed."
+            echo
+            echo "| File | Size |"
+            echo "|---|---:|"
+            for file in _site/*; do
+              echo "| \`$(basename "$file")\` | $(( ($(wc -c < "$file") + 1023) / 1024 )) KB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
   deploy:
+    name: Publish
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Report where it was published
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: echo "### Simulator published at $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"

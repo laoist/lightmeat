@@ -9,18 +9,33 @@ cd "$(dirname "$0")/.."
 export PLATFORMIO_SETTING_ENABLE_TELEMETRY=No
 
 log=$(mktemp)
+report=$(mktemp)
 status=0
-pio test -e native > "$log" 2>&1 || status=$?
+pio test -e native --json-output-path "$report" > "$log" 2>&1 || status=$?
 grep -E "FAILED|ERRORED|error:|test cases" "$log" || true
+# On GitHub the run's summary page gets a table of the tests, pass or fail.
+if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -s "$report" ]; then
+  python3 tools/summary.py tests "$report"
+fi
 if [ "$status" -ne 0 ]; then
   echo "check: the tests failed"
   exit 1
 fi
 
 # Warnings from libraries we did not write are theirs to fix. Ours are not allowed.
-if grep "warning:" "$log" | grep -v "^\.pio/"; then
+ours=$(grep "warning:" "$log" | grep -v "^\.pio/" || true)
+if [ -n "$ours" ]; then
+  echo "$ours"
+  if [ -n "$GITHUB_ACTIONS" ]; then
+    # GitHub shows each of these against the line it names.
+    echo "$ours" | sed -E 's/^([^:]+):([0-9]+):([0-9]+): warning: (.*)$/::error file=\1,line=\2,col=\3,title=Compiler warning::\4/'
+    echo "### ❌ Compiler warnings in the project's own code: $(echo "$ours" | wc -l | tr -d ' ')" >> "$GITHUB_STEP_SUMMARY"
+  fi
   echo "check: compiler warnings in our own code"
   exit 1
+fi
+if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+  echo "No compiler warnings in the project's own code." >> "$GITHUB_STEP_SUMMARY"
 fi
 
 if [ "$1" = "--all" ]; then
