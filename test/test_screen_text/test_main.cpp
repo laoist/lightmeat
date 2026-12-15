@@ -109,6 +109,47 @@ void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
   TEST_ASSERT_EQUAL_STRING("f/1024 R", resultLine(camera, exposure).c_str());
 }
 
+void test_a_set_aperture_is_written_as_an_f_number(void) {
+  Camera camera{};
+  camera.set = Set::Aperture;
+  camera.fNumber = 256.0f;
+  TEST_ASSERT_EQUAL_STRING("f/256", setValueText(camera).c_str());
+
+  camera.fNumber = 5.6f;
+  TEST_ASSERT_EQUAL_STRING("f/5.6", setValueText(camera).c_str());
+}
+
+void test_a_set_time_is_written_as_a_shutter_speed_or_in_seconds(void) {
+  Camera camera{};
+  camera.set = Set::Time;
+  camera.seconds = 1.0f / 125.0f;
+  TEST_ASSERT_EQUAL_STRING("1/125", setValueText(camera).c_str());
+
+  camera.seconds = 1.0f;
+  TEST_ASSERT_EQUAL_STRING("1s", setValueText(camera).c_str());
+
+  camera.seconds = 2.0f;
+  TEST_ASSERT_EQUAL_STRING("2s", setValueText(camera).c_str());
+
+  camera.seconds = 60.0f;
+  TEST_ASSERT_EQUAL_STRING("60s", setValueText(camera).c_str());
+}
+
+void test_compensation_is_written_in_thirds_and_left_out_when_zero(void) {
+  TEST_ASSERT_EQUAL_STRING("+3", compensationText(3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("+1⅓", compensationText(4.0f / 3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("-⅔", compensationText(-2.0f / 3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("", compensationText(0.0f).c_str());
+}
+
+void test_the_top_line_names_the_camera_its_film_and_rated_iso(void) {
+  TEST_ASSERT_EQUAL_STRING("1  HP5+", cameraText(1, "HP5+").c_str());
+  TEST_ASSERT_EQUAL_STRING("4  Custom 2", cameraText(4, "Custom 2").c_str());
+  TEST_ASSERT_EQUAL_STRING("ISO 400", ratedIsoText(400.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("ISO 1.2", ratedIsoText(1.2f).c_str());
+  TEST_ASSERT_EQUAL_STRING("ISO 6400", ratedIsoText(6400.0f).c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_time_of_minutes_is_written_as_minutes_and_seconds);
@@ -117,5 +158,9 @@ int main(void) {
   RUN_TEST(test_a_time_lengthened_for_reciprocity_is_marked_r);
   RUN_TEST(test_a_time_over_24_hours_says_too_long);
   RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);
+  RUN_TEST(test_a_set_aperture_is_written_as_an_f_number);
+  RUN_TEST(test_a_set_time_is_written_as_a_shutter_speed_or_in_seconds);
+  RUN_TEST(test_compensation_is_written_in_thirds_and_left_out_when_zero);
+  RUN_TEST(test_the_top_line_names_the_camera_its_film_and_rated_iso);
   return UNITY_END();
 }

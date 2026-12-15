@@ -24,12 +24,23 @@ std::string timeText(float seconds) {
   return text;
 }
 
-// What the nearest setting still owes, as " +1⅓" or " -⅔"; nothing when it is exact.
-std::string leftoverText(int thirds) {
+std::string apertureText(float fNumber) {
+  char text[16];
+  std::snprintf(text, sizeof text, "f/%g", fNumber);
+  return text;
+}
+
+// A time on the shutter scale: "1/125", or "1s" for its slowest mark.
+std::string shutterText(long denominator) {
+  return denominator == 1 ? "1s" : "1/" + std::to_string(denominator);
+}
+
+// Thirds of a stop as "+1⅓" or "-⅔"; nothing for zero.
+std::string thirdsText(long thirds) {
   if (thirds == 0) return "";
   static const char* const kFractions[] = {"", "⅓", "⅔"};
-  int size = std::abs(thirds);
-  std::string text = thirds > 0 ? " +" : " -";
+  long size = std::labs(thirds);
+  std::string text = thirds > 0 ? "+" : "-";
   if (size >= 3) text += std::to_string(size / 3);
   return text + kFractions[size % 3];
 }
@@ -37,19 +48,33 @@ std::string leftoverText(int thirds) {
 
 std::string resultLine(const Camera& camera, const Exposure& exposure) {
   if (exposure.tooLong) return "too long";
-  std::string line;
-  if (camera.set == Set::Time) {
-    char text[16];
-    std::snprintf(text, sizeof text, "f/%g", exposure.fNumber);
-    line = text;
-  } else if (exposure.shutterDenominator == 1) {
-    line = "1s";
-  } else if (exposure.shutterDenominator > 1) {
-    line = "1/" + std::to_string(exposure.shutterDenominator);
-  } else {
-    line = timeText(exposure.correctedSeconds);
-  }
-  line += leftoverText(exposure.leftoverThirds);
+  std::string line = camera.set == Set::Time           ? apertureText(exposure.fNumber)
+                     : exposure.shutterDenominator > 0 ? shutterText(exposure.shutterDenominator)
+                                                       : timeText(exposure.correctedSeconds);
+  if (exposure.leftoverThirds != 0) line += " " + thirdsText(exposure.leftoverThirds);
   if (exposure.correctedSeconds > exposure.meteredSeconds) line += " R";
   return line;
+}
+
+std::string setValueText(const Camera& camera) {
+  if (camera.set == Set::Aperture) return apertureText(camera.fNumber);
+  if (camera.seconds <= 1.0f) return shutterText(std::lround(1.0f / camera.seconds));
+  // Set times over a second are whole seconds, up to 60.
+  char text[16];
+  std::snprintf(text, sizeof text, "%gs", camera.seconds);
+  return text;
+}
+
+std::string compensationText(float stops) {
+  return thirdsText(std::lround(stops * 3.0f));
+}
+
+std::string cameraText(int number, const char* filmName) {
+  return std::to_string(number) + "  " + filmName;
+}
+
+std::string ratedIsoText(float iso) {
+  char text[16];
+  std::snprintf(text, sizeof text, "ISO %g", iso);
+  return text;
 }
