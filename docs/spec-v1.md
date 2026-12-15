@@ -129,7 +129,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Screen and sensor power | 3V3 and GND | |
 | Battery | The two pads under the board | Negative is the pad nearest the USB port |
 
-The same wiring as a picture is in [`wiring.svg`](wiring.svg), drawn from [`wiring.html`](wiring.html).
+The same wiring as a picture is in [`wiring.svg`](wiring.svg), drawn by `tools/draw_wiring.py`.
 
 Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up, and D6 and D7 because they cannot wake the board. D9 and D10 are spare.
 

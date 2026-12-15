@@ -49,11 +49,10 @@ No custom circuit board is needed.
 `pio run -t upload` flashes it over USB. The firmware has not yet run on real
 parts.
 
-![Wiring: the screen and sensor on D4, D5, 3V3 and GND; the reading button on D0; the knob on D1, D3 and D8; the battery on the pads under the board](docs/wiring.svg)
+![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the battery on the pads under the board](docs/wiring.svg)
 
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
-"Wiring". The screen and the sensor are drawn as one part because the same four
-wires go to both.
+"Wiring". The picture is drawn by `tools/draw_wiring.py`.
 
 ## Running the tests
 
