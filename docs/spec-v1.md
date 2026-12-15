@@ -84,7 +84,7 @@ Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to 
 
 On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
 
-Holding the knob opens the settings. For the selected camera: whether the aperture or the time is set, and the film. For the whole meter: the four custom films, the sleep time and calibration. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
+Holding the knob opens the settings, where a click moves to the next item and turning changes it. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration. While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
 
 ### Power and memory
 

@@ -13,3 +13,5 @@ float stepSetSeconds(float seconds, int clicks);  // a click on is the next long
 // A custom film's reciprocity correction. Its box speed steps like a rated ISO.
 float stepThresholdSeconds(float seconds, int clicks);
 float stepExponent(float exponent, int clicks);  // a click is 0.01
+
+float stepCalibration(float stops, int clicks);  // a click is a tenth of a stop

@@ -69,3 +69,8 @@ float stepExponent(float exponent, int clicks) {
   long hundredths = std::lround(exponent * 100.0f) + clicks;
   return std::clamp(hundredths, 100L, 200L) / 100.0f;
 }
+
+float stepCalibration(float stops, int clicks) {
+  long tenths = std::lround(stops * 10.0f) + clicks;
+  return std::clamp(tenths, -50L, 50L) / 10.0f;
+}

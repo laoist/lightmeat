@@ -1,0 +1,124 @@
+#include "meter.h"
+
+#include "scales.h"
+
+namespace {
+CameraSlot& selected(Meter& meter) { return meter.cameras[meter.selectedCamera]; }
+
+// Steps round a list that joins up at its ends.
+int around(int position, int clicks, int count) {
+  return ((position + clicks) % count + count) % count;
+}
+
+bool isCustom(int film) { return film >= kBuiltInFilmCount; }
+}  // namespace
+
+Meter newMeter() {
+  Meter meter{};
+  for (CameraSlot& slot : meter.cameras) {
+    slot.camera.set = Set::Aperture;
+    slot.camera.fNumber = 8.0f;
+    slot.camera.seconds = 1.0f / 125.0f;
+    slot.camera.ratedIso = kBuiltInFilms[0].boxSpeed;
+  }
+  static const char* const kCustomNames[kCustomFilmCount] = {"Custom 1", "Custom 2", "Custom 3",
+                                                             "Custom 4"};
+  for (int i = 0; i < kCustomFilmCount; i++) {
+    meter.customFilms[i] = {kCustomNames[i], 100.0f, {1.0f, 1.0f}};
+  }
+  meter.sleeps = true;
+  return meter;
+}
+
+void turn(Meter& meter, int clicks) {
+  CameraSlot& slot = selected(meter);
+  Camera& camera = slot.camera;
+  if (meter.inSettings) {
+    switch (meter.setting) {
+      case Setting::Set:
+        if (clicks % 2 != 0) camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
+        break;
+      case Setting::Film: {
+        int film = around(slot.film, clicks, kBuiltInFilmCount + kCustomFilmCount);
+        if (film != slot.film) {
+          slot.film = film;
+          camera.ratedIso = loadedFilm(meter).boxSpeed;
+        }
+        break;
+      }
+      case Setting::BoxSpeed:
+      case Setting::Threshold:
+      case Setting::Exponent: {
+        Film& film = meter.customFilms[slot.film - kBuiltInFilmCount];
+        if (meter.setting == Setting::BoxSpeed) {
+          film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
+        } else if (meter.setting == Setting::Threshold) {
+          film.reciprocity.thresholdSeconds =
+              stepThresholdSeconds(film.reciprocity.thresholdSeconds, clicks);
+        } else {
+          film.reciprocity.exponent = stepExponent(film.reciprocity.exponent, clicks);
+        }
+        break;
+      }
+      case Setting::Sleep:
+        if (clicks % 2 != 0) meter.sleeps = !meter.sleeps;
+        break;
+      case Setting::Calibration:
+        meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
+        break;
+    }
+    return;
+  }
+  switch (meter.field) {
+    case Field::SetValue:
+      if (camera.set == Set::Aperture) {
+        camera.fNumber = stepAperture(camera.fNumber, clicks);
+      } else {
+        camera.seconds = stepSetSeconds(camera.seconds, clicks);
+      }
+      break;
+    case Field::Compensation:
+      camera.compensationStops = stepCompensation(camera.compensationStops, clicks);
+      break;
+    case Field::RatedIso:
+      camera.ratedIso = stepRatedIso(camera.ratedIso, clicks);
+      break;
+    case Field::Camera:
+      meter.selectedCamera = around(meter.selectedCamera, clicks, kCameraCount);
+      break;
+  }
+}
+
+void click(Meter& meter) {
+  if (meter.inSettings) {
+    // A built-in film's numbers cannot be changed, so its three items are passed over.
+    bool skipCustom = meter.setting == Setting::Film && !isCustom(selected(meter).film);
+    meter.setting = skipCustom ? Setting::Sleep
+                               : static_cast<Setting>(around(static_cast<int>(meter.setting), 1, 7));
+    return;
+  }
+  meter.field = static_cast<Field>(around(static_cast<int>(meter.field), 1, 4));
+}
+void hold(Meter& meter) {
+  meter.inSettings = !meter.inSettings;
+  meter.setting = Setting::Set;
+}
+void takeReading(Meter& meter, float lux) {
+  meter.hasReading = true;
+  meter.lux = lux;
+}
+
+const Film& loadedFilm(const Meter& meter) {
+  int film = meter.cameras[meter.selectedCamera].film;
+  return film < kBuiltInFilmCount ? kBuiltInFilms[film] : meter.customFilms[film - kBuiltInFilmCount];
+}
+
+float readingEv(const Meter& meter) { return evFromLux(meter.lux, meter.calibrationStops); }
+
+bool readingTooDark(const Meter& meter) { return tooDark(meter.lux); }
+
+Exposure currentExposure(const Meter& meter) {
+  Camera camera = meter.cameras[meter.selectedCamera].camera;
+  camera.reciprocity = loadedFilm(meter).reciprocity;
+  return expose(readingEv(meter), camera);
+}
