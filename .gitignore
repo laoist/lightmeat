@@ -1,3 +1,4 @@
 .pio/
+.venv/
 _site/
 case/print/

@@ -1,6 +1,6 @@
 # Coding standards
 
-Read at review, not while writing. Each rule here is a judgement call that no automatic check can make; anything a check can make is in `tools/check.sh` instead. Each one came from a mistake that a review found.
+Read at review, and for the docs sweep before a commit. Each rule here is a judgement call that no automatic check can make; anything a check can make is in `tools/check.sh` instead. Each one came from a mistake that a review found.
 
 ## Behaviour lives in `lib/`, with a test that was seen failing
 
@@ -26,6 +26,14 @@ Every piece of text the meter shows is built in `lib/meter/screen` or `lib/scree
 
 Names in code, tests and docs use the terms in `GLOSSARY.md`, and none of the words it lists under _Avoid_ in the sense it rules out. Many of those words are ordinary ones ("sensor", "lens", "top") that are right in other senses, which is why this is a review rule and not a search.
 
-## Docs match the change
+## Docs match the change: the docs sweep
 
-The docs sweep in `CLAUDE.md` names five things to check against every change. A review confirms that the change's report says, for each of the five, whether it was updated or is still true, and spot-checks one.
+Before a commit, each of these five is checked against the change, and whatever the change made untrue is updated in the same commit:
+
+- `docs/spec-v1.md`: behaviour, ranges, wording on the screen, build choices, known risks.
+- `GLOSSARY.md`: any domain term the change adds, renames or redefines in code, tests or the spec.
+- `docs/adr/`: a new ADR for a decision that is hard to reverse, surprising without context and a real trade-off; an existing ADR the change contradicts.
+- `README.md`: the status line, what the meter does, how to build, test and contribute.
+- GitHub issues: the issue the change resolves, and any issue it makes out of date.
+
+The sweep is done when the report of the work names each of the five as updated or still true. A review confirms the report does, and spot-checks one.

@@ -79,6 +79,10 @@ own code. `tools/check.sh --all` also builds the firmware for the board and,
 with Emscripten installed, builds the simulator and checks it behaves. What a
 review looks for is in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
+To see a change to the simulator page before pushing it, `tools/screenshots.py`
+saves pictures of the page in a few states; how to set it up is at the top of
+the file.
+
 `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from the
 makers' published tables in
 [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
