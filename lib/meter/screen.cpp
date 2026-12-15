@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "input.h"
 #include "screen_text.h"
 
 namespace {
@@ -42,7 +43,7 @@ ScreenText settingsText(const Meter& meter) {
       break;
     case Setting::Sleep:
       screen.middleLeft = "Sleep";
-      screen.value = meter.sleeps ? "after 30s" : "never";
+      screen.value = meter.sleeps ? formatted("after %.0fs", kSleepSeconds) : "never";
       break;
     case Setting::Calibration:
       screen.middleLeft = "Calibrate";
@@ -94,5 +95,12 @@ ScreenText screenText(const Meter& meter) {
       screen.highlighted = Piece::TopLeft;
       break;
   }
+  return screen;
+}
+
+ScreenText waitingText(const Meter& meter, bool sensorFound) {
+  ScreenText screen = screenText(meter);
+  screen.large = sensorFound ? "..." : "no sensor";
+  screen.leftover = screen.reciprocityMark = screen.value = "";
   return screen;
 }

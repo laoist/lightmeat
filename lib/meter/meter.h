@@ -11,10 +11,12 @@ const int kCustomFilmCount = 4;
 
 // What the knob changes on the main screen, in click order.
 enum class Field { SetValue, Compensation, RatedIso, Camera };
+const int kFieldCount = 4;
 
 // What the knob changes in the settings, in click order. The three custom film
 // items are there only while the selected camera has a custom film loaded.
 enum class Setting { Set, Film, BoxSpeed, Threshold, Exponent, Sleep, Calibration };
+const int kSettingCount = 7;
 
 struct CameraSlot {
   Camera camera;  // its reciprocity is filled in from the film when a result is worked out

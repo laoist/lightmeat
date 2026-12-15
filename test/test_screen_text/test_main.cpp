@@ -94,7 +94,7 @@ void test_a_time_over_24_hours_says_too_long(void) {
   TEST_ASSERT_EQUAL_STRING("too long", resultText(camera, exposure).c_str());
 }
 
-// With the time set, the answer is the aperture, written as on a lens.
+// With the time set, the result is the aperture, written as on a lens.
 void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
   Camera camera{};
   camera.set = Set::Time;

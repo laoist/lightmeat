@@ -76,6 +76,14 @@ _Avoid_: Answer, output, suggestion
 The exposure still owed once a result has been moved to the nearest setting on its scale, in thirds of a stop. Positive means the setting gives too little exposure.
 _Avoid_: Remainder, error, deviation
 
+**Main screen**:
+What the meter shows in use: the selected camera, its film and settings, and the result of the last reading.
+_Avoid_: Home screen, default view, dashboard
+
+**Settings**:
+The second screen, opened by holding the knob, for what is changed rarely: which value is set, the film, a custom film's numbers, the sleep setting and calibration.
+_Avoid_: Menu, options, preferences, config
+
 **Reciprocity mark**:
 The "R" shown beside a result when reciprocity correction has lengthened the time.
 _Avoid_: R flag, correction warning, asterisk

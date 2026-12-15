@@ -141,11 +141,19 @@ void test_the_longest_text_in_each_place_fits(void) {
   TEST_ASSERT_TRUE(fits);
 }
 
+void test_the_waiting_screens_fit(void) {
+  Meter meter = newMeter();
+  TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, true)));
+  TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
+  show("no sensor");
+}
+
 int main(void) {
   u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
   UNITY_BEGIN();
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlight_lights_more_dots);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
+  RUN_TEST(test_the_waiting_screens_fit);
   return UNITY_END();
 }

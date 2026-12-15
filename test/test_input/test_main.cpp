@@ -90,6 +90,17 @@ void test_the_meter_is_due_to_sleep_after_30_seconds_untouched(void) {
   TEST_ASSERT_TRUE(dueToSleep(25000, 4294960000u, true));   // 32 s across the wrap
 }
 
+// If nothing looks at the switch for a while (a reading can take seconds), a
+// short press that ended in the meantime must not be taken for a hold.
+void test_a_click_noticed_late_is_still_a_click(void) {
+  Switch button;
+  button.update(true, 0);
+  TEST_ASSERT_TRUE(is(Press::Down, button.update(true, 30)));
+  // Let go at about 300 ms, but not looked at again until 1500 ms.
+  TEST_ASSERT_TRUE(is(Press::None, button.update(false, 1500)));
+  TEST_ASSERT_TRUE(is(Press::Click, button.update(false, 1530)));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_short_press_is_a_click_when_it_is_released);
@@ -98,5 +109,6 @@ int main(void) {
   RUN_TEST(test_a_full_click_of_the_knob_counts_once_in_its_direction);
   RUN_TEST(test_a_knob_that_only_wobbles_does_not_count);
   RUN_TEST(test_the_meter_is_due_to_sleep_after_30_seconds_untouched);
+  RUN_TEST(test_a_click_noticed_late_is_still_a_click);
   return UNITY_END();
 }

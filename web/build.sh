@@ -13,8 +13,9 @@ mkdir -p "$out" "$objects"
 # The screen library is C; the meter is C++.
 (cd "$objects" && emcc -O2 -c "$u8g2"/clib/*.c)
 em++ -std=gnu++17 -O2 \
-  -Ilib/exposure -Ilib/films -Ilib/meter -Ilib/screen_text -Ilib/display -I"$u8g2" \
-  lib/exposure/*.cpp lib/films/*.cpp lib/meter/*.cpp lib/screen_text/*.cpp lib/display/*.cpp \
+  -Ilib/exposure -Ilib/films -Ilib/input -Ilib/meter -Ilib/screen_text -Ilib/display -I"$u8g2" \
+  lib/exposure/*.cpp lib/films/*.cpp lib/input/*.cpp lib/meter/*.cpp lib/screen_text/*.cpp \
+  lib/display/*.cpp \
   web/sim.cpp "$objects"/*.o \
   -sMODULARIZE=1 -sEXPORT_NAME=createSim -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPU8 \
   -o "$out/sim.js"

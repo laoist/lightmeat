@@ -17,3 +17,7 @@ struct ScreenText {
 };
 
 ScreenText screenText(const Meter& meter);
+
+// What the screen shows while a reading is being taken, which can take seconds
+// in the dark, or when a reading is asked for and there is no sensor to take it.
+ScreenText waitingText(const Meter& meter, bool sensorFound);

@@ -158,6 +158,9 @@ void test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded(void) {
   click(meter);
   turn(meter, 31);  // exponent 1.00 to 1.31
   TEST_ASSERT_EQUAL_FLOAT(400.0f, loadedFilm(meter).boxSpeed);
+  // Changing the box speed takes the rated ISO with it, as loading a film does.
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].camera.ratedIso);  // HP5+, untouched
   TEST_ASSERT_EQUAL_FLOAT(2.0f, loadedFilm(meter).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(meter).reciprocity.exponent);
 
@@ -280,6 +283,30 @@ void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
   TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).middleRight.c_str());
 }
 
+// A reading in the dark takes seconds, so the result gives way to "..." while
+// it is taken. Everything else on the screen stays as it was.
+void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(void) {
+  Meter meter = newMeter();
+  turn(meter, 24);  // f/128
+  takeReading(meter, 58.9f);  // a result with a reciprocity mark
+
+  ScreenText waiting = waitingText(meter, true);
+  TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", waiting.leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", waiting.reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", waiting.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/128", waiting.middleLeft.c_str());
+
+  TEST_ASSERT_EQUAL_STRING("no sensor", waitingText(meter, false).large.c_str());
+
+  // In the settings it takes the place of the setting's value.
+  hold(meter);
+  waiting = waitingText(meter, true);
+  TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", waiting.value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Set", waiting.middleLeft.c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_new_meter_turns_the_first_cameras_aperture);
@@ -294,5 +321,6 @@ int main(void) {
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
   RUN_TEST(test_the_main_screen_highlights_the_value_the_knob_is_on);
   RUN_TEST(test_the_settings_screen_names_each_item_and_shows_its_value);
+  RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
   return UNITY_END();
 }

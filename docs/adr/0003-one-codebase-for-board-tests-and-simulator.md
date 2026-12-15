@@ -1,6 +1,6 @@
 # The board, the tests and the simulator run the same code
 
-Everything the meter does, down to drawing the dots on its screen, lives in libraries that know nothing about the board: `lib/` holds the sums, the films, the scales, the menu, the saved state and the drawing. The firmware in `src/` only connects those to the real button, knob, sensor and screen. The same libraries are compiled three ways: for the board, for the tests on a computer, and to WebAssembly for the simulator. We chose this so that the design can be tried, and its screen judged dot for dot, before the parts exist and by people who never build one, with no second copy of the logic to drift.
+Everything the meter does, down to drawing the dots on its screen, lives in libraries that know nothing about the board: `lib/` holds the sums, the films, the scales, the settings, the saved state, the drawing, and what each press and turn of the controls does, including when the meter stores and sleeps. The firmware in `src/` only connects those to the real button, knob, sensor and screen. The same libraries are compiled three ways: for the board, for the tests on a computer, and to WebAssembly for the simulator. We chose this so that the design can be tried, and its screen judged dot for dot, before the parts exist and by people who never build one, with no second copy of the logic to drift.
 
 This is why the screen library is U8g2. Its core is plain C that draws into a buffer on any machine, so the drawing code is tested and simulated as it will run on the board.
 

@@ -52,6 +52,11 @@ void turn(Meter& meter, int clicks) {
         Film& film = meter.customFilms[slot.film - kBuiltInFilmCount];
         if (meter.setting == Setting::BoxSpeed) {
           film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
+          // The rated ISO starts at box speed, so it follows in every camera
+          // that has this film loaded.
+          for (CameraSlot& loaded : meter.cameras) {
+            if (loaded.film == slot.film) loaded.camera.ratedIso = film.boxSpeed;
+          }
         } else if (meter.setting == Setting::Threshold) {
           film.reciprocity.thresholdSeconds =
               stepThresholdSeconds(film.reciprocity.thresholdSeconds, clicks);
@@ -94,10 +99,10 @@ void click(Meter& meter) {
     // A built-in film's numbers cannot be changed, so its three items are passed over.
     bool skipCustom = meter.setting == Setting::Film && !isCustom(selected(meter).film);
     meter.setting = skipCustom ? Setting::Sleep
-                               : static_cast<Setting>(around(static_cast<int>(meter.setting), 1, 7));
+                               : static_cast<Setting>(around(static_cast<int>(meter.setting), 1, kSettingCount));
     return;
   }
-  meter.field = static_cast<Field>(around(static_cast<int>(meter.field), 1, 4));
+  meter.field = static_cast<Field>(around(static_cast<int>(meter.field), 1, kFieldCount));
 }
 void hold(Meter& meter) {
   meter.inSettings = !meter.inSettings;

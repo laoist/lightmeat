@@ -23,7 +23,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 ### Reading
 
 - **Reflective metering** only, with a 45° **metering angle**.
-- Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...".
+- Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor".
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
 - Changing a setting after a reading recalculates the result from that reading straight away.
 
@@ -36,14 +36,14 @@ v1 is done when one working unit exists and someone else could build it from thi
   - The times that can be set are the shutter speeds from 1/8000 s to 1 s in full stops, then 2, 4, 8, 15, 30 and 60 s.
   - A result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +0.3". Thirds are written as cameras show them: 0.3 for a third and 0.7 for two thirds.
   - Times longer than 1 second are exact, such as "2m 14s".
-  - When the answer is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
+  - When the result is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
 
 ### Film and reciprocity
 
 - A film is a name, a **box speed** and a reciprocity correction.
 - The reciprocity correction is a threshold and an exponent `p`. Above the threshold, **corrected time** = threshold × (**metered time** ÷ threshold) ^ `p`; at or below it, nothing changes. With a threshold of 1 second this is the metered time raised to `p`. See [ADR 0001](adr/0001-reciprocity-as-threshold-and-exponent.md).
 - The rated ISO starts at box speed and can be changed per camera, from ISO 1 to 6400 in thirds of a stop. Exposures are calculated from the rated ISO.
-- Loading a different film in a camera resets its rated ISO to the new film's box speed. Compensation stays as it was.
+- Loading a different film in a camera resets its rated ISO to the new film's box speed. Compensation stays as it was. Changing a custom film's box speed does the same in every camera that has it loaded.
 - Compensation is one value per camera, from −5 to +20 stops in thirds. Positive means more exposure: a 3-stop ND filter is +3.
 - Reciprocity correction applies to every camera. When the user sets the time, that time is the real time on the shutter, and the meter works the correction backwards to find the aperture.
 - Only the corrected time is shown. A small "R" beside it says that reciprocity correction has lengthened it.
@@ -64,7 +64,7 @@ How closely each maker's figures are followed:
 - Acros II follows Fuji's single step to within a quarter of a stop.
 - Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
-There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 1/2, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
+There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 0.5, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
 
 ### Screen and controls
 
@@ -77,7 +77,7 @@ f/256              +3.0
 ```
 
 - Top: the camera number and film at the left, the rated ISO at the right as a bare number.
-- Middle: the value the user set at the left, and the compensation at the right when it is not zero.
+- Middle: the value the user set at the left, and the compensation at the right when it is not zero. While the knob is on the compensation it shows even at zero, as "0.0".
 - Bottom: the result, large, at the left. At the right, small, are its leftover and under that an "R" when reciprocity correction has lengthened the time.
 
 There are three sizes of text: small, large for the result, and a medium size for a setting's value, which is the largest in which the longest film name fits. Every piece always has the same size and the same place, whatever it says, so the longest thing each piece can say has to fit; tests check that it does.
@@ -86,12 +86,13 @@ Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to 
 
 Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
 
-Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
+Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. The settings are a first version, to be refined once they can be tried on the real meter.
 
 ### Power and memory
 
 - The meter sleeps after 30 seconds untouched. A setting can stop it sleeping at all.
-- The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing.
+- The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. After waking, the controls do nothing until every one of them has been let go, or 2 seconds have passed.
+- A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake.
 - It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it.
 - There is no power switch.
@@ -130,7 +131,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 
 Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up, and D6 and D7 because they cannot wake the board. D9 and D10 are spare.
 
-The meter's state is stored in the board's flash memory when it goes to sleep, so it survives a flat or disconnected battery.
+The meter's state is stored in the board's flash memory 3 seconds after the last change, and again before it sleeps, so it survives a flat or disconnected battery even when the meter is set never to sleep.
 
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 
@@ -147,7 +148,7 @@ None of these has been measured on real parts.
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
 - **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors on its four control pins powered so that the controls can wake it, which may add to that.
-- **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the menu, the drawing and the input timing are tested on a computer; the code that reads pins, talks to the screen and sensor, stores to flash and sleeps is not.
+- **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing and what each control does are tested on a computer and run in the simulator; the code that reads pins, talks to the screen and sensor, stores to flash and sleeps is not.
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
 - **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.

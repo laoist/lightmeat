@@ -36,5 +36,7 @@ class Knob {
   int quarters_ = 0;  // quarter-clicks turned since rest
 };
 
+const uint32_t kSleepSeconds = 30;
+
 // Whether the meter has been left alone long enough to sleep.
 bool dueToSleep(uint32_t nowMs, uint32_t lastTouchedMs, bool sleeps);
