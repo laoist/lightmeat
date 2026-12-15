@@ -69,3 +69,11 @@ Exposure expose(float ev, const Camera& camera) {
   }
   return exposure;
 }
+
+// The metering tube lets in a 45 degree cone. A scene of luminance L fills it with
+// pi x L x sin^2(22.5 deg) lux, and 2^EV = L x 100 / 12.5, the usual constant for
+// reflected light. Together 2^EV = lux x 17.39, so one lux is EV 4.12. Calibration
+// takes up whatever the real tube and sensor do differently.
+float evFromLux(float lux, float calibrationStops) {
+  return std::log2(lux) + 4.12f + calibrationStops;
+}

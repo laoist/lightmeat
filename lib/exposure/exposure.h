@@ -32,3 +32,6 @@ struct Exposure {
 };
 
 Exposure expose(float ev, const Camera& camera);
+
+// The EV of a reading, from the light on the sensor behind the metering tube.
+float evFromLux(float lux, float calibrationStops);

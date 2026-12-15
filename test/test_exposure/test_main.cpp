@@ -219,6 +219,19 @@ void test_a_pinhole_camera_always_gives_a_time(void) {
   ASSERT_SECONDS(2.0f, exposure.meteredSeconds);
 }
 
+// EV 15 at ISO 100 is a scene of 4096 cd/m2 (2^15 x 12.5 / 100). Through a 45
+// degree cone that puts pi x 4096 x sin^2(22.5 deg) = 1884.5 lux on the sensor.
+// EV 0 is 0.125 cd/m2, which is 0.0575 lux.
+void test_a_sunny_scene_through_the_metering_angle_reads_ev_15(void) {
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, evFromLux(1884.5f, 0.0f));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, evFromLux(0.0575f, 0.0f));
+}
+
+void test_calibration_shifts_the_ev_by_its_stops(void) {
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.5f, evFromLux(1884.5f, 0.5f));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(1884.5f, -1.0f));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_pinhole_at_f256_in_full_sun_meters_two_seconds);
@@ -239,5 +252,7 @@ int main(void) {
   RUN_TEST(test_an_aperture_off_the_scale_stops_at_its_end_and_says_by_how_much);
   RUN_TEST(test_a_set_time_on_the_dial_is_reported_as_its_dial_marking);
   RUN_TEST(test_a_pinhole_camera_always_gives_a_time);
+  RUN_TEST(test_a_sunny_scene_through_the_metering_angle_reads_ev_15);
+  RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
   return UNITY_END();
 }
