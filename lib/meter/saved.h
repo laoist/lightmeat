@@ -1,0 +1,35 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+#include "meter.h"
+
+// What the meter keeps while it sleeps, so it wakes exactly as it was. The code
+// that talks to the board's memory stores and loads this as one block of bytes.
+
+struct SavedCamera {
+  uint8_t setsTime;
+  uint8_t film;
+  float fNumber, seconds, ratedIso, compensationStops;
+};
+
+struct SavedFilm {
+  float boxSpeed, thresholdSeconds, exponent;
+};
+
+struct Saved {
+  uint8_t layout;  // changes whenever this struct does, so an old block is not misread
+  uint8_t selectedCamera, field, sleeps, hasReading;
+  SavedCamera cameras[kCameraCount];
+  SavedFilm customFilms[kCustomFilmCount];
+  float calibrationStops, lux;
+  uint16_t check;  // over every byte before it
+};
+
+Saved saveMeter(const Meter& meter);
+
+// Rebuilds the meter from a saved block. A block of the wrong length, from
+// another layout, or damaged gives a new meter. A value that is off its scale
+// is moved onto it, so nothing stored can put the meter in a state the knob
+// could not reach.
+Meter restoreMeter(const void* bytes, size_t length);
