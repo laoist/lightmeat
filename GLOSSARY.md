@@ -24,6 +24,22 @@ _Avoid_: Reflected metering, averaging
 The width of the cone of scene the meter takes its reading from.
 _Avoid_: Field of view, acceptance angle, coverage
 
+**Tube**:
+The short dark hole in front of the sensor that blocks light from the sides and so sets the metering angle. A separate plug pressed into the case.
+_Avoid_: Baffle, hood, snoot, lens
+
+**Front face**:
+The face of the meter that points at the scene. It carries the sensor and the tube.
+_Avoid_: Top, sensor side, business end
+
+**Back face**:
+The face of the meter that points at the user. It carries the screen, the knob and the reading button.
+_Avoid_: Rear, screen side, user side
+
+**Shoe foot**:
+The removable piece that lets the meter sit in a camera's flash shoe.
+_Avoid_: Hot shoe mount, cold shoe adapter, bracket
+
 **Reading**:
 One measurement of scene brightness taken by the meter.
 _Avoid_: Sample, measurement

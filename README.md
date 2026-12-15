@@ -13,7 +13,7 @@ code running in your browser, with a knob to turn and a button to press.
 Early. The exposure sums, the built-in film list, the settings, the drawing of
 the screen and what each control does are written and tested on a computer, and
 the firmware builds for the board. Nothing has run on the real parts yet, so
-there is no build guide or case to print.
+there is no build guide, and the case is a first model that has not been printed.
 
 ## What it will do
 
@@ -53,6 +53,16 @@ parts.
 
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 "Wiring". The picture is drawn by `tools/draw_wiring.py`.
+
+## Printing the case
+
+![The case pulled apart: the back face with its screen window, knob hole and button hole; the tray with its walls; the shoe foot below](docs/case.png)
+
+The case is modelled in [`case/lightmeat.scad`](case/lightmeat.scad). With
+[OpenSCAD](https://openscad.org/) installed, `case/build.sh` exports its four
+parts (tray, lid, tube and shoe foot) into `case/print/`, ready to open in a
+slicer. It is a first model, drawn from typical part sizes: check the numbers at
+the top of the file against your own parts before printing.
 
 ## Running the tests
 

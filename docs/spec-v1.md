@@ -110,7 +110,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Screen | 0.96" SSD1306 OLED | Small, cheap, used by comparable open projects |
 | Battery | 400 mAh or larger rechargeable cell | Charged through the board's USB-C port |
 | Controls | One reading button, one clickable rotary knob | Turn to change a value, click for the next field, hold for settings |
-| Case | 3D printed | Holds the tube that sets the metering angle |
+| Case | 3D printed in matte black PETG, modelled in OpenSCAD | The model is a text file in the repo with every dimension a named number, so it can be changed and rebuilt |
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
 | Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
@@ -135,6 +135,22 @@ Each switch joins its pin to GND when closed and relies on the board's built-in 
 
 The meter's state is stored in the board's flash memory 3 seconds after the last change, and again before it sleeps, so it survives a flat or disconnected battery even when the meter is set never to sleep.
 
+### Case
+
+The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a prototype, so larger is acceptable. It is held in the hand or sits in a camera's flash shoe.
+
+- **Front face**, which points at the scene: the sensor in the middle, behind the **tube**.
+- **Back face**, which points at the user: the screen on the left, the knob at the upper right and the reading button at the lower right.
+- The tube is a separate plug pressed into the front, open with no window, black with a ridged inner wall. A different metering angle can be tried by printing another plug.
+- The screen sits in an open cut-out, its glass about a millimetre below the surface.
+- The USB-C port comes out of the left edge, looking at the screen.
+- The **shoe foot** screws onto the bottom edge with two M2 screws and comes off for use in the hand.
+- There is a lanyard eye at a rear corner.
+- The two halves are joined by four M2 self-tapping screws into printed posts.
+- The first print has no printed labels.
+
+The model is [`case/lightmeat.scad`](../case/lightmeat.scad): four parts, which are the tray (front face and walls), the lid (back face), the tube and the shoe foot. `case/build.sh` exports them for printing. The tube's length follows from its bore and the metering angle: a 6 mm bore at 45° is 7.2 mm long. The model is 76 × 44 × 24 mm, a little thicker than first planned, so that the knob's body clears the battery.
+
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 
 ## Known risks
@@ -157,7 +173,7 @@ None of these has been measured on real parts.
 
 ## Not yet decided
 
-- The case design
+- The exact sizes in the case. They are typical values until the real parts can be measured.
 
 ## Sources
 
