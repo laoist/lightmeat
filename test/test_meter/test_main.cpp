@@ -191,8 +191,8 @@ void test_sleep_and_calibration_are_the_last_two_settings(void) {
 void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   Meter meter = newMeter();
   ScreenText screen = screenText(meter);
-  TEST_ASSERT_EQUAL_STRING("1  HP5+", screen.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("ISO 400", screen.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("400", screen.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("f/8", screen.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screen.middleRight.c_str());
   TEST_ASSERT_EQUAL_STRING("--", screen.large.c_str());  // no reading yet
@@ -200,6 +200,17 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   turn(meter, 6);  // f/16: sunny 16 at ISO 400 is 1/500
   takeReading(meter, 1884.5f);
   TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
+
+  // A third of a stop darker (EV 14.67 is 1495.7 lux) leaves 1/500 a third short.
+  // At f/256 in EV 10 (58.9 lux), HP5+ lengthens 16 s to 38 s.
+  takeReading(meter, 1495.7f);
+  TEST_ASSERT_EQUAL_STRING("+⅓", screenText(meter).leftover.c_str());
+  turn(meter, 24);
+  takeReading(meter, 58.9f);
+  TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).reciprocityMark.c_str());
 
   takeReading(meter, 0.01f);
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
@@ -220,7 +231,7 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("2  HP5+", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("2 HP5+", screenText(meter).topLeft.c_str());
 }
 
 void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
@@ -231,41 +242,41 @@ void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Settings", screen.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("Set", screen.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("aperture", screen.large.c_str());
-  TEST_ASSERT_TRUE(screen.highlighted == Piece::Large);
+  TEST_ASSERT_EQUAL_STRING("aperture", screen.value.c_str());
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::Value);
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("time", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("time", screenText(meter).value.c_str());
 
   click(meter);
   turn(meter, -4);
   TEST_ASSERT_EQUAL_STRING("Film", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("Custom 1", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("Custom 1", screenText(meter).value.c_str());
 
   click(meter);
   TEST_ASSERT_EQUAL_STRING("Box speed", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("ISO 100", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", screenText(meter).value.c_str());
 
   click(meter);
   turn(meter, -1);
   TEST_ASSERT_EQUAL_STRING("Threshold", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("0.5s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("0.5s", screenText(meter).value.c_str());
 
   click(meter);
   turn(meter, 31);
   TEST_ASSERT_EQUAL_STRING("Exponent", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("1.31", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("1.31", screenText(meter).value.c_str());
 
   click(meter);
   TEST_ASSERT_EQUAL_STRING("Sleep", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("after 30s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("after 30s", screenText(meter).value.c_str());
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("never", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("never", screenText(meter).value.c_str());
 
   // Calibration is the one place the EV of the reading is shown.
   click(meter);
   turn(meter, 3);
-  TEST_ASSERT_EQUAL_STRING("Calibration", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).value.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).middleRight.c_str());
 }
 

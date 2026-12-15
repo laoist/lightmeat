@@ -42,11 +42,12 @@ void show(const char* title) {
 
 ScreenText mainScreen() {
   ScreenText text{};
-  text.topLeft = "1  HP5+";
-  text.topRight = "ISO 400";
+  text.topLeft = "1 HP5+";
+  text.topRight = "400";
   text.middleLeft = "f/256";
   text.middleRight = "+1⅓";
-  text.large = "2m 14s R";
+  text.large = "2m 14s";
+  text.reciprocityMark = "R";
   text.highlighted = Piece::MiddleLeft;
   return text;
 }
@@ -87,33 +88,57 @@ void test_every_film_fits_the_top_line_at_the_longest_rated_iso(void) {
   }
 }
 
+// Every piece keeps one size, so the longest thing each can say has to fit.
 void test_the_longest_text_in_each_place_fits(void) {
   ScreenText text{};
+  text.topLeft = "4 Fomapan 400";
+  text.topRight = "6400";
   text.middleLeft = "f/1024";
   text.middleRight = "+19⅔";
   text.highlighted = Piece::MiddleRight;
-  const char* const results[] = {"1/8000 -3 R", "f/1024 +1⅔ R", "1/125 +⅓ R", "23h 59m R",
-                                 "59m 59s R",   "too long",     "too dark"};
-  for (const char* result : results) {
-    text.large = result;
+
+  // Shutter speeds and apertures can carry a leftover; long times cannot.
+  const char* const settings[] = {"1/8000", "f/1024", "1/125", "f/5.6"};
+  for (const char* setting : settings) {
+    text.large = setting;
+    text.leftover = "-12⅔";
+    text.reciprocityMark = "R";
     bool fits = drawScreen(&display, text);
-    show(result);
-    TEST_ASSERT_TRUE_MESSAGE(fits, result);
+    show(setting);
+    TEST_ASSERT_TRUE_MESSAGE(fits, setting);
+  }
+  const char* const times[] = {"23h 59m", "59m 59s", "too long", "too dark"};
+  for (const char* time : times) {
+    text.large = time;
+    text.leftover = "";
+    text.reciprocityMark = "R";
+    bool fits = drawScreen(&display, text);
+    show(time);
+    TEST_ASSERT_TRUE_MESSAGE(fits, time);
   }
 
-  // The settings: an item's name, the EV beside calibration, and its value.
+  // The Film setting, with each film in turn as its value.
+  for (int film = 0; film < kBuiltInFilmCount + kCustomFilmCount; film++) {
+    Meter meter = newMeter();
+    meter.cameras[0].film = film;
+    meter.inSettings = true;
+    meter.setting = Setting::Film;
+    ScreenText settings = screenText(meter);
+    bool fits = drawScreen(&display, settings);
+    if (film == 11) show("film setting");
+    TEST_ASSERT_TRUE_MESSAGE(fits, settings.value.c_str());
+  }
+
+  // Calibration, which has the EV beside its name.
   text = ScreenText{};
   text.topLeft = "Settings";
-  text.middleLeft = "Calibration";
+  text.middleLeft = "Calibrate";
   text.middleRight = "EV -12.3";
-  text.highlighted = Piece::Large;
-  const char* const values[] = {"Fomapan 400", "Custom 4", "aperture", "after 30s", "ISO 6400", "-5.0"};
-  for (const char* value : values) {
-    text.large = value;
-    bool fits = drawScreen(&display, text);
-    if (value == values[0]) show(value);
-    TEST_ASSERT_TRUE_MESSAGE(fits, value);
-  }
+  text.value = "-5.0";
+  text.highlighted = Piece::Value;
+  bool fits = drawScreen(&display, text);
+  show("calibration");
+  TEST_ASSERT_TRUE(fits);
 }
 
 int main(void) {

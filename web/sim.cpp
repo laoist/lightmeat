@@ -45,9 +45,12 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
 // highlighted piece (0 to 4, in the same order).
 EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
   ScreenText screen = screenText(meter);
+  std::string result = screen.large + screen.value;  // only one of the two is ever shown
+  if (!screen.leftover.empty()) result += " " + screen.leftover;
+  if (!screen.reciprocityMark.empty()) result += " " + screen.reciprocityMark;
   text = screen.topLeft + "\n" + screen.topRight + "\n" + screen.middleLeft + "\n" +
-         screen.middleRight + "\n" + screen.large + "\n" +
-         std::to_string(static_cast<int>(screen.highlighted));
+         screen.middleRight + "\n" + result + "\n" +
+         std::to_string(screen.highlighted == Piece::Value ? 4 : static_cast<int>(screen.highlighted));
   return text.c_str();
 }
 

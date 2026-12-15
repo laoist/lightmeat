@@ -46,14 +46,17 @@ std::string thirdsText(long thirds) {
 }
 }  // namespace
 
-std::string resultLine(const Camera& camera, const Exposure& exposure) {
+std::string resultText(const Camera& camera, const Exposure& exposure) {
   if (exposure.tooLong) return "too long";
-  std::string line = camera.set == Set::Time           ? apertureText(exposure.fNumber)
-                     : exposure.shutterDenominator > 0 ? shutterText(exposure.shutterDenominator)
-                                                       : timeText(exposure.correctedSeconds);
-  if (exposure.leftoverThirds != 0) line += " " + thirdsText(exposure.leftoverThirds);
-  if (exposure.correctedSeconds > exposure.meteredSeconds) line += " R";
-  return line;
+  if (camera.set == Set::Time) return apertureText(exposure.fNumber);
+  if (exposure.shutterDenominator > 0) return shutterText(exposure.shutterDenominator);
+  return timeText(exposure.correctedSeconds);
+}
+
+std::string leftoverText(const Exposure& exposure) { return thirdsText(exposure.leftoverThirds); }
+
+std::string reciprocityMark(const Exposure& exposure) {
+  return exposure.correctedSeconds > exposure.meteredSeconds ? "R" : "";
 }
 
 std::string setValueText(const Camera& camera) {
@@ -70,11 +73,11 @@ std::string compensationText(float stops) {
 }
 
 std::string cameraText(int number, const char* filmName) {
-  return std::to_string(number) + "  " + filmName;
+  return std::to_string(number) + " " + filmName;
 }
 
 std::string ratedIsoText(float iso) {
   char text[16];
-  std::snprintf(text, sizeof text, "ISO %g", iso);
+  std::snprintf(text, sizeof text, "%g", iso);
   return text;
 }

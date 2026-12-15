@@ -71,20 +71,22 @@ There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on
 After a reading the screen shows three lines, the same for every camera:
 
 ```
-1  HP5+          ISO 400
-f/256                 +3
-2m 14s R
+1 HP5+              400
+f/256                +3
+2m 14s                R
 ```
 
-- Top: camera number, film and rated ISO.
-- Middle: the value the user set, and the compensation when it is not zero.
-- Bottom, large: the result.
+- Top: the camera number and film at the left, the rated ISO at the right as a bare number.
+- Middle: the value the user set at the left, and the compensation at the right when it is not zero.
+- Bottom: the result, large, at the left. At the right, small, are its leftover and under that an "R" when reciprocity correction has lengthened the time.
+
+There are three sizes of text: small, large for the result, and a medium size for a setting's value, which is the largest in which the longest film name fits. Every piece always has the same size and the same place, whatever it says, so the longest thing each piece can say has to fit; tests check that it does.
 
 Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
 
 On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
 
-Holding the knob opens the settings, where a click moves to the next item and turning changes it. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration. While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
+Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
 
 ### Power and memory
 

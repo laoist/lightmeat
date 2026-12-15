@@ -11,41 +11,42 @@ std::string formatted(const char* format, double value) {
   return text;
 }
 
-// The settings show one item at a time: its name, and its value large.
+// The settings show one item at a time: its name small, and its value in the
+// medium size, which is the largest that fits the longest film name.
 ScreenText settingsText(const Meter& meter) {
   const Camera& camera = meter.cameras[meter.selectedCamera].camera;
   const Film& film = loadedFilm(meter);
   ScreenText screen{};
   screen.topLeft = "Settings";
-  screen.highlighted = Piece::Large;
+  screen.highlighted = Piece::Value;
   switch (meter.setting) {
     case Setting::Set:
       screen.middleLeft = "Set";
-      screen.large = camera.set == Set::Aperture ? "aperture" : "time";
+      screen.value = camera.set == Set::Aperture ? "aperture" : "time";
       break;
     case Setting::Film:
       screen.middleLeft = "Film";
-      screen.large = film.name;
+      screen.value = film.name;
       break;
     case Setting::BoxSpeed:
       screen.middleLeft = "Box speed";
-      screen.large = ratedIsoText(film.boxSpeed);
+      screen.value = ratedIsoText(film.boxSpeed);
       break;
     case Setting::Threshold:
       screen.middleLeft = "Threshold";
-      screen.large = formatted("%gs", film.reciprocity.thresholdSeconds);
+      screen.value = formatted("%gs", film.reciprocity.thresholdSeconds);
       break;
     case Setting::Exponent:
       screen.middleLeft = "Exponent";
-      screen.large = formatted("%.2f", film.reciprocity.exponent);
+      screen.value = formatted("%.2f", film.reciprocity.exponent);
       break;
     case Setting::Sleep:
       screen.middleLeft = "Sleep";
-      screen.large = meter.sleeps ? "after 30s" : "never";
+      screen.value = meter.sleeps ? "after 30s" : "never";
       break;
     case Setting::Calibration:
-      screen.middleLeft = "Calibration";
-      screen.large = formatted("%+.1f", meter.calibrationStops);
+      screen.middleLeft = "Calibrate";
+      screen.value = formatted("%+.1f", meter.calibrationStops);
       if (meter.hasReading && !readingTooDark(meter)) {
         screen.middleRight = formatted("EV %.1f", readingEv(meter));
       }
@@ -69,7 +70,12 @@ ScreenText screenText(const Meter& meter) {
   } else if (readingTooDark(meter)) {
     screen.large = "too dark";
   } else {
-    screen.large = resultLine(camera, currentExposure(meter));
+    Exposure exposure = currentExposure(meter);
+    screen.large = resultText(camera, exposure);
+    if (!exposure.tooLong) {
+      screen.leftover = leftoverText(exposure);
+      screen.reciprocityMark = reciprocityMark(exposure);
+    }
   }
 
   switch (meter.field) {
