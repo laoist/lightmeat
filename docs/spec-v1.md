@@ -108,6 +108,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Controls | One reading button, one clickable rotary knob | Turn to change a value, click for the next field, hold for settings |
 | Case | 3D printed | Holds the tube that sets the metering angle |
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
+| Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
 
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.

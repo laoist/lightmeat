@@ -34,32 +34,19 @@
     padding: 1.25rem;
     margin: 1.5rem 0;
   }
-  /* The real screen is 128 x 64 dots. Sizes here are in those dots (--dot), with
-     small text 6 dots wide and large text 12, as the usual screen fonts are, so
-     text that would not fit the real screen is cut off here too. */
+  /* The real screen's 128 x 64 dots, enlarged, each one drawn as a square. */
   .screen {
-    container-type: inline-size;
+    display: block;
     background: var(--glass);
-    color: var(--lit);
     border-radius: 0.3rem;
     width: 100%;
-    max-width: 20rem;
+    max-width: 24rem;
     margin: 0 auto;
     aspect-ratio: 2 / 1;
-    overflow: hidden;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    image-rendering: pixelated;
   }
-  .screen > div { --dot: calc(100cqw / 128); white-space: nowrap; overflow: hidden; }
-  .row {
-    display: flex; justify-content: space-between;
-    font-size: calc(10 * var(--dot)); line-height: calc(12 * var(--dot)); height: calc(13 * var(--dot));
-  }
-  .large {
-    font-size: calc(20 * var(--dot)); line-height: calc(24 * var(--dot));
-    height: calc(24 * var(--dot)); margin-top: calc(6 * var(--dot));
-  }
-  .row span, .large span { white-space: pre; }
-  .on { background: var(--lit); color: var(--glass); }
+  .screen.real { width: 0.87in; border-radius: 0; }  /* the glass is about 22 mm wide */
+  .size { display: block; margin-top: 0.75rem; color: #c9c9cf; font-weight: 400; font-size: 0.9rem; }
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
   .knob {
@@ -104,11 +91,8 @@
   code, so what it does here is what the real one will do.</p>
 
   <div class="meter">
-    <div class="screen" aria-hidden="true">
-      <div class="row"><span id="piece0"></span><span id="piece1"></span></div>
-      <div class="row"><span id="piece2"></span><span id="piece3"></span></div>
-      <div class="large"><span id="piece4"></span></div>
-    </div>
+    <canvas class="screen" id="dots" width="128" height="64" aria-hidden="true"></canvas>
+    <label class="size"><input type="checkbox" id="real"> Show the screen at about its real size</label>
     <div class="controls">
       <div class="knob" id="knob" title="Scroll to turn, press to click, press and hold for settings"></div>
       <button class="read" id="read">Read</button>
@@ -132,8 +116,8 @@
   next one, and hold it to open or leave the settings.</p>
   <p>Keys: <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>Enter</kbd> click, <kbd>H</kbd> hold,
   <kbd>R</kbd> read. Sleeping after 30 seconds is not simulated.</p>
-  <p>The screen is drawn at the shape of the real one, a 0.96 inch display of 128 by 64 dots,
-  but in your browser's own font, so how text fits is close to the real thing and not exact.</p>
+  <p>The screen shows the real one dot for dot: 128 by 64 dots, drawn by the meter's own
+  drawing code in the fonts it will use. The real screen is 0.96 inches across the corner.</p>
 </main>
 
 <script src="sim.js"></script>
@@ -144,21 +128,37 @@ createSim().then((sim) => {
   const hold = sim.cwrap('sim_hold', null, []);
   const reading = sim.cwrap('sim_reading', null, ['number']);
   const screen = sim.cwrap('sim_screen', 'string', []);
+  const dots = sim.cwrap('sim_dots', 'number', []);
 
   const scene = document.getElementById('scene');
   const knob = document.getElementById('knob');
   let angle = 0;
 
+  const canvas = document.getElementById('dots');
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(128, 64);
+  document.getElementById('real').addEventListener('change', (event) => {
+    canvas.classList.toggle('real', event.target.checked);
+  });
+
   function draw() {
-    const parts = screen().split('\n');
-    const highlighted = Number(parts[5]);
-    for (let i = 0; i < 5; i++) {
-      const piece = document.getElementById('piece' + i);
-      piece.textContent = parts[i];
-      piece.classList.toggle('on', i === highlighted && parts[i] !== '');
+    const start = dots();
+    const buffer = sim.HEAPU8.subarray(start, start + 1024);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 128; x++) {
+        const lit = (buffer[(y >> 3) * 128 + x] >> (y & 7)) & 1;
+        const at = (y * 128 + x) * 4;
+        image.data[at] = lit ? 242 : 5;
+        image.data[at + 1] = lit ? 245 : 5;
+        image.data[at + 2] = lit ? 247 : 5;
+        image.data[at + 3] = 255;
+      }
     }
+    context.putImageData(image, 0, 0);
+
+    const parts = screen().split('\n');
     document.getElementById('spoken').textContent =
-      parts.slice(0, 5).filter(Boolean).join(', ') + '. Knob is on ' + parts[highlighted] + '.';
+      parts.slice(0, 5).filter(Boolean).join(', ') + '. Knob is on ' + parts[Number(parts[5])] + '.';
   }
 
   function act(action) { action(); draw(); }

@@ -10,9 +10,9 @@ code running in your browser, with a knob to turn and a button to press.
 
 ## Status
 
-Early. The exposure sums, the built-in film list, the menu and the text for the
-screen are written and tested on a computer. Nothing has run on the real parts yet, so there is no wiring guide
-or case to print.
+Early. The exposure sums, the built-in film list, the menu and the drawing of
+the screen are written and tested on a computer. Nothing has run on the real
+parts yet, so there is no wiring guide or case to print.
 
 ## What it will do
 
@@ -56,9 +56,11 @@ pio test -e native
 makers' published tables in
 [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
 
-The simulator in `web/` is the same code compiled for the browser. With
+The simulator in `web/` is the same code compiled for the browser, drawing the
+screen dot for dot. With
 [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
-installed, `web/build.sh` builds it into `_site/`.
+installed, `pio pkg install -e native` fetches the screen library and
+`web/build.sh` builds the simulator into `_site/`.
 
 ## Adding a film
 
