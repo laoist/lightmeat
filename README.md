@@ -45,9 +45,10 @@ No custom circuit board is needed.
 
 ## Building for the board
 
-`pio run` builds the firmware for the Seeed XIAO ESP32-S3. So far it is a first
-program that takes one reading at power-up and shows the result; the reading
-button and the knob are not wired in yet.
+`pio run` builds the firmware for the Seeed XIAO ESP32-S3, and
+`pio run -t upload` flashes it over USB. The wiring is in the "Wiring" table of
+[`docs/spec-v1.md`](docs/spec-v1.md). The firmware has not yet run on real
+parts.
 
 ## Running the tests
 

@@ -23,7 +23,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 ### Reading
 
 - **Reflective metering** only, with a 45° **metering angle**.
-- Pressing the reading button takes one **reading**, which stays on screen until the next press.
+- Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...".
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
 - Changing a setting after a reading recalculates the result from that reading straight away.
 
@@ -115,6 +115,23 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
 | Simulator | The firmware's own code compiled for the browser, published with GitHub Pages | The design can be tried before the parts exist; see [ADR 0003](adr/0003-one-codebase-for-board-tests-and-simulator.md) |
 
+### Wiring
+
+| Part | Board pin | Why this pin |
+|---|---|---|
+| Screen and sensor, data (SDA) | D4 | The board's default I2C data pin |
+| Screen and sensor, clock (SCL) | D5 | The board's default I2C clock pin |
+| Reading button | D0 | Can wake the board from sleep |
+| Knob, turning contact A | D1 | Can wake the board from sleep |
+| Knob, turning contact B | D3 | Can wake the board from sleep |
+| Knob, push | D8 | Can wake the board from sleep |
+| Screen and sensor power | 3V3 and GND | |
+| Battery | The two pads under the board | Negative is the pad nearest the USB port |
+
+Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up, and D6 and D7 because they cannot wake the board. D9 and D10 are spare.
+
+The meter's state is stored in the board's flash memory when it goes to sleep, so it survives a flat or disconnected battery.
+
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 
 ## Known risks
@@ -128,13 +145,16 @@ None of these has been measured on real parts.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
 
+- **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
+- **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors on its four control pins powered so that the controls can wake it, which may add to that.
+- **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the menu, the drawing and the input timing are tested on a computer; the code that reads pins, talks to the screen and sensor, stores to flash and sleeps is not.
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
 - **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
 
 ## Not yet decided
 
-- Pin assignments, wiring and the case design
+- The case design
 
 ## Sources
 
@@ -143,5 +163,6 @@ None of these has been measured on real parts.
 - Adafruit VEML7700 library: https://github.com/adafruit/Adafruit_VEML7700
 - ESP32 board sleep measurements: https://www.qoitech.com/blog/esp32-s3-c3-c6-sleep-power-consumption/
 - XIAO ESP32-S3: https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
+- ESP32-S3 sleep and wake-up: https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/sleep_modes.html
 - KEKS KM02 review: https://www.35mmc.com/12/09/2022/keks-km02-shoe-mount-light-meter-review/
 - Comparable open project (VEML7700, ESP32-C3): https://github.com/mhhy2507/compact-hotshoe-lightmeter
