@@ -8,6 +8,11 @@ set -e
 cd "$(dirname "$0")/.."
 export PLATFORMIO_SETTING_ENABLE_TELEMETRY=No
 
+# The shell scripts themselves, where shellcheck is installed (GitHub's runners have it).
+if command -v shellcheck > /dev/null; then
+  shellcheck tools/*.sh web/*.sh .githooks/*
+fi
+
 log=$(mktemp)
 report=$(mktemp)
 status=0
