@@ -84,7 +84,7 @@ There are three sizes of text: small, large for the result, and a medium size fo
 
 Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
 
-On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
+Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
 
 Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
 
@@ -127,6 +127,8 @@ None of these has been measured on real parts.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
+
+- **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
 - **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
 

@@ -8,6 +8,14 @@ An open-source, physical light meter for film photographers, covering both lens 
 The lightmeat device itself: a standalone physical object that measures light and calculates an exposure.
 _Avoid_: App, gadget, sensor (the sensor is one part of the meter)
 
+**Reading button**:
+The button on the meter that takes a reading.
+_Avoid_: Shutter button, trigger, measure button
+
+**Knob**:
+The one rotary control on the meter. It can be turned, clicked (a short press) and held (a long press).
+_Avoid_: Encoder, dial, wheel, joystick
+
 **Reflective metering**:
 Measuring the light bouncing off the scene, with the meter pointing the same way as the camera. The only metering method the meter supports.
 _Avoid_: Reflected metering, averaging

@@ -10,9 +10,9 @@ code running in your browser, with a knob to turn and a button to press.
 
 ## Status
 
-Early. The exposure sums, the built-in film list, the menu and the drawing of
-the screen are written and tested on a computer, and the firmware builds for
-the board. Nothing has run on the real parts yet, so there is no wiring guide
+Early. The exposure sums, the built-in film list, the menu, the drawing of the
+screen and the reading of the button and knob are written and tested on a
+computer, and the firmware builds for the board. Nothing has run on the real parts yet, so there is no wiring guide
 or case to print.
 
 ## What it will do
