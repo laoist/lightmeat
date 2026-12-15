@@ -86,6 +86,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Controls | One reading button, one clickable rotary knob | Turn to change a value, click for the next field, hold for settings |
 | Case | 3D printed | Holds the tube that sets the metering angle |
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
+| Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
 
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 
@@ -93,7 +94,9 @@ Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the too
 
 None of these has been measured on real parts.
 
-- **Low-light floor.** Calculated from the Vishay datasheet, a VEML7700 behind a 30° opening bottoms out near EV 0 at ISO 100, and a 45° opening should gain about one stop. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits lens cameras at night. The TSL2591 is the fallback if that matters, but its low end is unproven.
+- **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. Behind an ideal 45° tube 0.06 lux is about EV 0 at ISO 100. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits lens cameras at night. The TSL2591 is the fallback if that matters, but its low end is unproven.
+- **Slow readings in the dark.** The sensor library tries each sensitivity in turn, so a reading in very low light takes about 4 seconds.
+- **Sensor library figure.** The Adafruit library converts counts to lux with an older datasheet figure (0.0036 lux a count, not 0.0042), so its lux reads about 0.2 stop low. Calibration takes this up.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
@@ -109,6 +112,8 @@ None of these has been measured on real parts.
 ## Sources
 
 - VEML7700 datasheet: https://www.vishay.com/docs/84286/veml7700.pdf
+- VEML7700 application note: https://www.vishay.com/docs/84323/designingveml7700.pdf
+- Adafruit VEML7700 library: https://github.com/adafruit/Adafruit_VEML7700
 - ESP32 board sleep measurements: https://www.qoitech.com/blog/esp32-s3-c3-c6-sleep-power-consumption/
 - XIAO ESP32-S3: https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
 - KEKS KM02 review: https://www.35mmc.com/12/09/2022/keks-km02-shoe-mount-light-meter-review/

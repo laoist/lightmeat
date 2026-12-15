@@ -77,3 +77,9 @@ Exposure expose(float ev, const Camera& camera) {
 float evFromLux(float lux, float calibrationStops) {
   return std::log2(lux) + 4.12f + calibrationStops;
 }
+
+// shortcut: the floor comes from the datasheet's typical dark offset (3 counts at
+// 0.0042 lux a count), not from a measurement; measure it on the real sensor.
+bool tooDark(float lux) {
+  return lux < 0.06f;
+}

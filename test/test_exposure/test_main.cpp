@@ -232,6 +232,16 @@ void test_calibration_shifts_the_ev_by_its_stops(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(1884.5f, -1.0f));
 }
 
+// Vishay's datasheet (rev 1.8) gives the sensor a dark offset of 3 counts at its
+// most sensitive setting, 0.0042 lux a count. Under about 15 counts (0.06 lux)
+// that offset is more than a third of a stop of the reading.
+void test_light_under_the_sensors_floor_is_too_dark(void) {
+  TEST_ASSERT_TRUE(tooDark(0.0f));
+  TEST_ASSERT_TRUE(tooDark(0.05f));
+  TEST_ASSERT_FALSE(tooDark(0.07f));
+  TEST_ASSERT_FALSE(tooDark(1884.5f));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_pinhole_at_f256_in_full_sun_meters_two_seconds);
@@ -254,5 +264,6 @@ int main(void) {
   RUN_TEST(test_a_pinhole_camera_always_gives_a_time);
   RUN_TEST(test_a_sunny_scene_through_the_metering_angle_reads_ev_15);
   RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
+  RUN_TEST(test_light_under_the_sensors_floor_is_too_dark);
   return UNITY_END();
 }
