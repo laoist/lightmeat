@@ -5,10 +5,13 @@ what small shoe-mount meters leave out: very small apertures, very long times
 and reciprocity correction, so it serves pinhole cameras as well as lens
 cameras.
 
+**[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
+code running in your browser, with a knob to turn and a button to press.
+
 ## Status
 
-Early. The exposure sums, the built-in film list and the text for the screen
-are written and tested on a computer. Nothing has run on the real parts yet, so there is no wiring guide
+Early. The exposure sums, the built-in film list, the menu and the text for the
+screen are written and tested on a computer. Nothing has run on the real parts yet, so there is no wiring guide
 or case to print.
 
 ## What it will do
@@ -52,6 +55,10 @@ pio test -e native
 `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from the
 makers' published tables in
 [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+
+The simulator in `web/` is the same code compiled for the browser. With
+[Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
+installed, `web/build.sh` builds it into `_site/`.
 
 ## Adding a film
 
