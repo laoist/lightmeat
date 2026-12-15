@@ -44,6 +44,10 @@ _Avoid_: Adjusted time, final time
 A film stock as the meter knows it: a name, a box speed and a reciprocity correction.
 _Avoid_: Film profile, stock, emulsion
 
+**Built-in film**:
+A film that comes with the meter, with a reciprocity correction taken from its maker's published figures.
+_Avoid_: Preset film, default film, stock film
+
 **Custom film**:
 A film the user defines on the meter by entering its box speed and reciprocity correction, because it is not among the built-in films. It has a numbered slot instead of a name.
 _Avoid_: User film, unlisted film
@@ -51,6 +55,18 @@ _Avoid_: User film, unlisted film
 **Camera**:
 A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO and its compensation. The meter treats every camera the same way, whether it has a lens or a pinhole.
 _Avoid_: Profile, preset, mode, camera kind
+
+**Set value**:
+The aperture or the time the user has chosen on a camera. The meter works out the other one.
+_Avoid_: Priority, mode, fixed value
+
+**Result**:
+The aperture or the time the meter gives for a reading: whichever one is not the set value.
+_Avoid_: Answer, output, suggestion
+
+**Leftover**:
+The exposure still owed once a result has been moved to the nearest setting on its scale, in thirds of a stop. Positive means the setting gives too little exposure.
+_Avoid_: Remainder, error, deviation
 
 **Calibration**:
 The one-time adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface.

@@ -7,8 +7,8 @@ cameras.
 
 ## Status
 
-Early. The exposure sums and the built-in film list are written and tested on
-a computer. Nothing has run on the real parts yet, so there is no wiring guide
+Early. The exposure sums, the built-in film list and the text for the screen
+are written and tested on a computer. Nothing has run on the real parts yet, so there is no wiring guide
 or case to print.
 
 ## What it will do
@@ -52,6 +52,21 @@ pio test -e native
 `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from the
 makers' published tables in
 [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+
+## Adding a film
+
+Films join the built-in list by pull request:
+
+1. Add the maker's published reciprocity figures, with a link to the source,
+   to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+2. If the maker publishes a table of times and not an exponent, add its points
+   to `tools/fit_films.py` and run it to get the threshold and exponent.
+3. Add the film to `lib/films/films.cpp`, with a comment giving the source and
+   how far the fit is from the maker's figures.
+4. Add the maker's times to a test in `test/test_films/` and run the tests.
+
+Why films are a threshold and an exponent is in
+[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md).
 
 ## Licence
 

@@ -2,7 +2,7 @@
 
 #include "exposure.h"
 
-// A film stock as the meter knows it (see GLOSSARY.md).
+// A film as the meter knows it (see GLOSSARY.md).
 struct Film {
   const char* name;
   float boxSpeed;
