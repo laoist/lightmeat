@@ -31,6 +31,8 @@ jobs:
           pio pkg install -e native
       - name: Build the simulator
         run: web/build.sh _site
+      - name: Check the simulator behaves before publishing it
+        run: node web/smoke.js _site/sim.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

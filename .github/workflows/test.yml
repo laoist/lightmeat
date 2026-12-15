@@ -13,7 +13,7 @@ jobs:
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
       - name: Run the hardware-free tests
-        run: pio test -e native
+        run: tools/check.sh
 
   board:
     runs-on: ubuntu-latest

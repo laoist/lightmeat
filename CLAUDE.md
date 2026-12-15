@@ -27,3 +27,7 @@ Every commit carries its own docs. Before committing, check each of these agains
 - GitHub issues: the issue the change resolves, and any issue it makes out of date.
 
 The sweep is done when the report of the work names each of the five as updated or still true.
+
+## Check
+
+`tools/check.sh` is the one check, and what the workflows run. Run it before every commit; `--all` adds the board and the simulator.

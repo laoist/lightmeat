@@ -71,8 +71,13 @@ The sums have no hardware in them, so they run on a computer. Install
 then:
 
 ```sh
-pio test -e native
+tools/check.sh
 ```
+
+That runs `pio test -e native` and fails on a compiler warning in the project's
+own code. `tools/check.sh --all` also builds the firmware for the board and,
+with Emscripten installed, builds the simulator and checks it behaves. What a
+review looks for is in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
 `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from the
 makers' published tables in
