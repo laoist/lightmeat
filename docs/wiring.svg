@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="wiring-title wiring-desc" id="wiring-root">
+        <title id="wiring-title">Wiring the lightmeat meter</title>
+        <desc id="wiring-desc">The XIAO ESP32-S3 board with its screen and sensor on pins D4, D5, 3V3 and GND, the reading button on D0, the knob on D1, D3 and D8, every ground joined to the GND pin, and the battery on the pads under the board.</desc>
+        <defs>
+      <style>#wiring-root { --color-paper:   #f5f5f5;   
+      --color-ink:     #2d3142;   
+      --color-muted:   #4f5d75;   
+      --color-accent:  #bf4520;   
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #wiring-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #wiring-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#wiring-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="wiring-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="wiring-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="wiring-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment the <pattern> and the second <rect> below if you want the dotted paper look. -->
+          <!--
+          <pattern id="wiring-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- <rect width="100%" height="100%" fill="url(#wiring-dots)" opacity="0.55"/> -->
+
+        <!-- signal wires: straight across from the left-hand pins -->
+        <line x1="288" y1="168" x2="400" y2="168" stroke="#4f5d75" stroke-width="1.2"/>
+        <line x1="288" y1="208" x2="400" y2="208" stroke="#4f5d75" stroke-width="1.2"/>
+        <line x1="288" y1="288" x2="400" y2="288" stroke="#4f5d75" stroke-width="1.2"/>
+        <line x1="288" y1="328" x2="400" y2="328" stroke="#4f5d75" stroke-width="1.2"/>
+        <line x1="288" y1="368" x2="400" y2="368" stroke="#4f5d75" stroke-width="1.2"/>
+        <!-- 3V3: from the right-hand pin, round under the board, into the screen and sensor -->
+        <path d="M 560,248 H 584 Q 592,248 592,256 V 464 Q 592,472 584,472 H 248 Q 240,472 240,464 V 420" fill="none" stroke="#bf4520" stroke-width="1.4"/>
+        <!-- knob push to D8: hops over the 3V3 wire, then round under the board and up the left -->
+        <path d="M 560,368 H 584 a 8,8 0 0,1 16,0 H 608 Q 616,368 616,376 V 480 Q 616,488 608,488 H 104 Q 96,488 96,480 V 284 Q 96,276 104,276 H 112" fill="none" stroke="#4f5d75" stroke-width="1.2"/>
+        <!-- ground stubs: each ends at a GND point, and all GND points are joined -->
+        <line x1="112" y1="152" x2="80" y2="152" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <line x1="112" y1="248" x2="80" y2="248" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <line x1="152" y1="420" x2="152" y2="444" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <line x1="560" y1="208" x2="640" y2="208" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <!-- battery: a two-wire lead to the pads under the board, at the USB end -->
+        <path d="M 672,76 H 528 Q 520,76 520,84 V 120" fill="none" stroke="#bf4520" stroke-width="1.4"/>
+        <rect x="570" y="54" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="600" y="63" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BAT + AND −</text>
+        <!-- the board, seen from above -->
+        <rect x="400" y="120" width="160" height="320" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="120" width="160" height="320" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="456" y="124" width="48" height="16" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="480" y="135" fill="#4f5d75" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">USB-C</text>
+        <text x="480" y="272" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">XIAO ESP32-S3</text>
+        <text x="480" y="286" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">seen from above</text>
+        <text x="410" y="171" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D0</text>
+        <text x="410" y="211" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D1</text>
+        <text x="410" y="251" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D2</text>
+        <text x="410" y="291" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D3</text>
+        <text x="410" y="331" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D4 SDA</text>
+        <text x="410" y="371" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D5 SCL</text>
+        <text x="410" y="411" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">D6</text>
+        <text x="550" y="171" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">5V</text>
+        <text x="550" y="211" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">GND</text>
+        <text x="550" y="251" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">3V3</text>
+        <text x="550" y="291" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">D10</text>
+        <text x="550" y="331" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">D9</text>
+        <text x="550" y="371" fill="#2d3142" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">D8</text>
+        <text x="550" y="411" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">D7</text>
+        <!-- reading button -->
+        <rect x="112" y="124" width="176" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="112" y="124" width="176" height="56" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="216" y="147" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reading button</text>
+        <text x="120" y="155" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">leg 1</text>
+        <text x="280" y="171" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">leg 2</text>
+        <!-- knob -->
+        <rect x="112" y="196" width="176" height="104" rx="6" fill="#f5f5f5"/>
+        <rect x="112" y="196" width="176" height="104" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="216" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Knob</text>
+        <text x="216" y="238" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">rotary encoder</text>
+        <text x="280" y="211" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">A</text>
+        <text x="280" y="291" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">B</text>
+        <text x="120" y="251" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">common</text>
+        <text x="120" y="279" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">push switch</text>
+        <!-- screen and sensor: the same four wires go to both -->
+        <rect x="112" y="316" width="176" height="104" rx="6" fill="#f5f5f5"/>
+        <rect x="112" y="316" width="176" height="104" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="200" y="350" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Screen and sensor</text>
+        <text x="200" y="364" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OLED and VEML7700</text>
+        <text x="200" y="390" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">both share these four wires</text>
+        <text x="280" y="331" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">SDA</text>
+        <text x="280" y="371" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">SCL</text>
+        <text x="152" y="413" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GND</text>
+        <text x="240" y="413" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">VCC / VIN</text>
+        <!-- GND points -->
+        <rect x="32" y="140" width="48" height="24" rx="6" fill="#f5f5f5"/>
+        <rect x="32" y="140" width="48" height="24" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="56" y="155" fill="#2d3142" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GND</text>
+        <rect x="32" y="236" width="48" height="24" rx="6" fill="#f5f5f5"/>
+        <rect x="32" y="236" width="48" height="24" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="56" y="251" fill="#2d3142" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GND</text>
+        <rect x="128" y="444" width="48" height="24" rx="6" fill="#f5f5f5"/>
+        <rect x="128" y="444" width="48" height="24" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="152" y="459" fill="#2d3142" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GND</text>
+        <rect x="640" y="196" width="48" height="24" rx="6" fill="#f5f5f5"/>
+        <rect x="640" y="196" width="48" height="24" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="664" y="211" fill="#2d3142" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GND</text>
+        <!-- battery -->
+        <rect x="672" y="44" width="208" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="672" y="44" width="208" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="776" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Battery</text>
+        <text x="776" y="80" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3.7 V · two pads under the board</text>
+        <text x="776" y="94" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">− pad is nearest the USB port</text>
+        <!-- legend -->
+        <line x1="32" y1="540" x2="928" y2="540" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="32" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="104" y1="557" x2="136" y2="557" stroke="#4f5d75" stroke-width="1.2"/>
+        <text x="144" y="560" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">signal</text>
+        <line x1="208" y1="557" x2="240" y2="557" stroke="#bf4520" stroke-width="1.4"/>
+        <text x="248" y="560" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">power</text>
+        <line x1="304" y1="557" x2="336" y2="557" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <text x="344" y="560" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ground: join every GND point to the board GND pin</text>
+        <text x="928" y="560" fill="#8a91a3" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">grey pins are not used</text>
+
+      </svg>
