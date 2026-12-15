@@ -11,12 +11,16 @@ namespace {
 // same: the error is under a tenth of a stop, too small to show on film.
 const int kShutterScale[] = {1, 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000, 8000};
 
-// Aperture markings, a third of a stop apart, from f/1 to f/64.
+// Aperture markings, a third of a stop apart, from f/1 to f/1024: far enough
+// for a pinhole.
 const float kApertureScale[] = {1.0f, 1.1f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 2.2f, 2.5f, 2.8f,
                                 3.2f, 3.5f, 4.0f, 4.5f, 5.0f, 5.6f, 6.3f, 7.1f, 8.0f, 9.0f,
                                 10.0f, 11.0f, 13.0f, 14.0f, 16.0f, 18.0f, 20.0f, 22.0f,
                                 25.0f, 29.0f, 32.0f, 36.0f, 40.0f, 45.0f, 51.0f, 57.0f,
-                                64.0f};
+                                64.0f, 72.0f, 81.0f, 90.0f, 102.0f, 114.0f, 128.0f, 144.0f,
+                                161.0f, 180.0f, 203.0f, 228.0f, 256.0f, 287.0f, 323.0f,
+                                360.0f, 406.0f, 456.0f, 512.0f, 575.0f, 645.0f, 720.0f,
+                                813.0f, 912.0f, 1024.0f};
 
 const int kFastestShutter = static_cast<int>(std::size(kShutterScale)) - 1;
 const int kSmallestAperture = static_cast<int>(std::size(kApertureScale)) - 1;
@@ -41,7 +45,7 @@ Exposure expose(float ev, const Camera& camera) {
   // What the scene asks for, as fNumber squared over seconds.
   float light = std::pow(2.0f, ev - camera.compensationStops) * camera.ratedIso / 100.0f;
 
-  if (camera.kind == Kind::Lens && camera.set == Set::Time) {
+  if (camera.set == Set::Time) {
     exposure.correctedSeconds = camera.seconds;
     if (camera.seconds <= 1.0f) {
       exposure.shutterDenominator =
@@ -61,7 +65,7 @@ Exposure expose(float ev, const Camera& camera) {
   exposure.correctedSeconds =
       correct(exposure.meteredSeconds, film.thresholdSeconds, film.exponent);
   exposure.tooLong = exposure.correctedSeconds > kLongestSeconds;
-  if (camera.kind == Kind::Lens && exposure.correctedSeconds <= 1.0f) {
+  if (exposure.correctedSeconds <= 1.0f) {
     float stops = -std::log2(exposure.correctedSeconds);
     int step = nearestStep(stops, kFastestShutter);
     exposure.shutterDenominator = kShutterScale[step];

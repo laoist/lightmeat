@@ -49,16 +49,8 @@ A film the user defines on the meter by entering its box speed and reciprocity c
 _Avoid_: User film, unlisted film
 
 **Camera**:
-A camera the user owns, stored on the meter together with the film loaded in it, its rated ISO and its compensation. Either a pinhole camera or a lens camera.
-_Avoid_: Profile, preset, mode
-
-**Pinhole camera**:
-A camera with one fixed aperture, given as an f-number, and no shutter scale. It is timed by hand, so the meter gives exact times.
-_Avoid_: Fixed-aperture mode
-
-**Lens camera**:
-A camera whose aperture and shutter speed both come from standard scales, for which the meter gives the nearest setting on those scales. Times longer than the shutter scale are exact, as for a pinhole camera.
-_Avoid_: Regular camera, normal camera
+A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO and its compensation. The meter treats every camera the same way, whether it has a lens or a pinhole.
+_Avoid_: Profile, preset, mode, camera kind
 
 **Calibration**:
 The one-time adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface.

@@ -13,11 +13,12 @@ or case to print.
 
 ## What it will do
 
-- Take a reflective reading over a 45° angle and show the EV.
+- Take a reflective reading over a 45° angle.
 - Store four cameras, each with its loaded film, rated ISO and compensation.
-- Pinhole camera: give an exact time for any whole f-number from 1 to 999.
-- Lens camera: give the nearest shutter speed or aperture, with the leftover
-  in thirds of a stop.
+- Work the same way for every camera, with apertures from f/1 to f/1024: set
+  the aperture or the time and it gives the other.
+- Give short times as the nearest shutter speed, with the leftover in thirds
+  of a stop, and times over a second exactly.
 - Lengthen long times for the loaded film's reciprocity failure, from the
   maker's own figures. Thirteen films are built in and four more can be
   entered on the meter.

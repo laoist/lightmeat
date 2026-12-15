@@ -4,7 +4,7 @@ What v1 is, how it behaves and what it is built from, as agreed on 2026-12-15. T
 
 ## Goal
 
-An open-source physical light **meter** for film photographers that handles what shoe-mount meters such as KEKS do not: very small apertures, very long times and **reciprocity correction**. It must serve both **pinhole cameras** and **lens cameras**.
+An open-source physical light **meter** for film photographers that handles what shoe-mount meters such as KEKS do not: very small apertures, very long times and **reciprocity correction**. It must serve pinhole cameras as well as cameras with a lens.
 
 v1 is done when one working unit exists and someone else could build it from this repo alone.
 
@@ -24,28 +24,29 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 - **Reflective metering** only, with a 45° **metering angle**.
 - Pressing the reading button takes one **reading**, which stays on screen until the next press.
-- The screen shows the **EV** of the reading in small type.
-- If the scene is darker than the sensor can read reliably, the meter says so instead of showing a number.
+- If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
+- Changing a setting after a reading recalculates the result from that reading straight away.
 
 ### Cameras
 
-- The meter stores four **cameras**. Each is a pinhole camera or a lens camera.
-- Each camera carries its loaded **film**, its **rated ISO** and its **compensation**. Switching camera switches all three.
-- **Pinhole camera**: one aperture, entered as a whole f-number from 1 to 999. The meter gives an exact time, such as "2 min 14 s".
-- **Lens camera**: the user sets either the aperture or the time and the meter gives the other.
-  - Shutter speeds are on a full-stop scale from 1/8000 s to 1 s; apertures are in thirds of a stop from f/1 to f/64.
-  - The result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +⅓".
-  - Times longer than 1 second are exact, as for a pinhole camera.
-  - When the answer is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/64) and the leftover says by how many thirds of a stop it is out.
+- The meter stores four **cameras**, numbered 1 to 4. They have no names.
+- Each camera carries its aperture or time setting, its loaded **film**, its **rated ISO** and its **compensation**. Switching camera switches all of them.
+- Every camera works the same way, whether it has a lens or a pinhole. The user sets either the aperture or the time and the meter gives the other.
+  - Apertures are in thirds of a stop from f/1 to f/1024. A pinhole camera is a camera left at its one aperture, to the nearest third of a stop.
+  - The times that can be set are the shutter speeds from 1/8000 s to 1 s in full stops, then 2, 4, 8, 15, 30 and 60 s.
+  - A result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +⅓".
+  - Times longer than 1 second are exact, such as "2m 14s".
+  - When the answer is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
 
 ### Film and reciprocity
 
 - A film is a name, a **box speed** and a reciprocity correction.
 - The reciprocity correction is a threshold and an exponent `p`. Above the threshold, **corrected time** = threshold × (**metered time** ÷ threshold) ^ `p`; at or below it, nothing changes. With a threshold of 1 second this is the metered time raised to `p`. See [ADR 0001](adr/0001-reciprocity-as-threshold-and-exponent.md).
-- The rated ISO starts at box speed and can be changed per camera. Exposures are calculated from the rated ISO.
-- Compensation is one value in stops, in thirds, per camera. Positive means more exposure: a 3-stop ND filter is +3.
-- Reciprocity correction applies to every camera. When the user sets a time on a lens camera, that time is the real time on the shutter, and the meter works the correction backwards to find the aperture.
-- The corrected time is shown large and the metered time small.
+- The rated ISO starts at box speed and can be changed per camera, from ISO 1 to 6400 in thirds of a stop. Exposures are calculated from the rated ISO.
+- Loading a different film in a camera resets its rated ISO to the new film's box speed. Compensation stays as it was.
+- Compensation is one value per camera, from −5 to +20 stops in thirds. Positive means more exposure: a 3-stop ND filter is +3.
+- Reciprocity correction applies to every camera. When the user sets the time, that time is the real time on the shutter, and the meter works the correction backwards to find the aperture.
+- Only the corrected time is shown. A small "R" beside it says that reciprocity correction has lengthened it.
 - Corrected times over 24 hours show "too long".
 
 Built-in films. Each film's numbers come from its maker's own data sheet; the makers' figures and sources are in [`docs/research/film-reciprocity.md`](research/film-reciprocity.md), and `tools/fit_films.py` reproduces the fitted ones.
@@ -63,17 +64,38 @@ How closely each maker's figures are followed:
 - Acros II follows Fuji's single step to within a quarter of a stop.
 - Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
-There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only. A new named film is added by contributing to the built-in list.
+There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 1/2, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
+
+### Screen and controls
+
+After a reading the screen shows three lines, the same for every camera:
+
+```
+1  HP5+          ISO 400
+f/256                 +3
+2m 14s R
+```
+
+- Top: camera number, film and rated ISO.
+- Middle: the value the user set, and the compensation when it is not zero.
+- Bottom, large: the result.
+
+Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
+
+On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
+
+Holding the knob opens the settings. For the selected camera: whether the aperture or the time is set, and the film. For the whole meter: the four custom films, the sleep time and calibration. Holding again leaves the settings. This menu is a first version, to be refined once it can be tried on the real meter.
 
 ### Power and memory
 
-- The meter sleeps after 30 seconds untouched. Any control wakes it.
+- The meter sleeps after 30 seconds untouched. A setting can stop it sleeping at all.
+- The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing.
 - It wakes exactly as it was: same camera, film, settings and last reading.
 - There is no power switch.
 
 ### Calibration
 
-Each unit needs **calibration** once: a single adjustment in stops, stored on the meter. It is set by pointing the meter and a trusted phone metering app at the same evenly lit wall and adjusting until the EV figures agree.
+Each unit needs **calibration** once: a single adjustment in stops, stored on the meter. It is set by pointing the meter and a trusted phone metering app at the same evenly lit wall and adjusting until the **EV** figures agree. The calibration screen is the only place the EV is shown.
 
 ## Build
 
@@ -94,7 +116,7 @@ Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the too
 
 None of these has been measured on real parts.
 
-- **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. Behind an ideal 45° tube 0.06 lux is about EV 0 at ISO 100. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits lens cameras at night. The TSL2591 is the fallback if that matters, but its low end is unproven.
+- **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. Behind an ideal 45° tube 0.06 lux is about EV 0 at ISO 100. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits night-time use with a lens. The TSL2591 is the fallback if that matters, but its low end is unproven.
 - **Slow readings in the dark.** The sensor library tries each sensitivity in turn, so a reading in very low light takes about 4 seconds.
 - **Sensor library figure.** The Adafruit library converts counts to lux with an older datasheet figure (0.0036 lux a count, not 0.0042), so its lux reads about 0.2 stop low. Calibration takes this up.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
@@ -105,8 +127,6 @@ None of these has been measured on real parts.
 
 ## Not yet decided
 
-- The allowed ranges for rated ISO and compensation
-- Screen layout and the settings menu
 - Pin assignments, wiring and the case design
 
 ## Sources

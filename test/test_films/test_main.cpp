@@ -29,7 +29,6 @@ void assertPublished(const char* name, float metered, float published, float tol
   TEST_ASSERT_NOT_NULL_MESSAGE(film, name);
 
   Camera pinhole{};
-  pinhole.kind = Kind::Pinhole;
   pinhole.fNumber = 256.0f;
   pinhole.ratedIso = 100.0f;
   pinhole.reciprocity = film->reciprocity;
