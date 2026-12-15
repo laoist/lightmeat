@@ -36,6 +36,7 @@ v1 is done when one working unit exists and someone else could build it from thi
   - Shutter speeds are on a full-stop scale from 1/8000 s to 1 s; apertures are in thirds of a stop from f/1 to f/64.
   - The result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +⅓".
   - Times longer than 1 second are exact, as for a pinhole camera.
+  - When the answer is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/64) and the leftover says by how many thirds of a stop it is out.
 
 ### Film and reciprocity
 

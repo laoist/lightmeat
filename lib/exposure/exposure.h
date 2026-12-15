@@ -3,9 +3,10 @@
 // The exposure sums: no hardware in here, so it is tested on a computer.
 // Vocabulary follows GLOSSARY.md.
 
-struct Film {
+// A film's reciprocity correction.
+struct Reciprocity {
   float thresholdSeconds;  // no correction at or below this
-  float exponent;
+  float exponent;          // 1 means no correction
 };
 
 enum class Kind { Pinhole, Lens };
@@ -13,12 +14,12 @@ enum class Set { Aperture, Time };  // which one the user chose; the meter gives
 
 struct Camera {
   Kind kind;
-  Set set;
-  float fNumber;  // when the aperture is set
-  float seconds;  // when the time is set: real time on the shutter
+  Set set;                  // lens cameras only; a pinhole always gives a time
+  float fNumber;            // when the aperture is set
+  float seconds;            // when the time is set: real time on the shutter
   float ratedIso;
   float compensationStops;  // positive means more exposure
-  Film film;
+  Reciprocity reciprocity;  // of the loaded film
 };
 
 struct Exposure {
@@ -27,7 +28,7 @@ struct Exposure {
   int leftoverThirds;      // exposure still owed after snapping, in thirds of a stop
   float meteredSeconds;
   float correctedSeconds;
-  bool tooLong;  // corrected time is over 24 hours
+  bool tooLong;            // corrected time is over 24 hours
 };
 
 Exposure expose(float ev, const Camera& camera);
