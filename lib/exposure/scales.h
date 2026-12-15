@@ -5,6 +5,10 @@
 extern const float kApertureScale[];
 extern const int kApertureCount;
 
+// Shutter speeds as their markings: 1/x s, from 1 s to the fastest.
+extern const int kShutterScale[];
+extern const int kShutterCount;
+
 float stepRatedIso(float iso, int clicks);
 float stepCompensation(float stops, int clicks);  // a click is a third of a stop
 float stepAperture(float fNumber, int clicks);

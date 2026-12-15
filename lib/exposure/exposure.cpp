@@ -3,16 +3,13 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 
 namespace {
 
-// Dial markings, one stop apart. They are nominal: 1/125 is really 1/128 s, and
-// f/5.6 really f/5.66. A marking the user sets is taken at face value all the
-// same: the error is under a tenth of a stop, too small to show on film.
-const int kShutterScale[] = {1, 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000, 8000};
-
-const int kFastestShutter = static_cast<int>(std::size(kShutterScale)) - 1;
+// The scales' markings are nominal: 1/125 is really 1/128 s, and f/5.6 really
+// f/5.66. A marking the user sets is taken at face value all the same: the
+// error is under a tenth of a stop, too small to show on film.
+const int kFastestShutter = kShutterCount - 1;
 const int kSmallestAperture = kApertureCount - 1;
 const float kLongestSeconds = 24.0f * 60.0f * 60.0f;
 

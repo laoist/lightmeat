@@ -16,6 +16,10 @@ const float kApertureScale[] = {1.0f, 1.1f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 2.2f, 
                                 813.0f, 912.0f, 1024.0f};
 const int kApertureCount = static_cast<int>(std::size(kApertureScale));
 
+// Shutter speed markings, one stop apart.
+const int kShutterScale[] = {1, 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000, 8000};
+const int kShutterCount = static_cast<int>(std::size(kShutterScale));
+
 namespace {
 const float kIsoScale[] = {1.0f,    1.2f,    1.6f,    2.0f,    2.5f,    3.0f,    4.0f,   5.0f,
                            6.0f,    8.0f,    10.0f,   12.0f,   16.0f,   20.0f,   25.0f,  32.0f,
@@ -48,16 +52,16 @@ float stepAperture(float fNumber, int clicks) {
 }
 
 float stepSetSeconds(float seconds, int clicks) {
-  // Stepped by its place in stops, since the short times are too close together
-  // to tell apart by their difference.
-  static const float kSetSeconds[] = {1.0f / 8000, 1.0f / 4000, 1.0f / 2000, 1.0f / 1000,
-                                      1.0f / 500,  1.0f / 250,  1.0f / 125,  1.0f / 60,
-                                      1.0f / 30,   1.0f / 15,   1.0f / 8,    1.0f / 4,
-                                      1.0f / 2,    1.0f,        2.0f,        4.0f,
-                                      8.0f,        15.0f,       30.0f,       60.0f};
-  const int last = static_cast<int>(std::size(kSetSeconds)) - 1;
-  int nearest = std::clamp(static_cast<int>(std::lround(std::log2(seconds))) + 13, 0, last);
-  return kSetSeconds[std::clamp(nearest + clicks, 0, last)];
+  // The times that can be set are the shutter speeds, fastest first, and then
+  // these longer ones. A time's place is found by its stops, since the short
+  // times are too close together to tell apart by their difference.
+  static const float kLongSeconds[] = {2.0f, 4.0f, 8.0f, 15.0f, 30.0f, 60.0f};
+  const int oneSecond = kShutterCount - 1;
+  const int last = oneSecond + static_cast<int>(std::size(kLongSeconds));
+  int nearest = static_cast<int>(std::lround(std::log2(seconds))) + oneSecond;
+  int place = std::clamp(std::clamp(nearest, 0, last) + clicks, 0, last);
+  return place <= oneSecond ? 1.0f / kShutterScale[oneSecond - place]
+                            : kLongSeconds[place - oneSecond - 1];
 }
 
 float stepThresholdSeconds(float seconds, int clicks) {
