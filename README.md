@@ -80,9 +80,13 @@ Films join the built-in list by pull request:
 3. Add the film to `lib/films/films.cpp`, with a comment giving the source and
    how far the fit is from the maker's figures.
 4. Add the maker's times to a test in `test/test_films/` and run the tests.
+   They also check that the film's name fits the screen; "Fomapan 400" is
+   about as long as a name can be.
 
 Why films are a threshold and an exponent is in
-[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md).
+[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md). Why new
+behaviour belongs in `lib/` and not `src/` is in
+[ADR 0003](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md).
 
 ## Licence
 

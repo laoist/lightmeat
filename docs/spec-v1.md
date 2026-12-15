@@ -92,7 +92,8 @@ Holding the knob opens the settings, where a click moves to the next item and tu
 
 - The meter sleeps after 30 seconds untouched. A setting can stop it sleeping at all.
 - The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing.
-- It wakes exactly as it was: same camera, film, settings and last reading.
+- It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
+- What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it.
 - There is no power switch.
 
 ### Calibration
@@ -112,6 +113,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
 | Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
+| Simulator | The firmware's own code compiled for the browser, published with GitHub Pages | The design can be tried before the parts exist; see [ADR 0003](adr/0003-one-codebase-for-board-tests-and-simulator.md) |
 
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 

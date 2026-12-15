@@ -68,6 +68,14 @@ _Avoid_: Answer, output, suggestion
 The exposure still owed once a result has been moved to the nearest setting on its scale, in thirds of a stop. Positive means the setting gives too little exposure.
 _Avoid_: Remainder, error, deviation
 
+**Reciprocity mark**:
+The "R" shown beside a result when reciprocity correction has lengthened the time.
+_Avoid_: R flag, correction warning, asterisk
+
+**Simulator**:
+The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the sensor and the screen.
+_Avoid_: Emulator, demo, mock-up
+
 **Calibration**:
 The one-time adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface.
 _Avoid_: Offset, trim, tuning
