@@ -34,18 +34,32 @@
     padding: 1.25rem;
     margin: 1.5rem 0;
   }
+  /* The real screen is 128 x 64 dots. Sizes here are in those dots (--dot), with
+     small text 6 dots wide and large text 12, as the usual screen fonts are, so
+     text that would not fit the real screen is cut off here too. */
   .screen {
+    container-type: inline-size;
     background: var(--glass);
     color: var(--lit);
-    border-radius: 0.4rem;
-    padding: 0.6rem 0.75rem;
+    border-radius: 0.3rem;
+    width: 100%;
+    max-width: 20rem;
+    margin: 0 auto;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    min-height: 8.2rem;
   }
-  .row { display: flex; justify-content: space-between; gap: 0.5rem; min-height: 1.6rem; }
-  .row span, .large span { padding: 0 0.2rem; white-space: pre; }
-  .large { font-size: 2rem; line-height: 1.5; margin-top: 0.4rem; min-height: 3rem; }
-  .on { background: var(--lit); color: var(--glass); border-radius: 0.15rem; }
+  .screen > div { --dot: calc(100cqw / 128); white-space: nowrap; overflow: hidden; }
+  .row {
+    display: flex; justify-content: space-between;
+    font-size: calc(10 * var(--dot)); line-height: calc(12 * var(--dot)); height: calc(13 * var(--dot));
+  }
+  .large {
+    font-size: calc(20 * var(--dot)); line-height: calc(24 * var(--dot));
+    height: calc(24 * var(--dot)); margin-top: calc(6 * var(--dot));
+  }
+  .row span, .large span { white-space: pre; }
+  .on { background: var(--lit); color: var(--glass); }
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
   .knob {
@@ -118,6 +132,8 @@
   next one, and hold it to open or leave the settings.</p>
   <p>Keys: <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>Enter</kbd> click, <kbd>H</kbd> hold,
   <kbd>R</kbd> read. Sleeping after 30 seconds is not simulated.</p>
+  <p>The screen is drawn at the shape of the real one, a 0.96 inch display of 128 by 64 dots,
+  but in your browser's own font, so how text fits is close to the real thing and not exact.</p>
 </main>
 
 <script src="sim.js"></script>
