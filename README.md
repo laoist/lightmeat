@@ -1,4 +1,4 @@
-# lightmeat
+# 💡🥩 lightmeat
 
 An open-source physical light meter for film photographers. It is built for
 what small shoe-mount meters leave out: very small apertures, very long times
