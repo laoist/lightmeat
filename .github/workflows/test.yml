@@ -14,3 +14,19 @@ jobs:
         run: pip install --upgrade platformio
       - name: Run the hardware-free tests
         run: pio test -e native
+
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+      - name: Build the firmware for the board
+        run: pio run -e xiao
