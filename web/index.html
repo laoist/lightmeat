@@ -45,7 +45,9 @@
     aspect-ratio: 2 / 1;
     image-rendering: pixelated;
   }
-  .screen.real { width: 0.87in; border-radius: 0; }  /* the glass is about 22 mm wide */
+  /* The glass is about 22 mm wide. 128 dots rarely divide evenly into that, so
+     the dots are blended there; left sharp, some would be drawn wider than others. */
+  .screen.real { width: 0.87in; border-radius: 0; image-rendering: auto; }
   .size { display: block; margin-top: 0.75rem; color: #c9c9cf; font-weight: 400; font-size: 0.9rem; }
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }

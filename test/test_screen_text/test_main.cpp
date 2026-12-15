@@ -58,13 +58,14 @@ void test_a_shutter_speed_is_written_as_on_the_dial(void) {
   TEST_ASSERT_EQUAL_STRING("1s", lineForShutter(1).c_str());
 }
 
-// The leftover is its own piece of text, shown beside the result.
+// The leftover is its own piece of text, shown beside the result. A third of
+// a stop is written 0.3 and two thirds 0.7, as cameras show them.
 void test_the_leftover_is_written_in_thirds_and_left_out_when_exact(void) {
   TEST_ASSERT_EQUAL_STRING("", leftoverOf(0).c_str());
-  TEST_ASSERT_EQUAL_STRING("+⅓", leftoverOf(1).c_str());
-  TEST_ASSERT_EQUAL_STRING("-⅔", leftoverOf(-2).c_str());
-  TEST_ASSERT_EQUAL_STRING("+1⅓", leftoverOf(4).c_str());
-  TEST_ASSERT_EQUAL_STRING("-3", leftoverOf(-9).c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", leftoverOf(1).c_str());
+  TEST_ASSERT_EQUAL_STRING("-0.7", leftoverOf(-2).c_str());
+  TEST_ASSERT_EQUAL_STRING("+1.3", leftoverOf(4).c_str());
+  TEST_ASSERT_EQUAL_STRING("-3.0", leftoverOf(-9).c_str());
 }
 
 // 16 s metered on HP5+ is corrected to 37.8 s. The mark is its own piece of
@@ -139,9 +140,9 @@ void test_a_set_time_is_written_as_a_shutter_speed_or_in_seconds(void) {
 }
 
 void test_compensation_is_written_in_thirds_and_left_out_when_zero(void) {
-  TEST_ASSERT_EQUAL_STRING("+3", compensationText(3.0f).c_str());
-  TEST_ASSERT_EQUAL_STRING("+1⅓", compensationText(4.0f / 3.0f).c_str());
-  TEST_ASSERT_EQUAL_STRING("-⅔", compensationText(-2.0f / 3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("+3.0", compensationText(3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("+1.3", compensationText(4.0f / 3.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("-0.7", compensationText(-2.0f / 3.0f).c_str());
   TEST_ASSERT_EQUAL_STRING("", compensationText(0.0f).c_str());
 }
 

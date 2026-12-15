@@ -85,7 +85,7 @@ ScreenText screenText(const Meter& meter) {
     case Field::Compensation:
       screen.highlighted = Piece::MiddleRight;
       // Nothing is shown for no compensation, so give the highlight something to sit on.
-      if (screen.middleRight.empty()) screen.middleRight = "0";
+      if (screen.middleRight.empty()) screen.middleRight = "0.0";
       break;
     case Field::RatedIso:
       screen.highlighted = Piece::TopRight;

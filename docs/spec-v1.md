@@ -34,7 +34,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 - Every camera works the same way, whether it has a lens or a pinhole. The user sets either the aperture or the time and the meter gives the other.
   - Apertures are in thirds of a stop from f/1 to f/1024. A pinhole camera is a camera left at its one aperture, to the nearest third of a stop.
   - The times that can be set are the shutter speeds from 1/8000 s to 1 s in full stops, then 2, 4, 8, 15, 30 and 60 s.
-  - A result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +⅓".
+  - A result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +0.3". Thirds are written as cameras show them: 0.3 for a third and 0.7 for two thirds.
   - Times longer than 1 second are exact, such as "2m 14s".
   - When the answer is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
 
@@ -72,7 +72,7 @@ After a reading the screen shows three lines, the same for every camera:
 
 ```
 1 HP5+              400
-f/256                +3
+f/256              +3.0
 2m 14s                R
 ```
 

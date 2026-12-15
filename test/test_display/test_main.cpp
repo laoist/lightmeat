@@ -45,7 +45,7 @@ ScreenText mainScreen() {
   text.topLeft = "1 HP5+";
   text.topRight = "400";
   text.middleLeft = "f/256";
-  text.middleRight = "+1⅓";
+  text.middleRight = "+1.3";
   text.large = "2m 14s";
   text.reciprocityMark = "R";
   text.highlighted = Piece::MiddleLeft;
@@ -94,14 +94,14 @@ void test_the_longest_text_in_each_place_fits(void) {
   text.topLeft = "4 Fomapan 400";
   text.topRight = "6400";
   text.middleLeft = "f/1024";
-  text.middleRight = "+19⅔";
+  text.middleRight = "+19.7";
   text.highlighted = Piece::MiddleRight;
 
   // Shutter speeds and apertures can carry a leftover; long times cannot.
   const char* const settings[] = {"1/8000", "f/1024", "1/125", "f/5.6"};
   for (const char* setting : settings) {
     text.large = setting;
-    text.leftover = "-12⅔";
+    text.leftover = "-12.7";
     text.reciprocityMark = "R";
     bool fits = drawScreen(&display, text);
     show(setting);

@@ -206,7 +206,7 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   // A third of a stop darker (EV 14.67 is 1495.7 lux) leaves 1/500 a third short.
   // At f/256 in EV 10 (58.9 lux), HP5+ lengthens 16 s to 38 s.
   takeReading(meter, 1495.7f);
-  TEST_ASSERT_EQUAL_STRING("+⅓", screenText(meter).leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).leftover.c_str());
   turn(meter, 24);
   takeReading(meter, 58.9f);
   TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
@@ -222,9 +222,9 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
 
   click(meter);  // compensation: shown even at zero while the knob is on it
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleRight);
-  TEST_ASSERT_EQUAL_STRING("0", screenText(meter).middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("0.0", screenText(meter).middleRight.c_str());
   turn(meter, 4);
-  TEST_ASSERT_EQUAL_STRING("+1⅓", screenText(meter).middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("+1.3", screenText(meter).middleRight.c_str());
 
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopRight);

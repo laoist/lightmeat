@@ -35,14 +35,13 @@ std::string shutterText(long denominator) {
   return denominator == 1 ? "1s" : "1/" + std::to_string(denominator);
 }
 
-// Thirds of a stop as "+1⅓" or "-⅔"; nothing for zero.
+// Thirds of a stop the way cameras show them: "+0.3", "-0.7", "+1.0". Nothing
+// for zero. Plain digits stay clear on a small screen where a ⅓ does not.
 std::string thirdsText(long thirds) {
   if (thirds == 0) return "";
-  static const char* const kFractions[] = {"", "⅓", "⅔"};
+  static const char* const kDecimals[] = {".0", ".3", ".7"};
   long size = std::labs(thirds);
-  std::string text = thirds > 0 ? "+" : "-";
-  if (size >= 3) text += std::to_string(size / 3);
-  return text + kFractions[size % 3];
+  return (thirds > 0 ? "+" : "-") + std::to_string(size / 3) + kDecimals[size % 3];
 }
 }  // namespace
 
