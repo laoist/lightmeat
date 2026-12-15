@@ -159,6 +159,8 @@ None of these has been measured on real parts.
 
 ## Sources
 
+The comparison of sensors, boards and screens behind the Build table is in [`docs/research/hardware.md`](research/hardware.md).
+
 - VEML7700 datasheet: https://www.vishay.com/docs/84286/veml7700.pdf
 - VEML7700 application note: https://www.vishay.com/docs/84323/designingveml7700.pdf
 - Adafruit VEML7700 library: https://github.com/adafruit/Adafruit_VEML7700
