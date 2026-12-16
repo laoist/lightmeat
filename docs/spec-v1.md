@@ -99,7 +99,7 @@ Holding the knob opens the settings, where a click moves to the next item and tu
 - If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
 - It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
-- What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it.
+- What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
 - There is no power switch.
 
 ### Calibration

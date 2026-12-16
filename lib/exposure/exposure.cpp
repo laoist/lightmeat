@@ -1,16 +1,10 @@
 #include "exposure.h"
 #include "scales.h"
 
-#include <algorithm>
 #include <cmath>
 
 namespace {
 
-// The scales' markings are nominal: 1/125 is really 1/128 s, and f/5.6 really
-// f/5.66. A marking the user sets is taken at face value all the same: the
-// error is under a tenth of a stop, too small to show on film.
-const int kFastestShutter = kShutterCount - 1;
-const int kSmallestAperture = kApertureCount - 1;
 const float kLongestSeconds = 24.0f * 60.0f * 60.0f;
 
 // Lengthens a time past the threshold by the exponent. Passing 1 / exponent undoes it.
@@ -19,13 +13,11 @@ float correct(float seconds, float thresholdSeconds, float exponent) {
   return thresholdSeconds * std::pow(seconds / thresholdSeconds, exponent);
 }
 
-// The step on a scale nearest to a position, held within the scale.
-int nearestStep(float position, int lastStep) {
-  return std::clamp(static_cast<int>(std::lround(position)), 0, lastStep);
-}
-
 }  // namespace
 
+// The scales' markings are nominal: 1/125 is really 1/128 s, and f/5.6 really
+// f/5.66. A marking the user sets is taken at face value all the same: the
+// error is under a tenth of a stop, too small to show on film.
 Exposure expose(float ev, const Camera& camera) {
   Exposure exposure{};
   const Reciprocity& film = camera.reciprocity;
@@ -34,16 +26,13 @@ Exposure expose(float ev, const Camera& camera) {
 
   if (camera.set == Set::Time) {
     exposure.correctedSeconds = camera.seconds;
-    if (camera.seconds <= 1.0f) {
-      exposure.shutterDenominator =
-          kShutterScale[nearestStep(-std::log2(camera.seconds), kFastestShutter)];
-    }
+    exposure.shutterDenominator = nearestShutterSpeed(camera.seconds).marking;
     exposure.meteredSeconds =
         correct(camera.seconds, film.thresholdSeconds, 1.0f / film.exponent);
-    float thirds = 3.0f * std::log2(exposure.meteredSeconds * light);
-    int step = nearestStep(thirds, kSmallestAperture);
-    exposure.fNumber = kApertureScale[step];
-    exposure.leftoverThirds = static_cast<int>(std::lround(step - thirds));
+    // The f-number squared is the metered time times the light, and each stop doubles it.
+    ApertureMarking aperture = nearestAperture(std::log2(exposure.meteredSeconds * light));
+    exposure.fNumber = aperture.fNumber;
+    exposure.leftoverThirds = aperture.leftoverThirds;
     return exposure;
   }
 
@@ -52,12 +41,9 @@ Exposure expose(float ev, const Camera& camera) {
   exposure.correctedSeconds =
       correct(exposure.meteredSeconds, film.thresholdSeconds, film.exponent);
   exposure.tooLong = exposure.correctedSeconds > kLongestSeconds;
-  if (exposure.correctedSeconds <= 1.0f) {
-    float stops = -std::log2(exposure.correctedSeconds);
-    int step = nearestStep(stops, kFastestShutter);
-    exposure.shutterDenominator = kShutterScale[step];
-    exposure.leftoverThirds = static_cast<int>(std::lround((step - stops) * 3.0f));
-  }
+  ShutterMarking speed = nearestShutterSpeed(exposure.correctedSeconds);
+  exposure.shutterDenominator = speed.marking;
+  exposure.leftoverThirds = speed.leftoverThirds;
   return exposure;
 }
 

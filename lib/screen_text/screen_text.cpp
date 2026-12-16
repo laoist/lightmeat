@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "scales.h"
+
 namespace {
 // A hand-timed exposure: "2.4s", "37s", "2m 14s" or "4h 12m". Each is rounded
 // first, so a time that rounds up moves to the next way of writing it.
@@ -60,7 +62,8 @@ std::string reciprocityMark(const Exposure& exposure) {
 
 std::string setValueText(const Camera& camera) {
   if (camera.set == Set::Aperture) return apertureText(camera.fNumber);
-  if (camera.seconds <= 1.0f) return shutterText(std::lround(1.0f / camera.seconds));
+  int marking = nearestShutterSpeed(camera.seconds).marking;
+  if (marking > 0) return shutterText(marking);
   // Set times over a second are whole seconds, up to 60.
   char text[16];
   std::snprintf(text, sizeof text, "%gs", camera.seconds);

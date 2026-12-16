@@ -1,14 +1,10 @@
 #pragma once
-// The scales the knob steps values along (see docs/spec-v1.md). Each step
-// function moves a value by a number of clicks and stops at the ends.
+// The scales values sit on (see docs/spec-v1.md), and everything that depends
+// on where a scale's markings are: stepping a value along it as the knob
+// turns, moving an exact value to its nearest marking, and putting a stored
+// number back on it. The markings themselves are not visible from outside.
 
-extern const float kApertureScale[];
-extern const int kApertureCount;
-
-// Shutter speeds as their markings: 1/x s, from 1 s to the fastest.
-extern const int kShutterScale[];
-extern const int kShutterCount;
-
+// Each step function moves a value by a number of clicks and stops at the ends.
 float stepRatedIso(float iso, int clicks);
 float stepCompensation(float stops, int clicks);  // a click is a third of a stop
 float stepAperture(float fNumber, int clicks);
@@ -19,3 +15,26 @@ float stepThresholdSeconds(float seconds, int clicks);
 float stepExponent(float exponent, int clicks);  // a click is 0.01
 
 float stepCalibration(float stops, int clicks);  // a click is a tenth of a stop
+
+// An exact value moved to the nearest marking on its scale, with the leftover:
+// the exposure still owed, in thirds of a stop, positive when the marking gives
+// too little. A value off the end of a scale gets the end.
+struct ShutterMarking {
+  int marking;  // the x of 1/x s, or 0 for a time over a second: timed by hand, it has no marking
+  int leftoverThirds;
+};
+ShutterMarking nearestShutterSpeed(float seconds);
+
+struct ApertureMarking {
+  float fNumber;
+  int leftoverThirds;
+};
+// The aperture is given as stops smaller than f/1: f/16 is 8, since each stop
+// doubles the f-number squared.
+ApertureMarking nearestAperture(float stopsPastF1);
+
+// A stored number put on its scale. One off the scale goes to its nearest end.
+// One that is no number at all, or a set time of zero or less, gets the fallback.
+// A custom film's box speed is on the rated ISO's scale.
+enum class Scale { RatedIso, Compensation, Aperture, SetSeconds, ThresholdSeconds, Exponent, Calibration };
+float onScale(Scale scale, float value, float fallback);

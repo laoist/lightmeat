@@ -16,12 +16,6 @@ uint16_t checkOf(const Saved& saved) {
   for (size_t i = 0; i < offsetof(Saved, check); i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
   return sum;
 }
-
-// A stored number moved onto its scale. One that is not a number at all gets
-// the fallback.
-float onScale(float value, float (*step)(float, int), float fallback) {
-  return std::isfinite(value) ? step(value, 0) : fallback;
-}
 }  // namespace
 
 Saved saveMeter(const Meter& meter) {
@@ -73,20 +67,20 @@ Meter restoreMeter(const void* bytes, size_t length) {
     // been loaded: the camera keeps that film and its box speed from newMeter.
     bool filmKnown = filmNamed(from.film, slot.film);
     camera.set = from.setsTime ? Set::Time : Set::Aperture;
-    camera.fNumber = onScale(from.fNumber, stepAperture, camera.fNumber);
-    if (from.seconds > 0.0f) camera.seconds = onScale(from.seconds, stepSetSeconds, camera.seconds);
-    if (filmKnown) camera.ratedIso = onScale(from.ratedIso, stepRatedIso, camera.ratedIso);
-    camera.compensationStops = onScale(from.compensationStops, stepCompensation, 0.0f);
+    camera.fNumber = onScale(Scale::Aperture, from.fNumber, camera.fNumber);
+    camera.seconds = onScale(Scale::SetSeconds, from.seconds, camera.seconds);
+    if (filmKnown) camera.ratedIso = onScale(Scale::RatedIso, from.ratedIso, camera.ratedIso);
+    camera.compensationStops = onScale(Scale::Compensation, from.compensationStops, 0.0f);
   }
   for (int i = 0; i < kCustomFilmCount; i++) {
     const SavedFilm& from = saved.customFilms[i];
     Film& film = meter.customFilms[i];  // keeps the name newMeter gave it
-    film.boxSpeed = onScale(from.boxSpeed, stepRatedIso, film.boxSpeed);
+    film.boxSpeed = onScale(Scale::RatedIso, from.boxSpeed, film.boxSpeed);
     film.reciprocity.thresholdSeconds =
-        onScale(from.thresholdSeconds, stepThresholdSeconds, film.reciprocity.thresholdSeconds);
-    film.reciprocity.exponent = onScale(from.exponent, stepExponent, film.reciprocity.exponent);
+        onScale(Scale::ThresholdSeconds, from.thresholdSeconds, film.reciprocity.thresholdSeconds);
+    film.reciprocity.exponent = onScale(Scale::Exponent, from.exponent, film.reciprocity.exponent);
   }
-  meter.calibrationStops = onScale(saved.calibrationStops, stepCalibration, 0.0f);
+  meter.calibrationStops = onScale(Scale::Calibration, saved.calibrationStops, 0.0f);
   if (saved.hasReading && std::isfinite(saved.lux) && saved.lux >= 0.0f) {
     meter.hasReading = true;
     meter.lux = saved.lux;
