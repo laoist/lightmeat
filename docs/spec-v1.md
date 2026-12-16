@@ -23,7 +23,8 @@ v1 is done when one working unit exists and someone else could build it from thi
 ### Reading
 
 - **Reflective metering** only, with a 45° **metering angle**.
-- Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor".
+- Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor" for 1.5 seconds.
+- While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped.
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
 - Changing a setting after a reading recalculates the result from that reading straight away.
 
@@ -90,9 +91,10 @@ Holding the knob opens the settings, where a click moves to the next item and tu
 
 ### Power and memory
 
-- The meter sleeps after 30 seconds untouched. A setting can stop it sleeping at all.
+- The meter sleeps after 30 seconds untouched. The time a reading takes does not count. A setting can stop it sleeping at all.
 - The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. After waking, the controls do nothing until every one of them has been let go, or 2 seconds have passed.
-- A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake.
+- A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
+- If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
 - It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it.
 - There is no power switch.
@@ -168,7 +170,7 @@ None of these has been measured on real parts.
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
 - **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors on its four control pins powered so that the controls can wake it, which may add to that.
-- **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing and what each control does are tested on a computer and run in the simulator; the code that reads pins, talks to the screen and sensor, stores to flash and sleeps is not.
+- **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing, what each control does, and when and in what order the meter reads, stores, sleeps and wakes are tested on a computer and run in the simulator. Only the thin layer that carries those out on the board is not: the code that reads pins, talks to the screen and sensor, writes to flash and puts the chip to sleep. See [ADR 0004](adr/0004-the-meter-drives-its-parts-through-one-seam.md).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
 - **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.

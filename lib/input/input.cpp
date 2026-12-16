@@ -46,7 +46,3 @@ int Knob::update(bool a, bool b) {
   quarters_ = 0;
   return clicks;
 }
-
-bool dueToSleep(uint32_t nowMs, uint32_t lastTouchedMs, bool sleeps) {
-  return sleeps && nowMs - lastTouchedMs >= kSleepSeconds * 1000u;
-}

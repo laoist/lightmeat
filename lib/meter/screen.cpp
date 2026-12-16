@@ -2,7 +2,6 @@
 
 #include <cstdio>
 
-#include "input.h"
 #include "screen_text.h"
 
 namespace {

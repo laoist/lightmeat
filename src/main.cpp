@@ -1,7 +1,8 @@
-// The firmware: it connects the reading button, the knob, the sensor and the
-// screen to the meter in lib/. Everything the meter does, including what each
-// control does and when the meter stores and sleeps, is in lib/ and tested
-// there (docs/adr/0003). This file only reads pins and does what it is asked.
+// The firmware: it stands the real reading button, knob, sensor, screen and
+// memory behind Parts, for the meter in lib/ to drive. Everything the meter
+// does, including the order it wakes, reads, stores and sleeps in, is in lib/
+// and tested there (docs/adr/0003, docs/adr/0004). This file only reads pins
+// and does what it is asked.
 //
 // It builds, but it has not yet run on real parts.
 #include <Arduino.h>
@@ -13,13 +14,8 @@
 #include <Adafruit_VEML7700.h>
 #include <U8g2lib.h>
 
-#include <cstring>
-
-#include "controls.h"
 #include "display.h"
-#include "meter.h"
-#include "saved.h"
-#include "screen.h"
+#include "run.h"
 
 namespace {
 
@@ -37,8 +33,6 @@ Adafruit_VEML7700 sensor;
 bool sensorFound = false;
 Preferences memory;  // the board's flash, which keeps its contents with no battery
 
-Meter meter = newMeter();
-Controls controls;
 Knob knob;
 volatile int turned = 0;  // clicks of the knob not yet acted on
 
@@ -56,66 +50,83 @@ int takeTurned() {
   return clicks;
 }
 
-void show(const ScreenText& text) {
-  drawScreen(oled.getU8g2(), text);
-  oled.sendBuffer();
+// Lets a control wake the board. The pull-up that holds its pin high has to
+// stay powered through the sleep.
+uint64_t waker(uint8_t pin) {
+  rtc_gpio_pullup_en(static_cast<gpio_num_t>(pin));
+  rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(pin));
+  return 1ULL << pin;
 }
 
-// Takes a reading. The sensor library steps the sensor's sensitivity itself,
-// which takes a few seconds in the dark, so the screen says something first.
-void read() {
-  show(waitingText(meter, sensorFound));
-  if (sensorFound) {
-    takeReading(meter, sensor.readLux(VEML_LUX_AUTO));
-  } else {
-    delay(1500);
-  }
-  takeTurned();  // a click of the push is missed meanwhile, so drop turns too
-  readingTaken(controls, millis());
+// What woke the board; nothing after a power-up or reset.
+Woke whatWoke() {
+  uint32_t causes = esp_sleep_get_wakeup_causes();
+  if (causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) return Woke::Timer;
+  if (esp_sleep_get_ext1_wakeup_status() & (1ULL << kReadingButton)) return Woke::ReadingButton;
+  if (causes & BIT(ESP_SLEEP_WAKEUP_EXT1)) return Woke::OtherControl;
+  return Woke::PowerUp;
 }
 
-// Flash wears a little with each write, so write only what has changed.
-void store() {
-  Saved saved = saveMeter(meter);
-  Saved stored;
-  if (memory.getBytes("meter", &stored, sizeof stored) != sizeof stored ||
-      std::memcmp(&saved, &stored, sizeof saved) != 0) {
-    memory.putBytes("meter", &saved, sizeof saved);
+class Board final : public Parts {
+ public:
+  ControlStates controls() override {
+    return {closed(kReadingButton), closed(kKnobPush), closed(kKnobA), closed(kKnobB),
+            takeTurned()};
   }
-}
 
-// Sleeps until a control is touched. Waking restarts the program from setup().
-void sleepNow() {
-  detachInterrupt(digitalPinToInterrupt(kKnobA));
-  detachInterrupt(digitalPinToInterrupt(kKnobB));
-  store();
-  oled.setPowerSave(1);
-  if (sensorFound) sensor.enable(false);
+  bool hasSensor() override { return sensorFound; }
+  // The sensor library steps the sensor's sensitivity itself and answers only
+  // when it has the light, which takes a few seconds in the dark.
+  void beginReading() override { lux_ = sensor.readLux(VEML_LUX_AUTO); }
+  bool readingReady(float& lux) override {
+    lux = lux_;
+    return true;
+  }
 
-  // Wake when any control joins its pin to GND. A control that is closed
-  // already (a button pressed in a bag) would wake the board at once, so it is
-  // left out. The pull-ups that hold the pins high have to stay powered.
-  uint64_t wakers = 0;
-  for (uint8_t pin : kControlPins) {
-    if (closed(pin)) continue;
-    rtc_gpio_pullup_en(static_cast<gpio_num_t>(pin));
-    rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(pin));
-    wakers |= 1ULL << pin;
+  void show(const ScreenText& text) override {
+    drawScreen(oled.getU8g2(), text);
+    oled.sendBuffer();
   }
-  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-  if (wakers != 0) {
-    esp_sleep_enable_ext1_wakeup_io(wakers, ESP_EXT1_WAKEUP_ANY_LOW);
-  } else {
-    esp_sleep_enable_timer_wakeup(10ULL * 1000 * 1000);  // every control is stuck: look again in 10 s
+
+  size_t load(void* bytes, size_t length) override {
+    return memory.getBytes("meter", bytes, length);
   }
-  esp_deep_sleep_start();
-}
+  void store(const void* bytes, size_t length) override {
+    memory.putBytes("meter", bytes, length);
+  }
+
+  // Waking restarts the program from setup(), so this never returns.
+  void sleep(const SleepOrder& order) override {
+    detachInterrupt(digitalPinToInterrupt(kKnobA));
+    detachInterrupt(digitalPinToInterrupt(kKnobB));
+    oled.setPowerSave(1);
+    if (sensorFound) sensor.enable(false);
+
+    // A control wakes the board by joining its pin to GND.
+    uint64_t wakers = 0;
+    if (order.readingButton) wakers |= waker(kReadingButton);
+    if (order.knobPush) wakers |= waker(kKnobPush);
+    if (order.knobA) wakers |= waker(kKnobA);
+    if (order.knobB) wakers |= waker(kKnobB);
+    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+    if (wakers != 0) esp_sleep_enable_ext1_wakeup_io(wakers, ESP_EXT1_WAKEUP_ANY_LOW);
+    if (order.wakeAfterSeconds != 0) {
+      esp_sleep_enable_timer_wakeup(order.wakeAfterSeconds * 1000000ULL);
+    }
+    esp_deep_sleep_start();
+  }
+
+ private:
+  float lux_ = 0;
+};
+
+Board board;
+Run run(board);
 
 }  // namespace
 
 void setup() {
-  // Which control woke the board; none after a power-up or reset.
-  bool wokenByReadingButton = esp_sleep_get_ext1_wakeup_status() & (1ULL << kReadingButton);
+  Woke woke = whatWoke();
   for (uint8_t pin : kControlPins) {
     rtc_gpio_deinit(static_cast<gpio_num_t>(pin));  // hand the pin back after sleep
     pinMode(pin, INPUT_PULLUP);
@@ -124,29 +135,11 @@ void setup() {
   Wire.begin();
   oled.begin();
   sensorFound = sensor.begin();
-
-  // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   memory.begin("lightmeat");
-  Saved saved;
-  size_t length = memory.getBytes("meter", &saved, sizeof saved);
-  meter = restoreMeter(&saved, length);
 
   attachInterrupt(digitalPinToInterrupt(kKnobA), onKnobTurn, CHANGE);
   attachInterrupt(digitalPinToInterrupt(kKnobB), onKnobTurn, CHANGE);
-  controls = wakeControls(millis());
-
-  // The reading button wakes the meter and takes a reading in the same press.
-  if (wokenByReadingButton) read();
-  show(screenText(meter));
+  run.start(woke, millis());
 }
 
-void loop() {
-  ControlStates now = {closed(kReadingButton), closed(kKnobPush),
-                       closed(kKnobA) || closed(kKnobB), takeTurned()};
-  Todo todo = useControls(meter, controls, now, millis());
-
-  if (todo.takeReading) read();
-  if (todo.redraw || todo.takeReading) show(screenText(meter));
-  if (todo.store) store();
-  if (todo.sleep) sleepNow();
-}
+void loop() { run.step(millis()); }

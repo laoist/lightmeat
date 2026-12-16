@@ -23,6 +23,8 @@ struct CameraSlot {
   int film;       // the built-in films in order, then the custom films
 };
 
+const unsigned kSleepSeconds = 30;  // untouched this long, a meter that sleeps does
+
 struct Meter {
   CameraSlot cameras[kCameraCount];
   int selectedCamera;

@@ -14,8 +14,8 @@ code running in your browser, with a knob to turn and a button to press.
 ## Status
 
 Early. The exposure sums, the built-in film list, the settings, the drawing of
-the screen and what each control does are written and tested on a computer, and
-the firmware builds for the board. Nothing has run on the real parts yet, so
+the screen, what each control does and when the meter stores, sleeps and wakes
+are written and tested on a computer, and the firmware builds for the board. Nothing has run on the real parts yet, so
 the [build guide](docs/build.md) is written from the design and has not been
 followed, and the case is a first model that has not been printed.
 
@@ -121,7 +121,9 @@ Films join the built-in list by pull request:
 Why films are a threshold and an exponent is in
 [ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md). Why new
 behaviour belongs in `lib/` and not `src/` is in
-[ADR 0003](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md).
+[ADR 0003](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md). How
+`lib/` drives the real parts is in
+[ADR 0004](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md).
 
 ## Licence
 

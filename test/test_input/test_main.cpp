@@ -79,17 +79,6 @@ void test_a_knob_that_only_wobbles_does_not_count(void) {
   TEST_ASSERT_EQUAL(0, knob.update(false, false));
 }
 
-// The spec's 30 seconds. The millisecond count wraps round to zero after 49
-// days, which must not keep the meter awake or put it to sleep early.
-void test_the_meter_is_due_to_sleep_after_30_seconds_untouched(void) {
-  TEST_ASSERT_FALSE(dueToSleep(29999, 0, true));
-  TEST_ASSERT_TRUE(dueToSleep(30000, 0, true));
-  TEST_ASSERT_FALSE(dueToSleep(90000, 0, false));  // set never to sleep
-
-  TEST_ASSERT_FALSE(dueToSleep(10000, 4294960000u, true));  // 17 s across the wrap
-  TEST_ASSERT_TRUE(dueToSleep(25000, 4294960000u, true));   // 32 s across the wrap
-}
-
 // If nothing looks at the switch for a while (a reading can take seconds), a
 // short press that ended in the meantime must not be taken for a hold.
 void test_a_click_noticed_late_is_still_a_click(void) {
@@ -108,7 +97,6 @@ int main(void) {
   RUN_TEST(test_contact_bounce_is_not_mistaken_for_presses);
   RUN_TEST(test_a_full_click_of_the_knob_counts_once_in_its_direction);
   RUN_TEST(test_a_knob_that_only_wobbles_does_not_count);
-  RUN_TEST(test_the_meter_is_due_to_sleep_after_30_seconds_untouched);
   RUN_TEST(test_a_click_noticed_late_is_still_a_click);
   return UNITY_END();
 }

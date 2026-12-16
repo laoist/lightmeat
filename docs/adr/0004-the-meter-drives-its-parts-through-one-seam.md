@@ -1,0 +1,14 @@
+# The meter drives its parts through one seam
+
+Everything else in `lib/` is events in, state out: it is told what happened and answers with the new state. `lib/meter/run` is the exception. It calls out: it looks at the controls, begins a reading, shows the screen, stores to the board's memory and sends the meter to sleep itself, through one abstract class, `Parts`. The board (`src/main.cpp`), the simulator's page (`web/sim.cpp`) and a fake in the tests each supply their own `Parts`. We chose this because the order of waking, reading, storing and sleeping is itself behaviour the spec promises, and it has to be written once and tested.
+
+Sleep ends a run, and waking is a fresh start that is told what woke the meter. That is how the board works: its chip restarts the program on waking. The page and the fake stand in for the chip.
+
+## Considered Options
+
+- **Return what to do.** This is what came first: `useControls` answered with a list (take a reading, redraw, store, sleep) and each caller carried it out. It kept `lib/` free of calls out, but the order, and every rule that hangs on it, leaked into the callers: leaving a closed control out of those that may wake the meter, looking again in 10 seconds when all are closed, writing the memory only when it has changed, showing "no sensor" for 1.5 seconds, dropping turns made during a reading. None had a test, and the board's copy and the page's had already drifted apart.
+- **Drive the parts through a seam (chosen).** The module owns the order and the rules, and the tests run them against a fake.
+
+## Consequences
+
+`Parts` is the first virtual interface in the codebase, and `run` the first module whose tests need a fake. An adapter holds no condition, wording or time limit of the meter's own; it reads pins and makes library calls. A reading is two calls across the seam, begin and ready, so that a sensor that answers later (the page's) and one that blocks (the board's) fit the same module. The board's adapter is still untried on real parts, but it is now all that is.

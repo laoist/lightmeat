@@ -1,0 +1,454 @@
+#include <unity.h>
+
+#include <cstring>
+#include <vector>
+
+#include "run.h"
+
+// The meter run from waking to sleeping, with stand-ins for the real parts
+// (docs/spec-v1.md, "Reading", "Screen and controls" and "Power and memory").
+
+void setUp(void) {}
+void tearDown(void) {}
+
+namespace {
+
+// Stands in for the controls, the sensor, the screen, the board's memory and
+// the chip's sleep. A test plays the chip: after a sleep it starts a new Run.
+struct FakeParts final : Parts {
+  ControlStates now{};  // as the controls are held; clicks wait until looked at
+  bool sensor = true;
+  bool sensorBusy = false;
+  int readingsBegun = 0;
+  float lux = 0;
+  ScreenText shown;
+  int shows = 0;
+  std::vector<uint8_t> memory;
+  int writes = 0;
+  bool asleep = false;
+  SleepOrder order{};
+
+  ControlStates controls() override {
+    ControlStates looked = now;
+    now.knobClicks = 0;
+    return looked;
+  }
+  bool hasSensor() override { return sensor; }
+  void beginReading() override { readingsBegun++; }
+  bool readingReady(float& out) override {
+    out = lux;
+    return !sensorBusy;
+  }
+  void show(const ScreenText& text) override {
+    shown = text;
+    shows++;
+  }
+  size_t load(void* bytes, size_t length) override {
+    size_t held = memory.size() < length ? memory.size() : length;
+    std::memcpy(bytes, memory.data(), held);
+    return held;
+  }
+  void store(const void* bytes, size_t length) override {
+    TEST_ASSERT_FALSE_MESSAGE(asleep, "stored after it was sent to sleep");
+    const uint8_t* from = static_cast<const uint8_t*>(bytes);
+    memory.assign(from, from + length);
+    writes++;
+  }
+  void sleep(const SleepOrder& asked) override {
+    asleep = true;
+    order = asked;
+  }
+};
+
+const ControlStates kUntouched = {false, false, false, false, 0};
+const ControlStates kReadingButtonDown = {true, false, false, false, 0};
+const ControlStates kKnobPushed = {false, true, false, false, 0};
+
+// Holds the controls in one state from `fromMs` to `toMs`, looked at every
+// 10 ms as the loop would.
+void holdFor(Run& run, FakeParts& parts, const ControlStates& states, uint32_t fromMs,
+             uint32_t toMs) {
+  parts.now = states;
+  // Counted by time gone, so that it can cross the millisecond count's wrap.
+  for (uint32_t gone = 0; gone <= toMs - fromMs && !parts.asleep; gone += 10) run.step(fromMs + gone);
+}
+
+void turn(Run& run, FakeParts& parts, int clicks, uint32_t ms) {
+  parts.now = kUntouched;
+  parts.now.knobClicks = clicks;
+  run.step(ms);
+}
+
+// Wakes a sleeping meter. Waking restarts the board, so it is a new Run on the
+// same parts.
+Run wake(FakeParts& parts, Woke woke, uint32_t ms) {
+  parts.asleep = false;
+  Run run(parts);
+  run.start(woke, ms);
+  return run;
+}
+
+// Switches the meter on at time 0 and lets the controls settle, to time 100.
+void switchOn(Run& run, FakeParts& parts) {
+  run.start(Woke::PowerUp, 0);
+  holdFor(run, parts, kUntouched, 10, 100);
+}
+
+}  // namespace
+
+// A new meter is at f/8, and the apertures go in thirds of a stop: f/9 is next.
+void test_switched_on_it_shows_the_main_screen_and_the_knob_changes_the_set_value(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+
+  turn(run, parts, 1, 200);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// A click moves the knob on to the compensation, which then shows even at
+// zero; a hold opens the settings, and a second hold leaves them.
+void test_a_click_moves_the_knob_on_and_a_hold_opens_the_settings(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+
+  holdFor(run, parts, kKnobPushed, 300, 400);
+  holdFor(run, parts, kUntouched, 410, 500);
+  TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+
+  holdFor(run, parts, kKnobPushed, 600, 1400);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  holdFor(run, parts, kUntouched, 1410, 1500);
+
+  // The reading button takes a reading there too.
+  holdFor(run, parts, kReadingButtonDown, 1510, 1600);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  holdFor(run, parts, kUntouched, 1610, 1700);
+
+  holdFor(run, parts, kKnobPushed, 1800, 2600);
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+}
+
+// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 400 film at f/16 wants
+// 1/500. Until the sensor has it, the result shows "...".
+void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  turn(run, parts, 6, 200);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+
+  parts.lux = 1884.5f;
+  parts.sensorBusy = true;
+  holdFor(run, parts, kReadingButtonDown, 300, 400);
+  holdFor(run, parts, kUntouched, 410, 3000);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+
+  parts.sensorBusy = false;
+  run.step(3010);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+}
+
+// The board waits on its sensor and counts the knob's clicks meanwhile. A click
+// of the push is missed then, so the turns are dropped too.
+void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  parts.lux = 1884.5f;
+  parts.sensorBusy = true;
+  holdFor(run, parts, kReadingButtonDown, 200, 300);
+
+  turn(run, parts, 3, 400);
+  holdFor(run, parts, kKnobPushed, 500, 1400);  // long enough for a hold
+  holdFor(run, parts, kUntouched, 1410, 1500);
+  holdFor(run, parts, kReadingButtonDown, 1510, 1600);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+
+  // Two more clicks, not looked at until the sensor is done.
+  parts.now = kUntouched;
+  parts.now.knobClicks = 2;
+  parts.sensorBusy = false;
+  run.step(1700);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+
+  // Afterwards the knob counts again.
+  holdFor(run, parts, kUntouched, 1710, 1800);
+  turn(run, parts, 1, 1900);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// With no sensor the reading fails: "no sensor" for 1.5 seconds, and no result.
+void test_without_a_sensor_it_says_so_for_a_second_and_a_half(void) {
+  FakeParts parts;
+  parts.sensor = false;
+  // Woken by the reading button, so the reading begins at 1000 exactly.
+  Run run = wake(parts, Woke::ReadingButton, 1000);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+
+  holdFor(run, parts, kUntouched, 1010, 2490);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  run.step(2500);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+}
+
+// Storing wears the board's memory a little, so it waits until the knob has
+// been left alone for 3 seconds, and happens once.
+void test_a_change_is_stored_3_seconds_after_the_last_touch(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kUntouched, 110, 5000);
+  TEST_ASSERT_EQUAL(0, parts.writes);  // nothing to store
+
+  turn(run, parts, 1, 6000);
+  turn(run, parts, 1, 7000);
+  holdFor(run, parts, kUntouched, 7010, 9990);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+  holdFor(run, parts, kUntouched, 10000, 10010);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  holdFor(run, parts, kUntouched, 10020, 20000);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+}
+
+void test_it_sleeps_after_30_seconds_untouched(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  turn(run, parts, 1, 1000);
+  holdFor(run, parts, kUntouched, 1010, 30990);
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 31000, 31010);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// The millisecond count wraps round to zero after 49 days (at 4294967296),
+// which must not keep the meter awake or put it to sleep early.
+void test_it_sleeps_on_time_when_the_millisecond_count_wraps(void) {
+  FakeParts parts;
+  Run run(parts);
+  run.start(Woke::PowerUp, 4294959000u);
+  holdFor(run, parts, kUntouched, 4294959010u, 4294959100u);
+  turn(run, parts, 1, 4294960000u);
+
+  holdFor(run, parts, kUntouched, 4294960010u, 10000);  // 17 s across the wrap
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 10010, 25000);  // 32 s across the wrap
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// Set never to sleep, it still stores what changed: a flat battery must not
+// lose it. The sleep setting is the third item in the settings.
+void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kKnobPushed, 200, 1000);  // a hold: the settings
+  for (uint32_t ms = 1100; ms < 1900; ms += 400) {  // two clicks
+    holdFor(run, parts, kUntouched, ms, ms + 190);
+    holdFor(run, parts, kKnobPushed, ms + 200, ms + 390);
+  }
+  holdFor(run, parts, kUntouched, 1900, 2100);
+  TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.middleLeft.c_str());
+  turn(run, parts, 1, 2200);
+  TEST_ASSERT_EQUAL_STRING("never", parts.shown.value.c_str());
+
+  holdFor(run, parts, kUntouched, 2210, 90000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+}
+
+// A reading in the dark takes seconds. They do not count towards sleeping.
+void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  parts.sensorBusy = true;
+  holdFor(run, parts, kReadingButtonDown, 200, 300);
+  holdFor(run, parts, kUntouched, 310, 4990);
+  parts.sensorBusy = false;
+  run.step(5000);
+
+  holdFor(run, parts, kUntouched, 5010, 34990);
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 35000, 35010);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// A meter that has never stored anything has a new meter to store, and nobody
+// has touched it to set the 3 seconds going. After that there is nothing new.
+void test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kUntouched, 110, 31000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+
+  Run woken = wake(parts, Woke::OtherControl, 40000);
+  holdFor(woken, parts, kUntouched, 40010, 71000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+}
+
+// EV 15 at ISO 400 and f/16 is 1/500. With +1.3 stops of compensation that is
+// 1/198, and the nearest shutter speed, 1/250, leaves a third of a stop owing.
+void test_it_wakes_as_it_was_on_the_main_screen(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  turn(run, parts, 6, 200);
+  parts.lux = 1884.5f;
+  holdFor(run, parts, kReadingButtonDown, 300, 400);
+  holdFor(run, parts, kKnobPushed, 500, 600);
+  holdFor(run, parts, kUntouched, 610, 700);
+  turn(run, parts, 4, 800);
+  ScreenText before = parts.shown;
+  TEST_ASSERT_EQUAL_STRING("+1.3", before.middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250", before.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", before.leftover.c_str());
+
+  holdFor(run, parts, kKnobPushed, 900, 1700);  // asleep in the settings
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  holdFor(run, parts, kUntouched, 1710, 32000);
+  TEST_ASSERT_TRUE(parts.asleep);
+
+  wake(parts, Woke::OtherControl, 50000);
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("400", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+1.3", parts.shown.middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.leftover.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+}
+
+// The press that woke it does nothing more, however long it lasts.
+void test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press(void) {
+  FakeParts parts;
+  parts.lux = 1884.5f;
+  parts.sensorBusy = true;
+  parts.now = kReadingButtonDown;
+  Run run = wake(parts, Woke::ReadingButton, 1000);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+
+  holdFor(run, parts, kReadingButtonDown, 1010, 1500);
+  parts.sensorBusy = false;
+  holdFor(run, parts, kReadingButtonDown, 1510, 1800);
+  holdFor(run, parts, kUntouched, 1810, 1900);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("1/2000", parts.shown.large.c_str());  // f/8: two stops from f/16's 1/500
+}
+
+// The turn that woke it must not also change the set value.
+void test_the_knob_wakes_it_and_changes_nothing(void) {
+  FakeParts parts;
+  parts.now = {false, false, true, false, 1};  // the knob, mid-turn
+  Run run = wake(parts, Woke::OtherControl, 1000);
+  // Still between clicks, and the click it completes arrives late.
+  holdFor(run, parts, {false, false, true, false, 0}, 1010, 1050);
+  holdFor(run, parts, {false, false, false, true, 1}, 1060, 1100);
+  holdFor(run, parts, kUntouched, 1110, 1200);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+
+  // Let go, and the next press counts.
+  holdFor(run, parts, kReadingButtonDown, 1210, 1300);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+}
+
+// A button pressed in a bag, or a knob left between clicks, must not hold the
+// meter up for ever.
+void test_a_control_stuck_as_the_meter_wakes_is_waited_for_only_2_seconds(void) {
+  FakeParts parts;
+  Run run(parts);
+  run.start(Woke::PowerUp, 0);
+
+  holdFor(run, parts, kReadingButtonDown, 10, 1900);
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  holdFor(run, parts, kReadingButtonDown, 1910, 2200);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+}
+
+// A button pressed in a bag would wake the meter the moment it slept.
+void test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kReadingButtonDown, 110, 40000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.order.readingButton);
+  TEST_ASSERT_TRUE(parts.order.knobPush);
+  TEST_ASSERT_TRUE(parts.order.knobA);
+  TEST_ASSERT_TRUE(parts.order.knobB);
+  TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
+
+  // The knob left between clicks, with one of its contacts closed.
+  Run woken = wake(parts, Woke::OtherControl, 50000);
+  holdFor(woken, parts, {false, false, false, true, 0}, 50010, 90000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.order.readingButton);
+  TEST_ASSERT_TRUE(parts.order.knobPush);
+  TEST_ASSERT_TRUE(parts.order.knobA);
+  TEST_ASSERT_FALSE(parts.order.knobB);
+}
+
+// With every control closed nothing could wake it, so it looks again in 10
+// seconds, and goes straight back to sleep while they are all still closed.
+void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_once(void) {
+  const ControlStates kAllClosed = {true, true, true, true, 0};
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kAllClosed, 110, 40000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                    parts.order.knobB);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+
+  int shows = parts.shows;
+  int writes = parts.writes;
+  parts.order = {};
+  wake(parts, Woke::Timer, 50000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_EQUAL(shows, parts.shows);  // the screen was not lit
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+
+  // Once one is let go, it wakes.
+  parts.now = {true, true, true, false, 0};
+  wake(parts, Woke::Timer, 60000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
+int main(void) {
+  UNITY_BEGIN();
+  RUN_TEST(test_switched_on_it_shows_the_main_screen_and_the_knob_changes_the_set_value);
+  RUN_TEST(test_a_click_moves_the_knob_on_and_a_hold_opens_the_settings);
+  RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready);
+  RUN_TEST(test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped);
+  RUN_TEST(test_without_a_sensor_it_says_so_for_a_second_and_a_half);
+  RUN_TEST(test_a_change_is_stored_3_seconds_after_the_last_touch);
+  RUN_TEST(test_it_sleeps_after_30_seconds_untouched);
+  RUN_TEST(test_it_sleeps_on_time_when_the_millisecond_count_wraps);
+  RUN_TEST(test_set_never_to_sleep_it_stays_awake_and_still_stores);
+  RUN_TEST(test_the_time_a_reading_takes_does_not_count_towards_sleeping);
+  RUN_TEST(test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed);
+  RUN_TEST(test_it_wakes_as_it_was_on_the_main_screen);
+  RUN_TEST(test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press);
+  RUN_TEST(test_the_knob_wakes_it_and_changes_nothing);
+  RUN_TEST(test_a_control_stuck_as_the_meter_wakes_is_waited_for_only_2_seconds);
+  RUN_TEST(test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it);
+  RUN_TEST(test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_once);
+  return UNITY_END();
+}

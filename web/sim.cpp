@@ -1,26 +1,71 @@
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
-// the page standing in for the reading button, the knob, the sensor, the screen
-// and the board's memory. It runs the same controls logic as src/main.cpp.
+// the page standing in for the reading button, the knob, the sensor, the screen,
+// the board's memory and the chip that sleeps and wakes. The meter in lib/
+// drives it through Parts, as it drives the board in src/main.cpp.
 #include <emscripten/emscripten.h>
 
 #include <cmath>
+#include <cstring>
 #include <string>
+#include <vector>
 
-#include "controls.h"
 #include "display.h"
-#include "meter.h"
-#include "saved.h"
-#include "screen.h"
+#include "exposure.h"
+#include "run.h"
 
 namespace {
-Meter meter = newMeter();
-Controls controls = wakeControls(0);
-Saved stored = saveMeter(meter);  // what the board's memory holds
-bool asleep = false;
 
-float sceneEv = 15.0f;
-bool reading = false;  // the sensor is busy
-uint32_t readingDoneMs = 0;
+class Page final : public Parts {
+ public:
+  uint32_t nowMs = 0;
+  ControlStates now{};  // what the page last said the controls were doing
+  float sceneEv = 15.0f;
+  ScreenText screen;    // as last shown
+  bool changed = false;
+  bool asleep = false;
+  SleepOrder order{};
+
+  ControlStates controls() override { return now; }
+
+  bool hasSensor() override { return true; }
+  // The real sensor steps through its sensitivities, which takes longer the
+  // darker it is. These times are a rough stand-in for that.
+  void beginReading() override {
+    readingDoneMs_ = nowMs + (sceneEv < 2.0f ? 4000 : sceneEv < 6.0f ? 1500 : 400);
+  }
+  bool readingReady(float& lux) override {
+    // The light an ideal sensor and tube would see for that scene.
+    lux = std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f));
+    return nowMs >= readingDoneMs_;
+  }
+
+  void show(const ScreenText& text) override {
+    screen = text;
+    changed = true;
+  }
+
+  size_t load(void* bytes, size_t length) override {
+    size_t held = stored_.size() < length ? stored_.size() : length;
+    std::memcpy(bytes, stored_.data(), held);
+    return held;
+  }
+  void store(const void* bytes, size_t length) override {
+    const uint8_t* from = static_cast<const uint8_t*>(bytes);
+    stored_.assign(from, from + length);
+  }
+
+  void sleep(const SleepOrder& asked) override {
+    asleep = changed = true;
+    order = asked;
+  }
+
+ private:
+  uint32_t readingDoneMs_ = 0;
+  std::vector<uint8_t> stored_;  // what the board's memory holds
+};
+
+Page page;
+Run run(page);
 
 std::string text;
 
@@ -28,50 +73,38 @@ std::string text;
 u8g2_t display;
 bool displayReady = false;
 uint8_t noHardware(u8x8_t*, uint8_t, uint8_t, void*) { return 1; }
-
-// The real sensor steps through its sensitivities, which takes longer the
-// darker it is. These times are a rough stand-in for that.
-void beginReading(uint32_t nowMs) {
-  reading = true;
-  readingDoneMs = nowMs + (sceneEv < 2.0f ? 4000 : sceneEv < 6.0f ? 1500 : 400);
-}
-
-ScreenText shown() { return reading ? waitingText(meter, true) : screenText(meter); }
 }  // namespace
+
+// Switching on, as the board's setup() does.
+int main() { run.start(Woke::PowerUp, 0); }
 
 extern "C" {
 
 // Sets the scene in front of the sensor, as an EV.
-EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { sceneEv = ev; }
+EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Answers 1 when the screen has changed.
 EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks) {
-  if (asleep) {
-    if (!readingButton && !knobPush && knobClicks == 0) return 0;
-    // Waking restarts the firmware, which rebuilds the meter from what was stored.
-    asleep = false;
-    meter = restoreMeter(&stored, sizeof stored);
-    controls = wakeControls(nowMs);
-    if (readingButton) beginReading(nowMs);
-    return 1;
+  page.nowMs = nowMs;
+  // The page's knob is never left between clicks, so its contacts are open.
+  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks};
+  page.changed = false;
+  if (!page.asleep) {
+    run.step(nowMs);
+    return page.changed;
   }
-  if (reading) {
-    // The firmware waits on the sensor and sees nothing else meanwhile.
-    if (nowMs < readingDoneMs) return 0;
-    reading = false;
-    // The light an ideal sensor and tube would see for that scene.
-    takeReading(meter, std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)));
-    readingTaken(controls, nowMs);
-    return 1;
+  // The chip wakes when a control it was told to watch is used, and restarts
+  // the firmware. A click of the knob closes both its contacts in turn. It is
+  // never woken by the clock here: that takes a contact closed as it sleeps,
+  // and the page's are always open.
+  bool button = readingButton && page.order.readingButton;
+  bool knob = knobClicks != 0 && (page.order.knobA || page.order.knobB);
+  if (button || (knobPush && page.order.knobPush) || knob) {
+    page.asleep = false;
+    run.start(button ? Woke::ReadingButton : Woke::OtherControl, nowMs);
   }
-
-  ControlStates now = {readingButton != 0, knobPush != 0, false, knobClicks};
-  Todo todo = useControls(meter, controls, now, nowMs);
-  if (todo.takeReading) beginReading(nowMs);
-  if (todo.store || todo.sleep) stored = saveMeter(meter);
-  if (todo.sleep) asleep = true;
-  return todo.redraw || todo.takeReading || todo.sleep;
+  return page.changed;
 }
 
 // Draws the screen and gives the display's buffer: 8 bands of 128 bytes, each
@@ -81,22 +114,22 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
     u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
     displayReady = true;
   }
-  if (asleep) {
+  if (page.asleep) {
     u8g2_ClearBuffer(&display);
   } else {
-    drawScreen(&display, shown());
+    drawScreen(&display, page.screen);
   }
   return u8g2_GetBufferPtr(&display);
 }
 
 // The same screen as words, for screen readers.
 EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
-  if (asleep) return "The meter is asleep.";
-  ScreenText screen = shown();
+  if (page.asleep) return "The meter is asleep.";
   text = "";
   for (const std::string* piece :
-       {&screen.topLeft, &screen.topRight, &screen.middleLeft, &screen.middleRight, &screen.large,
-        &screen.value, &screen.leftover, &screen.reciprocityMark}) {
+       {&page.screen.topLeft, &page.screen.topRight, &page.screen.middleLeft,
+        &page.screen.middleRight, &page.screen.large, &page.screen.value, &page.screen.leftover,
+        &page.screen.reciprocityMark}) {
     if (!piece->empty()) text += *piece + ", ";
   }
   return text.c_str();
