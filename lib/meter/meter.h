@@ -7,7 +7,6 @@
 // GLOSSARY.md; behaviour follows docs/spec-v1.md.
 
 const int kCameraCount = 4;
-const int kCustomFilmCount = 4;
 
 // What the knob changes on the main screen, in click order.
 enum class Field { SetValue, Compensation, RatedIso, Camera };
@@ -19,8 +18,8 @@ enum class Setting { Set, Film, BoxSpeed, Threshold, Exponent, Sleep, Calibratio
 const int kSettingCount = 7;
 
 struct CameraSlot {
-  Camera camera;  // its reciprocity is filled in from the film when a result is worked out
-  int film;       // the built-in films in order, then the custom films
+  Camera camera;    // its reciprocity is filled in from the film when a result is worked out
+  LoadedFilm film;  // lib/films says which film that is
 };
 
 const unsigned kSleepSeconds = 30;  // untouched this long, a meter that sleeps does

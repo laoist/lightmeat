@@ -34,16 +34,16 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   const shows = (text, message) => assert.ok(screen().includes(text), `${message}: got "${screen()}"`);
 
   run(100);
-  shows('1 HP5+, 400, f/8, --', 'a new meter');
+  shows('1 Acros II, 100, f/8, --', 'a new meter');
   assert.ok(litDots() > 300, 'the screen is drawn');
 
-  // Sunny 16: ISO 400 at f/16 in EV 15 is 1/500.
+  // Sunny 16: ISO 100 at f/16 in EV 15 is 1/125.
   setScene(15);
   run(10, 0, 0, 6);
   run(150, 1);
   shows('...', 'while the sensor is busy');
   run(600);
-  shows('f/16, 1/500', 'after a reading');
+  shows('f/16, 1/125', 'after a reading');
 
   run(150, 0, 1);
   run(200);
@@ -56,7 +56,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('Settings, Set, aperture', 'a hold opens the settings');
   run(900, 0, 1);
   run(200);
-  shows('1 HP5+', 'a second hold leaves them');
+  shows('1 Acros II', 'a second hold leaves them');
 
   run(31000);
   shows('asleep', 'left alone for 31 seconds');

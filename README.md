@@ -91,8 +91,9 @@ the top of the file against your own parts before printing.
 The decisions that shaped it are short reads in [`docs/adr/`](docs/adr): why
 films are [a threshold and an exponent](docs/adr/0001-reciprocity-as-threshold-and-exponent.md),
 why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-way.md),
-why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md)
-and how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md),
+how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md)
+and why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md).
 
 ## Contributing
 

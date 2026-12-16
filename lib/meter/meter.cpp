@@ -9,22 +9,17 @@ CameraSlot& selected(Meter& meter) { return meter.cameras[meter.selectedCamera];
 int around(int position, int clicks, int count) {
   return ((position + clicks) % count + count) % count;
 }
-
-bool isCustom(int film) { return film >= kBuiltInFilmCount; }
 }  // namespace
 
 Meter newMeter() {
   Meter meter{};
+  for (int i = 0; i < kCustomFilmCount; i++) meter.customFilms[i] = newCustomFilm(i);
   for (CameraSlot& slot : meter.cameras) {
     slot.camera.set = Set::Aperture;
     slot.camera.fNumber = 8.0f;
     slot.camera.seconds = 1.0f / 125.0f;
-    slot.camera.ratedIso = kBuiltInFilms[0].boxSpeed;
-  }
-  static const char* const kCustomNames[kCustomFilmCount] = {"Custom 1", "Custom 2", "Custom 3",
-                                                             "Custom 4"};
-  for (int i = 0; i < kCustomFilmCount; i++) {
-    meter.customFilms[i] = {kCustomNames[i], 100.0f, {1.0f, 1.0f}};
+    // Each camera starts with the first film loaded, at its box speed.
+    slot.camera.ratedIso = filmOf(slot.film, meter.customFilms).boxSpeed;
   }
   meter.sleeps = true;
   return meter;
@@ -39,7 +34,7 @@ void turn(Meter& meter, int clicks) {
         if (clicks % 2 != 0) camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
         break;
       case Setting::Film: {
-        int film = around(slot.film, clicks, kBuiltInFilmCount + kCustomFilmCount);
+        LoadedFilm film = turnFilm(slot.film, clicks);
         if (film != slot.film) {
           slot.film = film;
           camera.ratedIso = loadedFilm(meter).boxSpeed;
@@ -49,7 +44,7 @@ void turn(Meter& meter, int clicks) {
       case Setting::BoxSpeed:
       case Setting::Threshold:
       case Setting::Exponent: {
-        Film& film = meter.customFilms[slot.film - kBuiltInFilmCount];
+        Film& film = meter.customFilms[customSlot(slot.film)];
         if (meter.setting == Setting::BoxSpeed) {
           film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
           // The rated ISO starts at box speed, so it follows in every camera
@@ -97,7 +92,7 @@ void turn(Meter& meter, int clicks) {
 void click(Meter& meter) {
   if (meter.inSettings) {
     // A built-in film's numbers cannot be changed, so its three items are passed over.
-    bool skipCustom = meter.setting == Setting::Film && !isCustom(selected(meter).film);
+    bool skipCustom = meter.setting == Setting::Film && customSlot(selected(meter).film) < 0;
     meter.setting = skipCustom ? Setting::Sleep
                                : static_cast<Setting>(around(static_cast<int>(meter.setting), 1, kSettingCount));
     return;
@@ -114,8 +109,7 @@ void takeReading(Meter& meter, float lux) {
 }
 
 const Film& loadedFilm(const Meter& meter) {
-  int film = meter.cameras[meter.selectedCamera].film;
-  return film < kBuiltInFilmCount ? kBuiltInFilms[film] : meter.customFilms[film - kBuiltInFilmCount];
+  return filmOf(meter.cameras[meter.selectedCamera].film, meter.customFilms);
 }
 
 float readingEv(const Meter& meter) { return evFromLux(meter.lux, meter.calibrationStops); }

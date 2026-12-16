@@ -1,7 +1,10 @@
 #include <unity.h>
 
+#include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <string>
 
 #include "exposure.h"
 #include "films.h"
@@ -46,6 +49,29 @@ void assertBoxSpeed(const char* name, float boxSpeed) {
 
 // Rounding in a maker's printed figure, and in ours.
 const float kExact = 0.02f;
+
+// The order the knob goes through the built-in films (docs/spec-v1.md): by the
+// name the screen shows, capitals ignored, and a run of digits compared as the
+// number it writes. Negative when `a` goes first.
+int filmOrder(const char* a, const char* b) {
+  while (*a && *b) {
+    if (std::isdigit(static_cast<unsigned char>(*a)) && std::isdigit(static_cast<unsigned char>(*b))) {
+      char* afterA;
+      char* afterB;
+      long numberA = std::strtol(a, &afterA, 10), numberB = std::strtol(b, &afterB, 10);
+      if (numberA != numberB) return numberA < numberB ? -1 : 1;
+      a = afterA;
+      b = afterB;
+    } else {
+      int letterA = std::tolower(static_cast<unsigned char>(*a));
+      int letterB = std::tolower(static_cast<unsigned char>(*b));
+      if (letterA != letterB) return letterA < letterB ? -1 : 1;
+      a++;
+      b++;
+    }
+  }
+  return (*a != 0) - (*b != 0);
+}
 
 }  // namespace
 
@@ -126,11 +152,87 @@ void test_acros_ii_stays_within_a_quarter_stop_of_fujis_step(void) {
   assertPublished("Acros II", 1000.0f, 1414.0f, kQuarterStop);  // +1/2 stop
 }
 
+// A new film goes in its alphabetical place in the table. When this fails, the
+// message says which film is out of place and what it belongs before.
+void test_the_built_in_films_are_in_alphabetical_order(void) {
+  // The rule itself, on the cases the spec gives.
+  TEST_ASSERT_LESS_THAN(0, filmOrder("Fomapan 400", "FP4+"));       // capitals ignored
+  TEST_ASSERT_LESS_THAN(0, filmOrder("Delta 400", "Delta 3200"));   // 400 is less than 3200
+  TEST_ASSERT_LESS_THAN(0, filmOrder("T-Max 400", "Tri-X 400"));
+  TEST_ASSERT_GREATER_THAN(0, filmOrder("HP5+", "Acros II"));
+
+  for (int i = 1; i < kBuiltInFilmCount; i++) {
+    const char* before = kBuiltInFilms[i - 1].name;
+    const char* film = kBuiltInFilms[i].name;
+    std::string message = std::string(film) + " belongs before " + before;
+    TEST_ASSERT_LESS_THAN_MESSAGE(0, filmOrder(before, film), message.c_str());
+  }
+}
+
+// The knob's order: the built-in films as the table has them, then the four
+// custom films, then round to the first again. A custom film starts at ISO 100
+// with no correction.
+void test_the_knob_goes_through_the_built_in_films_then_the_custom_films_and_round(void) {
+  Film custom[kCustomFilmCount];
+  for (int slot = 0; slot < kCustomFilmCount; slot++) custom[slot] = newCustomFilm(slot);
+
+  LoadedFilm film;
+  for (int i = 0; i < kBuiltInFilmCount; i++) {
+    TEST_ASSERT_EQUAL_STRING(kBuiltInFilms[i].name, filmOf(film, custom).name);
+    TEST_ASSERT_EQUAL(-1, customSlot(film));
+    film = turnFilm(film, 1);
+  }
+  const char* const customNames[] = {"Custom 1", "Custom 2", "Custom 3", "Custom 4"};
+  for (int slot = 0; slot < 4; slot++) {
+    TEST_ASSERT_EQUAL_STRING(customNames[slot], filmOf(film, custom).name);
+    TEST_ASSERT_EQUAL(slot, customSlot(film));
+    TEST_ASSERT_EQUAL_FLOAT(100.0f, filmOf(film, custom).boxSpeed);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, filmOf(film, custom).reciprocity.exponent);
+    film = turnFilm(film, 1);
+  }
+  TEST_ASSERT_TRUE(film == LoadedFilm());
+
+  // Back past the first film is the last custom film.
+  TEST_ASSERT_EQUAL_STRING("Custom 4", filmOf(turnFilm(LoadedFilm(), -1), custom).name);
+}
+
+// A film is stored as its name, so each needs a name of its own that fits the
+// room the stored block gives it, and that leads back to the same film.
+void test_every_film_has_its_own_name_which_fits_the_stored_block(void) {
+  Film custom[kCustomFilmCount];
+  for (int slot = 0; slot < kCustomFilmCount; slot++) custom[slot] = newCustomFilm(slot);
+
+  LoadedFilm film;
+  do {
+    const char* name = filmOf(film, custom).name;
+    TEST_ASSERT_LESS_THAN_MESSAGE(kFilmNameSize, std::strlen(name), name);
+
+    char stored[kFilmNameSize];
+    storeFilm(film, stored);
+    TEST_ASSERT_EQUAL_STRING(name, stored);
+    // The first film of that name is this one: no other has it.
+    LoadedFilm found = turnFilm(film, 1);
+    TEST_ASSERT_TRUE_MESSAGE(filmNamed(stored, found), name);
+    TEST_ASSERT_TRUE_MESSAGE(found == film, name);
+
+    film = turnFilm(film, 1);
+  } while (film != LoadedFilm());
+
+  // A name no film has finds nothing, and leaves the film it was given alone.
+  LoadedFilm untouched = turnFilm(LoadedFilm(), 3);
+  LoadedFilm given = untouched;
+  TEST_ASSERT_FALSE(filmNamed("Kodachrome", given));
+  TEST_ASSERT_TRUE(given == untouched);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_ilford_films_match_ilfords_published_exponents);
   RUN_TEST(test_kodak_films_match_kodaks_published_tables);
   RUN_TEST(test_foma_films_follow_fomas_published_tables);
   RUN_TEST(test_acros_ii_stays_within_a_quarter_stop_of_fujis_step);
+  RUN_TEST(test_the_built_in_films_are_in_alphabetical_order);
+  RUN_TEST(test_the_knob_goes_through_the_built_in_films_then_the_custom_films_and_round);
+  RUN_TEST(test_every_film_has_its_own_name_which_fits_the_stored_block);
   return UNITY_END();
 }

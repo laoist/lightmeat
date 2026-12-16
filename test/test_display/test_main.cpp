@@ -74,7 +74,8 @@ void test_the_screen_text_is_drawn_and_the_highlight_lights_more_dots(void) {
 
 // Camera 4 with each film in turn, rated at ISO 6400, with the knob on the ISO.
 void test_every_film_fits_the_top_line_at_the_longest_rated_iso(void) {
-  for (int film = 0; film < kBuiltInFilmCount + kCustomFilmCount; film++) {
+  LoadedFilm film;
+  do {
     Meter meter = newMeter();
     meter.selectedCamera = 3;
     meter.cameras[3].film = film;
@@ -83,9 +84,10 @@ void test_every_film_fits_the_top_line_at_the_longest_rated_iso(void) {
 
     ScreenText text = screenText(meter);
     bool fits = drawScreen(&display, text);
-    if (film == 11) show("longest film name");
+    if (text.topLeft == "4 Fomapan 400") show("longest film name");
     TEST_ASSERT_TRUE_MESSAGE(fits, text.topLeft.c_str());
-  }
+    film = turnFilm(film, 1);
+  } while (film != LoadedFilm());
 }
 
 // Every piece keeps one size, so the longest thing each can say has to fit.
@@ -118,16 +120,18 @@ void test_the_longest_text_in_each_place_fits(void) {
   }
 
   // The Film setting, with each film in turn as its value.
-  for (int film = 0; film < kBuiltInFilmCount + kCustomFilmCount; film++) {
+  LoadedFilm film;
+  do {
     Meter meter = newMeter();
     meter.cameras[0].film = film;
     meter.inSettings = true;
     meter.setting = Setting::Film;
     ScreenText settings = screenText(meter);
     bool fits = drawScreen(&display, settings);
-    if (film == 11) show("film setting");
+    if (settings.value == "Fomapan 400") show("film setting");
     TEST_ASSERT_TRUE_MESSAGE(fits, settings.value.c_str());
-  }
+    film = turnFilm(film, 1);
+  } while (film != LoadedFilm());
 
   // Calibration, which has the EV beside its name.
   text = ScreenText{};

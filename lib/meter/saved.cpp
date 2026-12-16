@@ -6,7 +6,7 @@
 #include "scales.h"
 
 namespace {
-const uint8_t kLayout = 1;
+const uint8_t kLayout = 2;
 
 // A sum of the block's bytes up to the check itself, enough to catch a block
 // that was only partly written or has faded.
@@ -34,12 +34,13 @@ Saved saveMeter(const Meter& meter) {
   saved.hasReading = meter.hasReading;
   for (int i = 0; i < kCameraCount; i++) {
     const CameraSlot& slot = meter.cameras[i];
-    saved.cameras[i] = {static_cast<uint8_t>(slot.camera.set == Set::Time),
-                        static_cast<uint8_t>(slot.film),
-                        slot.camera.fNumber,
-                        slot.camera.seconds,
-                        slot.camera.ratedIso,
-                        slot.camera.compensationStops};
+    SavedCamera& to = saved.cameras[i];
+    to.setsTime = slot.camera.set == Set::Time;
+    storeFilm(slot.film, to.film);
+    to.fNumber = slot.camera.fNumber;
+    to.seconds = slot.camera.seconds;
+    to.ratedIso = slot.camera.ratedIso;
+    to.compensationStops = slot.camera.compensationStops;
   }
   for (int i = 0; i < kCustomFilmCount; i++) {
     const Film& film = meter.customFilms[i];
@@ -68,11 +69,13 @@ Meter restoreMeter(const void* bytes, size_t length) {
     const SavedCamera& from = saved.cameras[i];
     CameraSlot& slot = meter.cameras[i];
     Camera& camera = slot.camera;
-    if (from.film < kBuiltInFilmCount + kCustomFilmCount) slot.film = from.film;
+    // A film this firmware does not know is as if the first film had just
+    // been loaded: the camera keeps that film and its box speed from newMeter.
+    bool filmKnown = filmNamed(from.film, slot.film);
     camera.set = from.setsTime ? Set::Time : Set::Aperture;
     camera.fNumber = onScale(from.fNumber, stepAperture, camera.fNumber);
     if (from.seconds > 0.0f) camera.seconds = onScale(from.seconds, stepSetSeconds, camera.seconds);
-    camera.ratedIso = onScale(from.ratedIso, stepRatedIso, camera.ratedIso);
+    if (filmKnown) camera.ratedIso = onScale(from.ratedIso, stepRatedIso, camera.ratedIso);
     camera.compensationStops = onScale(from.compensationStops, stepCompensation, 0.0f);
   }
   for (int i = 0; i < kCustomFilmCount; i++) {

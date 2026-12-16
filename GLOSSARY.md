@@ -73,7 +73,7 @@ A film that comes with the meter, with a reciprocity correction taken from its m
 _Avoid_: Preset film, default film, stock film
 
 **Custom film**:
-A film the user defines on the meter by entering its box speed and reciprocity correction, because it is not among the built-in films. It has a numbered slot instead of a name.
+A film the user defines on the meter by entering its box speed and reciprocity correction, because it is not among the built-in films. It cannot be given a name of its own: it goes by its numbered slot, "Custom 1" to "Custom 4".
 _Avoid_: User film, unlisted film
 
 **Camera**:

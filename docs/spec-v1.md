@@ -65,6 +65,8 @@ How closely each maker's figures are followed:
 - Acros II follows Fuji's single step to within a quarter of a stop.
 - Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
+On the meter, the knob goes through the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so a "Delta 3200" would come after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
+
 There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 0.5, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
 
 ### Screen and controls
@@ -96,6 +98,7 @@ Holding the knob opens the settings, where a click moves to the next item and tu
 - A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
 - If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
 - It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
+- A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it.
 - There is no power switch.
 

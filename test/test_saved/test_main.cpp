@@ -21,7 +21,7 @@ Meter usedMeter() {
   click(meter);
   turn(meter, 4);  // compensation +1.3
   click(meter);
-  turn(meter, -3);  // rated ISO 200
+  turn(meter, -3);  // rated ISO 50
   click(meter);
   turn(meter, 2);  // on to camera 3
   hold(meter);
@@ -41,6 +41,16 @@ Meter usedMeter() {
   hold(meter);
   takeReading(meter, 58.9f);
   return meter;
+}
+
+// Loads a film in the selected camera as the user would: in the settings,
+// turning the knob on the film until it comes up.
+void load(Meter& meter, const char* name) {
+  hold(meter);
+  click(meter);
+  for (int i = 0; i < 100 && std::strcmp(loadedFilm(meter).name, name) != 0; i++) turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING(name, loadedFilm(meter).name);
+  hold(meter);
 }
 
 Meter savedAndRestored(const Meter& meter) {
@@ -108,7 +118,6 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   Meter meter = newMeter();
   meter.selectedCamera = 9;
   meter.field = static_cast<Field>(77);
-  meter.cameras[0].film = 200;
   meter.cameras[0].camera.fNumber = 99999.0f;
   meter.cameras[0].camera.seconds = -1.0f;
   meter.cameras[0].camera.ratedIso = 0.0f;
@@ -124,7 +133,6 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_EQUAL(0, restored.selectedCamera);
   TEST_ASSERT_TRUE(restored.field == Field::SetValue);
   const CameraSlot& slot = restored.cameras[0];
-  TEST_ASSERT_EQUAL(0, slot.film);
   TEST_ASSERT_EQUAL_FLOAT(1024.0f, slot.camera.fNumber);
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, slot.camera.seconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, slot.camera.ratedIso);
@@ -136,10 +144,55 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_FALSE(restored.hasReading);
 }
 
+// A film is stored as its name and not as its place in the list, so that
+// adding a film to the list cannot change what a stored camera has loaded.
+void test_a_loaded_film_is_stored_as_its_name(void) {
+  Meter meter = newMeter();
+  load(meter, "Tri-X 400");
+  Saved saved = saveMeter(meter);
+  TEST_ASSERT_EQUAL_STRING("Tri-X 400", saved.cameras[0].film);
+
+  Meter restored = restoreMeter(&saved, sizeof saved);
+  TEST_ASSERT_EQUAL_STRING("Tri-X 400", loadedFilm(restored).name);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, restored.cameras[0].camera.ratedIso);
+
+  // A custom film too. Camera 3 of the used meter has Custom 2 loaded.
+  Saved used = saveMeter(usedMeter());
+  TEST_ASSERT_EQUAL_STRING("Custom 2", used.cameras[2].film);
+}
+
+// A stored film this firmware does not know, as after a film is renamed, is
+// treated as if the first film had just been loaded: that film, the rated ISO
+// at its box speed, compensation kept. The first film is Acros II, ISO 100.
+void test_a_stored_film_that_is_not_known_gives_the_first_film(void) {
+  Meter meter = newMeter();
+  load(meter, "HP5+");  // rated ISO 400
+  click(meter);
+  turn(meter, 3);  // compensation +1
+
+  // The block as a firmware that had a film called Kodachrome would have left
+  // it. Only the meter's own code knows how the check is worked out, so the
+  // right one is found by trying each: with a wrong check the meter starts as
+  // new, and a new meter has no compensation.
+  Saved saved = saveMeter(meter);
+  std::strncpy(saved.cameras[0].film, "Kodachrome", sizeof saved.cameras[0].film);
+  Meter restored = newMeter();
+  for (int check = 0; check <= 0xFFFF && restored.cameras[0].camera.compensationStops == 0.0f; check++) {
+    saved.check = static_cast<uint16_t>(check);
+    restored = restoreMeter(&saved, sizeof saved);
+  }
+
+  TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(restored).name);
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, restored.cameras[0].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[0].camera.compensationStops);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_meter_wakes_exactly_as_it_was);
   RUN_TEST(test_a_block_that_cannot_be_trusted_gives_a_new_meter);
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
+  RUN_TEST(test_a_loaded_film_is_stored_as_its_name);
+  RUN_TEST(test_a_stored_film_that_is_not_known_gives_the_first_film);
   return UNITY_END();
 }

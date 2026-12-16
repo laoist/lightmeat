@@ -1,5 +1,7 @@
 #include <unity.h>
 
+#include <cstring>
+
 #include "meter.h"
 #include "screen.h"
 
@@ -18,13 +20,24 @@ void clicks(Meter& meter, int count) {
   for (int i = 0; i < count; i++) click(meter);
 }
 
+// Loads a film in the selected camera as the user would: in the settings,
+// turning the knob on the film until it comes up.
+void load(Meter& meter, const char* name) {
+  hold(meter);
+  click(meter);
+  for (int i = 0; i < 100 && std::strcmp(loadedFilm(meter).name, name) != 0; i++) turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING(name, loadedFilm(meter).name);
+  hold(meter);
+}
+
 }  // namespace
 
+// A new meter has the first film loaded, which is Acros II, at its box speed.
 void test_a_new_meter_turns_the_first_cameras_aperture(void) {
   Meter meter = newMeter();
   TEST_ASSERT_EQUAL_FLOAT(8.0f, camera(meter).fNumber);
-  TEST_ASSERT_EQUAL_STRING("HP5+", loadedFilm(meter).name);
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
+  TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(meter).name);
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, camera(meter).ratedIso);
 
   turn(meter, 1);
   TEST_ASSERT_EQUAL_FLOAT(9.0f, camera(meter).fNumber);
@@ -41,7 +54,7 @@ void test_a_click_moves_the_knob_to_the_next_value_on_the_main_screen(void) {
 
   click(meter);
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_FLOAT(500.0f, camera(meter).ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);  // a third of a stop up from 100
 
   click(meter);
   turn(meter, 1);
@@ -68,8 +81,8 @@ void test_each_camera_keeps_its_own_values_and_the_cameras_go_round(void) {
   TEST_ASSERT_EQUAL(3, meter.selectedCamera);
 }
 
-// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 400 film at f/16 wants
-// 1/500. Opening up a stop to f/11 wants 1/1000, with no new reading.
+// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
+// 1/125. Opening up a stop to f/11 wants 1/250, with no new reading.
 void test_a_reading_gives_a_result_that_follows_later_changes(void) {
   Meter meter = newMeter();
   TEST_ASSERT_FALSE(meter.hasReading);
@@ -79,10 +92,10 @@ void test_a_reading_gives_a_result_that_follows_later_changes(void) {
   TEST_ASSERT_TRUE(meter.hasReading);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
   TEST_ASSERT_FALSE(readingTooDark(meter));
-  TEST_ASSERT_EQUAL(500, currentExposure(meter).shutterDenominator);
+  TEST_ASSERT_EQUAL(125, currentExposure(meter).shutterDenominator);
 
   turn(meter, -3);  // f/11
-  TEST_ASSERT_EQUAL(1000, currentExposure(meter).shutterDenominator);
+  TEST_ASSERT_EQUAL(250, currentExposure(meter).shutterDenominator);
 
   takeReading(meter, 0.01f);
   TEST_ASSERT_TRUE(readingTooDark(meter));
@@ -103,17 +116,15 @@ void test_holding_the_knob_opens_the_settings_where_the_set_value_is_chosen(void
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, camera(meter).seconds);
 }
 
-// The second built-in film is FP4+, box speed 125.
+// FP4+ has a box speed of 125.
 void test_loading_a_film_resets_the_rated_iso_and_leaves_compensation(void) {
   Meter meter = newMeter();
   click(meter);
   turn(meter, 3);  // compensation +1
   click(meter);
-  turn(meter, 2);  // rated ISO 640
+  turn(meter, 2);  // rated ISO 160
 
-  hold(meter);
-  click(meter);  // on to the film
-  turn(meter, 1);
+  load(meter, "FP4+");
   TEST_ASSERT_EQUAL_STRING("FP4+", loadedFilm(meter).name);
   TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, camera(meter).compensationStops);
@@ -123,10 +134,7 @@ void test_loading_a_film_resets_the_rated_iso_and_leaves_compensation(void) {
 // exponent for FP4+ is 1.26, so 16 s becomes 16^1.26 = 32.9 s.
 void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
   Meter meter = newMeter();
-  hold(meter);
-  click(meter);
-  turn(meter, 1);  // FP4+
-  hold(meter);
+  load(meter, "FP4+");
   turn(meter, 30);  // f/256
 
   takeReading(meter, 188.45f);
@@ -160,7 +168,7 @@ void test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded(void) {
   TEST_ASSERT_EQUAL_FLOAT(400.0f, loadedFilm(meter).boxSpeed);
   // Changing the box speed takes the rated ISO with it, as loading a film does.
   TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].camera.ratedIso);  // HP5+, untouched
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, meter.cameras[1].camera.ratedIso);  // Acros II, untouched
   TEST_ASSERT_EQUAL_FLOAT(2.0f, loadedFilm(meter).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(meter).reciprocity.exponent);
 
@@ -194,22 +202,25 @@ void test_sleep_and_calibration_are_the_last_two_settings(void) {
 void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   Meter meter = newMeter();
   ScreenText screen = screenText(meter);
-  TEST_ASSERT_EQUAL_STRING("1 HP5+", screen.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("400", screen.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", screen.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("f/8", screen.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screen.middleRight.c_str());
   TEST_ASSERT_EQUAL_STRING("--", screen.large.c_str());  // no reading yet
 
-  turn(meter, 6);  // f/16: sunny 16 at ISO 400 is 1/500
+  turn(meter, 6);  // f/16: sunny 16 at ISO 100 is 1/125
   takeReading(meter, 1884.5f);
-  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
 
-  // A third of a stop darker (EV 14.67 is 1495.7 lux) leaves 1/500 a third short.
-  // At f/256 in EV 10 (58.9 lux), HP5+ lengthens 16 s to 38 s.
+  // A third of a stop darker (EV 14.67 is 1495.7 lux) leaves 1/125 a third short.
   takeReading(meter, 1495.7f);
   TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).leftover.c_str());
+
+  // At ISO 400 and f/256 in EV 10 (58.9 lux), HP5+ lengthens 16 s to 38 s:
+  // Ilford's exponent for it is 1.31, and 16^1.31 is 37.8.
+  load(meter, "HP5+");
   turn(meter, 24);
   takeReading(meter, 58.9f);
   TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
@@ -234,7 +245,7 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("2 HP5+", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("2 Acros II", screenText(meter).topLeft.c_str());
 }
 
 void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
@@ -287,8 +298,9 @@ void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
 // it is taken. Everything else on the screen stays as it was.
 void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(void) {
   Meter meter = newMeter();
+  load(meter, "HP5+");
   turn(meter, 24);  // f/128
-  takeReading(meter, 58.9f);  // a result with a reciprocity mark
+  takeReading(meter, 58.9f);  // 4 s, which HP5+ lengthens: a result with a reciprocity mark
 
   ScreenText waiting = waitingText(meter, true);
   TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());

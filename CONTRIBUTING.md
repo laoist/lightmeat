@@ -83,11 +83,21 @@ Films join the built-in list by pull request:
    to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
 2. If the maker publishes a table of times and not an exponent, add its points
    to `tools/fit_films.py` and run it to get the threshold and exponent.
-3. Add the film to `lib/films/films.cpp`, with a comment giving the source and
-   how far the fit is from the maker's figures.
+3. Add the film to the table in `lib/films/films.cpp`, in its alphabetical
+   place, with a comment giving the source and how far the fit is from the
+   maker's figures. If it is in the wrong place, a test says where it belongs.
 4. Add the maker's times to a test in `test/test_films/` and run the tests.
-   They also check that the film's name fits the screen; "Fomapan 400" is
-   about as long as a name can be.
+   They also check that the film's name fits the screen and the meter's
+   memory; "Fomapan 400", at 11 characters, is as long as a name can be.
+
+Two things to know about a film's name:
+
+- **It is how a meter remembers which film is loaded**, so it must be the only
+  film of that name, and it is not changed once it has shipped. Why is in
+  [ADR 0005](docs/adr/0005-a-stored-film-is-its-name.md).
+- **A new meter starts with whichever film is first.** A film that sorts before
+  "Acros II" changes what a new meter shows, and the tests and the simulator's
+  check that show a new meter change with it.
 
 Why films are a threshold and an exponent is in
 [ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md).

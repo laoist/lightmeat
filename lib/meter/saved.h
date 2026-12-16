@@ -9,7 +9,7 @@
 
 struct SavedCamera {
   uint8_t setsTime;
-  uint8_t film;
+  char film[kFilmNameSize];  // its name: see lib/films
   float fNumber, seconds, ratedIso, compensationStops;
 };
 

@@ -129,11 +129,11 @@ void test_a_click_moves_the_knob_on_and_a_hold_opens_the_settings(void) {
   holdFor(run, parts, kUntouched, 1610, 1700);
 
   holdFor(run, parts, kKnobPushed, 1800, 2600);
-  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 }
 
-// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 400 film at f/16 wants
-// 1/500. Until the sensor has it, the result shows "...".
+// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
+// 1/125. Until the sensor has it, the result shows "...".
 void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(void) {
   FakeParts parts;
   Run run(parts);
@@ -151,7 +151,7 @@ void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(
 
   parts.sensorBusy = false;
   run.step(3010);
-  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
 }
 
 // The board waits on its sensor and counts the knob's clicks meanwhile. A click
@@ -177,7 +177,7 @@ void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_a
   parts.sensorBusy = false;
   run.step(1700);
   TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 
   // Afterwards the knob counts again.
   holdFor(run, parts, kUntouched, 1710, 1800);
@@ -299,8 +299,8 @@ void test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
 
-// EV 15 at ISO 400 and f/16 is 1/500. With +1.3 stops of compensation that is
-// 1/198, and the nearest shutter speed, 1/250, leaves a third of a stop owing.
+// EV 15 at ISO 100 and f/16 is 1/128. With +1.3 stops of compensation that is
+// 1/51, and the nearest shutter speed, 1/60, leaves a third of a stop owing.
 void test_it_wakes_as_it_was_on_the_main_screen(void) {
   FakeParts parts;
   Run run(parts);
@@ -313,7 +313,7 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
   turn(run, parts, 4, 800);
   ScreenText before = parts.shown;
   TEST_ASSERT_EQUAL_STRING("+1.3", before.middleRight.c_str());
-  TEST_ASSERT_EQUAL_STRING("1/250", before.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/60", before.large.c_str());
   TEST_ASSERT_EQUAL_STRING("+0.3", before.leftover.c_str());
 
   holdFor(run, parts, kKnobPushed, 900, 1700);  // asleep in the settings
@@ -322,11 +322,11 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
   TEST_ASSERT_TRUE(parts.asleep);
 
   wake(parts, Woke::OtherControl, 50000);
-  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("400", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("+1.3", parts.shown.middleRight.c_str());
-  TEST_ASSERT_EQUAL_STRING("1/250", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/60", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.leftover.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
 }
@@ -346,7 +346,7 @@ void test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press(void
   holdFor(run, parts, kReadingButtonDown, 1510, 1800);
   holdFor(run, parts, kUntouched, 1810, 1900);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
-  TEST_ASSERT_EQUAL_STRING("1/2000", parts.shown.large.c_str());  // f/8: two stops from f/16's 1/500
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());  // f/8: two stops from f/16's 1/125
 }
 
 // The turn that woke it must not also change the set value.
