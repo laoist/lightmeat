@@ -1,8 +1,6 @@
 #include <unity.h>
 
-#include <cstring>
-#include <vector>
-
+#include "fake_parts.h"
 #include "run.h"
 
 // The meter run from waking to sleeping, with stand-ins for the real parts
@@ -12,53 +10,6 @@ void setUp(void) {}
 void tearDown(void) {}
 
 namespace {
-
-// Stands in for the controls, the sensor, the screen, the board's memory and
-// the chip's sleep. A test plays the chip: after a sleep it starts a new Run.
-struct FakeParts final : Parts {
-  ControlStates now{};  // as the controls are held; clicks wait until looked at
-  bool sensor = true;
-  bool sensorBusy = false;
-  int readingsBegun = 0;
-  float lux = 0;
-  ScreenText shown;
-  int shows = 0;
-  std::vector<uint8_t> memory;
-  int writes = 0;
-  bool asleep = false;
-  SleepOrder order{};
-
-  ControlStates controls() override {
-    ControlStates looked = now;
-    now.knobClicks = 0;
-    return looked;
-  }
-  bool hasSensor() override { return sensor; }
-  void beginReading() override { readingsBegun++; }
-  bool readingReady(float& out) override {
-    out = lux;
-    return !sensorBusy;
-  }
-  void show(const ScreenText& text) override {
-    shown = text;
-    shows++;
-  }
-  size_t load(void* bytes, size_t length) override {
-    size_t held = memory.size() < length ? memory.size() : length;
-    std::memcpy(bytes, memory.data(), held);
-    return held;
-  }
-  void store(const void* bytes, size_t length) override {
-    TEST_ASSERT_FALSE_MESSAGE(asleep, "stored after it was sent to sleep");
-    const uint8_t* from = static_cast<const uint8_t*>(bytes);
-    memory.assign(from, from + length);
-    writes++;
-  }
-  void sleep(const SleepOrder& asked) override {
-    asleep = true;
-    order = asked;
-  }
-};
 
 const ControlStates kUntouched = {false, false, false, false, 0};
 const ControlStates kReadingButtonDown = {true, false, false, false, 0};

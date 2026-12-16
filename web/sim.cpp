@@ -1,7 +1,8 @@
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
-// the page standing in for the reading button, the knob, the sensor, the screen,
-// the board's memory and the chip that sleeps and wakes. The meter in lib/
-// drives it through Parts, as it drives the board in src/main.cpp.
+// the page standing in for the reading button, the knob, the sensor, the screen
+// and the board's memory. The meter in lib/ drives it through Parts, as it
+// drives the board in src/main.cpp. The chip that sleeps and wakes is played by
+// Chip in lib/, which is what the tests use too.
 #include <emscripten/emscripten.h>
 
 #include <cmath>
@@ -9,9 +10,9 @@
 #include <string>
 #include <vector>
 
+#include "chip.h"
 #include "display.h"
 #include "exposure.h"
-#include "run.h"
 
 namespace {
 
@@ -22,8 +23,7 @@ class Page final : public Parts {
   float sceneEv = 15.0f;
   ScreenText screen;    // as last shown
   bool changed = false;
-  bool asleep = false;
-  SleepOrder order{};
+  bool asleep = false;  // as the chip last said
 
   ControlStates controls() override { return now; }
 
@@ -54,10 +54,8 @@ class Page final : public Parts {
     stored_.assign(from, from + length);
   }
 
-  void sleep(const SleepOrder& asked) override {
-    asleep = changed = true;
-    order = asked;
-  }
+  // Never asked: the chip stands in front of the page and keeps this for itself.
+  void sleep(const SleepOrder&) override {}
 
  private:
   uint32_t readingDoneMs_ = 0;
@@ -65,7 +63,7 @@ class Page final : public Parts {
 };
 
 Page page;
-Run run(page);
+Chip chip(page);
 
 std::string text;
 
@@ -76,7 +74,7 @@ uint8_t noHardware(u8x8_t*, uint8_t, uint8_t, void*) { return 1; }
 }  // namespace
 
 // Switching on, as the board's setup() does.
-int main() { run.start(Woke::PowerUp, 0); }
+int main() { chip.switchOn(0); }
 
 extern "C" {
 
@@ -90,21 +88,11 @@ EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPus
   // The page's knob is never left between clicks, so its contacts are open.
   page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks};
   page.changed = false;
-  if (!page.asleep) {
-    run.step(nowMs);
-    return page.changed;
-  }
-  // The chip wakes when a control it was told to watch is used, and restarts
-  // the firmware. A click of the knob closes both its contacts in turn. It is
-  // never woken by the clock here: that takes a contact closed as it sleeps,
-  // and the page's are always open.
-  bool button = readingButton && page.order.readingButton;
-  bool knob = knobClicks != 0 && (page.order.knobA || page.order.knobB);
-  if (button || (knobPush && page.order.knobPush) || knob) {
-    page.asleep = false;
-    run.start(button ? Woke::ReadingButton : Woke::OtherControl, nowMs);
-  }
-  return page.changed;
+  bool wasAsleep = page.asleep;
+  chip.step(nowMs);
+  page.asleep = chip.asleep();
+  // Falling asleep blanks the screen, though nothing is shown to do it.
+  return page.changed || page.asleep != wasAsleep;
 }
 
 // Draws the screen and gives the display's buffer: 8 bands of 128 bytes, each
