@@ -94,9 +94,14 @@ EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPus
   static uint32_t firstMs = nowMs;
   nowMs -= firstMs;
   page.nowMs = nowMs;
-  // The page's knob is never left between clicks, so its contacts are open.
-  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks, settingsButton != 0,
-              switchedOff != 0};
+  // Each by its name, so that no two can be swapped unseen. The page's knob
+  // is never left between clicks, so its turning contacts stay open.
+  page.now = ControlStates{};
+  page.now.readingButton = readingButton != 0;
+  page.now.knobPush = knobPush != 0;
+  page.now.knobClicks = knobClicks;
+  page.now.settingsButton = settingsButton != 0;
+  page.now.switchedOff = switchedOff != 0;
   page.changed = false;
   bool wasAsleep = chip.asleep(), wasOff = chip.off();
   chip.step(nowMs);

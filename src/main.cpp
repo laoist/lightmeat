@@ -78,8 +78,16 @@ Woke whatWoke() {
 class Board final : public Parts {
  public:
   ControlStates controls() override {
-    return {closed(kReadingButton), closed(kKnobPush), closed(kKnobA), closed(kKnobB),
-            takeTurned(), closed(kSettingsButton), closed(kPowerSwitch)};
+    // Each by its name, so that no two can be swapped unseen.
+    ControlStates now{};
+    now.readingButton = closed(kReadingButton);
+    now.knobPush = closed(kKnobPush);
+    now.knobA = closed(kKnobA);
+    now.knobB = closed(kKnobB);
+    now.knobClicks = takeTurned();
+    now.settingsButton = closed(kSettingsButton);
+    now.switchedOff = closed(kPowerSwitch);
+    return now;
   }
 
   bool hasSensor() override { return sensorFound; }

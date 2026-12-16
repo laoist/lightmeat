@@ -4,11 +4,17 @@
 #include <cstdio>
 #include <string>
 
+#include "driver_unity.h"
 #include "meter.h"
 #include "screen.h"
 
 // How the reading button, the knob and the settings button drive the meter, as
 // docs/spec-v1.md describes it.
+//
+// A test goes to a row of the settings, or to a film, by its name: turnTo and
+// load, from test/driver.h. One test lists the rows of the settings in their
+// order. A turn is counted only where the count is what the test is about, and
+// the test says so.
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -22,34 +28,17 @@ void clicks(Meter& meter, int count) {
   for (int i = 0; i < count; i++) click(meter);
 }
 
-// The row of a list that the highlight is on.
-Row highlightedRow(const Meter& meter) {
-  ScreenText screen = screenText(meter);
-  return screen.rows[screen.highlightedRow];
-}
-
 void assertRow(const char* name, const char* value, const Row& row) {
   TEST_ASSERT_EQUAL_STRING(name, row.name.c_str());
   TEST_ASSERT_EQUAL_STRING(value, row.value.c_str());
 }
 
-// Loads a film in the selected camera as the user would. The settings button
-// opens the settings on the film row, a click opens the list of films, turning
-// moves through it, and a click loads the film the highlight is on.
-void load(Meter& meter, const char* name) {
-  pressSettingsButton(meter);
-  click(meter);
-  for (int i = 0; i < 100 && highlightedRow(meter).name != name; i++) turn(meter, 1);
-  click(meter);
-  TEST_ASSERT_EQUAL_STRING(name, loadedFilm(meter).name);
-}
-
 // Makes the time the set value of a camera that has its aperture set, as the
-// user would: which value is set is the second row of the settings, and a
-// click swaps it. The settings button opens the settings and leaves them.
+// user would: which value is set has a row of the settings, "Set", and a click
+// swaps it. The settings button opens the settings and leaves them.
 void setTheTime(Meter& meter) {
   pressSettingsButton(meter);
-  turn(meter, 1);
+  turnTo(meter, "Set");
   click(meter);
   pressSettingsButton(meter);
 }
@@ -57,51 +46,40 @@ void setTheTime(Meter& meter) {
 // The same again swaps it back: the aperture is the set value once more.
 void setTheAperture(Meter& meter) { setTheTime(meter); }
 
-// Locks the selected camera, or unlocks one that is locked: the lock is the
-// third row of the settings, and a click flips it.
-void flipTheLock(Meter& meter) {
-  pressSettingsButton(meter);
-  turn(meter, 2);
-  click(meter);
-  pressSettingsButton(meter);
-}
-
-// Turns the selected camera's fastest speed, as the user would: it is the
-// fourth row of the settings, a click opens it, and turning on gives the next
-// slower speed. The settings button closes the row and then leaves the
-// settings. A new meter's cameras are at 1/8000, so four clicks on is 1/500:
-// 1/4000, 1/2000, 1/1000, 1/500.
+// Turns the selected camera's fastest speed, as the user would: a click opens
+// its row of the settings, and turning on gives the next slower speed. The
+// settings button closes the row and then leaves the settings. A new meter's
+// cameras are at 1/8000, so four clicks on is 1/500: 1/4000, 1/2000, 1/1000,
+// 1/500.
 void turnTheFastestSpeed(Meter& meter, int clicksOn) {
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turnTo(meter, "Fastest");
   click(meter);
   turn(meter, clicksOn);
   pressSettingsButton(meter);
   pressSettingsButton(meter);
 }
 
-// Turns the selected camera's aperture in the settings, as the user would:
-// the Aperture row is the fifth row, a click opens it, and each click of a
-// turn is one whole f-number. The settings button closes the row and then
-// leaves the settings.
+// Turns the selected camera's aperture in the settings, as the user would: a
+// click opens the Aperture row, and each click of a turn is one whole
+// f-number. The settings button closes the row and then leaves the settings.
 void turnTheApertureRow(Meter& meter, int clicksOn) {
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   click(meter);
   turn(meter, clicksOn);
   pressSettingsButton(meter);
   pressSettingsButton(meter);
 }
 
-// Opens a custom film's numbers from the main screen, as the user would: the
-// custom films are the sixth row of the settings, a click opens the list of
-// them on the first, turning moves through it, and a click opens the one the
-// highlight is on. `slot` counts from 0.
-void openCustomFilm(Meter& meter, int slot) {
+// Opens a custom film's numbers from the main screen, as the user would: a
+// click on the custom films' row of the settings opens the list of them,
+// turning moves through it, and a click opens the one the highlight is on.
+void openCustomFilm(Meter& meter, const char* name) {
   pressSettingsButton(meter);
-  turn(meter, 5);
+  turnTo(meter, "Custom films");
   click(meter);
-  turn(meter, slot);
+  turnTo(meter, name);
   click(meter);
 }
 
@@ -200,13 +178,12 @@ void test_the_settings_button_opens_the_settings_from_the_main_screen(void) {
 }
 
 // In the settings the button goes back one level at a time. An open row closes
-// and keeps what was turned: calibration is two rows back from the first, and
-// three clicks of the knob on it are three tenths of a stop. From the list of
-// rows it goes back to the main screen.
+// and keeps what was turned: three clicks of the knob on calibration are three
+// tenths of a stop. From the list of rows it goes back to the main screen.
 void test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to_the_main_screen(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, -2);
+  turnTo(meter, "Calibrate");
   click(meter);
   turn(meter, 3);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
@@ -227,12 +204,14 @@ void test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to
 
 // In the settings a turn moves the highlight from row to row and changes no
 // value. Which value is set has two values, so a click on its row swaps it.
+// The turn after the click is counted, since what a turn does there is what
+// is tested: it moves on from the row and swaps nothing back.
 void test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_value_is_set(void) {
   Meter meter = newMeter();
 
   pressSettingsButton(meter);
   TEST_ASSERT_TRUE(meter.inSettings);
-  turn(meter, 1);  // from the film row to which value is set
+  turnTo(meter, "Set");  // from the film row to which value is set
   TEST_ASSERT_TRUE(camera(meter).set == Set::Aperture);
   click(meter);
   TEST_ASSERT_TRUE(camera(meter).set == Set::Time);
@@ -347,9 +326,14 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 
 // The rows in order: the film, which value is set, the lock, the camera's
 // fastest speed, its aperture, the custom films, sleep, calibration and
-// the firmware's commit. The list joins at its ends. The rows are the same
-// whatever film is loaded: a custom film's numbers are not among them, even
-// while one is loaded.
+// the firmware's commit (docs/spec-v1.md, "Screen and controls"). The list
+// joins at its ends. The rows are the same whatever film is loaded: a custom
+// film's numbers are not among them, even while one is loaded.
+//
+// This is the one test that says what order the rows are in, and it counts its
+// way through them. Every other test goes to a row by its name, so a row that
+// is added or moved is put right here, and in the few tests that spell out
+// which rows show beside one another on a screen.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
   const char* const rows[] = {"Film",         "Set",   "Lock",      "Fastest",  "Aperture",
@@ -377,14 +361,14 @@ void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(
 void test_the_highlighted_row_shows_with_its_neighbours(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 2);
+  turnTo(meter, "Lock");
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Set", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Lock", screen.rows[1].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Fastest", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turn(meter, 6);  // the last row
+  turnTo(meter, "Firmware");  // the last row
   screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[1].name.c_str());
@@ -398,7 +382,8 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
 // ends. A number in a name counts as a number, so Delta 3200 comes after Delta
 // 400. A custom film starts at ISO 100. Box speeds are the makers': CHS 100 II,
 // Delta 100 and Kentmere 100 are 100, Gold 200 is 200, Delta 400 and HP5+ are
-// 400 and Delta 3200 is 3200.
+// 400 and Delta 3200 is 3200. The turns are counted, since the order of the
+// films and where the list joins are what is tested here.
 void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
@@ -444,7 +429,8 @@ void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
 // and controls"). It follows the highlight. The list has 42 films: the
 // thirty-eight built in (README.md) and the four custom films. Acros II is the
 // first and CHS 100 II the second. The custom films are last, so Custom 4 is
-// the 42nd and Custom 1 the 39th. The settings themselves show no place.
+// the 42nd and Custom 1 the 39th. The settings themselves show no place. The
+// turns are counted, since a place is a count.
 //
 // A film added to the built-in list changes these numbers: CONTRIBUTING.md,
 // "Adding a film".
@@ -511,16 +497,17 @@ void test_a_click_on_a_film_loads_it_at_box_speed_leaves_compensation_and_shows_
 }
 
 // From the list of films the settings button goes back to the settings, and
-// the film the highlight was on is not loaded: only a click loads one. CHS 100
-// II comes after Acros II, and its box speed is 100 too, so the camera is
-// rated a third of a stop up first, at 125, to show that nothing was reset.
+// the film the highlight was on is not loaded: only a click loads one. The
+// highlight is turned to CHS 100 II, whose box speed is 100 as Acros II's is,
+// so the camera is rated a third of a stop up first, at 125, to show that
+// nothing was reset.
 void test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_and_loads_nothing(void) {
   Meter meter = newMeter();
   clicks(meter, 3);
   turn(meter, 1);  // rated ISO 125
   pressSettingsButton(meter);
   click(meter);
-  turn(meter, 1);  // on to the film after Acros II
+  turnTo(meter, "CHS 100 II");
   TEST_ASSERT_EQUAL_STRING("Film", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("CHS 100 II", highlightedRow(meter).name.c_str());
 
@@ -642,17 +629,18 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
 }
 
 // The custom films are edited from a row of the settings, "Custom films",
-// which comes after the lock and has no value of its own. A click on it opens
-// the four of them as a list, each with its box speed as the list of films has
-// it: a custom film starts at ISO 100. The list's name is "Custom", which is
-// short enough to have "no sensor" beside it. The list opens on the
-// first of them, turning moves the highlight and it joins at its ends. It
-// shows no place: there are only four. The settings button goes back to the
-// settings, on the row the list was opened from, and nothing has been loaded.
+// which has no value of its own. A click on it opens the four of them as a
+// list, each with its box speed as the list of films has it: a custom film
+// starts at ISO 100. The list's name is "Custom", which is short enough to
+// have "no sensor" beside it. The list opens on the first of them, turning
+// moves the highlight and it joins at its ends: those turns are counted, since
+// they are what is tested. It shows no place: there are only four. The
+// settings button goes back to the settings, on the row the list was opened
+// from, and nothing has been loaded.
 void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 5);  // past which value is set, the lock, the fastest speed and the aperture
+  turnTo(meter, "Custom films");
   assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
@@ -703,9 +691,9 @@ void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
 void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 5);
+  turnTo(meter, "Custom films");
   click(meter);
-  turn(meter, 1);
+  turnTo(meter, "Custom 2");
   TEST_ASSERT_EQUAL_STRING("Custom 2", highlightedRow(meter).name.c_str());
   click(meter);
 
@@ -779,7 +767,7 @@ void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_wher
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].camera.ratedIso);
 
-  openCustomFilm(meter, 1);
+  openCustomFilm(meter, "Custom 2");
   TEST_ASSERT_EQUAL_STRING("Custom 2", screenText(meter).topLeft.c_str());
   click(meter);
   turn(meter, 2);  // its threshold: 4 s
@@ -808,7 +796,7 @@ void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_wher
 void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rated_iso(void) {
   Meter meter = newMeter();
   load(meter, "Custom 1");
-  openCustomFilm(meter, 0);
+  openCustomFilm(meter, "Custom 1");
   turn(meter, 100);
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
   pressSettingsButton(meter);
@@ -818,7 +806,7 @@ void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rat
   turn(meter, -3);
   TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
 
-  openCustomFilm(meter, 0);
+  openCustomFilm(meter, "Custom 1");
   turn(meter, 1);
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
@@ -835,7 +823,7 @@ void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rat
 // kept. Camera 1 has Acros II loaded throughout.
 void test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time(void) {
   Meter meter = newMeter();
-  openCustomFilm(meter, 2);
+  openCustomFilm(meter, "Custom 3");
   turn(meter, 6);  // Custom 3's box speed: 400
   click(meter);    // the knob on its threshold
 
@@ -868,14 +856,14 @@ void test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at
 
 // Sleep has two values, so a click flips it without opening the row. The
 // meter sleeps after 60 seconds untouched (docs/spec-v1.md, "Power and memory").
+// The turn off the row and the turn back to it are counted: that a turn moves
+// on from a row that is not open is what is tested.
 void test_the_sleep_row_flips_on_a_click(void) {
   Meter meter = newMeter();
   TEST_ASSERT_TRUE(meter.sleeps);
 
   pressSettingsButton(meter);
-  // Past which value is set, the lock, the fastest speed, the aperture
-  // and the custom films.
-  turn(meter, 6);
+  turnTo(meter, "Sleep");
   assertRow("Sleep", "after 60s", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_FALSE(meter.sleeps);
@@ -900,7 +888,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   takeReading(meter, 1884.5f);
 
   pressSettingsButton(meter);
-  turn(meter, -2);  // back from the first row, past the commit
+  turnTo(meter, "Calibrate");
   TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
 
   click(meter);
@@ -928,7 +916,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   // With no reading there is no EV to show, and none when it was too dark.
   meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, -2);
+  turnTo(meter, "Calibrate");
   click(meter);
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
   takeReading(meter, 0.01f);
@@ -937,7 +925,8 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
 
 // The firmware knows the commit it was built from and shows it as the last
 // row. The tests are built with a stand-in for it (platformio.ini). The row
-// cannot be opened.
+// cannot be opened. The turns are counted, since that it is the last row, one
+// back from the first and one before it, is what is tested.
 void test_the_last_row_shows_the_commit(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
@@ -958,7 +947,7 @@ void test_with_a_camera_locked_clicks_on_the_main_screen_never_reach_the_set_val
   Meter meter = newMeter();
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleLeft);
   pressSettingsButton(meter);
-  turn(meter, 2);
+  turnTo(meter, "Lock");
   assertRow("Lock", "off", highlightedRow(meter));
   click(meter);
   assertRow("Lock", "on", highlightedRow(meter));
@@ -1012,16 +1001,16 @@ void test_with_a_camera_locked_the_row_for_which_value_is_set_does_nothing(void)
   flipTheLock(meter);
 
   pressSettingsButton(meter);
-  turn(meter, 1);
+  turnTo(meter, "Set");
   assertRow("Set", "aperture", highlightedRow(meter));
   click(meter);
   assertRow("Set", "aperture", highlightedRow(meter));
   TEST_ASSERT_TRUE(camera(meter).set == Set::Aperture);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
-  turn(meter, 1);
+  turnTo(meter, "Lock");
   click(meter);  // unlocked
-  turn(meter, -1);
+  turnTo(meter, "Set");
   click(meter);
   assertRow("Set", "time", highlightedRow(meter));
 }
@@ -1038,7 +1027,7 @@ void test_each_camera_has_its_own_lock(void) {
   restKnob(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleLeft);
   pressSettingsButton(meter);
-  turn(meter, 2);
+  turnTo(meter, "Lock");
   assertRow("Lock", "off", highlightedRow(meter));
   pressSettingsButton(meter);
 
@@ -1048,20 +1037,20 @@ void test_each_camera_has_its_own_lock(void) {
   restKnob(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleRight);
   pressSettingsButton(meter);
-  turn(meter, 2);
+  turnTo(meter, "Lock");
   assertRow("Lock", "on", highlightedRow(meter));
 }
 
-// A camera's fastest speed is the fourth row of the settings, after the lock,
-// among the rows that belong to the selected camera. A new meter has
-// every camera at 1/8000, the fast end of the shutter scale. A click opens the
-// row, and turning goes through the shutter speeds as a set time turns: on is
-// the next slower speed, as far as 1 s and no further. Nine speeds faster
-// than 1 s is 1/500: 1/2, 1/4, 1/8, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500.
+// A camera's fastest speed has a row of the settings, among the rows that
+// belong to the selected camera. A new meter has every camera at 1/8000, the
+// fast end of the shutter scale. A click opens the row, and turning goes
+// through the shutter speeds as a set time turns: on is the next slower speed,
+// as far as 1 s and no further. Nine speeds faster than 1 s is 1/500: 1/2,
+// 1/4, 1/8, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500.
 void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turnTo(meter, "Fastest");
   assertRow("Fastest", "1/8000", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
@@ -1088,12 +1077,12 @@ void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
   turn(meter, 1);
   TEST_ASSERT_EQUAL(1, meter.selectedCamera);
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turnTo(meter, "Fastest");
   assertRow("Fastest", "1/8000", highlightedRow(meter));
   pressSettingsButton(meter);
   turn(meter, -1);
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turnTo(meter, "Fastest");
   assertRow("Fastest", "1/500", highlightedRow(meter));
 }
 
@@ -1210,13 +1199,14 @@ void test_a_locked_cameras_fastest_speed_can_be_changed(void) {
   flipTheLock(meter);
 
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turnTo(meter, "Fastest");
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
   turn(meter, 8);
   assertRow("Fastest", "1/30", highlightedRow(meter));
-  assertRow("Lock", "on", screenText(meter).rows[0]);  // the row before it: still locked
   pressSettingsButton(meter);
+  turnTo(meter, "Lock");
+  assertRow("Lock", "on", highlightedRow(meter));  // still locked
   pressSettingsButton(meter);
 
   TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
@@ -1225,18 +1215,18 @@ void test_a_locked_cameras_fastest_speed_can_be_changed(void) {
 // The case the exact aperture is for (issue #30): a pinhole camera marked
 // f/300. The scale's marking nearest it is f/287, 31 clicks on from a new
 // meter's f/8: f/256 is five doublings of f/8, which is ten stops and thirty
-// thirds, and f/287 is the third after it. The Aperture row is the fifth row of the
-// settings, after the fastest speed: the last of the rows that belong to the
-// selected camera. A click opens it, and each click of a turn is one whole
-// f-number, so thirteen clicks from f/287 give f/300, and the main screen
-// then shows it.
+// thirds, and f/287 is the third after it. The Aperture row comes after the
+// fastest speed: it is the last of the rows that belong to the selected
+// camera, and the custom films come next. A click opens it, and each click of
+// a turn is one whole f-number, so thirteen clicks from f/287 give f/300, and
+// the main screen then shows it.
 void test_the_aperture_row_takes_f287_to_f300_in_thirteen_clicks(void) {
   Meter meter = newMeter();
   turn(meter, 31);
   TEST_ASSERT_EQUAL_STRING("f/287", screenText(meter).middleLeft.c_str());
 
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   assertRow("Aperture", "f/287", highlightedRow(meter));
   assertRow("Fastest", "1/8000", screenText(meter).rows[0]);
   assertRow("Custom films", "", screenText(meter).rows[2]);
@@ -1265,7 +1255,7 @@ void test_the_aperture_row_takes_f287_to_f300_in_thirteen_clicks(void) {
   TEST_ASSERT_EQUAL(1, meter.selectedCamera);
   TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   assertRow("Aperture", "f/8", highlightedRow(meter));
   pressSettingsButton(meter);
   turn(meter, -1);
@@ -1284,7 +1274,7 @@ void test_the_aperture_row_stops_at_f32_and_at_f1024_and_writes_each_whole_numbe
   TEST_ASSERT_EQUAL_STRING("f/32", screenText(meter).middleLeft.c_str());
 
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   click(meter);
   turn(meter, -1);
   assertRow("Aperture", "f/32", highlightedRow(meter));
@@ -1366,7 +1356,7 @@ void test_below_f32_the_aperture_row_shows_the_aperture_and_only_turns_on_to_f32
   Meter meter = newMeter();
   turn(meter, -3);  // f/8 to f/5.6
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   assertRow("Aperture", "f/5.6", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
@@ -1399,13 +1389,13 @@ void test_a_locked_cameras_exact_aperture_can_be_changed(void) {
   flipTheLock(meter);
 
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
   turn(meter, 13);
   assertRow("Aperture", "f/300", highlightedRow(meter));
   pressSettingsButton(meter);
-  turn(meter, -2);
+  turnTo(meter, "Lock");
   assertRow("Lock", "on", highlightedRow(meter));
   pressSettingsButton(meter);
 
@@ -1431,7 +1421,7 @@ void test_while_the_time_is_set_the_aperture_row_shows_no_aperture_and_does_noth
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
 
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   assertRow("Aperture", "--", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
@@ -1443,7 +1433,7 @@ void test_while_the_time_is_set_the_aperture_row_shows_no_aperture_and_does_noth
   setTheAperture(meter);
   TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turnTo(meter, "Aperture");
   assertRow("Aperture", "f/300", highlightedRow(meter));
 }
 
@@ -1621,7 +1611,7 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   assertRow("Film", "HP5+", waiting.rows[0]);
   TEST_ASSERT_EQUAL_STRING("no sensor", waitingText(meter, false).topRight.c_str());
 
-  turn(meter, -2);
+  turnTo(meter, "Calibrate");
   // Calibration open: the EV of the reading before gives way while a new one is taken.
   click(meter);
   TEST_ASSERT_EQUAL_STRING("EV 10.0", screenText(meter).topRight.c_str());
@@ -1677,11 +1667,11 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
   pressSettingsButton(meter);
   TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II (highlighted), Set aperture, Lock off, ",
                            screenWords(screenText(meter)).c_str());
-  turn(meter, 1);
+  turnTo(meter, "Set");
   TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II, Set aperture (highlighted), Lock off, ",
                            screenWords(screenText(meter)).c_str());
 
-  turn(meter, -3);
+  turnTo(meter, "Calibrate");
   click(meter);
   turn(meter, 3);
   TEST_ASSERT_EQUAL_STRING(
@@ -1693,8 +1683,8 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
   click(meter);
 
   // The list of films says how far through it the highlight is, after its
-  // name: on the second film of its 42.
-  turn(meter, 2);
+  // name: on the second film of its 42, one click on from the first.
+  turnTo(meter, "Film");
   click(meter);  // the list of films
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING(
@@ -1709,13 +1699,13 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
 void test_the_custom_films_are_given_as_words(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 5);
+  turnTo(meter, "Custom films");
   TEST_ASSERT_EQUAL_STRING("Settings, Aperture f/8, Custom films (highlighted), Sleep after 60s, ",
                            screenWords(screenText(meter)).c_str());
-  turn(meter, 1);
+  turnTo(meter, "Sleep");
   TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate +0.0, ",
                            screenWords(screenText(meter)).c_str());
-  turn(meter, -1);
+  turnTo(meter, "Custom films");
 
   click(meter);
   TEST_ASSERT_EQUAL_STRING("Custom, Custom 1 100 (highlighted), Custom 2 100, Custom 3 100, ",
@@ -1766,17 +1756,17 @@ void test_two_screens_are_compared_as_wholes(void) {
   click(meter);
   TEST_ASSERT_FALSE(onCamera == screenText(meter));
 
-  pressSettingsButton(meter);  // the first row of the settings, then the second: only the highlighted row differs
+  pressSettingsButton(meter);  // the film's row of the settings, then the row after it: only the highlighted row differs
   ScreenText onFilm = screenText(meter);
   TEST_ASSERT_TRUE(onFilm == screenText(meter));
-  turn(meter, 1);
+  turnTo(meter, "Set");
   ScreenText onSet = screenText(meter);
   TEST_ASSERT_FALSE(onFilm == onSet);
 
   click(meter);  // the aperture set, then the time: only one row's value differs
   TEST_ASSERT_FALSE(onSet == screenText(meter));
 
-  turn(meter, -3);  // calibration closed, then open: only the kind of highlight differs
+  turnTo(meter, "Calibrate");  // calibration closed, then open: only the kind of highlight differs
   ScreenText closed = screenText(meter);
   click(meter);
   ScreenText open = screenText(meter);

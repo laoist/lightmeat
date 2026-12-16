@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "driver_unity.h"
 #include "saved.h"
 #include "screen.h"
 
@@ -15,23 +16,15 @@ void tearDown(void) {}
 
 namespace {
 
-// Locks the selected camera: the lock is the third row of the settings, and a
-// click flips it.
-void lock(Meter& meter) {
-  pressSettingsButton(meter);
-  turn(meter, 2);
-  click(meter);
-  pressSettingsButton(meter);
-}
-
-// A meter with something other than the starting value everywhere.
+// A meter with something other than the starting value everywhere. It goes to
+// each row of the settings, and to each film, by its name (test/driver.h).
 Meter usedMeter() {
   Meter meter = newMeter();
-  turn(meter, 6);  // camera 1: f/16
-  lock(meter);     // and locked, which moves the knob on to compensation
+  turn(meter, 6);      // camera 1: f/16
+  flipTheLock(meter);  // and locked, which moves the knob on to compensation
   pressSettingsButton(meter);
-  turn(meter, 3);
-  click(meter);    // its fastest speed, the fourth row
+  turnTo(meter, "Fastest");
+  click(meter);    // its fastest speed, open
   turn(meter, 4);  // four speeds slower than 1/8000: 1/500
   pressSettingsButton(meter);
   pressSettingsButton(meter);
@@ -42,20 +35,17 @@ Meter usedMeter() {
   click(meter);  // round past the locked set value to compensation, then the camera
   click(meter);
   turn(meter, 2);  // on to camera 3
+  load(meter, "Custom 2");  // loaded, and the main screen again
   pressSettingsButton(meter);
-  click(meter);     // the list of films
-  turn(meter, -3);  // back from the first film to Custom 2
-  click(meter);     // loaded, and the main screen again
-  pressSettingsButton(meter);
-  turn(meter, 1);
+  turnTo(meter, "Set");
   click(meter);  // camera 3 sets the time
-  turn(meter, 2);
+  turnTo(meter, "Fastest");
   click(meter);
   turn(meter, 5);  // its fastest speed: 1/250
   click(meter);
-  turn(meter, 2);  // past its aperture
+  turnTo(meter, "Custom films");
   click(meter);  // the list of custom films
-  turn(meter, 1);
+  turnTo(meter, "Custom 2");
   click(meter);    // Custom 2's numbers, with the knob on the first
   turn(meter, 6);  // its box speed: 400, and with it camera 3's rated ISO
   click(meter);
@@ -64,30 +54,15 @@ Meter usedMeter() {
   turn(meter, 31);  // its exponent: 1.31
   pressSettingsButton(meter);  // back to the list of custom films
   pressSettingsButton(meter);  // and to the settings
-  turn(meter, 1);
+  turnTo(meter, "Sleep");
   click(meter);  // never sleeps
-  turn(meter, 1);
+  turnTo(meter, "Calibrate");
   click(meter);
   turn(meter, -7);  // calibration -0.7
   pressSettingsButton(meter);  // back to the list
   pressSettingsButton(meter);  // and to the main screen
   takeReading(meter, 58.9f);
   return meter;
-}
-
-// Loads a film in the selected camera as the user would: the settings open on
-// the film row, a click opens the list of films, turning moves through it and
-// a click loads the film the highlight is on.
-void load(Meter& meter, const char* name) {
-  pressSettingsButton(meter);
-  click(meter);
-  for (int i = 0; i < 100; i++) {
-    ScreenText screen = screenText(meter);
-    if (screen.rows[screen.highlightedRow].name == name) break;
-    turn(meter, 1);
-  }
-  click(meter);
-  TEST_ASSERT_EQUAL_STRING(name, loadedFilm(meter).name);
 }
 
 Meter savedAndRestored(const Meter& meter) {
@@ -264,10 +239,10 @@ void test_a_stored_film_that_is_not_known_gives_the_first_film(void) {
 // knob is on it. On camera 2 the knob rests on the set value.
 void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
   Meter meter = newMeter();
-  lock(meter);
+  flipTheLock(meter);
   click(meter);  // from compensation to the camera
   turn(meter, 2);
-  lock(meter);
+  flipTheLock(meter);
   TEST_ASSERT_EQUAL_STRING("3 Acros II", screenText(meter).topLeft.c_str());
 
   Meter restored = savedAndRestored(meter);

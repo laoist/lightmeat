@@ -14,6 +14,11 @@ runs the real meter: each picture below says what is done to it (switched on,
 turned, clicked, a reading taken), and the screen it then shows is drawn by
 lib/display. Only the labels are drawn here.
 
+What is done to the meter is written as tools/draw_screens.cpp lists it. A row
+of the settings, a film or a custom film is gone to by its name ("to Fastest",
+"load HP5+"), as the tests go to one (test/driver.h), and not by counting the
+clicks to it: a row can then be added or moved without these steps changing.
+
 A label names the piece of the screen it points at, as lib/meter/screen names
 its pieces. Where the piece is comes from the drawing code: the piece is drawn
 alone and the box of dots it lights is taken. A label fails the run if its
@@ -51,22 +56,20 @@ for words, ground in ((INK, BG), (SOFT, BG), (LIT, GLASS)):
 # until its switch-on picture has given way to the main screen.
 MAIN_SCREEN = ["main"]
 
-# The settings, with the knob on the custom films' row: past the film, which
-# value is set, the lock, the fastest speed and the aperture. And then
-# the list of custom films, which opens on Custom 1, with the knob turned on
-# to Custom 2.
-CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 5"]
-CUSTOM_FILM_LIST = CUSTOM_FILMS_ROW + ["click", "turn 1"]
+# The settings, with the knob on the custom films' row. And then the list of
+# custom films, which opens on Custom 1, with the knob turned on to Custom 2.
+CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "to Custom films"]
+CUSTOM_FILM_LIST = CUSTOM_FILMS_ROW + ["click", "to Custom 2"]
 
 # A camera whose shutter stops at 1/500, in light that asks for 1/8000: Tri-X
-# 400 at f/5.6 in EV 16, a stop over sunny 16. Its fastest speed is the fourth row of the
-# settings, open here and turned on from 1/8000.
+# 400 at f/5.6 in EV 16, a stop over sunny 16. Its fastest speed's row of the
+# settings is open here, and turned on from 1/8000.
 FASTEST_SPEED_OPEN = MAIN_SCREEN + [
-    "settings", "click", "turn -8", "click",  # load Tri-X 400, eight films back from the first
-    "turn -3",                                # f/8 to f/5.6
-    "sensor 3769", "read",                    # EV 16
-    "settings", "turn 3", "click",            # past the film, which value is set and the lock; open it
-    "turn 4",                                 # 1/4000, 1/2000, 1/1000, 1/500
+    "load Tri-X 400",
+    "turn -3",                          # f/8 to f/5.6
+    "sensor 3769", "read",              # EV 16
+    "settings", "to Fastest", "click",  # its row, open
+    "turn 4",                           # 1/4000, 1/2000, 1/1000, 1/500
 ]
 
 # Each picture: its file's name, what it is in a sentence, how many times
@@ -76,10 +79,10 @@ FASTEST_SPEED_OPEN = MAIN_SCREEN + [
 PICTURES = [
     ("main", "The main screen after a reading, with the knob on the set value.", 3, [
         (MAIN_SCREEN + [
-            "settings", "click", "turn -8", "click",  # load Tri-X 400, eight films back from the first
-            "turn 6",                                 # f/8 to f/16
-            "click", "turn 3",                        # on to compensation: +1.0
-            "sensor 17", "read",                      # a dim room; the knob goes back to the set value
+            "load Tri-X 400",
+            "turn 6",             # f/8 to f/16
+            "click", "turn 3",    # on to compensation: +1.0
+            "sensor 17", "read",  # a dim room; the knob goes back to the set value
         ], [
             ("topLeft", "Camera and film", "Camera 1, with Tri-X 400 loaded in it."),
             ("middleLeft", "Set value", "The aperture you chose. It is highlighted, so turning the knob changes it."),
@@ -92,13 +95,13 @@ PICTURES = [
     ]),
     ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/300.", 3, [
         (MAIN_SCREEN + [
-            "click", "click", "turn 1",                 # on to the camera: camera 2
-            "settings", "click", "turn 12", "click",    # load HP5+
-            "click", "click", "turn 31",                # on to the set value: f/8 to f/287, the nearest on the scale
-            "settings", "turn 4", "click", "turn 13",   # its aperture, the fifth row, made exact: f/300
-            "settings", "turn -2", "click", "settings", # close the row, and lock the camera two rows before
-            "turn 9",                                   # the knob is on compensation now: +3.0
-            "sensor 246", "read",                       # the knob stays on compensation
+            "click", "click", "turn 1",                     # on to the camera: camera 2
+            "load HP5+",
+            "click", "click", "turn 31",                    # on to the set value: f/8 to f/287, the nearest on the scale
+            "settings", "to Aperture", "click", "turn 13",  # its aperture, made exact: f/300
+            "settings", "to Lock", "click", "settings",     # close the row, and lock the camera
+            "turn 9",                                       # the knob is on compensation now: +3.0
+            "sensor 246", "read",                           # the knob stays on compensation
         ], [
             ("middleLeft", "Set value", "The pinhole's exact aperture. The knob never rests on it while the camera is locked."),
             ("large", "Result", "A time over a second is exact, and has no leftover."),
@@ -135,7 +138,7 @@ PICTURES = [
         ]),
     ]),
     ("films", "The list of films, with the highlight turned to HP5+.", 3, [
-        (MAIN_SCREEN + ["settings", "click", "turn 12"], [
+        (MAIN_SCREEN + ["settings", "to Film", "click", "to HP5+"], [
             ("topLeft", "The list's name", "Three films show under it."),
             ("row2", "The film the knob is on", "A click loads it."),
             ("topRight", "Place in the list", "Which film the knob is on, counted from the first, and how many there are."),
@@ -161,9 +164,9 @@ PICTURES = [
     ]),
     ("calibration", "The settings with calibration open, after a reading.", 3, [
         (MAIN_SCREEN + [
-            "sensor 1160", "read",           # daylight
-            "settings", "turn -2", "click",  # two rows back from the first is calibration; open it
-            "turn 3",                        # three tenths of a stop
+            "sensor 1160", "read",                # daylight
+            "settings", "to Calibrate", "click",  # calibration, open
+            "turn 3",                             # three tenths of a stop
         ], [
             ("row1", "Sleep", "Whether the meter sleeps when left alone."),
             ("row3", "Firmware", "The commit the firmware was built from."),
@@ -198,7 +201,8 @@ def build(folder):
         sys.exit("draw_screens: the screen library is not in .pio/: run tools/check.sh once, which "
                  "fetches and builds it")
     program = pathlib.Path(folder) / "draw_screens"
-    includes = ["-I%s" % each for each in sorted(glob.glob(str(ROOT / "lib/*/")))]
+    # test/ has the driver and the fake parts, which the tests share with this.
+    includes = ["-I%s" % each for each in sorted(glob.glob(str(ROOT / "lib/*/"))) + [str(ROOT / "test")]]
     # The library's headers are not ours to fix, so they are not held to our warnings.
     subprocess.run([os.environ.get("CXX", "c++"), "-std=gnu++17", "-Wall", "-Wextra", "-Werror",
                     '-DLIGHTMEAT_COMMIT="%s"' % COMMIT, *includes, "-isystem", str(u8g2),

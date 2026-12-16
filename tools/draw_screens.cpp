@@ -3,11 +3,17 @@
 //
 // It reads what to do to the meter from its input, a line at a time, does it
 // to the real code that runs the meter (lib/meter/run), and at "shot" prints
-// the screen the meter last showed, as lib/display draws it:
+// the screen the meter last showed, as lib/display draws it. The meter is
+// worked by the driver the tests use, on their fake parts (test/driver.h), so
+// a row of a list is reached by its name, as the screen gives it, and not by
+// counting clicks:
 //
 //   on            a new meter is switched on, and shows the switch-on picture
 //   main          it is left alone until that picture gives way to the main screen
 //   turn -2       the knob is turned that many clicks
+//   to Fastest    the knob is turned until the highlight is on the row of that
+//                 name: a row of the settings, a film, or a custom film
+//   load HP5+     from the main screen, that film is loaded in the selected camera
 //   click         the knob is clicked
 //   settings      the settings button is pressed
 //   sensor 1200   the light on the sensor, in lux, for the readings that follow;
@@ -29,12 +35,11 @@
 #include <string>
 
 #include "display.h"
+#include "driver.h"
 #include "run.h"
 
 namespace {
 
-const uint32_t kLookMs = 10;    // the controls are looked at this often, as they are in the tests
-const uint32_t kPressMs = 100;  // how long a press lasts, and how long after it nothing is touched
 // The switch-on picture is waited for this long at most. It shows for far less.
 const uint32_t kGivenUpMs = 60000;
 
@@ -54,33 +59,6 @@ bool lit(int x, int y) {
   std::fprintf(stderr, "draw_screens: %s\n", why.c_str());
   std::exit(1);
 }
-
-// Stands in for the real parts, as the fake in the tests does. Nothing is
-// kept in its memory, so every meter switched on is a new one.
-struct StandInParts final : Parts {
-  ControlStates now{};
-  bool sensor = true;
-  bool sensorBusy = false;
-  float lux = 0;
-  ScreenText shown{};
-  bool asleep = false;
-
-  ControlStates controls() override {
-    ControlStates looked = now;
-    now.knobClicks = 0;
-    return looked;
-  }
-  bool hasSensor() override { return sensor; }
-  void beginReading() override {}
-  bool readingReady(float& out) override {
-    out = lux;
-    return !sensorBusy;
-  }
-  void show(const ScreenText& text) override { shown = text; }
-  size_t load(void*, size_t) override { return 0; }
-  void store(const void*, size_t) override {}
-  void sleep(const SleepOrder&) override { asleep = true; }
-};
 
 // Draws one piece of a screen with nothing else on it, and prints the box of
 // dots it lit. A piece that says nothing lights none, and gets no line.
@@ -166,62 +144,58 @@ void printScreen(const ScreenText& shown) {
 
 }  // namespace
 
+// When the driver cannot do what it was asked, as when no row has the name
+// asked for, there is no picture to draw.
+inline void driverFailed(const std::string& why) { fail(why); }
+
 int main() {
   u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
-  StandInParts parts;
-  std::optional<Run> run;  // none until the meter is switched on
-  uint32_t nowMs = 0;
-
-  // Leaves the controls as they are for a time, looked at as the loop would.
-  auto wait = [&](uint32_t ms) {
-    for (uint32_t gone = 0; gone < ms; gone += kLookMs) {
-      if (parts.asleep) fail("the meter went to sleep, and a sleeping meter shows nothing");
-      run->step(nowMs += kLookMs);
-    }
-  };
-  // One press of a control, and letting it go.
-  auto press = [&](bool ControlStates::* control) {
-    parts.now.*control = true;
-    wait(kPressMs);
-    parts.now.*control = false;
-    wait(kPressMs);
-  };
+  // None until the meter is switched on.
+  std::optional<FakeParts> parts;
+  std::optional<RunDriver> meter;
 
   std::string line;
   while (std::getline(std::cin, line)) {
     std::istringstream words(line);
     std::string what, value;
-    words >> what >> value;
+    words >> what;
+    std::getline(words >> std::ws, value);  // the rest of the line: a row's name can be two words
     if (what == "on") {
       // Switched on, it starts as the board does: a new run on new parts.
-      parts = StandInParts();
-      run.emplace(parts);
-      run->start(Woke::PowerSwitch, nowMs = 0);
-    } else if (!run) {
+      // Nothing is kept from the meter before, so each is a new meter.
+      meter.reset();
+      parts.emplace();
+      meter.emplace(*parts);
+      meter->start(Woke::PowerSwitch);
+    } else if (!meter) {
       fail("\"" + line + "\" before the meter was switched on");
     } else if (what == "main") {
       // When the picture gives way is the meter's to say, so it is not timed here.
-      while (parts.shown.mark) {
-        if (nowMs > kGivenUpMs) fail("the switch-on picture did not give way to the main screen");
-        wait(kLookMs);
+      for (uint32_t waited = 0; parts->shown.mark; waited += kLookMs) {
+        if (waited > kGivenUpMs) fail("the switch-on picture did not give way to the main screen");
+        holdFor(*meter, kUntouched, kLookMs);
       }
     } else if (what == "turn") {
-      parts.now.knobClicks = std::stoi(value);
-      wait(kLookMs);
+      turn(*meter, std::stoi(value));
+    } else if (what == "to") {
+      turnTo(*meter, value);
+    } else if (what == "load") {
+      load(*meter, value);
     } else if (what == "click") {
-      press(&ControlStates::knobPush);
+      click(*meter);
     } else if (what == "settings") {
-      press(&ControlStates::settingsButton);
+      pressSettingsButton(*meter);
     } else if (what == "sensor") {
-      parts.sensor = value != "none";
-      parts.sensorBusy = value == "busy";
-      if (parts.sensor && !parts.sensorBusy) parts.lux = std::stof(value);
+      parts->sensor = value != "none";
+      parts->sensorBusy = value == "busy";
+      if (parts->sensor && !parts->sensorBusy) parts->lux = std::stof(value);
     } else if (what == "read") {
-      press(&ControlStates::readingButton);
+      pressReadingButton(*meter);
     } else if (what == "shot") {
-      printScreen(parts.shown);
+      printScreen(parts->shown);
     } else {
       fail("\"" + line + "\" is not something it can do");
     }
+    if (parts->asleep) fail("the meter went to sleep, and a sleeping meter shows nothing");
   }
 }

@@ -90,6 +90,42 @@ is short. The two rules that matter most:
   README are checked against it before it is committed, and a change to the
   screen or the controls carries the guide to using the meter.
 
+### Working the meter in a test or a picture
+
+A test that presses, turns and clicks its way round the meter does it through
+the driver in [`test/driver.h`](test/driver.h), and so does
+`tools/draw_screens.cpp`, which draws the guide's pictures. A test includes
+`test/driver_unity.h`, and still names a header from `lib/` itself, since
+PlatformIO finds a test's libraries from the headers its own file names. The
+driver works a bare `Meter`, and a meter run on the fake parts as `RunDriver`
+or `ChipDriver`, the same way:
+
+- **Go to a row by its name, as the screen gives it.** `turnTo(meter,
+  "Fastest")` turns the knob until the highlight is on that row of the
+  settings, and fails, saying the name, if there is no such row. It does the
+  same for a film in the list of films and for a custom film, and
+  `load(meter, "Tri-X 400")` loads a film from the main screen. In a picture's
+  steps in `tools/draw_screens.py` these are `"to Fastest"` and
+  `"load Tri-X 400"`.
+- **Do not count clicks to reach a row.** One test, in `test/test_meter/`,
+  lists the rows of the settings in their order, from the spec. A row that is
+  added or moved is put right there, in the spec, in the guide's pictures, and
+  in the few tests beside it that spell out which rows show together on one
+  screen. A turn is counted only where the count is what the test is about, as
+  when a list joins at its ends or a click of the knob is a third of a stop,
+  and its comment says so.
+- **Do not pass a time in.** The driver keeps the clock. `holdFor(run,
+  kUntouched, 59990)` leaves the meter alone for that long, a press or a turn
+  takes the time it takes, and a test that is about a time says how long from
+  what: the last touch, or the meter being powered up.
+- **Name the controls.** `closed({&ControlStates::readingButton,
+  &ControlStates::knobPush})` is those two pressed and every other at rest.
+  The adapters in `src/main.cpp` and `web/sim.cpp` name each control as they
+  fill its state in.
+
+`tools/screenshots.py` is the exception: it works the simulator's page in a
+real browser, as a person would.
+
 ## Adding a film
 
 Films join the built-in list by pull request:
