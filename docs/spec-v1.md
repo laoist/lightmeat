@@ -151,6 +151,8 @@ The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a proto
 
 The model is [`case/lightmeat.scad`](../case/lightmeat.scad): four parts, which are the tray (front face and walls), the lid (back face), the tube and the shoe foot. `case/build.sh` exports them for printing. The tube's length follows from its bore and the metering angle: a 6 mm bore at 45° is 7.2 mm long. The model is 76 × 44 × 24 mm, a little thicker than first planned, so that the knob's body clears the battery.
 
+How to build one, step by step, with what to buy and what it costs, is in [`build.md`](build.md).
+
 Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
 
 ## Known risks
@@ -173,7 +175,7 @@ None of these has been measured on real parts.
 
 ## Not yet decided
 
-- The exact sizes in the case. They are typical values until the real parts can be measured.
+- The exact sizes in the case. They are typical values until the real parts can be measured. Some are already known not to suit the parts in the build guide; see "Not yet checked" in [`build.md`](build.md).
 
 ## Sources
 

@@ -16,7 +16,8 @@ code running in your browser, with a knob to turn and a button to press.
 Early. The exposure sums, the built-in film list, the settings, the drawing of
 the screen and what each control does are written and tested on a computer, and
 the firmware builds for the board. Nothing has run on the real parts yet, so
-there is no build guide, and the case is a first model that has not been printed.
+the [build guide](docs/build.md) is written from the design and has not been
+followed, and the case is a first model that has not been printed.
 
 ## What it will do
 
@@ -44,12 +45,15 @@ uses are in [`GLOSSARY.md`](GLOSSARY.md).
 | Controls | One reading button, one knob that turns and clicks |
 | Case | 3D printed |
 
-No custom circuit board is needed.
+No custom circuit board is needed. What exactly to buy, rough prices and where
+are in the [build guide](docs/build.md), with the wiring, the assembly and the
+calibration step by step.
 
 ## Building for the board
 
 `pio run` builds the firmware for the Seeed XIAO ESP32-S3, and
-`pio run -t upload` flashes it over USB. The firmware has not yet run on real
+`pio run -t upload` flashes it over USB; what to do when the board is not found
+is in the [build guide](docs/build.md). The firmware has not yet run on real
 parts.
 
 ![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the battery on the pads under the board](docs/wiring.svg)
@@ -62,7 +66,8 @@ The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 ![The case pulled apart: the back face with its screen window, knob hole and button hole; the tray with its walls; the shoe foot below](docs/case.png)
 
 The case is modelled in [`case/lightmeat.scad`](case/lightmeat.scad). With
-[OpenSCAD](https://openscad.org/) installed, `case/build.sh` exports its four
+a development snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots)
+installed, `case/build.sh` exports its four
 parts (tray, lid, tube and shoe foot) into `case/print/`, ready to open in a
 slicer. It is a first model, drawn from typical part sizes: check the numbers at
 the top of the file against your own parts before printing.
