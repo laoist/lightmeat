@@ -56,7 +56,8 @@ bool fit(int left, int right) {
   return left + right + (left && right ? kGap : 0) <= kScreenWidth;
 }
 
-// Draws one row of a list: its name at the left and its value at the right.
+// Draws one row of a list: its name at the left and its value, if it has one,
+// at the right.
 // The knob may be on the whole row, or on its value alone. Returns whether
 // the two fit.
 bool row(u8g2_t* display, int baseline, const Row& text, bool lit, bool valueLit) {

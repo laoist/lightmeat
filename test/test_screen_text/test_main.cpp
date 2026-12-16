@@ -82,6 +82,14 @@ void test_a_calibration_and_an_ev_are_written_to_a_tenth(void) {
   TEST_ASSERT_EQUAL_STRING("-12.3", evText(-12.3f).c_str());
 }
 
+// How far through a list the knob is: the place, counted from 1, and how many
+// there are (docs/spec-v1.md, "Screen and controls").
+void test_a_place_in_a_list_is_written_with_how_many_there_are(void) {
+  TEST_ASSERT_EQUAL_STRING("12/42", placeText(12, 42).c_str());
+  TEST_ASSERT_EQUAL_STRING("1/42", placeText(1, 42).c_str());
+  TEST_ASSERT_EQUAL_STRING("100/100", placeText(100, 100).c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_time_of_minutes_is_written_as_minutes_and_seconds);
@@ -94,5 +102,6 @@ int main(void) {
   RUN_TEST(test_an_iso_is_written_as_a_bare_number);
   RUN_TEST(test_an_exponent_is_written_to_two_places);
   RUN_TEST(test_a_calibration_and_an_ev_are_written_to_a_tenth);
+  RUN_TEST(test_a_place_in_a_list_is_written_with_how_many_there_are);
   return UNITY_END();
 }

@@ -114,40 +114,51 @@ def main():
         shot("9-film-list-longest-name")
         press_settings()  # back to the settings, with the film as it was
 
-        # A locked camera after a reading: the knob is on compensation.
-        turn("#right", 2)
+        # The custom films, three rows on from the film: their row opens the
+        # list of the four, and a click on one opens its three numbers.
+        turn("#right", 3)
         click()
-        shot("10-settings-lock-on")
+        shot("10-custom-films")
+        click()
+        click()  # the knob moves on from the box speed to the threshold
+        shot("11-custom-film-numbers")
+        press_settings()  # back to the list of custom films
+        press_settings()  # and to the settings, on the custom films' row
+
+        # A locked camera after a reading: the knob is on compensation.
+        turn("#left", 1)  # the lock is the row before
+        click()
+        shot("12-settings-lock-on")
         press_settings()
         page.click("#read")
         page.wait_for_timeout(4000)
-        shot("11-locked-after-reading")
+        shot("13-locked-after-reading")
 
         page.check("#real")
-        shot("12-real-size")
+        shot("14-real-size")
 
         page.clock.fast_forward(61000)
-        shot("13-asleep")
+        shot("15-asleep")
 
         # The power switch. Asleep and off both leave the screen dark, so the
         # page has to say which. Off, no control does anything.
         page.uncheck("#real")
         page.click("#power")
-        shot("14-switched-off")
+        shot("16-switched-off")
         page.click("#read")
         page.wait_for_timeout(1000)
-        shot("15-switched-off-read-pressed")
+        shot("17-switched-off-read-pressed")
         page.click("#power")
         page.wait_for_timeout(200)  # the meter starts, and shows the switch-on picture again
         page.clock.fast_forward(1000)
-        shot("16-switched-on-again")
+        shot("18-switched-on-again")
 
         # A narrow phone, where the knob, the settings button and the reading
         # button only just fit in their row: the switch has a row of its own.
         page.set_viewport_size({"width": 320, "height": 900})
-        shot("17-narrow")
+        shot("19-narrow")
         page.click("#power")
-        shot("18-narrow-switched-off")
+        shot("20-narrow-switched-off")
 
         if "--docs" in sys.argv:
             # A new meter stopped down to f/16, after one reading in poor light:

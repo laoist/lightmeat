@@ -26,36 +26,51 @@ void swapSet(Meter& meter) {
   camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
 }
 
+// Turning with a custom film open changes the one of its numbers the knob is on.
+void turnCustomNumber(Meter& meter, int clicks) {
+  Film& film = meter.customFilms[meter.chosenCustomFilm];
+  switch (meter.customNumber) {
+    case CustomNumber::BoxSpeed: {
+      float was = film.boxSpeed;
+      film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
+      // A turn at the end of the scale changes nothing, and resets nothing.
+      if (film.boxSpeed == was) break;
+      // The rated ISO starts at box speed, so it follows in every camera
+      // that has this film loaded.
+      for (CameraSlot& loaded : meter.cameras) {
+        if (customSlot(loaded.film) == meter.chosenCustomFilm) {
+          loaded.camera.ratedIso = film.boxSpeed;
+        }
+      }
+      break;
+    }
+    case CustomNumber::Threshold:
+      film.reciprocity.thresholdSeconds =
+          stepThresholdSeconds(film.reciprocity.thresholdSeconds, clicks);
+      break;
+    case CustomNumber::Exponent:
+      film.reciprocity.exponent = stepExponent(film.reciprocity.exponent, clicks);
+      break;
+  }
+}
+
 // Turning with a row of the settings open changes its value. In the list of
-// films it only moves through them: no film is loaded until a click.
+// films it only moves through them: no film is loaded until a click. In the
+// list of custom films it only moves through those, until a click opens one.
 void turnOpenSetting(Meter& meter, int clicks) {
-  CameraSlot& slot = selected(meter);
   switch (meter.setting) {
     case Setting::Film:
       meter.chosenFilm = turnFilm(meter.chosenFilm, clicks);
       break;
-    case Setting::BoxSpeed: {
-      Film& film = meter.customFilms[customSlot(slot.film)];
-      film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
-      // The rated ISO starts at box speed, so it follows in every camera
-      // that has this film loaded.
-      for (CameraSlot& loaded : meter.cameras) {
-        if (loaded.film == slot.film) loaded.camera.ratedIso = film.boxSpeed;
-      }
-      break;
-    }
-    case Setting::Threshold: {
-      Reciprocity& reciprocity = meter.customFilms[customSlot(slot.film)].reciprocity;
-      reciprocity.thresholdSeconds = stepThresholdSeconds(reciprocity.thresholdSeconds, clicks);
-      break;
-    }
-    case Setting::Exponent: {
-      Reciprocity& reciprocity = meter.customFilms[customSlot(slot.film)].reciprocity;
-      reciprocity.exponent = stepExponent(reciprocity.exponent, clicks);
-      break;
-    }
     case Setting::Calibration:
       meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
+      break;
+    case Setting::CustomFilms:
+      if (meter.customFilmOpen) {
+        turnCustomNumber(meter, clicks);
+      } else {
+        meter.chosenCustomFilm = around(meter.chosenCustomFilm, clicks, kCustomFilmCount);
+      }
       break;
     case Setting::Set:
     case Setting::Lock:
@@ -68,6 +83,19 @@ void turnOpenSetting(Meter& meter, int clicks) {
 // A click on a row of the settings.
 void clickSetting(Meter& meter) {
   CameraSlot& slot = selected(meter);
+  if (meter.settingOpen && meter.setting == Setting::CustomFilms) {
+    // A click on a custom film opens its three numbers, with the knob on the
+    // first. There a click moves the knob on to the next, and round again, as
+    // on the main screen: no number has to be opened, and the settings button
+    // is the way back.
+    meter.customNumber =
+        meter.customFilmOpen
+            ? static_cast<CustomNumber>(
+                  around(static_cast<int>(meter.customNumber), 1, kCustomNumberCount))
+            : CustomNumber::BoxSpeed;
+    meter.customFilmOpen = true;
+    return;
+  }
   if (meter.settingOpen) {
     meter.settingOpen = false;
     if (meter.setting == Setting::Film) {
@@ -97,9 +125,10 @@ void clickSetting(Meter& meter) {
     case Setting::Sleep:
       meter.sleeps = !meter.sleeps;
       break;
-    case Setting::BoxSpeed:
-    case Setting::Threshold:
-    case Setting::Exponent:
+    case Setting::CustomFilms:
+      meter.chosenCustomFilm = 0;  // the list opens on the first of them each time
+      meter.settingOpen = true;
+      break;
     case Setting::Calibration:
       meter.settingOpen = true;
       break;
@@ -123,17 +152,8 @@ Meter newMeter() {
   return meter;
 }
 
-Setting turnSetting(const Meter& meter, Setting setting, int clicks) {
-  // A built-in film's numbers cannot be changed, so its three rows are left out.
-  bool custom = customSlot(meter.cameras[meter.selectedCamera].film) >= 0;
-  for (int left = clicks < 0 ? -clicks : clicks; left > 0; left--) {
-    do {
-      setting = static_cast<Setting>(
-          around(static_cast<int>(setting), clicks < 0 ? -1 : 1, kSettingCount));
-    } while (!custom && (setting == Setting::BoxSpeed || setting == Setting::Threshold ||
-                         setting == Setting::Exponent));
-  }
-  return setting;
+Setting turnSetting(Setting setting, int clicks) {
+  return static_cast<Setting>(around(static_cast<int>(setting), clicks, kSettingCount));
 }
 
 void turn(Meter& meter, int clicks) {
@@ -141,7 +161,7 @@ void turn(Meter& meter, int clicks) {
     if (meter.settingOpen) {
       turnOpenSetting(meter, clicks);
     } else {
-      meter.setting = turnSetting(meter, meter.setting, clicks);
+      meter.setting = turnSetting(meter.setting, clicks);
     }
     return;
   }
@@ -175,7 +195,9 @@ void click(Meter& meter) {
 }
 
 void pressSettingsButton(Meter& meter) {
-  if (meter.settingOpen) {
+  if (meter.customFilmOpen) {
+    meter.customFilmOpen = false;  // back to the list of custom films, on this one
+  } else if (meter.settingOpen) {
     meter.settingOpen = false;  // the list of films too: the film stays as it was
   } else {
     meter.inSettings = !meter.inSettings;

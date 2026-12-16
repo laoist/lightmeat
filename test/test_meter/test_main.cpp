@@ -66,6 +66,23 @@ void flipTheLock(Meter& meter) {
   pressSettingsButton(meter);
 }
 
+// Opens a custom film's numbers from the main screen, as the user would: the
+// custom films are the fourth row of the settings, a click opens the list of
+// them on the first, turning moves through it, and a click opens the one the
+// highlight is on. `slot` counts from 0.
+void openCustomFilm(Meter& meter, int slot) {
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);
+  turn(meter, slot);
+  click(meter);
+}
+
+// The film a camera has loaded, by the camera's place among the four, from 0.
+const char* filmIn(const Meter& meter, int camera) {
+  return filmOf(meter.cameras[camera].film, meter.customFilms).name;
+}
+
 }  // namespace
 
 // A new meter has the first film loaded, which is Acros II, at its box speed.
@@ -301,31 +318,28 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
   TEST_ASSERT_EQUAL_STRING("", screen.large.c_str());
 }
 
-// The rows in order: the film, which value is set, the lock, a custom film's
-// box speed, threshold and exponent while one is loaded, sleep, calibration
-// and the firmware's commit. The list joins at its ends.
+// The rows in order: the film, which value is set, the lock, the custom films,
+// sleep, calibration and the firmware's commit. The list joins at its ends.
+// The rows are the same whatever film is loaded: a custom film's numbers are
+// not among them, even while one is loaded.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
-  pressSettingsButton(meter);
-  const char* const rows[] = {"Film", "Set", "Lock", "Sleep", "Calibrate", "Firmware", "Film"};
-  for (const char* row : rows) {
-    TEST_ASSERT_EQUAL_STRING(row, highlightedRow(meter).name.c_str());
-    TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-    turn(meter, 1);
-  }
-  turn(meter, -2);  // back the other way, past the first row to the last
-  TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
-  turn(meter, 4);  // four on from the last of six rows is the fourth
-  TEST_ASSERT_EQUAL_STRING("Sleep", highlightedRow(meter).name.c_str());
-  pressSettingsButton(meter);
-
-  load(meter, "Custom 1");
-  pressSettingsButton(meter);
-  const char* const customRows[] = {"Film",     "Set",   "Lock",      "Box speed", "Threshold",
-                                    "Exponent", "Sleep", "Calibrate", "Firmware",  "Film"};
-  for (const char* row : customRows) {
-    TEST_ASSERT_EQUAL_STRING(row, highlightedRow(meter).name.c_str());
-    turn(meter, 1);
+  const char* const rows[] = {"Film",  "Set",       "Lock",     "Custom films",
+                              "Sleep", "Calibrate", "Firmware", "Film"};
+  const char* const loaded[] = {"Acros II", "Custom 1"};
+  for (const char* film : loaded) {
+    load(meter, film);
+    pressSettingsButton(meter);
+    for (const char* row : rows) {
+      TEST_ASSERT_EQUAL_STRING(row, highlightedRow(meter).name.c_str());
+      TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+      turn(meter, 1);
+    }
+    turn(meter, -2);  // back the other way, past the first row to the last
+    TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
+    turn(meter, 5);  // five on from the last of seven rows is the fifth
+    TEST_ASSERT_EQUAL_STRING("Sleep", highlightedRow(meter).name.c_str());
+    pressSettingsButton(meter);
   }
 }
 
@@ -339,10 +353,10 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Set", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Lock", screen.rows[1].name.c_str());
-  TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Custom films", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turn(meter, 3);  // the last row
+  turn(meter, 4);  // the last row
   screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[1].name.c_str());
@@ -394,6 +408,41 @@ void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
   assertRow("HP5+", "400", screen.rows[1]);
   assertRow("Kentmere100", "100", screen.rows[2]);
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
+}
+
+// The list of films says where the highlight is, at the right of its top
+// line: the place of the film the knob is on, counted from 1, out of every
+// film on the list, built-in and custom, as "12/42" (docs/spec-v1.md, "Screen
+// and controls"). It follows the highlight. The list has 42 films: the
+// thirty-eight built in (README.md) and the four custom films. Acros II is the
+// first and CHS 100 II the second. The custom films are last, so Custom 4 is
+// the 42nd and Custom 1 the 39th. The settings themselves show no place.
+//
+// A film added to the built-in list changes these numbers: CONTRIBUTING.md,
+// "Adding a film".
+void test_the_list_of_films_shows_the_place_of_the_highlighted_film_out_of_them_all(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  click(meter);
+
+  TEST_ASSERT_EQUAL_STRING("Acros II", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/42", screenText(meter).topRight.c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("CHS 100 II", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("2/42", screenText(meter).topRight.c_str());
+
+  turn(meter, -2);  // back past the first film to the last
+  TEST_ASSERT_EQUAL_STRING("Custom 4", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("42/42", screenText(meter).topRight.c_str());
+  turn(meter, -3);
+  TEST_ASSERT_EQUAL_STRING("Custom 1", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("39/42", screenText(meter).topRight.c_str());
+
+  // The knob is not on the place, and nothing but the list of films has one.
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
 }
 
 // Acros II is rated two stops up here, at 400: six thirds on from 100. The
@@ -502,9 +551,11 @@ void test_a_camera_rated_away_from_box_speed_keeps_its_rated_iso_when_the_film_l
 // they were.
 //
 // A film is loaded only by a click in the list of films. The one turn in the
-// settings that changes a rated ISO is on a custom film's box speed with its
-// row open, which took a click (docs/spec-v1.md, "Film and reciprocity"). On
-// the main screen no film is loaded at all.
+// settings that changes a rated ISO is on a custom film's box speed, with that
+// film open and the knob on its box speed, which took a click on the film
+// (docs/spec-v1.md, "Film and reciprocity"). No click or press there changes
+// one, and nothing there loads a film. On the main screen no film is loaded at
+// all.
 void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
   uint32_t seed = 1;
   auto pick = [&seed](int count) {
@@ -527,7 +578,7 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
     }
     bool wasOpen = before.inSettings && before.settingOpen;
     bool inFilmList = wasOpen && before.setting == Setting::Film;
-    bool onBoxSpeed = wasOpen && before.setting == Setting::BoxSpeed;
+    bool onBoxSpeed = before.customFilmOpen && before.customNumber == CustomNumber::BoxSpeed;
     bool mayLoadFilm = inFilmList && !turned && !pressedSettings;
     bool mayChangeRatedIso = mayLoadFilm || (onBoxSpeed && turned) || (!before.inSettings && turned);
     char where[32];
@@ -542,6 +593,11 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
   }
   // The run did load a film, so it reached the list of films and clicked there.
   TEST_ASSERT_GREATER_THAN(0, filmsLoaded);
+  // And it changed a custom film's box speed, so it reached a custom film's
+  // numbers too: a new meter's are all at ISO 100.
+  int boxSpeedsChanged = 0;
+  for (const Film& custom : meter.customFilms) boxSpeedsChanged += custom.boxSpeed != 100.0f;
+  TEST_ASSERT_GREATER_THAN(0, boxSpeedsChanged);
 }
 
 // FP4+ at ISO 125 and f/256 meters 16 s in 188.45 lux (EV 11.68). Ilford's
@@ -557,51 +613,229 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.4f, 32.9f, currentExposure(meter).correctedSeconds);
 }
 
-// With a custom film loaded, its box speed, threshold and exponent come after
-// the lock. A click opens a row: its value is highlighted and turning changes
-// it. A click closes it, and turning moves the highlight again. A custom film
-// starts at ISO 100, with a threshold of 1 s and an exponent of 1.00.
-void test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded(void) {
+// The custom films are edited from a row of the settings, "Custom films",
+// which comes after the lock and has no value of its own. A click on it opens
+// the four of them as a list, each with its box speed as the list of films has
+// it: a custom film starts at ISO 100. The list's name is "Custom", which is
+// short enough to have "no sensor" beside it. The list opens on the
+// first of them, turning moves the highlight and it joins at its ends. It
+// shows no place: there are only four. The settings button goes back to the
+// settings, on the row the list was opened from, and nothing has been loaded.
+void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
   Meter meter = newMeter();
-  load(meter, "Custom 1");
-  TEST_ASSERT_EQUAL_FLOAT(100.0f, camera(meter).ratedIso);
-
   pressSettingsButton(meter);
   turn(meter, 3);  // past which value is set and the lock
-  assertRow("Box speed", "100", highlightedRow(meter));
+  assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-  turn(meter, -1);
-  turn(meter, 1);  // a turn with the row closed has changed nothing
-  assertRow("Box speed", "100", highlightedRow(meter));
+
+  click(meter);
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());
+  assertRow("Custom 1", "100", screen.rows[0]);
+  assertRow("Custom 2", "100", screen.rows[1]);
+  assertRow("Custom 3", "100", screen.rows[2]);
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::Row);
+  TEST_ASSERT_EQUAL(0, screen.highlightedRow);
+
+  turn(meter, 2);  // the third shows with the second and the fourth
+  screen = screenText(meter);
+  assertRow("Custom 2", "100", screen.rows[0]);
+  assertRow("Custom 3", "100", screen.rows[1]);
+  assertRow("Custom 4", "100", screen.rows[2]);
+  TEST_ASSERT_EQUAL(1, screen.highlightedRow);
+  turn(meter, 1);  // the last
+  TEST_ASSERT_EQUAL_STRING("Custom 4", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL(2, screenText(meter).highlightedRow);
+  turn(meter, 1);  // and round to the first
+  TEST_ASSERT_EQUAL_STRING("Custom 1", highlightedRow(meter).name.c_str());
+  turn(meter, -2);
+  TEST_ASSERT_EQUAL_STRING("Custom 3", highlightedRow(meter).name.c_str());
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
+  assertRow("Custom films", "", highlightedRow(meter));
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(meter).name);
+
+  // The list opens on the first custom film the next time, wherever it was left.
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom 1", highlightedRow(meter).name.c_str());
+}
+
+// A click on a custom film in that list opens its three numbers, under its
+// name: its box speed, threshold and exponent, which start at ISO 100, 1 s and
+// 1.00. None of them has to be opened. The value the knob is on is highlighted,
+// turning changes it, and a click moves the knob on to the next of them and
+// round again, as it does on the main screen. The box speed moves in thirds of
+// a stop, the threshold through its times and the exponent by 0.01
+// (docs/spec-v1.md, "Film and reciprocity"). The other custom films are left
+// as they were.
+void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", highlightedRow(meter).name.c_str());
+  click(meter);
+
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());
+  assertRow("Box speed", "100", screen.rows[0]);
+  assertRow("Threshold", "1s", screen.rows[1]);
+  assertRow("Exponent", "1.00", screen.rows[2]);
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(0, screen.highlightedRow);
+
+  turn(meter, 6);  // 100 to 400, in thirds of a stop
+  assertRow("Box speed", "400", highlightedRow(meter));
 
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
-  turn(meter, 6);  // 100 to 400, in thirds of a stop
-  assertRow("Box speed", "400", highlightedRow(meter));
-  click(meter);
-  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-
-  turn(meter, 1);
-  click(meter);
+  TEST_ASSERT_EQUAL(1, screenText(meter).highlightedRow);
   turn(meter, 1);  // threshold 1 s to 2 s
   assertRow("Threshold", "2s", highlightedRow(meter));
-  click(meter);
 
-  turn(meter, 1);
   click(meter);
+  TEST_ASSERT_EQUAL(2, screenText(meter).highlightedRow);
   turn(meter, 31);  // exponent 1.00 to 1.31
   assertRow("Exponent", "1.31", highlightedRow(meter));
-  click(meter);
 
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, loadedFilm(meter).boxSpeed);
-  // Changing the box speed takes the rated ISO with it, as loading a film does.
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(100.0f, meter.cameras[1].camera.ratedIso);  // Acros II, untouched
-  TEST_ASSERT_EQUAL_FLOAT(2.0f, loadedFilm(meter).reciprocity.thresholdSeconds);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(meter).reciprocity.exponent);
+  click(meter);  // round to the box speed, which kept what was turned
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  assertRow("Box speed", "400", highlightedRow(meter));
+  TEST_ASSERT_EQUAL_STRING("Custom 2", screenText(meter).topLeft.c_str());
 
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.customFilms[1].boxSpeed);
+  TEST_ASSERT_EQUAL_FLOAT(2.0f, meter.customFilms[1].reciprocity.thresholdSeconds);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, meter.customFilms[1].reciprocity.exponent);
+  const int others[] = {0, 2, 3};
+  for (int other : others) {
+    TEST_ASSERT_EQUAL_FLOAT(100.0f, meter.customFilms[other].boxSpeed);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, meter.customFilms[other].reciprocity.thresholdSeconds);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, meter.customFilms[other].reciprocity.exponent);
+  }
+}
+
+// Editing a custom film loads nothing and changes no camera's film: Custom 2
+// is edited here with Acros II loaded in the selected camera. A box speed is
+// where a roll's rated ISO starts, so changing a custom film's box speed puts
+// the rated ISO there in every camera that has that film loaded, as loading a
+// film does, and in no other camera. Its threshold and exponent move no rated
+// ISO.
+//
+// Camera 1 has Acros II rated at 125, a third of a stop up from 100. Camera 2
+// has Custom 2 rated at 200, three thirds up. Camera 3 has Custom 2 at its box
+// speed, 100. Camera 4 has Custom 1 rated at 125.
+void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_where_it_is_loaded(void) {
+  Meter meter = newMeter();
+  clicks(meter, 3);  // the knob on the rated ISO
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("Sleep", highlightedRow(meter).name.c_str());
+  clicks(meter, 3);  // round to the camera
+  turn(meter, 1);    // camera 2
+  load(meter, "Custom 2");
+  click(meter);
+  turn(meter, 3);
+  clicks(meter, 3);
+  turn(meter, 1);  // camera 3
+  load(meter, "Custom 2");
+  turn(meter, 1);  // camera 4
+  load(meter, "Custom 1");
+  click(meter);
+  turn(meter, 1);
+  clicks(meter, 3);
+  turn(meter, 1);  // camera 1 again
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].camera.ratedIso);
+
+  openCustomFilm(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", screenText(meter).topLeft.c_str());
+  click(meter);
+  turn(meter, 2);  // its threshold: 4 s
+  click(meter);
+  turn(meter, 31);  // its exponent: 1.31
+  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].camera.ratedIso);
+  click(meter);
+  turn(meter, 6);  // its box speed: 400
+
+  TEST_ASSERT_EQUAL(0, meter.selectedCamera);
+  TEST_ASSERT_EQUAL_STRING("Acros II", filmIn(meter, 0));
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[0].camera.ratedIso);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 1));
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].camera.ratedIso);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 2));
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[2].camera.ratedIso);
+  TEST_ASSERT_EQUAL_STRING("Custom 1", filmIn(meter, 3));
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[3].camera.ratedIso);
+}
+
+// Only a box speed that changes resets a rated ISO. Custom 1 is loaded and its
+// box speed turned to the end of its scale, ISO 6400, and the camera is then
+// rated a stop down, at 3200: three thirds. A turn up changes no box speed
+// there, so the rated ISO stays. A turn down does, to 5000, and takes the
+// rated ISO with it.
+void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rated_iso(void) {
+  Meter meter = newMeter();
+  load(meter, "Custom 1");
+  openCustomFilm(meter, 0);
+  turn(meter, 100);
+  TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  clicks(meter, 3);  // the knob on the rated ISO
+  turn(meter, -3);
+  TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
+
+  openCustomFilm(meter, 0);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
+  TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
+
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_FLOAT(5000.0f, meter.customFilms[0].boxSpeed);
+  TEST_ASSERT_EQUAL_FLOAT(5000.0f, camera(meter).ratedIso);
+}
+
+// The settings button goes back one level from each of these too: from a
+// custom film's numbers to the list of custom films, on that film, which shows
+// its new box speed; from there to the settings, on the row the list was
+// opened from; and from the settings to the main screen. What was turned is
+// kept. Camera 1 has Acros II loaded throughout.
+void test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time(void) {
+  Meter meter = newMeter();
+  openCustomFilm(meter, 2);
+  turn(meter, 6);  // Custom 3's box speed: 400
+  click(meter);    // the knob on its threshold
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom", screenText(meter).topLeft.c_str());
+  assertRow("Custom 3", "400", highlightedRow(meter));
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+
+  // Opened again, the knob is on the first of its numbers, wherever it was left.
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom 3", screenText(meter).topLeft.c_str());
+  assertRow("Box speed", "400", highlightedRow(meter));
+  pressSettingsButton(meter);
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
+  assertRow("Custom films", "", highlightedRow(meter));
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
+
+  // The settings open on their first row the next time, not where they were left.
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
+  assertRow("Film", "Acros II", highlightedRow(meter));
 }
 
 // Sleep has two values, so a click flips it without opening the row. The
@@ -611,7 +845,7 @@ void test_the_sleep_row_flips_on_a_click(void) {
   TEST_ASSERT_TRUE(meter.sleeps);
 
   pressSettingsButton(meter);
-  turn(meter, 3);  // past which value is set and the lock
+  turn(meter, 4);  // past which value is set, the lock and the custom films
   assertRow("Sleep", "after 60s", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_FALSE(meter.sleeps);
@@ -1006,10 +1240,40 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
       screenWords(waitingText(meter, true)).c_str());
   click(meter);
 
+  // The list of films says how far through it the highlight is, after its
+  // name: on the second film of its 42.
   turn(meter, 2);
   click(meter);  // the list of films
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("Film, Acros II 100, CHS 100 II 100 (highlighted), Delta 100 100, ",
+  TEST_ASSERT_EQUAL_STRING(
+      "Film, 2/42, Acros II 100, CHS 100 II 100 (highlighted), Delta 100 100, ",
+      screenWords(screenText(meter)).c_str());
+}
+
+// The custom films in words. Their row of the settings has no value, so it is
+// said as its name alone. The list of them is said as any list is. A custom
+// film's numbers are said under its name, and the one the knob is on is said
+// to be open, since turning changes it.
+void test_the_custom_films_are_given_as_words(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  TEST_ASSERT_EQUAL_STRING("Settings, Lock off, Custom films (highlighted), Sleep after 60s, ",
+                           screenWords(screenText(meter)).c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate +0.0, ",
+                           screenWords(screenText(meter)).c_str());
+  turn(meter, -1);
+
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom, Custom 1 100 (highlighted), Custom 2 100, Custom 3 100, ",
+                           screenWords(screenText(meter)).c_str());
+
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom 1, Box speed 100 (open), Threshold 1s, Exponent 1.00, ",
+                           screenWords(screenText(meter)).c_str());
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("Custom 1, Box speed 100, Threshold 1s (open), Exponent 1.00, ",
                            screenWords(screenText(meter)).c_str());
 }
 
@@ -1090,13 +1354,18 @@ int main(void) {
   RUN_TEST(test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again);
   RUN_TEST(test_the_highlighted_row_shows_with_its_neighbours);
   RUN_TEST(test_the_film_row_opens_the_list_of_films_at_the_loaded_film);
+  RUN_TEST(test_the_list_of_films_shows_the_place_of_the_highlighted_film_out_of_them_all);
   RUN_TEST(test_turning_through_the_film_list_loads_no_film_and_leaves_the_rated_iso);
   RUN_TEST(test_a_click_on_a_film_loads_it_at_box_speed_leaves_compensation_and_shows_the_main_screen);
   RUN_TEST(test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_and_loads_nothing);
   RUN_TEST(test_a_camera_rated_away_from_box_speed_keeps_its_rated_iso_when_the_film_list_is_opened_and_left);
   RUN_TEST(test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso);
   RUN_TEST(test_a_result_uses_the_loaded_films_reciprocity_correction);
-  RUN_TEST(test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded);
+  RUN_TEST(test_the_custom_films_row_opens_the_list_of_the_four_custom_films);
+  RUN_TEST(test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned);
+  RUN_TEST(test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_where_it_is_loaded);
+  RUN_TEST(test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rated_iso);
+  RUN_TEST(test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time);
   RUN_TEST(test_the_sleep_row_flips_on_a_click);
   RUN_TEST(test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open);
   RUN_TEST(test_the_last_row_shows_the_commit);
@@ -1113,6 +1382,7 @@ int main(void) {
   RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
+  RUN_TEST(test_the_custom_films_are_given_as_words);
   RUN_TEST(test_the_switch_on_picture_is_given_as_the_name_and_the_firmwares_commit);
   RUN_TEST(test_a_sleeping_meter_is_said_to_be_asleep);
   RUN_TEST(test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep);

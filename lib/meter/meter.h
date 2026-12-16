@@ -12,10 +12,14 @@ const int kCameraCount = 4;
 enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
 
-// The rows of the settings, in order. The three custom film rows are there
-// only while the selected camera has a custom film loaded.
-enum class Setting { Film, Set, Lock, BoxSpeed, Threshold, Exponent, Sleep, Calibration, Commit };
-const int kSettingCount = 9;
+// The rows of the settings, in order: three that belong to the selected
+// camera, and then those that belong to the meter.
+enum class Setting { Film, Set, Lock, CustomFilms, Sleep, Calibration, Commit };
+const int kSettingCount = 7;
+
+// A custom film's numbers, in the order a click goes through them.
+enum class CustomNumber { BoxSpeed, Threshold, Exponent };
+const int kCustomNumberCount = 3;
 
 struct CameraSlot {
   Camera camera;    // its reciprocity is filled in from the film when a result is worked out
@@ -41,10 +45,16 @@ struct Meter {
   Field field;
   Setting setting;  // the row of the settings the knob is on
   // That row is open, so turning changes its value. The film row, open, is the
-  // list of films.
+  // list of films, and the custom films row, open, is the list of those.
   bool settingOpen;
   // The film the knob is on in the list of films. It is not loaded until a click.
   LoadedFilm chosenFilm;
+  // The custom film the knob is on in the list of custom films, counted from 0.
+  int chosenCustomFilm;
+  // That custom film is open, one level further in: its three numbers show,
+  // and turning changes the one the knob is on. No camera has to have it loaded.
+  bool customFilmOpen;
+  CustomNumber customNumber;
 };
 
 Meter newMeter();
@@ -53,8 +63,9 @@ void turn(Meter& meter, int clicks);
 void click(Meter& meter);
 // A press of the settings button. On the main screen it opens the settings, on
 // their first row. In them it goes back one level: from an open row to the
-// list, from the list of films to the settings without loading a film, and
-// from the settings to the main screen.
+// list, from the list of films to the settings without loading a film, from a
+// custom film's numbers to the list of custom films and from that to the
+// settings, and from the settings to the main screen.
 void pressSettingsButton(Meter& meter);
 // Puts the knob where it rests on the main screen: on the set value, or on
 // compensation when the selected camera is locked. A press of the reading
@@ -65,8 +76,8 @@ void restKnob(Meter& meter);
 void takeReading(Meter& meter, float lux);
 
 // The row of the settings `clicks` on from this one as the knob turns: through
-// the rows there are now, and round to the first again.
-Setting turnSetting(const Meter& meter, Setting setting, int clicks);
+// the rows, and round to the first again.
+Setting turnSetting(Setting setting, int clicks);
 
 // All of these are for the selected camera and the held reading.
 const Film& loadedFilm(const Meter& meter);

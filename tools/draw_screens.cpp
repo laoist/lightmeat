@@ -156,7 +156,7 @@ void printScreen(const ScreenText& shown) {
       one.highlighted = shown.highlighted;
       one.highlightedRow = i;
     }
-    printPiece(("row" + std::to_string(i + 1)).c_str(), row.name + " " + row.value, one);
+    printPiece(("row" + std::to_string(i + 1)).c_str(), rowWords(row), one);
     one.rows[i].name = "";
     if (one.highlighted == Piece::Row) one.highlighted = Piece::TopLeft;
     printPiece(("row" + std::to_string(i + 1) + "Value").c_str(), row.value, one);

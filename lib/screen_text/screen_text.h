@@ -24,3 +24,6 @@ std::string exponentText(float exponent);  // to two places: "1.31"
 // To a tenth: stops with their sign, "+0.3", and an EV without, "15.3".
 std::string stopsText(float stops);
 std::string evText(float ev);
+
+// How far through a list: a place, counted from 1, and how many there are. "12/42".
+std::string placeText(int place, int count);

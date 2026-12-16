@@ -13,7 +13,8 @@ struct Film {
 // the custom films, whose numbers are the user's and are kept by the meter.
 // This module answers every question about that list. A film is known by its
 // name (docs/adr/0005): its place in the list moves when a film is added, so
-// nothing outside this module works on a place or counts the films.
+// nothing outside this module works anything out from a place or from how many
+// films there are. The screen shows both, in the list of films.
 
 extern const Film kBuiltInFilms[];
 extern const int kBuiltInFilmCount;
@@ -29,6 +30,12 @@ struct LoadedFilm {
 // The film `clicks` on from this one as the knob turns: through the built-in
 // films, then the custom films, then round to the first again.
 LoadedFilm turnFilm(LoadedFilm film, int clicks);
+
+// How far through the list a film is, counted from 1, and how many films the
+// list has. They are for showing where the knob is in the list, and for
+// nothing else.
+int placeInFilms(LoadedFilm film);
+int filmCount();
 
 // Which custom film this is, counted from 0, or -1 for a built-in film.
 int customSlot(LoadedFilm film);

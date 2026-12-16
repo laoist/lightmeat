@@ -81,7 +81,7 @@ A film that comes with the meter, with a reciprocity correction taken from its m
 _Avoid_: Preset film, default film, stock film
 
 **Custom film**:
-A film the user defines on the meter by entering its box speed and reciprocity correction, because it is not among the built-in films. It cannot be given a name of its own: it goes by its numbered slot, "Custom 1" to "Custom 4".
+A film the user defines on the meter by entering its box speed and reciprocity correction, because it is not among the built-in films. It cannot be given a name of its own: it goes by its numbered slot, "Custom 1" to "Custom 4". Its numbers are entered from the settings, whether or not a camera has it loaded.
 _Avoid_: User film, unlisted film
 
 **Camera**:
@@ -117,12 +117,16 @@ What the meter shows for a second when it is switched on, before the main screen
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, a custom film's numbers, the sleep setting, calibration and the commit the firmware was built from.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the custom films, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config
 
 **Row**:
-One line of a list on the screen: a name at the left and its value at the right. The settings are rows, and so is the list of films.
+One line of a list on the screen: a name at the left and its value, if it has one, at the right. The settings are rows, and so are the list of films, the list of custom films and a custom film's numbers.
 _Avoid_: Item, entry, option, line
+
+**Place**:
+How far through the list of films the highlight is, shown at the right of the list's top line as "12/42": the film the knob is on, counted from 1, and how many films the list has, built-in and custom.
+_Avoid_: Index, page, counter, scroll bar
 
 **Reciprocity mark**:
 The "R" shown beside a result when reciprocity correction has lengthened the time.

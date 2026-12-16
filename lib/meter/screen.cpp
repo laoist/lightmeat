@@ -64,12 +64,8 @@ Row settingRow(const Meter& meter, Setting setting) {
       return {"Set", slot.camera.set == Set::Aperture ? "aperture" : "time"};
     case Setting::Lock:
       return {"Lock", slot.locked ? "on" : "off"};
-    case Setting::BoxSpeed:
-      return {"Box speed", isoText(film.boxSpeed)};
-    case Setting::Threshold:
-      return {"Threshold", secondsText(film.reciprocity.thresholdSeconds)};
-    case Setting::Exponent:
-      return {"Exponent", exponentText(film.reciprocity.exponent)};
+    case Setting::CustomFilms:
+      return {"Custom films", ""};  // it has no value of its own: it leads to the four of them
     case Setting::Sleep:
       return {"Sleep", meter.sleeps ? "after " + secondsText(kSleepSeconds) : "never"};
     case Setting::Calibration:
@@ -86,19 +82,57 @@ Row settingRow(const Meter& meter, Setting setting) {
 // end with the two rows beyond it, and the list is seen to end.
 int placeInRows(bool first, bool last) { return first ? 0 : last ? kRowCount - 1 : 1; }
 
+// A film as a row of a list: its name, and its box speed as its value.
+Row filmRow(const Film& film) { return {film.name, isoText(film.boxSpeed)}; }
+
+// A custom film's three numbers, under its name, in the order a click goes
+// through them. They are the three rows a list has room for, and none has to
+// be opened: the value the knob is on is highlighted, and turning changes it.
+static_assert(kCustomNumberCount == kRowCount, "a custom film's numbers are a screen of rows");
+ScreenText customFilmText(const Meter& meter) {
+  const Film& film = meter.customFilms[meter.chosenCustomFilm];
+  ScreenText screen{};
+  screen.topLeft = film.name;
+  screen.rows[static_cast<int>(CustomNumber::BoxSpeed)] = {"Box speed", isoText(film.boxSpeed)};
+  screen.rows[static_cast<int>(CustomNumber::Threshold)] = {
+      "Threshold", secondsText(film.reciprocity.thresholdSeconds)};
+  screen.rows[static_cast<int>(CustomNumber::Exponent)] = {
+      "Exponent", exponentText(film.reciprocity.exponent)};
+  screen.highlighted = Piece::RowValue;
+  screen.highlightedRow = static_cast<int>(meter.customNumber);
+  return screen;
+}
+
+// The list of custom films, each with its box speed as the list of films has
+// it. It has no place at the right of its top line: there are only four. Its
+// name is shorter than its row's, to leave room beside it for "no sensor".
+static_assert(kCustomFilmCount >= kRowCount, "the list of custom films fills its rows");
+ScreenText customFilmListText(const Meter& meter) {
+  ScreenText screen{};
+  screen.topLeft = "Custom";
+  screen.highlighted = Piece::Row;
+  screen.highlightedRow =
+      placeInRows(meter.chosenCustomFilm == 0, meter.chosenCustomFilm == kCustomFilmCount - 1);
+  for (int i = 0; i < kRowCount; i++) {
+    screen.rows[i] = filmRow(meter.customFilms[meter.chosenCustomFilm + i - screen.highlightedRow]);
+  }
+  return screen;
+}
+
 // The list of films, each with its box speed. lib/films knows their order: a
 // new LoadedFilm is the first of them, and the one before it is the last.
 ScreenText filmListText(const Meter& meter) {
   ScreenText screen{};
   screen.topLeft = "Film";
+  // The list is long, so it says how far through it the knob is.
+  screen.topRight = placeText(placeInFilms(meter.chosenFilm), filmCount());
   screen.highlighted = Piece::Row;
   LoadedFilm first;
   screen.highlightedRow =
       placeInRows(meter.chosenFilm == first, meter.chosenFilm == turnFilm(first, -1));
   for (int i = 0; i < kRowCount; i++) {
-    const Film& film =
-        filmOf(turnFilm(meter.chosenFilm, i - screen.highlightedRow), meter.customFilms);
-    screen.rows[i] = {film.name, isoText(film.boxSpeed)};
+    screen.rows[i] =
+        filmRow(filmOf(turnFilm(meter.chosenFilm, i - screen.highlightedRow), meter.customFilms));
   }
   return screen;
 }
@@ -107,14 +141,15 @@ ScreenText filmListText(const Meter& meter) {
 // click has opened it, only its value is.
 ScreenText settingsText(const Meter& meter) {
   if (meter.settingOpen && meter.setting == Setting::Film) return filmListText(meter);
+  if (meter.customFilmOpen) return customFilmText(meter);
+  if (meter.settingOpen && meter.setting == Setting::CustomFilms) return customFilmListText(meter);
   ScreenText screen{};
   screen.topLeft = "Settings";
   screen.highlighted = meter.settingOpen ? Piece::RowValue : Piece::Row;
-  int place = static_cast<int>(meter.setting);  // the first and last rows are always there
+  int place = static_cast<int>(meter.setting);
   screen.highlightedRow = placeInRows(place == 0, place == kSettingCount - 1);
   for (int i = 0; i < kRowCount; i++) {
-    screen.rows[i] =
-        settingRow(meter, turnSetting(meter, meter.setting, i - screen.highlightedRow));
+    screen.rows[i] = settingRow(meter, turnSetting(meter.setting, i - screen.highlightedRow));
   }
   // While calibration is open the EV of the held reading shows at the right of
   // the top line, to be turned until it matches a reference. It is shown
@@ -201,6 +236,10 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
          one.highlighted == other.highlighted && one.highlightedRow == other.highlightedRow;
 }
 
+std::string rowWords(const Row& row) {
+  return row.value.empty() ? row.name : row.name + " " + row.value;
+}
+
 std::string screenWords(const ScreenText& screen) {
   // The switch-on picture is said as its name and then its commit, which is
   // named, since nothing on the screen says what it is. The mark has no words.
@@ -212,7 +251,7 @@ std::string screenWords(const ScreenText& screen) {
   for (int i = 0; i < kRowCount; i++) {
     const Row& row = screen.rows[i];
     if (row.name.empty()) continue;
-    words += row.name + " " + row.value;
+    words += rowWords(row);
     if (i == screen.highlightedRow && screen.highlighted == Piece::Row) words += " (highlighted)";
     if (i == screen.highlightedRow && screen.highlighted == Piece::RowValue) words += " (open)";
     words += ", ";

@@ -44,17 +44,16 @@ Meter usedMeter() {
   turn(meter, 1);
   click(meter);  // camera 3 sets the time
   turn(meter, 2);
-  click(meter);
-  turn(meter, 6);  // Custom 2's box speed: 400
-  click(meter);
+  click(meter);  // the list of custom films
   turn(meter, 1);
+  click(meter);    // Custom 2's numbers, with the knob on the first
+  turn(meter, 6);  // its box speed: 400, and with it camera 3's rated ISO
   click(meter);
   turn(meter, 2);  // its threshold: 4 s
   click(meter);
-  turn(meter, 1);
-  click(meter);
   turn(meter, 31);  // its exponent: 1.31
-  click(meter);
+  pressSettingsButton(meter);  // back to the list of custom films
+  pressSettingsButton(meter);  // and to the settings
   turn(meter, 1);
   click(meter);  // never sleeps
   turn(meter, 1);

@@ -81,13 +81,15 @@ const int kBuiltInFilmCount = static_cast<int>(std::size(kBuiltInFilms));
 namespace {
 const char* const kCustomNames[kCustomFilmCount] = {"Custom 1", "Custom 2", "Custom 3", "Custom 4"};
 
-int filmCount() { return kBuiltInFilmCount + kCustomFilmCount; }
-
 const char* nameAt(int place) {
   return place < kBuiltInFilmCount ? kBuiltInFilms[place].name
                                    : kCustomNames[place - kBuiltInFilmCount];
 }
 }  // namespace
+
+int filmCount() { return kBuiltInFilmCount + kCustomFilmCount; }
+
+int placeInFilms(LoadedFilm film) { return film.place + 1; }
 
 LoadedFilm turnFilm(LoadedFilm film, int clicks) {
   film.place = ((film.place + clicks) % filmCount() + filmCount()) % filmCount();

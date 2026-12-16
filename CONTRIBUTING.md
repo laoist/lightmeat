@@ -106,6 +106,13 @@ Films join the built-in list by pull request:
 4. Add the maker's times to a test in `test/test_films/` and run the tests.
    They also check that the film's name fits the screen and the meter's
    memory; "Fomapan 400", at 11 characters, is as long as a name can be.
+5. The list of films shows how many films it has, so three things say the
+   number and change with it: the count of built-in films in `README.md`, the
+   places a test in `test/test_meter/` expects ("1/42" and the like), and the
+   guide's picture of the list. Run `python3 tools/draw_screens.py` to draw
+   the guide's pictures again, and put the alt text it asks for in
+   `docs/using.md`. `tools/check.sh` fails until the test and the pictures
+   are right.
 
 Two things to know about a film's name:
 

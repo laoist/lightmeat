@@ -131,25 +131,17 @@ void test_the_longest_text_in_each_place_fits(void) {
 }
 
 // Every row of the settings, with each film loaded in turn, and the knob on
-// each row in turn so that every row is drawn in each of its places. The
-// custom films are given the longest numbers they can hold: ISO 6400, a
-// threshold of 120 s and an exponent of 2.00 (docs/spec-v1.md, "Film and
-// reciprocity").
+// each row in turn so that every row is drawn in each of its places.
 void test_every_row_of_the_settings_fits_for_every_film(void) {
   LoadedFilm film;
   do {
     Meter meter = newMeter();
-    for (Film& custom : meter.customFilms) {
-      custom.boxSpeed = 6400.0f;
-      custom.reciprocity = {120.0f, 2.0f};
-    }
     meter.cameras[0].film = film;
     pressSettingsButton(meter);
     do {
       ScreenText text = screenText(meter);
       bool fits = drawScreen(&display, text);
       if (text.rows[0].value == "Fomapan 400" && text.highlightedRow == 0) show("settings");
-      if (text.rows[text.highlightedRow].name == "Exponent") show("a custom film's rows");
       TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
       turn(meter, 1);
     } while (meter.setting != Setting::Film);
@@ -159,7 +151,12 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
 
 // The list of films, with the knob on each film in turn. The custom films
 // have the longest box speed there is, ISO 6400.
-void test_every_row_of_the_film_list_fits(void) {
+//
+// Each film's place in the list shows beside the list's name, so by the end
+// every place there is has been drawn there, the widest too: the last film's,
+// which is as far through the list as the list is long. The list is walked
+// and not counted, so this follows it as films are added.
+void test_every_row_of_the_film_list_and_every_place_in_it_fits(void) {
   Meter meter = newMeter();
   for (Film& custom : meter.customFilms) custom.boxSpeed = 6400.0f;
   pressSettingsButton(meter);
@@ -168,6 +165,8 @@ void test_every_row_of_the_film_list_fits(void) {
     ScreenText text = screenText(meter);
     bool fits = drawScreen(&display, text);
     if (text.rows[text.highlightedRow].name == "Fomapan 400") show("film list");
+    if (text.rows[text.highlightedRow].name == "Custom 4") show("the last film's place");
+    TEST_ASSERT_FALSE_MESSAGE(text.topRight.empty(), screenWords(text).c_str());
     TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
     turn(meter, 1);
   } while (meter.chosenFilm != LoadedFilm());
@@ -224,6 +223,58 @@ void test_the_waiting_screens_fit(void) {
   show("no sensor, in the settings");
   click(meter);
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
+
+  // The list of custom films, three rows on from the film, and then each
+  // custom film's numbers: "no sensor" goes beside the name at the top there too.
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);
+  TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, waitingText(meter, false)),
+                           screenWords(waitingText(meter, false)).c_str());
+  show("no sensor, in the list of custom films");
+  for (int slot = 0; slot < kCustomFilmCount; slot++) {
+    click(meter);
+    TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, waitingText(meter, false)),
+                             screenWords(waitingText(meter, false)).c_str());
+    if (slot == 0) show("no sensor, in a custom film's numbers");
+    pressSettingsButton(meter);
+    turn(meter, 1);
+  }
+}
+
+// The custom films: the list of them, with the knob on each in turn, and each
+// one's numbers, with the knob on each number in turn. They are given the
+// longest numbers they can hold: ISO 6400, a threshold of 120 s and an
+// exponent of 2.00 (docs/spec-v1.md, "Film and reciprocity").
+void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
+  Meter meter = newMeter();
+  for (Film& custom : meter.customFilms) {
+    custom.boxSpeed = 6400.0f;
+    custom.reciprocity = {120.0f, 2.0f};
+  }
+  pressSettingsButton(meter);
+  turn(meter, 3);  // past which value is set and the lock
+  click(meter);
+  for (int slot = 0; slot < kCustomFilmCount; slot++) {
+    ScreenText text = screenText(meter);
+    bool fits = drawScreen(&display, text);
+    if (slot == 0) show("the list of custom films");
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+    TEST_ASSERT_EQUAL_STRING("6400", text.rows[text.highlightedRow].value.c_str());
+
+    click(meter);  // its numbers
+    for (int number = 0; number < kCustomNumberCount; number++) {
+      text = screenText(meter);
+      fits = drawScreen(&display, text);
+      if (slot == 3 && number == 1) show("a custom film's numbers");
+      TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+      TEST_ASSERT_EQUAL(number, text.highlightedRow);
+      TEST_ASSERT_EQUAL_STRING("120s", text.rows[1].value.c_str());
+      click(meter);
+    }
+    pressSettingsButton(meter);  // back to the list
+    turn(meter, 1);
+  }
 }
 
 // The switch-on picture: the mark in the top left corner, a dot in from the
@@ -280,10 +331,11 @@ int main(void) {
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
-  RUN_TEST(test_every_row_of_the_film_list_fits);
+  RUN_TEST(test_every_row_of_the_film_list_and_every_place_in_it_fits);
   RUN_TEST(test_the_longest_top_line_of_a_list_fits);
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);
   RUN_TEST(test_the_waiting_screens_fit);
+  RUN_TEST(test_the_list_of_custom_films_and_each_ones_numbers_fit);
   RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
   return UNITY_END();
 }

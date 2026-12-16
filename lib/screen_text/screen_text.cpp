@@ -55,3 +55,7 @@ std::string exponentText(float exponent) { return formatted("%.2f", exponent); }
 std::string stopsText(float stops) { return formatted("%+.1f", stops); }
 
 std::string evText(float ev) { return formatted("%.1f", ev); }
+
+std::string placeText(int place, int count) {
+  return std::to_string(place) + "/" + std::to_string(count);
+}

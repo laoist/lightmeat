@@ -5,7 +5,7 @@ What the meter's screen means and what each control does, for someone picking th
 ## The controls
 
 - **Reading button.** A press takes a reading. On a sleeping meter the same press wakes it first.
-- **Knob.** Turning it changes the highlighted value, or in a list moves the highlight from row to row. A click moves on: to the next value on the main screen, and into or out of a row in the settings.
+- **Knob.** Turning it changes the highlighted value, or in a list moves the highlight from row to row. A click moves on: to the next value on the main screen and in a custom film's numbers, and into or out of a row in the settings.
 - **Settings button.** Opens the settings. In them, each press goes back one level. It cannot wake the meter.
 - **Power switch.** Switches the meter off and on.
 
@@ -68,34 +68,42 @@ Nothing on the main screen marks a locked camera. The lock is a row of the setti
 The settings button opens them, on their first row. Three rows show at a time.
 
 - Turning moves the highlight from row to row. The list joins at its ends.
-- A click opens the row the highlight is on. Only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening.
-- The settings button goes back one level: from an open row to the list, and from the list to the main screen.
+- A click opens the row the highlight is on. Only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening. The Film and Custom films rows open lists of their own, which have their own sections below.
+- The settings button goes back one level at each press: from an open row, or from either of those lists, to the settings, and from the settings to the main screen. A custom film's numbers are one level further in.
 
 | Row | What it is for | When to touch it |
 |---|---|---|
 | Film | The film loaded in the selected camera. A click opens the list of films | When a new roll goes in |
 | Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays where it was. On a locked camera the row does nothing | When the time is what you want to choose |
 | Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
-| Box speed, Threshold, Exponent | A custom film's numbers. They are there only while one is loaded | When entering a film that is not built in |
+| Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
 | Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
 
-Film, Set and Lock belong to the selected camera. Sleep and Calibrate belong to the meter.
+Film, Set and Lock belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
 
 ### The list of films
 
-![The list of films, with the highlight turned to HP5+. The list's name, "Film": Three films show under it. The film the knob is on, "HP5+ 400": A click loads it. Box speed, "100": Each film is listed with its box speed.](screens/films.svg)
+![The list of films, with the highlight turned to HP5+. The list's name, "Film": Three films show under it. The film the knob is on, "HP5+ 400": A click loads it. Place in the list, "13/42": Which film the knob is on, counted from the first, and how many there are. Box speed, "100": Each film is listed with its box speed.](screens/films.svg)
 
-The built-in films are in alphabetical order, with the four custom films after them. The list opens at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen; the settings button goes back to the settings with the film as it was.
+The built-in films are in alphabetical order, with the four custom films after them. The list opens at the film that is loaded. Turning moves through it and loads nothing. At the top right is the place of the film the highlight is on, counted from the first, and after the stroke how many films the list has. It follows the highlight. A click loads the film the highlight is on and goes back to the main screen; the settings button goes back to the settings with the film as it was.
 
 Loading a different film puts the rated ISO at the new film's box speed. Compensation stays.
 
 ### A custom film
 
-![The settings while a custom film is loaded, with the knob on its threshold. Box speed, "Box speed 100": The ISO its maker gives the film. Threshold, "Threshold 1s": Times longer than this are lengthened. Exponent, "Exponent 1.00": How much they are lengthened. 1.00 is not at all.](screens/custom-film.svg)
+![The way to a custom film's numbers: the settings, the list of custom films, and one film's numbers. The custom films' row, "Custom films": A click opens the list of the four custom films. The film the knob is on, "Custom 2 100": A click opens its three numbers. Nothing is loaded. Box speed, "100": Each custom film is listed with its box speed. The custom film, "Custom 2": Its three numbers show under its name. Exponent, "Exponent 1.00": How much they are lengthened. 1.00 is not at all. Box speed, "100": The ISO its maker gives the film. Threshold, "1s": Times longer than this are lengthened. It is highlighted, so turning the knob changes it.](screens/custom-film.svg)
 
-A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4". Load one from the end of the list of films and its three rows appear after Lock. Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A custom film starts at ISO 100 with no correction. With a row open, a turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
+A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4". Its numbers are set from the Custom films row of the settings, whether or not a camera has it loaded:
+
+- A click on the row opens the list of the four custom films, each with its box speed. Turning moves the highlight.
+- A click on one opens its three numbers: box speed, threshold and exponent. The highlighted one is the one the knob is on. Turning changes it, and a click moves the knob on to the next and round again.
+- The settings button goes back one level at each press: to the list of custom films, to the settings and to the main screen.
+
+Setting a custom film's numbers loads nothing and changes no camera's film. To use the film, load it from the end of the list of films. Changing its box speed puts the rated ISO at the new box speed in every camera that has it loaded.
+
+Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A custom film starts at ISO 100 with no correction. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
 
 ### Calibration
 

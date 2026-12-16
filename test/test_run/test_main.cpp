@@ -315,6 +315,71 @@ void test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level(
   TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
 }
 
+// The custom films are two levels further in than the settings: the list of
+// them, and then one custom film's three numbers. Each press of the settings
+// button goes back one level from there too. The custom films are the fourth
+// row of the settings. A click opens the list on Custom 1, and a click on
+// Custom 2, the next, opens its numbers with the knob on the box speed, which
+// starts at 100: six thirds of a stop on is 400.
+//
+// In a custom film's numbers a click moves the knob on to the next of them,
+// once, however long it lasts, and a reading leaves them as they were, with
+// "..." at the right of the top line meanwhile.
+void test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_back_one_level(void) {
+  FakeParts parts;
+  Run run(parts);
+  powerUp(run, parts);
+  pressSettingsButton(run, parts, 200);
+  turn(run, parts, 3, 500);
+  TEST_ASSERT_EQUAL_STRING("Custom films", parts.shown.rows[1].name.c_str());
+  click(run, parts, 600);
+  TEST_ASSERT_EQUAL_STRING("Custom", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Custom 1", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  turn(run, parts, 1, 900);
+  click(run, parts, 1000);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Box speed", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(0, parts.shown.highlightedRow);
+  turn(run, parts, 6, 1300);
+  TEST_ASSERT_EQUAL_STRING("400", parts.shown.rows[0].value.c_str());
+
+  holdFor(run, parts, kKnobPushed, 1400, 4400);
+  TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
+  holdFor(run, parts, kUntouched, 4410, 4500);
+  TEST_ASSERT_EQUAL_STRING("Threshold", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
+
+  parts.lux = 1884.5f;
+  parts.sensorBusy = true;
+  holdFor(run, parts, kReadingButtonDown, 4600, 4700);
+  holdFor(run, parts, kUntouched, 4710, 4800);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topRight.c_str());
+  parts.sensorBusy = false;
+  holdFor(run, parts, kUntouched, 4810, 4900);
+  TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
+
+  pressSettingsButton(run, parts, 5000);
+  TEST_ASSERT_EQUAL_STRING("Custom", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("400", parts.shown.rows[parts.shown.highlightedRow].value.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+
+  pressSettingsButton(run, parts, 5300);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Custom films", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+  TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
+
+  pressSettingsButton(run, parts, 5600);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
+}
+
 // A press of the knob is a click however long it lasts, and it counts as the
 // knob is pressed. Kept pressed for 3 seconds on the main screen, it has moved
 // the knob on to compensation, which then shows even at zero, and it does
@@ -682,14 +747,14 @@ void test_it_sleeps_on_time_when_the_millisecond_count_wraps(void) {
 }
 
 // Set never to sleep, it still stores what changed: a flat battery must not
-// lose it. Sleep is the fourth row of the settings, after the film, which
-// value is set and the lock, and a click flips it.
+// lose it. Sleep is the fifth row of the settings, after the film, which
+// value is set, the lock and the custom films, and a click flips it.
 void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   FakeParts parts;
   Run run(parts);
   powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
-  turn(run, parts, 3, 1200);
+  turn(run, parts, 4, 1200);
   TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[1].name.c_str());
   click(run, parts, 1500);
   TEST_ASSERT_EQUAL_STRING("never", parts.shown.rows[1].value.c_str());
@@ -1074,6 +1139,7 @@ int main(void) {
   RUN_TEST(test_a_click_moves_the_knob_on_and_the_settings_button_opens_and_leaves_the_settings);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level);
+  RUN_TEST(test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_back_one_level);
   RUN_TEST(test_a_long_press_of_the_knob_is_one_click_on_the_main_screen_and_in_the_settings);
   RUN_TEST(test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click);
   RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready);

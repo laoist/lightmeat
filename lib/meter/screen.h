@@ -15,10 +15,10 @@ enum class Piece {
   MiddleLeft,
   MiddleRight,
   Row,       // a whole row of a list
-  RowValue,  // the value of a row that is open
+  RowValue,  // the value of a row, which turning changes
 };
 
-// One row of a list: a name at the left and its value at the right.
+// One row of a list: a name at the left and its value, if it has one, at the right.
 struct Row {
   std::string name, value;
 };
@@ -31,8 +31,9 @@ struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
   std::string reciprocityMark;  // small, beside the large piece
-  // A list: the settings, or the films. Its rows take the place of everything
-  // under the top line, and the main screen has none.
+  // A list: the settings, the films, the custom films, or one custom film's
+  // numbers. Its rows take the place of everything under the top line, and
+  // the main screen has none.
   Row rows[kRowCount];
   // The project's mark (docs/brand.md), drawn in the top left corner. Only the
   // switch-on picture has it, with the top right and large pieces and no others.
@@ -54,10 +55,13 @@ ScreenText waitingText(const Meter& meter, bool sensorFound);
 // the firmware's commit small beside it and the meter's name large under them.
 ScreenText switchOnText();
 
+// A row in words: its name, and then its value if it has one.
+std::string rowWords(const Row& row);
+
 // A screen as one line of words, for someone who cannot see it: each piece
 // that says something, in reading order, with a comma after it. A row of a
-// list is one piece, its name and then its value, and the row the knob is on
-// is said to be highlighted, or open.
+// list is one piece, as rowWords gives it. The row the knob is on is said to
+// be highlighted, or open when only its value is and turning changes it.
 std::string screenWords(const ScreenText& screen);
 
 // What to say in its place while the meter is asleep and the screen is dark.

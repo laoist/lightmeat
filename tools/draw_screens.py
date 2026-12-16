@@ -51,6 +51,12 @@ for words, ground in ((INK, BG), (SOFT, BG), (LIT, GLASS)):
 # until its switch-on picture has given way to the main screen.
 MAIN_SCREEN = ["main"]
 
+# The settings, with the knob on the custom films' row: past the film, which
+# value is set and the lock. And then the list of custom films, which opens on
+# Custom 1, with the knob turned on to Custom 2.
+CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 3"]
+CUSTOM_FILM_LIST = CUSTOM_FILMS_ROW + ["click", "turn 1"]
+
 # Each picture: its file's name, what it is in a sentence, how many times
 # larger than life its dots are drawn, and its scenes, one for each screen in
 # it. Each scene: what is done to the meter to reach the screen, and the
@@ -110,17 +116,25 @@ PICTURES = [
         (MAIN_SCREEN + ["settings", "click", "turn 12"], [
             ("topLeft", "The list's name", "Three films show under it."),
             ("row2", "The film the knob is on", "A click loads it."),
+            ("topRight", "Place in the list", "Which film the knob is on, counted from the first, and how many there are."),
             ("row3Value", "Box speed", "Each film is listed with its box speed."),
         ]),
     ]),
-    ("custom-film", "The settings while a custom film is loaded, with the knob on its threshold.", 3, [
-        (MAIN_SCREEN + [
-            "settings", "click", "turn -4", "click",  # load Custom 1, four films back from the first
-            "settings", "turn 4",                     # past the film, which value is set, the lock and the box speed
+    ("custom-film", "The way to a custom film's numbers: the settings, the list of custom films, and one film's numbers.", 2, [
+        (CUSTOM_FILMS_ROW, [
+            ("row2", "The custom films' row", "A click opens the list of the four custom films."),
+        ]),
+        (CUSTOM_FILM_LIST, [
+            ("row2", "The film the knob is on", "A click opens its three numbers. Nothing is loaded."),
+            ("row3Value", "Box speed", "Each custom film is listed with its box speed."),
+        ]),
+        (CUSTOM_FILM_LIST + [
+            "click", "click",  # its numbers, and the knob on from the box speed to the threshold
         ], [
-            ("row1", "Box speed", "The ISO its maker gives the film."),
-            ("row2", "Threshold", "Times longer than this are lengthened."),
+            ("topLeft", "The custom film", "Its three numbers show under its name."),
             ("row3", "Exponent", "How much they are lengthened. 1.00 is not at all."),
+            ("row1Value", "Box speed", "The ISO its maker gives the film."),
+            ("row2Value", "Threshold", "Times longer than this are lengthened. It is highlighted, so turning the knob changes it."),
         ]),
     ]),
     ("calibration", "The settings with calibration open, after a reading.", 3, [
