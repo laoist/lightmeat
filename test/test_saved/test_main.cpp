@@ -94,10 +94,12 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
     before.selectedCamera = camera;
     after.selectedCamera = camera;
     assertSameScreen(before, after);
-    for (int setting = 0; setting < kSettingCount; setting++) {
+    for (int setting = 0; setting < settingCount(); setting++) {
       Meter was = before, is = after;
-      was.inSettings = is.inSettings = true;
-      was.setting = is.setting = static_cast<Setting>(setting);
+      pressSettingsButton(was);
+      pressSettingsButton(is);
+      turn(was, setting);  // from the first row, on to each row in turn
+      turn(is, setting);
       assertSameScreen(was, is);
     }
   }
@@ -112,7 +114,7 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(after).reciprocity.exponent);
   TEST_ASSERT_FALSE(after.sleeps);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, -0.7f, after.calibrationStops);
-  TEST_ASSERT_FALSE(after.inSettings);
+  TEST_ASSERT_TRUE(after.settings.where() == Where::MainScreen);
 }
 
 // A damaged block, a block cut short, and memory that was never written.

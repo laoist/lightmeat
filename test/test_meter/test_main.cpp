@@ -24,6 +24,9 @@ namespace {
 // The selected camera's settings.
 const Camera& camera(const Meter& meter) { return meter.cameras[meter.selectedCamera].camera; }
 
+// Whether the settings are open, at any level of them.
+bool inSettings(const Meter& meter) { return meter.settings.where() != Where::MainScreen; }
+
 void clicks(Meter& meter, int count) {
   for (int i = 0; i < count; i++) click(meter);
 }
@@ -171,7 +174,7 @@ void test_the_settings_button_opens_the_settings_from_the_main_screen(void) {
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
 
   pressSettingsButton(meter);
-  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_TRUE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
   assertRow("Film", "Acros II", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
@@ -194,7 +197,7 @@ void test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
   pressSettingsButton(meter);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
 
   // The settings open on their first row the next time, wherever they were left.
@@ -210,7 +213,7 @@ void test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_val
   Meter meter = newMeter();
 
   pressSettingsButton(meter);
-  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_TRUE(inSettings(meter));
   turnTo(meter, "Set");  // from the film row to which value is set
   TEST_ASSERT_TRUE(camera(meter).set == Set::Aperture);
   click(meter);
@@ -221,7 +224,7 @@ void test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_val
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, camera(meter).seconds);
 
   pressSettingsButton(meter);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   turn(meter, 1);  // back on the main screen, the set value is now the time
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, camera(meter).seconds);
 }
@@ -487,7 +490,7 @@ void test_a_click_on_a_film_loads_it_at_box_speed_leaves_compensation_and_shows_
   TEST_ASSERT_EQUAL_STRING("FP4+", loadedFilm(meter).name);
   TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, camera(meter).compensationStops);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("1 FP4+", screenText(meter).topLeft.c_str());
 
   // The settings open on their first row the next time, not in the list of films.
@@ -512,7 +515,7 @@ void test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_a
   TEST_ASSERT_EQUAL_STRING("CHS 100 II", highlightedRow(meter).name.c_str());
 
   pressSettingsButton(meter);
-  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_TRUE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
   assertRow("Film", "Acros II", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
@@ -525,7 +528,7 @@ void test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_a
 
   pressSettingsButton(meter);
   pressSettingsButton(meter);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("125", screenText(meter).topRight.c_str());
 }
@@ -545,7 +548,7 @@ void test_a_camera_rated_away_from_box_speed_keeps_its_rated_iso_when_the_film_l
   turn(meter, -1);
   pressSettingsButton(meter);  // back to the settings
   pressSettingsButton(meter);  // and to the main screen
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(meter).name);
   TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
 
@@ -554,7 +557,7 @@ void test_a_camera_rated_away_from_box_speed_keeps_its_rated_iso_when_the_film_l
   pressSettingsButton(meter);
   click(meter);
   click(meter);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(meter).name);
   TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
 }
@@ -591,11 +594,11 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
     } else {
       click(meter);
     }
-    bool wasOpen = before.inSettings && before.settingOpen;
-    bool inFilmList = wasOpen && before.setting == Setting::Film;
-    bool onBoxSpeed = before.customFilmOpen && before.customNumber == CustomNumber::BoxSpeed;
+    bool inFilmList = before.settings.where() == Where::FilmList;
+    bool onBoxSpeed = before.settings.where() == Where::CustomFilmNumbers &&
+                      before.settings.customNumber() == CustomNumber::BoxSpeed;
     bool mayLoadFilm = inFilmList && !turned && !pressedSettings;
-    bool mayChangeRatedIso = mayLoadFilm || (onBoxSpeed && turned) || (!before.inSettings && turned);
+    bool mayChangeRatedIso = mayLoadFilm || (onBoxSpeed && turned) || (!inSettings(before) && turned);
     char where[32];
     std::snprintf(where, sizeof where, "step %d", step);
     for (int i = 0; i < kCameraCount; i++) {
@@ -669,7 +672,7 @@ void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
   TEST_ASSERT_EQUAL_STRING("Custom 3", highlightedRow(meter).name.c_str());
 
   pressSettingsButton(meter);
-  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_TRUE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
   assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
@@ -839,13 +842,13 @@ void test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at
   pressSettingsButton(meter);
 
   pressSettingsButton(meter);
-  TEST_ASSERT_TRUE(meter.inSettings);
+  TEST_ASSERT_TRUE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("Settings", screenText(meter).topLeft.c_str());
   assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
   pressSettingsButton(meter);
-  TEST_ASSERT_FALSE(meter.inSettings);
+  TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
 
   // The settings open on their first row the next time, not where they were left.

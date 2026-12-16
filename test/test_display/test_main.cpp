@@ -145,7 +145,7 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
       if (text.rows[0].value == "Fomapan 400" && text.highlightedRow == 0) show("settings");
       TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
       turn(meter, 1);
-    } while (meter.setting != Setting::Film);
+    } while (meter.settings.row() != 0);
     film = turnFilm(film, 1);
   } while (film != LoadedFilm());
 }
@@ -238,7 +238,7 @@ void test_every_row_of_the_film_list_and_every_place_in_it_fits(void) {
     TEST_ASSERT_FALSE_MESSAGE(text.topRight.empty(), screenWords(text).c_str());
     TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
     turn(meter, 1);
-  } while (meter.chosenFilm != LoadedFilm());
+  } while (meter.settings.film() != LoadedFilm());
 }
 
 // The top line of a list: its name at the left, and at the right a reading

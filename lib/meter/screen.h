@@ -8,7 +8,9 @@
 // the screen only has to place them.
 //
 // Every word the meter shows, and every choice of what to show, is made in
-// here. Only the writing of a number is left to lib/screen_text.
+// here, but for a row of the settings, whose name and value come with the row
+// from lib/meter/settings. Only the writing of a number is left to
+// lib/screen_text.
 enum class Piece {
   TopLeft,
   TopRight,
@@ -54,6 +56,18 @@ ScreenText waitingText(const Meter& meter, bool sensorFound);
 // The switch-on picture, shown when the meter is switched on: the mark, with
 // the firmware's commit small beside it and the meter's name large under them.
 ScreenText switchOnText();
+
+// Words that a row of the settings shares with the rest of the screen. The
+// rows themselves, each with its name and its value, are in lib/meter/settings.
+//
+// What stands where there is nothing to show: a result before the first
+// reading, and a camera's aperture in the settings while its time is set.
+constexpr const char* kNothingToShow = "--";
+// What the commit is called: its row of the settings, and how it is said for
+// the switch-on picture, which shows it with no name.
+constexpr const char* kCommitName = "Firmware";
+// The commit the firmware was built from, as a short hash, or "unknown".
+std::string commitText();
 
 // A row in words: its name, and then its value if it has one.
 std::string rowWords(const Row& row);

@@ -126,6 +126,38 @@ or `ChipDriver`, the same way:
 `tools/screenshots.py` is the exception: it works the simulator's page in a
 real browser, as a person would.
 
+### Adding a row to the settings
+
+A row of the settings is written once, in
+[`lib/meter/settings.cpp`](lib/meter/settings.cpp):
+
+1. Write its functions, beside the other rows': its value as the screen shows
+   it, what a click on it does and where the meter is then, and, if it opens,
+   what a turn does while it is open. A row that flips on the click stays in
+   the list. `opens`, `onlyShows` and `notTurned` are there for a row that
+   needs nothing of its own.
+2. Give it a line in the table of rows, `kSettingRows`, in its place in the
+   list and in the table's columns. How long the list is, the order the knob
+   goes through it and which rows show together all follow from the table: no
+   count, list or `switch` anywhere else has to learn of the row.
+3. Add its test to `test/test_meter/`, going to the row by its name, and see
+   it fail first. A value that can be wider than those there are needs a test
+   in `test/test_display/` that it fits.
+
+Then put right what says the list in words: the spec, the glossary's entry for
+the settings, the guide's table of rows, the test in `test/test_meter/` that
+lists the rows in their order, and the few tests and pictures that show the
+rows beside the new one. The tests and `tools/check.sh` say which.
+
+What the row changes is the meter's and not the row's. A new value is a new
+field of `Meter`, and if it is kept while the meter sleeps it joins the stored
+block in `lib/meter/saved`, whose layout number then changes.
+
+The same file holds where the meter is in its settings: the main screen, the
+list, an open row, the list of films, the list of custom films or a custom
+film's numbers. The screen, the run and the tests ask it (`where()`,
+`calibrating`); none of them works it out.
+
 ## Adding a film
 
 Films join the built-in list by pull request:

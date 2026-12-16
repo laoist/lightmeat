@@ -114,9 +114,7 @@ void Run::step(uint32_t nowMs) {
   if (readingPressed) return beginReading(nowMs);
 
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
-  bool calibrating =
-      meter_.inSettings && meter_.settingOpen && meter_.setting == Setting::Calibration;
-  uint32_t sleepSeconds = calibrating ? kCalibrationSleepSeconds : kSleepSeconds;
+  uint32_t sleepSeconds = calibrating(meter_) ? kCalibrationSleepSeconds : kSleepSeconds;
   if (meter_.sleeps && nowMs - lastTouchedMs_ >= sleepSeconds * 1000u) sleep(now);
 }
 
