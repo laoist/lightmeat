@@ -64,7 +64,8 @@
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
   .knob {
-    width: 6rem; height: 6rem; border-radius: 50%;
+    /* Narrower on a narrow phone, so that the three controls keep a gap. */
+    width: min(6rem, 25vw); height: min(6rem, 25vw); border-radius: 50%;
     background: var(--bone);
     position: relative; cursor: grab; touch-action: none; user-select: none;
   }
