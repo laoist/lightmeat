@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/laoist/lightmeat/security/advisories/new
+    about: Please report it privately, not in a public issue. See SECURITY.md.
+  - name: Try the simulator
+    url: https://laoist.github.io/lightmeat/
+    about: The meter's own code running in your browser. A good place to check what it does before reporting.

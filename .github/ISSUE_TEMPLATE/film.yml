@@ -1,0 +1,32 @@
+name: A film to add
+description: Ask for a film to join the built-in list, or offer its maker's figures.
+labels: [enhancement, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A film needs its maker's own published reciprocity figures. If you
+        would like to add it yourself, the steps are in CONTRIBUTING.md under
+        "Adding a film".
+  - type: input
+    id: film
+    attributes:
+      label: The film
+      description: Its maker and name, as on the box.
+      placeholder: Ilford Ortho Plus
+    validations:
+      required: true
+  - type: input
+    id: speed
+    attributes:
+      label: Box speed
+      placeholder: ISO 80
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: The maker's reciprocity figures
+      description: A link to the data sheet, and the page or table the figures are on.
+    validations:
+      required: true

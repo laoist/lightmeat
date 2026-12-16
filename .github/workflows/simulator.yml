@@ -1,20 +1,26 @@
 name: Simulator
 
-# Builds the browser simulator from the firmware's own code and publishes it
-# with GitHub Pages.
+# Builds the browser simulator from the firmware's own code and checks it
+# behaves. On main it is then published with GitHub Pages; on a pull request it
+# is only built and checked.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
+# Only the job that publishes is allowed to.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# A newer run for the same branch or pull request replaces the one before it.
 concurrency:
-  group: pages
+  group: simulator-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash  # so a failure in the middle of a pipe fails the step
 
 jobs:
   build:
@@ -22,9 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: mymindstorm/setup-emsdk@v16
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false  # nothing here pushes, so the token is not left on disk
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984  # v16
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.14'
       - name: Fetch the screen library
@@ -48,22 +56,25 @@ jobs:
               echo "| \`$(basename "$file")\` | $(( ($(wc -c < "$file") + 1023) / 1024 )) KB |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
           path: _site
 
   deploy:
     name: Publish
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write     # to publish the page
+      id-token: write  # to prove to Pages that this workflow built it
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
       - name: Report where it was published
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}

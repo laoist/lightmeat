@@ -1,0 +1,107 @@
+# Contributing
+
+Help is welcome, whether or not you write code. Useful things to do:
+
+- **Try the [simulator](https://laoist.github.io/lightmeat/)** and say what is
+  confusing or wrong. It runs the meter's own code, so what you find there is
+  true of the real one.
+- **Add a film** to the built-in list, from its maker's published figures. The
+  steps are [below](#adding-a-film).
+- **Build one** from the [build guide](docs/build.md) and report what did not
+  fit, work or make sense. Nothing has run on the real parts yet, so this is
+  the most valuable help of all.
+- **Fix or improve** the firmware, the case or the docs.
+
+## Before you start
+
+For anything larger than a small fix, open an issue first, so that the idea can
+be talked over before the work is done. What v1 will and will not do is in
+[`docs/spec-v1.md`](docs/spec-v1.md), and the words the project uses are in
+[`GLOSSARY.md`](GLOSSARY.md).
+
+A security problem goes in a private report, not an issue: see
+[`SECURITY.md`](SECURITY.md).
+
+## Setting up
+
+The meter's behaviour has no hardware in it, so it is built and tested on a
+computer. Install
+[PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html),
+then:
+
+```sh
+tools/check.sh
+```
+
+That runs the tests (`pio test -e native`) and fails on a compiler warning in
+the project's own code. It is the same check the workflows run.
+
+`tools/check.sh --all` also builds the firmware for the board and, with
+[Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
+installed, builds the simulator and checks it behaves.
+
+To have the check run before every commit, turn on the hook once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Other tools:
+
+- `web/build.sh` builds the simulator into `_site/`. It needs Emscripten, and
+  the screen library fetched by `pio pkg install -e native`.
+- `tools/screenshots.py` saves pictures of the simulator page in a few states,
+  to look at before changing the page or what the screen shows. How to set it
+  up is at the top of the file.
+- `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
+  the makers' tables in
+  [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+- `case/build.sh` exports the case's parts for printing. It needs a development
+  snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots).
+
+## How the code is laid out
+
+Everything the meter does lives in `lib/`, where it runs on a computer and has
+tests. `src/` only connects the real parts to it, and `web/` is the same code
+compiled for the browser. Why is in
+[ADR 0003](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md) and
+[ADR 0004](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+
+What a review looks for is in [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It
+is short. The two rules that matter most:
+
+- New behaviour goes in `lib/`, with a test that was seen failing before the
+  code was written.
+- A change carries its own docs: the spec, the glossary, the ADRs and the
+  README are checked against it before it is committed.
+
+## Adding a film
+
+Films join the built-in list by pull request:
+
+1. Add the maker's published reciprocity figures, with a link to the source,
+   to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+2. If the maker publishes a table of times and not an exponent, add its points
+   to `tools/fit_films.py` and run it to get the threshold and exponent.
+3. Add the film to `lib/films/films.cpp`, with a comment giving the source and
+   how far the fit is from the maker's figures.
+4. Add the maker's times to a test in `test/test_films/` and run the tests.
+   They also check that the film's name fits the screen; "Fomapan 400" is
+   about as long as a name can be.
+
+Why films are a threshold and an exponent is in
+[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md).
+
+No time to do it yourself? Open an issue with the film and a link to its
+maker's figures.
+
+## Pull requests
+
+- One change to a pull request, with what it does and why.
+- `tools/check.sh` passes. The same check runs on the pull request, with the
+  firmware build and the simulator.
+- Pull requests are squashed into one commit when they are merged, so the
+  commits inside one do not need tidying.
+
+By contributing you agree that your work is released under the project's
+[licences](README.md#licence).

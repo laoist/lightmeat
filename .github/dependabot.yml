@@ -1,7 +1,17 @@
-# Opens a pull request when an action the workflows use has a new release.
+# Opens a pull request when an action the workflows use has a new release. The
+# workflows pin each action to a commit; Dependabot moves the commit and the
+# version in the comment beside it together.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    # One pull request for all of them, not one each.
+    groups:
+      actions:
+        patterns: ["*"]
+    # A release has to be a week old first, so that a bad one is caught by
+    # someone else. Security updates are not held back.
+    cooldown:
+      default-days: 7

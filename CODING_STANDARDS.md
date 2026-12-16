@@ -33,7 +33,7 @@ Before a commit, each of these five is checked against the change, and whatever 
 - `docs/spec-v1.md`: behaviour, ranges, wording on the screen, build choices, known risks.
 - `GLOSSARY.md`: any domain term the change adds, renames or redefines in code, tests or the spec.
 - `docs/adr/`: a new ADR for a decision that is hard to reverse, surprising without context and a real trade-off; an existing ADR the change contradicts.
-- `README.md`: the status line, what the meter does, how to build, test and contribute.
+- `README.md` and `CONTRIBUTING.md`: the status line, what the meter does, how to build, test and contribute.
 - GitHub issues: the issue the change resolves, and any issue it makes out of date.
 
 The sweep is done when the report of the work names each of the five as updated or still true. A review confirms the report does, and spot-checks one.

@@ -1,0 +1,20 @@
+name: An idea
+description: Something the meter could do, or do better.
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The photograph you are trying to take, or what gets in the way now.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: >-
+        What is out of scope for v1 is listed in docs/spec-v1.md. Ideas past
+        that are still welcome; they may wait.
+    validations:
+      required: true

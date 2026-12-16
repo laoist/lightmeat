@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
 [![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
+[![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-blue.svg)](#licence)
 
 An open-source physical light meter for film photographers. It is built for
 what small shoe-mount meters leave out: very small apertures, very long times
@@ -11,13 +12,16 @@ cameras.
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
 code running in your browser, with a knob to turn and a button to press.
 
+<a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The simulator: the meter's screen shows camera 1 loaded with HP5+ at ISO 400 and set to f/8, and a result of 15 seconds with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob and the reading button."></a>
+
 ## Status
 
 Early. The exposure sums, the built-in film list, the settings, the drawing of
 the screen, what each control does and when the meter stores, sleeps and wakes
-are written and tested on a computer, and the firmware builds for the board. Nothing has run on the real parts yet, so
-the [build guide](docs/build.md) is written from the design and has not been
-followed, and the case is a first model that has not been printed.
+are written and tested on a computer, and the firmware builds for the board.
+Nothing has run on the real parts yet, so the [build guide](docs/build.md) is
+written from the design and has not been followed, and the case is a first
+model that has not been printed.
 
 ## What it will do
 
@@ -72,58 +76,39 @@ parts (tray, lid, tube and shoe foot) into `case/print/`, ready to open in a
 slicer. It is a first model, drawn from typical part sizes: check the numbers at
 the top of the file against your own parts before printing.
 
-## Running the tests
+## Where things are
 
-The sums have no hardware in them, so they run on a computer. Install
-[PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html),
-then:
+| Folder | What is in it |
+|---|---|
+| [`lib/`](lib) | Everything the meter does, free of hardware and tested on a computer |
+| [`src/`](src) | The firmware for the board, which connects the real parts to `lib/` |
+| [`web/`](web) | The simulator: the same code compiled for the browser |
+| [`test/`](test) | The tests, which run on a computer |
+| [`case/`](case) | The case, modelled in OpenSCAD |
+| [`docs/`](docs) | The spec, the build guide, the research behind the choices and the decisions made |
+| [`tools/`](tools) | The check the workflows run, and the scripts that draw and fit things |
+
+The decisions that shaped it are short reads in [`docs/adr/`](docs/adr): why
+films are [a threshold and an exponent](docs/adr/0001-reciprocity-as-threshold-and-exponent.md),
+why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-way.md),
+why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md)
+and how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+
+## Contributing
+
+Trying the simulator, adding a film and building one are all help, as much as
+code is. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how, including how to add a
+film to the built-in list.
+
+The tests need only
+[PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html)
+and a computer:
 
 ```sh
 tools/check.sh
 ```
 
-That runs `pio test -e native` and fails on a compiler warning in the project's
-own code. `tools/check.sh --all` also builds the firmware for the board and,
-with Emscripten installed, builds the simulator and checks it behaves. What a
-review looks for is in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
-
-To have that check run before every commit, turn on the hook once:
-`git config core.hooksPath .githooks`.
-
-To see a change to the simulator page before pushing it, `tools/screenshots.py`
-saves pictures of the page in a few states; how to set it up is at the top of
-the file.
-
-`python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from the
-makers' published tables in
-[`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
-
-The simulator in `web/` is the same code compiled for the browser, drawing the
-screen dot for dot. With
-[Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
-installed, `pio pkg install -e native` fetches the screen library and
-`web/build.sh` builds the simulator into `_site/`.
-
-## Adding a film
-
-Films join the built-in list by pull request:
-
-1. Add the maker's published reciprocity figures, with a link to the source,
-   to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
-2. If the maker publishes a table of times and not an exponent, add its points
-   to `tools/fit_films.py` and run it to get the threshold and exponent.
-3. Add the film to `lib/films/films.cpp`, with a comment giving the source and
-   how far the fit is from the maker's figures.
-4. Add the maker's times to a test in `test/test_films/` and run the tests.
-   They also check that the film's name fits the screen; "Fomapan 400" is
-   about as long as a name can be.
-
-Why films are a threshold and an exponent is in
-[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md). Why new
-behaviour belongs in `lib/` and not `src/` is in
-[ADR 0003](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md). How
-`lib/` drives the real parts is in
-[ADR 0004](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+A security problem goes in a private report: see [`SECURITY.md`](SECURITY.md).
 
 ## Licence
 
