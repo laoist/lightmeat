@@ -52,9 +52,9 @@ The same sentence three ways:
 
 | | |
 |---|---|
-| Too plain | The device enters sleep mode after 30 s of inactivity. |
-| Right | Leave it alone for 30 seconds and it sleeps, as the real one will. |
-| Too much | Leave it to rest for 30 seconds and it nods off, like any good cut. |
+| Too plain | The device enters sleep mode after 60 s of inactivity. |
+| Right | Leave it alone for 60 seconds and it sleeps, as the real one will. |
+| Too much | Leave it to rest for 60 seconds and it nods off, like any good cut. |
 
 ## Pictures
 

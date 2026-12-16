@@ -49,7 +49,7 @@ def main():
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.clock.install()  # so the 30 seconds before sleep can be skipped
+        page.clock.install()  # so the 60 seconds before sleep can be skipped
         page.goto("http://127.0.0.1:%d/" % server.server_port)
         page.wait_for_function("document.getElementById('spoken').textContent !== ''")
 
@@ -89,7 +89,7 @@ def main():
         page.check("#real")
         shot("7-real-size")
 
-        page.clock.fast_forward(31000)
+        page.clock.fast_forward(61000)
         shot("8-asleep")
 
         if "--docs" in sys.argv:

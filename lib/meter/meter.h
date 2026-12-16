@@ -9,7 +9,7 @@
 const int kCameraCount = 4;
 
 // What the knob changes on the main screen, in click order.
-enum class Field { SetValue, Compensation, RatedIso, Camera };
+enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
 
 // What the knob changes in the settings, in click order. The three custom film
@@ -22,7 +22,9 @@ struct CameraSlot {
   LoadedFilm film;  // lib/films says which film that is
 };
 
-const unsigned kSleepSeconds = 30;  // untouched this long, a meter that sleeps does
+const unsigned kSleepSeconds = 60;  // untouched this long, a meter that sleeps does
+// With calibration open it waits this long: the reference has to be read as well.
+const unsigned kCalibrationSleepSeconds = 5 * 60;
 
 struct Meter {
   CameraSlot cameras[kCameraCount];
@@ -44,6 +46,10 @@ Meter newMeter();
 void turn(Meter& meter, int clicks);
 void click(Meter& meter);
 void hold(Meter& meter);
+// The reading button is pressed: the knob goes back to the set value, so that
+// "press, then turn" always changes that. The settings stay as they are. The
+// reading comes later, with takeReading, if the sensor gives one.
+void pressReadingButton(Meter& meter);
 void takeReading(Meter& meter, float lux);
 
 // All of these are for the selected camera and the held reading.

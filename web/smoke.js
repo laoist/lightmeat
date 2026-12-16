@@ -58,8 +58,8 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(200);
   shows('1 Acros II', 'a second hold leaves them');
 
-  run(31000);
-  shows('asleep', 'left alone for 31 seconds');
+  run(61000);
+  shows('asleep', 'left alone for 61 seconds');
   assert.strictEqual(litDots(), 0, 'the screen is blank while asleep');
 
   const before = 'f/16, +1.3';
@@ -67,7 +67,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(300);
   shows(before, 'the knob wakes the meter and changes nothing');
 
-  run(31000);
+  run(61000);
   setScene(1);
   run(150, 1);
   run(1000);

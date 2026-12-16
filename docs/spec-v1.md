@@ -24,7 +24,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 - **Reflective metering** only, with a 45° **metering angle**.
 - Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor" for 1.5 seconds.
-- While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped.
+- While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped. A push of the knob that began before the reading was over does nothing either, however long it lasts.
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
 - Changing a setting after a reading recalculates the result from that reading straight away.
 
@@ -87,17 +87,23 @@ There are three sizes of text: small, large for the result, and a medium size fo
 
 Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
 
-Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, rated ISO and camera, in that order, and turning changes the highlighted one.
+Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, the camera and the rated ISO, in that order and round again, and turning changes the highlighted one.
 
-Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings. The settings are a first version, to be refined once they can be tried on the real meter.
+Pressing the reading button puts the knob back on the set value, and so does waking, so a turn made straight after a reading or a wake changes the set value and nothing else. The knob goes back at the press, whether or not the reading then succeeds. A reading taken in the settings leaves them open on the same item, since calibrating needs readings; the knob is on the set value once they are left.
+
+Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings.
+
+Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
+
+The settings are a first version, to be refined once they can be tried on the real meter.
 
 ### Power and memory
 
-- The meter sleeps after 30 seconds untouched. The time a reading takes does not count. A setting can stop it sleeping at all.
+- The meter sleeps after 60 seconds untouched, and after 5 minutes while calibration is open. The time a reading takes does not count. A setting can stop it sleeping at all.
 - The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. After waking, the controls do nothing until every one of them has been let go, or 2 seconds have passed.
 - A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
 - If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
-- It wakes exactly as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings.
+- It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob on the set value, wherever it was: the knob's place is not stored.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
 - There is no power switch.

@@ -64,7 +64,7 @@ Do this before soldering anything, to find out that the board works, and again w
 
 If it cannot find the board, put the board in bootloader mode and run step 4 again: unplug it, hold its BOOT button, plug it in while still holding, then let go. Press the board's Reset button afterwards to start the meter.
 
-A sleeping meter cannot be found either, and it sleeps after 30 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
+A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
 
 A bare board shows nothing. Once the screen and the reading button are wired, a press shows "no sensor" until the sensor is wired too.
 
@@ -105,7 +105,7 @@ Each meter needs calibration once. It is stored on the meter and survives a flat
 7. Take a second reading of a brighter or darker wall to see that the two still agree.
 8. Hold the knob to leave the settings.
 
-The meter sleeps after 30 seconds untouched, which reading the phone can outlast. Nothing is lost: wake it with the knob, open the settings and click to "Calibrate" again, and the reading and the adjustment are as they were.
+While the screen says "Calibrate" the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and click to "Calibrate" again, and the reading and the adjustment are as they were.
 
 The adjustment runs from −5 to +5 stops. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
 

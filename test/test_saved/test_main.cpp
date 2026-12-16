@@ -6,8 +6,9 @@
 #include "saved.h"
 #include "screen.h"
 
-// The meter must wake exactly as it was (docs/spec-v1.md, "Power and memory"),
-// and must never trust what it reads back from memory.
+// The meter must wake as it was, with the knob back on the set value
+// (docs/spec-v1.md, "Power and memory"), and must never trust what it reads
+// back from memory.
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -21,7 +22,10 @@ Meter usedMeter() {
   click(meter);
   turn(meter, 4);  // compensation +1.3
   click(meter);
+  click(meter);
   turn(meter, -3);  // rated ISO 50
+  click(meter);  // round past the set value and compensation to the camera
+  click(meter);
   click(meter);
   turn(meter, 2);  // on to camera 3
   hold(meter);
@@ -67,14 +71,17 @@ void assertSameScreen(const Meter& expected, const Meter& actual) {
 
 }  // namespace
 
-void test_a_meter_wakes_exactly_as_it_was(void) {
+void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   Meter before = usedMeter();
   TEST_ASSERT_EQUAL_STRING("3 Custom 2", screenText(before).topLeft.c_str());
+  TEST_ASSERT_TRUE(screenText(before).highlighted == Piece::TopLeft);  // the knob is on the camera
 
   Meter after = savedAndRestored(before);
+  TEST_ASSERT_TRUE(screenText(after).highlighted == Piece::MiddleLeft);
 
-  // Every camera shows what it showed before, with the knob where it was, and
-  // so does each item of its settings.
+  // The knob apart, every camera shows what it showed before, and so does each
+  // item of its settings.
+  before.field = Field::SetValue;
   for (int camera = 0; camera < kCameraCount; camera++) {
     before.selectedCamera = camera;
     after.selectedCamera = camera;
@@ -119,7 +126,6 @@ void test_a_block_that_cannot_be_trusted_gives_a_new_meter(void) {
 void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   Meter meter = newMeter();
   meter.selectedCamera = 9;
-  meter.field = static_cast<Field>(77);
   meter.cameras[0].camera.fNumber = 99999.0f;
   meter.cameras[0].camera.seconds = -1.0f;
   meter.cameras[0].camera.ratedIso = 0.0f;
@@ -133,7 +139,6 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   Meter restored = savedAndRestored(meter);
 
   TEST_ASSERT_EQUAL(0, restored.selectedCamera);
-  TEST_ASSERT_TRUE(restored.field == Field::SetValue);
   const CameraSlot& slot = restored.cameras[0];
   TEST_ASSERT_EQUAL_FLOAT(1024.0f, slot.camera.fNumber);
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, slot.camera.seconds);
@@ -191,7 +196,7 @@ void test_a_stored_film_that_is_not_known_gives_the_first_film(void) {
 
 int main(void) {
   UNITY_BEGIN();
-  RUN_TEST(test_a_meter_wakes_exactly_as_it_was);
+  RUN_TEST(test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value);
   RUN_TEST(test_a_block_that_cannot_be_trusted_gives_a_new_meter);
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
   RUN_TEST(test_a_loaded_film_is_stored_as_its_name);

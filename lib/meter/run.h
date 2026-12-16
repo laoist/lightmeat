@@ -71,6 +71,7 @@ class Run {
   Meter meter_;
   Switch readingButton_, knobPush_;
   bool settling_;  // just woken: nothing counts until every control is let go
+  bool pushSpent_;  // the knob was pushed as a reading ended: that push does nothing more
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
   bool unstored_;  // the meter has changed since it was last stored

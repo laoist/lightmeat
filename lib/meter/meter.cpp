@@ -31,7 +31,20 @@ void turn(Meter& meter, int clicks) {
   if (meter.inSettings) {
     switch (meter.setting) {
       case Setting::Set:
-        if (clicks % 2 != 0) camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
+        if (clicks % 2 != 0) {
+          // The new set value starts from the result, so the exposure stays
+          // where it was and only what the photographer controls changes.
+          // With no result, it is the camera's last value of that kind.
+          if (meter.hasReading && !readingTooDark(meter)) {
+            Exposure result = currentExposure(meter);
+            if (camera.set == Set::Time) {
+              camera.fNumber = result.fNumber;
+            } else if (!result.tooLong) {
+              camera.seconds = onScale(Scale::SetSeconds, result.correctedSeconds, camera.seconds);
+            }
+          }
+          camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
+        }
         break;
       case Setting::Film: {
         LoadedFilm film = turnFilm(slot.film, clicks);
@@ -103,6 +116,7 @@ void hold(Meter& meter) {
   meter.inSettings = !meter.inSettings;
   meter.setting = Setting::Set;
 }
+void pressReadingButton(Meter& meter) { meter.field = Field::SetValue; }
 void takeReading(Meter& meter, float lux) {
   meter.hasReading = true;
   meter.lux = lux;

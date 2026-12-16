@@ -4,8 +4,10 @@
 
 #include "meter.h"
 
-// What the meter keeps while it sleeps, so it wakes exactly as it was. The code
-// that talks to the board's memory stores and loads this as one block of bytes.
+// What the meter keeps while it sleeps, so it wakes with everything as it was
+// but the knob, which is back on the set value and so has no place in here. The
+// code that talks to the board's memory stores and loads this as one block of
+// bytes.
 
 struct SavedCamera {
   uint8_t setsTime;
@@ -19,7 +21,7 @@ struct SavedFilm {
 
 struct Saved {
   uint8_t layout;  // changes whenever this struct does, so an old block is not misread
-  uint8_t selectedCamera, field, sleeps, hasReading;
+  uint8_t selectedCamera, sleeps, hasReading;
   SavedCamera cameras[kCameraCount];
   SavedFilm customFilms[kCustomFilmCount];
   float calibrationStops, lux;

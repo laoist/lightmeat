@@ -6,7 +6,7 @@
 #include "scales.h"
 
 namespace {
-const uint8_t kLayout = 2;
+const uint8_t kLayout = 3;
 
 // A sum of the block's bytes up to the check itself, enough to catch a block
 // that was only partly written or has faded.
@@ -23,7 +23,6 @@ Saved saveMeter(const Meter& meter) {
   std::memset(&saved, 0, sizeof saved);  // the gaps between fields too, so the check is steady
   saved.layout = kLayout;
   saved.selectedCamera = static_cast<uint8_t>(meter.selectedCamera);
-  saved.field = static_cast<uint8_t>(meter.field);
   saved.sleeps = meter.sleeps;
   saved.hasReading = meter.hasReading;
   for (int i = 0; i < kCameraCount; i++) {
@@ -57,7 +56,6 @@ Meter restoreMeter(const void* bytes, size_t length) {
   // From here on each value is checked on its own. `meter` holds a new meter's
   // values, which are the fallbacks.
   if (saved.selectedCamera < kCameraCount) meter.selectedCamera = saved.selectedCamera;
-  if (saved.field <= static_cast<uint8_t>(Field::Camera)) meter.field = static_cast<Field>(saved.field);
   meter.sleeps = saved.sleeps;
   for (int i = 0; i < kCameraCount; i++) {
     const SavedCamera& from = saved.cameras[i];

@@ -38,6 +38,9 @@ void setTheTime(Meter& meter) {
   hold(meter);
 }
 
+// The same again swaps it back: the aperture is the set value once more.
+void setTheAperture(Meter& meter) { setTheTime(meter); }
+
 }  // namespace
 
 // A new meter has the first film loaded, which is Acros II, at its box speed.
@@ -53,6 +56,8 @@ void test_a_new_meter_turns_the_first_cameras_aperture(void) {
   TEST_ASSERT_EQUAL_FLOAT(6.3f, camera(meter).fNumber);
 }
 
+// The set value, compensation, the camera, the rated ISO, and round again.
+// Every camera of a new meter is at f/8 and ISO 100.
 void test_a_click_moves_the_knob_to_the_next_value_on_the_main_screen(void) {
   Meter meter = newMeter();
 
@@ -62,22 +67,25 @@ void test_a_click_moves_the_knob_to_the_next_value_on_the_main_screen(void) {
 
   click(meter);
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);  // a third of a stop up from 100
+  TEST_ASSERT_EQUAL(1, meter.selectedCamera);
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, camera(meter).ratedIso);
 
   click(meter);
   turn(meter, 1);
   TEST_ASSERT_EQUAL(1, meter.selectedCamera);
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);  // a third of a stop up from 100
 
-  // After the camera, a click comes back round to the set value.
+  // After the rated ISO, a click comes back round to the set value.
   click(meter);
   turn(meter, 1);
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, camera(meter).ratedIso);
   TEST_ASSERT_EQUAL_FLOAT(9.0f, camera(meter).fNumber);
 }
 
 void test_each_camera_keeps_its_own_values_and_the_cameras_go_round(void) {
   Meter meter = newMeter();
   turn(meter, 6);  // camera 1 to f/16
-  clicks(meter, 3);
+  clicks(meter, 2);
   turn(meter, 1);  // on to camera 2
   TEST_ASSERT_EQUAL_FLOAT(8.0f, camera(meter).fNumber);
 
@@ -124,12 +132,87 @@ void test_holding_the_knob_opens_the_settings_where_the_set_value_is_chosen(void
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, camera(meter).seconds);
 }
 
+// Swapping which value is set starts from the result, so the exposure stays
+// where it was. Sunny 16: f/16 at ISO 100 in EV 15 (1884.5 lux) is 1/125, so
+// 1/125 becomes the set time. The camera's own last time, 1/30, is passed over.
+//
+// The other way round, on a new meter: its time is 1/125 and its aperture f/8.
+// 1/125 in the same light wants f/16, so f/16 becomes the set aperture.
+void test_swapping_which_value_is_set_starts_from_the_result(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  turn(meter, 2);  // 1/125 to 1/60 and 1/30
+  setTheAperture(meter);
+  turn(meter, 6);  // f/16
+  takeReading(meter, 1884.5f);
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
+
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
+
+  meter = newMeter();
+  setTheTime(meter);
+  takeReading(meter, 1884.5f);
+  TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
+
+  setTheAperture(meter);
+  TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
+}
+
+// The times that can be set end at 60 s. f/256 is 8 stops smaller than f/16,
+// which wants 1/125 (really 1/128) in EV 15, so f/256 wants 2 s there. EV 9 is
+// 6 stops darker, 1884.5 / 64 = 29.45 lux, and wants 2 x 64 = 128 s, which
+// Acros II's reciprocity correction only lengthens.
+void test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest(void) {
+  Meter meter = newMeter();
+  turn(meter, 30);  // f/256
+  takeReading(meter, 29.45f);
+
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+}
+
+// With no result to start from, the new set value is the camera's last value
+// of that kind: here 1/30 and f/8. That is so before any reading, when it is
+// too dark, and when the time is too long.
+//
+// Too long is the case in the test further down: HP5+ at ISO 400 and f/256 in
+// EV 10 (58.9 lux) with ten stops of compensation is nearly four days.
+void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_value(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  turn(meter, 2);  // 1/125 to 1/60 and 1/30
+  setTheAperture(meter);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+
+  takeReading(meter, 0.01f);
+  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
+  setTheAperture(meter);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+
+  setTheAperture(meter);
+  load(meter, "HP5+");
+  turn(meter, 30);  // f/256
+  click(meter);
+  turn(meter, 30);  // compensation +10
+  takeReading(meter, 58.9f);
+  TEST_ASSERT_EQUAL_STRING("too long", screenText(meter).large.c_str());
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+}
+
 // FP4+ has a box speed of 125.
 void test_loading_a_film_resets_the_rated_iso_and_leaves_compensation(void) {
   Meter meter = newMeter();
   click(meter);
   turn(meter, 3);  // compensation +1
-  click(meter);
+  clicks(meter, 2);
   turn(meter, 2);  // rated ISO 160
 
   load(meter, "FP4+");
@@ -299,7 +382,7 @@ void test_the_top_line_names_the_camera_and_its_film(void) {
   load(meter, "HP5+");
   TEST_ASSERT_EQUAL_STRING("1 HP5+", screenText(meter).topLeft.c_str());
 
-  clicks(meter, 3);
+  clicks(meter, 2);
   turn(meter, 3);  // on to camera 4
   load(meter, "Custom 2");
   TEST_ASSERT_EQUAL_STRING("4 Custom 2", screenText(meter).topLeft.c_str());
@@ -318,12 +401,12 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   TEST_ASSERT_EQUAL_STRING("-0.7", screenText(meter).middleRight.c_str());
 
   click(meter);  // a compensation that is not zero stays once the knob has left it
-  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopRight);
-  TEST_ASSERT_EQUAL_STRING("-0.7", screenText(meter).middleRight.c_str());
-  click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
+  TEST_ASSERT_EQUAL_STRING("-0.7", screenText(meter).middleRight.c_str());
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("2 Acros II", screenText(meter).topLeft.c_str());
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopRight);
 }
 
 void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
@@ -359,8 +442,9 @@ void test_the_settings_screen_names_each_item_and_shows_its_value(void) {
   TEST_ASSERT_EQUAL_STRING("1.31", screenText(meter).value.c_str());
 
   click(meter);
+  // The meter sleeps after 60 seconds untouched (docs/spec-v1.md, "Power and memory").
   TEST_ASSERT_EQUAL_STRING("Sleep", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("after 30s", screenText(meter).value.c_str());
+  TEST_ASSERT_EQUAL_STRING("after 60s", screenText(meter).value.c_str());
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("never", screenText(meter).value.c_str());
 
@@ -455,10 +539,10 @@ void test_two_screens_are_compared_as_wholes(void) {
   takeReading(meter, 1495.7f);  // 1/125 still, a third short: only the leftover differs
   TEST_ASSERT_FALSE(exact == screenText(meter));
 
-  clicks(meter, 2);  // the knob on the rated ISO, then on the camera: only the highlight differs
-  ScreenText onRatedIso = screenText(meter);
+  clicks(meter, 2);  // the knob on the camera, then on the rated ISO: only the highlight differs
+  ScreenText onCamera = screenText(meter);
   click(meter);
-  TEST_ASSERT_FALSE(onRatedIso == screenText(meter));
+  TEST_ASSERT_FALSE(onCamera == screenText(meter));
 
   hold(meter);  // the aperture set, then the time: only the setting's value differs
   ScreenText apertureSet = screenText(meter);
@@ -473,6 +557,9 @@ int main(void) {
   RUN_TEST(test_each_camera_keeps_its_own_values_and_the_cameras_go_round);
   RUN_TEST(test_a_reading_gives_a_result_that_follows_later_changes);
   RUN_TEST(test_holding_the_knob_opens_the_settings_where_the_set_value_is_chosen);
+  RUN_TEST(test_swapping_which_value_is_set_starts_from_the_result);
+  RUN_TEST(test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest);
+  RUN_TEST(test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_value);
   RUN_TEST(test_loading_a_film_resets_the_rated_iso_and_leaves_compensation);
   RUN_TEST(test_a_result_uses_the_loaded_films_reciprocity_correction);
   RUN_TEST(test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded);

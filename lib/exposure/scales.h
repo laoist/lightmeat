@@ -33,7 +33,8 @@ struct ApertureMarking {
 // doubles the f-number squared.
 ApertureMarking nearestAperture(float stopsPastF1);
 
-// A stored number put on its scale. One off the scale goes to its nearest end.
+// A number from elsewhere put on its scale: a stored one, or a result's time
+// that is to be the set time. One off the scale goes to its nearest end.
 // One that is no number at all, or a set time of zero or less, gets the fallback.
 // A custom film's box speed is on the rated ISO's scale.
 enum class Scale { RatedIso, Compensation, Aperture, SetSeconds, ThresholdSeconds, Exponent, Calibration };

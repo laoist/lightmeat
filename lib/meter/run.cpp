@@ -27,7 +27,7 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // out settling.
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = nowMs;
-  reading_ = unstored_ = false;
+  reading_ = unstored_ = pushSpent_ = false;
 
   // A timed wake that finds every control still closed sleeps again at once,
   // without lighting the screen.
@@ -53,6 +53,10 @@ void Run::step(uint32_t nowMs) {
       return;
     }
     reading_ = false;
+    // A push of the knob that began before now does nothing more. Its click or
+    // hold, arriving late, would move the knob off the set value again.
+    knobPush_ = Switch();
+    pushSpent_ = now.knobPush;
     lastTouchedMs_ = nowMs;  // the time it took does not count towards sleeping
     unstored_ = true;
     parts_.show(screenText(meter_));
@@ -67,7 +71,12 @@ void Run::step(uint32_t nowMs) {
     return;
   }
 
-  Press push = knobPush_.update(now.knobPush, nowMs);
+  Press push = Press::None;
+  if (pushSpent_) {
+    pushSpent_ = now.knobPush;  // until it is let go
+  } else {
+    push = knobPush_.update(now.knobPush, nowMs);
+  }
   Press button = readingButton_.update(now.readingButton, nowMs);
   if (now.knobClicks != 0) turn(meter_, now.knobClicks);
   if (push == Press::Click) click(meter_);
@@ -82,13 +91,16 @@ void Run::step(uint32_t nowMs) {
   if (button == Press::Down) return beginReading(nowMs);
 
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
-  if (meter_.sleeps && nowMs - lastTouchedMs_ >= kSleepSeconds * 1000u) sleep(now);
+  bool calibrating = meter_.inSettings && meter_.setting == Setting::Calibration;
+  uint32_t sleepSeconds = calibrating ? kCalibrationSleepSeconds : kSleepSeconds;
+  if (meter_.sleeps && nowMs - lastTouchedMs_ >= sleepSeconds * 1000u) sleep(now);
 }
 
 void Run::beginReading(uint32_t nowMs) {
   reading_ = true;
   hasSensor_ = parts_.hasSensor();
   readingBeganMs_ = nowMs;
+  pressReadingButton(meter_);  // at the press, so a reading that fails does it too
   parts_.show(waitingText(meter_, hasSensor_));  // first: the board's sensor may not answer for seconds
   if (hasSensor_) parts_.beginReading();
 }
