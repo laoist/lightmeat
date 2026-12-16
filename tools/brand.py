@@ -80,7 +80,6 @@ def card(screen_png):
     """The picture a shared link shows, 1280 by 640, as a page to take a picture
     of. `screen_png` is a picture of the meter's screen, as a data: address."""
     p = palette()
-    knob_x, y = 792, 468
     return (
         '<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" '
         'height="640" font-family="%s">' % SANS
@@ -89,10 +88,8 @@ def card(screen_png):
         + '<text x="96" y="374" font-size="104" font-weight="600" letter-spacing="-2" fill="%s">lightmeat</text>' % p["bone"]
         + '<text x="96" y="448" font-size="40" fill="%s">An open-source light meter</text>' % p["edge"]
         + '<text x="96" y="500" font-size="40" fill="%s">for film photographers.</text>' % p["edge"]
-        + '<image href="%s" x="720" y="116" width="464" height="232" style="image-rendering:pixelated"/>' % screen_png
-        + '<circle cx="%d" cy="%d" r="62" fill="%s"/>' % (knob_x, y, p["bone"])
-        + '<path d="M%d %dV%d" stroke="%s" stroke-width="10" stroke-linecap="round"/>' % (knob_x, y - 47, y - 27, p["case"])
-        + '<circle cx="1120" cy="%d" r="50" fill="%s"/>' % (y, p["pink"])
+        # The screen alone, each of its dots 4 by 4: the controls are the case's to settle.
+        + '<image href="%s" x="672" y="192" width="512" height="256" style="image-rendering:pixelated"/>' % screen_png
         + "</svg></body>")
 
 
