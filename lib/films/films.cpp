@@ -36,44 +36,44 @@
 // tools/fit_films.py prints it. The tool also prints how far each fit is from
 // the maker where the maker says no correction is needed.
 const Film kBuiltInFilms[] = {
-    {"Acros II",     100.0f, { 41.6f,   1.163f}},  // Fuji: within 1/4 stop of both sides of the step
+    {"Acros II",     100.0f, { 41.600f, 1.163f}},  // Fuji: within 1/4 stop of both sides of the step
     {"CHS 100 II",   100.0f, {  0.573f, 1.344f}},  // Adox: worst error 0.04 stop
-    {"Delta 100",    100.0f, {  1.0f,   1.26f}},   // Ilford
-    {"Delta 400",    400.0f, {  1.0f,   1.41f}},   // Ilford
-    {"Delta 3200",  3200.0f, {  1.0f,   1.33f}},   // Ilford: named 3200; Ilford measures ISO 1000
-    {"E100",         100.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
-    {"Ektar 100",    100.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
+    {"Delta 100",    100.0f, {  1.000f, 1.260f}},  // Ilford
+    {"Delta 400",    400.0f, {  1.000f, 1.410f}},  // Ilford
+    {"Delta 3200",  3200.0f, {  1.000f, 1.330f}},  // Ilford: named 3200; Ilford measures ISO 1000
+    {"E100",         100.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
+    {"Ektar 100",    100.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
     {"Fomapan 100",  100.0f, {  0.147f, 1.452f}},  // Foma: worst error 0.25 stop
     {"Fomapan 200",  200.0f, {  0.046f, 1.389f}},  // Foma: worst error 0.15 stop
     {"Fomapan 400",  400.0f, {  0.154f, 1.363f}},  // Foma: worst error 0.40 stop
-    {"FP4+",         125.0f, {  1.0f,   1.26f}},   // Ilford
-    {"Gold 200",     200.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
-    {"HP5+",         400.0f, {  1.0f,   1.31f}},   // Ilford
-    {"Kentmere100",  100.0f, {  1.0f,   1.26f}},   // Kentmere
-    {"Kentmere200",  200.0f, {  1.0f,   1.26f}},   // Kentmere: exponent in its data sheet only
-    {"Kentmere400",  400.0f, {  1.0f,   1.30f}},   // Kentmere
-    {"Ortho+",        80.0f, {  1.0f,   1.25f}},   // Ilford: 80 in daylight; 40 in tungsten light
-    {"Pan F+",        50.0f, {  1.0f,   1.33f}},   // Ilford
+    {"FP4+",         125.0f, {  1.000f, 1.260f}},  // Ilford
+    {"Gold 200",     200.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
+    {"HP5+",         400.0f, {  1.000f, 1.310f}},  // Ilford
+    {"Kentmere100",  100.0f, {  1.000f, 1.260f}},  // Kentmere
+    {"Kentmere200",  200.0f, {  1.000f, 1.260f}},  // Kentmere: exponent in its data sheet only
+    {"Kentmere400",  400.0f, {  1.000f, 1.300f}},  // Kentmere
+    {"Ortho+",        80.0f, {  1.000f, 1.250f}},  // Ilford: 80 in daylight; 40 in tungsten light
+    {"Pan F+",        50.0f, {  1.000f, 1.330f}},  // Ilford
     {"Pancro 400",   400.0f, {  0.408f, 1.254f}},  // Bergger: worst error 0.17 stop
-    {"Phoenix II",   200.0f, {  1.0f,   1.31f}},   // Harman: exponent in its data sheet only
-    {"Portra 160",   160.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
-    {"Portra 400",   400.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
-    {"Portra 800",   800.0f, {  1.0f,   1.0f}},    // Kodak: uncorrected, so long exposures are too short
-    {"Provia 100F",  100.0f, {128.0f,   1.368f}},  // Fuji: no error against its one row
+    {"Phoenix II",   200.0f, {  1.000f, 1.310f}},  // Harman: exponent in its data sheet only
+    {"Portra 160",   160.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
+    {"Portra 400",   400.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
+    {"Portra 800",   800.0f, {  1.000f, 1.000f}},  // Kodak: uncorrected, so long exposures are too short
+    {"Provia 100F",  100.0f, {128.000f, 1.368f}},  // Fuji: no error against its one row
     {"Retro 80S",     80.0f, {  0.967f, 1.512f}},  // Rollei: worst error 0.05 stop
     {"Retropan320",  320.0f, {  0.154f, 1.363f}},  // Foma: Fomapan 400's table; worst error 0.40 stop
     {"RPX 25",        25.0f, {  0.593f, 1.272f}},  // Rollei: worst error 0.11 stop
-    {"RPX 100",      100.0f, {  1.18f,  1.445f}},  // Rollei: worst error 0.25 stop
+    {"RPX 100",      100.0f, {  1.180f, 1.445f}},  // Rollei: worst error 0.25 stop
     {"RPX 400",      400.0f, {  0.112f, 1.231f}},  // Rollei: worst error 0.27 stop
-    {"SFX 200",      200.0f, {  1.0f,   1.43f}},   // Ilford: exponent in its reciprocity document only
+    {"SFX 200",      200.0f, {  1.000f, 1.430f}},  // Ilford: exponent in its reciprocity document only
     {"Superpan200",  200.0f, {  0.967f, 1.512f}},  // Rollei: Retro 80S's table; worst error 0.05 stop
     {"T-Max 100",    100.0f, {  0.133f, 1.100f}},  // Kodak: worst error 0.04 stop
-    {"T-Max 400",    400.0f, {  5.42f,  1.377f}},  // Kodak: no error against its rows
+    {"T-Max 400",    400.0f, {  5.420f, 1.377f}},  // Kodak: no error against its rows
     {"Tri-X 320",    320.0f, {  0.164f, 1.389f}},  // Kodak: Tri-X 400's table; worst error 0.02 stop
     {"Tri-X 400",    400.0f, {  0.164f, 1.389f}},  // Kodak: worst error 0.02 stop
-    {"Velvia 50",     50.0f, {  1.68f,  1.222f}},  // Fuji: worst error 0.06 stop
-    {"Velvia 100",   100.0f, { 30.0f,   1.167f}},  // Fuji: no error against its rows
-    {"XP2 Super",    400.0f, {  1.0f,   1.31f}},   // Ilford
+    {"Velvia 50",     50.0f, {  1.680f, 1.222f}},  // Fuji: worst error 0.06 stop
+    {"Velvia 100",   100.0f, { 30.000f, 1.167f}},  // Fuji: no error against its rows
+    {"XP2 Super",    400.0f, {  1.000f, 1.310f}},  // Ilford
 };
 
 const int kBuiltInFilmCount = static_cast<int>(std::size(kBuiltInFilms));

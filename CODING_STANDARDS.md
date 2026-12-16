@@ -30,7 +30,7 @@ Names in code, tests and docs use the terms in `GLOSSARY.md`, and none of the wo
 
 ## Tables line up
 
-A table of values in code is laid out in columns, by hand: each kind of value in a column of its own, numbers with their decimal points in line, and trailing comments starting in one column. A scale is laid out so that a row means something, as six thirds of a stop to a row make each row two stops. A new row takes the columns of the rows around it. `lib/exposure/scales.cpp` and the table in `lib/films/films.cpp` are the pattern.
+A table of values in code is laid out in columns, by hand: each kind of value in a column of its own, numbers with their decimal points in line and, within a column, the same number of decimal places, so that what follows them lines up too, and trailing comments starting in one column. A scale is laid out so that a row means something, as six thirds of a stop to a row make each row two stops. A new row takes the columns of the rows around it. `lib/exposure/scales.cpp` and the table in `lib/films/films.cpp` are the pattern.
 
 ## Docs match the change: the docs sweep
 
