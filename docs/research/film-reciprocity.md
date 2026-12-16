@@ -1,8 +1,8 @@
 # Film reciprocity data: makers' published figures
 
-Collected 2026-12-15. This file records, for thirteen films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing here is fitted, interpolated or estimated: formulas and tables are transcribed as published, for curve fitting to be done separately.
+Collected 2026-12-15; eight more films were added on 2026-12-16. This file records, for twenty-one films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing here is fitted, interpolated or estimated: formulas and tables are transcribed as published, for curve fitting to be done separately.
 
-How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". No figure in this file comes from a secondary source.
+How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 (on 2026-12-16 for the eight films added then) and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". No figure in this file comes from a secondary source.
 
 Notation: "metered" is the time the meter indicates; "adjusted" is the time the maker says to give instead. Stops are written as the maker writes them.
 
@@ -10,7 +10,7 @@ Notation: "metered" is the time the meter indicates; "adjusted" is the time the 
 
 ## Ilford
 
-Ilford publishes one reciprocity document covering all its films, and repeats each film's exponent in that film's own data sheet.
+Ilford publishes one reciprocity document covering all its films, and repeats each film's exponent in that film's own data sheet, except SFX 200's.
 
 **Common source: "Film Reciprocity Failure Compensation"**, HARMAN technology Limited, Technical Information, footer date **Dec 2023** (PDF metadata: created 30 May 2024), 1 page.
 <https://www.ilfordphoto.com/amfile/file/download/file/1964/product/695/>
@@ -39,7 +39,7 @@ Full table, "FACTORS FOR ILFORD FILMS", as published:
 
 Other wording that matters: "For very long exposures at very low light levels then some other variables come in to play such as the accuracy of the light measurement. This means that some trial and error may be required." And on contrast: "pulling the development may be required (reducing development time) but will depend on the range of light levels in the image." No development figure is given.
 
-The per-film data sheets all carry a "MAKING LONG EXPOSURES" section with the same sentence pattern, a graph (metered 0 to 50 s on the x axis, adjusted 0 to 200 s on the y axis) and the line "The graph is based on the formulae Ta = Tm^p" with "Ta = Adjusted Time, Tm = Metered Time" (Delta 100 and Pan F Plus say "Measured Time").
+The per-film data sheets, except SFX 200's, all carry a "MAKING LONG EXPOSURES" section with the same sentence pattern, a graph (metered 0 to 50 s on the x axis, adjusted 0 to 200 s on the y axis) and the line "The graph is based on the formulae Ta = Tm^p" with "Ta = Adjusted Time, Tm = Metered Time" (Delta 100, Pan F Plus and Ortho Plus say "Measured Time").
 
 ### Ilford HP5 Plus
 
@@ -66,7 +66,7 @@ The per-film data sheets all carry a "MAKING LONG EXPOSURES" section with the sa
 - **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, Delta 100 Professional ... needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less. These agree.
 - **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.26".
 - **Sources:** reciprocity document above; "DELTA 100 PROFESSIONAL Technical Information", footer Apr 2023, 7 pages, <https://www.ilfordphoto.com/amfile/file/download/file/3/product/679/>
-- **Note:** none; this is the only Ilford sheet of the five whose threshold matches the reciprocity document.
+- **Note:** none; this is the only Ilford sheet of the five read on 2026-12-15 whose threshold matches the reciprocity document.
 
 ### Ilford Delta 400 Professional
 
@@ -85,6 +85,84 @@ The per-film data sheets all carry a "MAKING LONG EXPOSURES" section with the sa
 - **Data sheet formula:** "The graph is based on the formula Ta = Tm^1.33".
 - **Sources:** reciprocity document above; "PANF PLUS - Technical Information", footer code "B26" (link on the product page is labelled "PANF+ technical data sheet 2026"; PDF metadata: created 5 May 2026), 6 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1905/product/699/>
 - **Note:** same threshold difference as HP5 Plus. This is the most recently revised Ilford sheet and it still says ½ second.
+
+### Ilford Delta 3200 Professional
+
+- **Box speed:** 3200. This is the meter setting Ilford recommends and the number in the film's name, not the ISO Ilford measures, which is 1000. The sheet's headline is "EI 3200/36º, HIGH SPEED, BLACK AND WHITE PROFESSIONAL FILM FOR SUPERB PRINT QUALITY". "The recommended meter setting for DELTA 3200 Professional is EI 3200/36, but good image quality can also be obtained at meter settings from EI 400/27 to EI 6400/39." "DELTA 3200 Professional has an ISO speed rating of 1000/31° (1000ASA, 31 DIN) to daylight." "It should be noted that exposure index (EI) range recommended for DELTA 3200 Professional is based on a practical evaluation of film speed and is not based on foot speed, as is the ISO standard."
+- **Exponent:** P = **1.33** (listed as "D3200" in the reciprocity document; both documents agree).
+- **No-correction range:** data sheet: "For exposures between ½ and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, DELTA 3200 Professional, along with other films, needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less.
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.33".
+- **Sources:** reciprocity document above; "DELTA 3200 PROFESSIONAL Technical Information", footer Jun 2025, 7 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1913/product/683/>
+- **Note:** the sheet gives ½ second and 1 second in consecutive sentences, and a meter setting that is not the ISO it measures; see Gaps and doubts for both.
+
+### Ilford Ortho Plus
+
+- **Box speed:** ISO 80/20°, in daylight. In tungsten light Ilford gives 40: "Daylight sources ISO 80/20°", "Tungsten sources ISO 40/17°", figures which "apply to ORTHO Plus film developed to normal contrast in ILFORD ID-11 developer". "135 Cassettes are DX Coded ISO 80. For tungsten work a manual ISO setting of 40 should be used. Alternatively, a 1 stop exposure correction can be made."
+- **Exponent:** P = **1.25** (listed as "Ortho+" in the reciprocity document; both documents agree).
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, ORTHO Plus film ... needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less. These agree.
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.25".
+- **Sources:** reciprocity document above; "ORTHO PLUS" technical information, footer Oct 2019, 5 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1948/product/1658/>
+- **Note:** two figures, for two kinds of light. The daylight one is recorded here as the box speed.
+
+### Ilford SFX 200
+
+- **Box speed:** ISO 200/24° ("SFX 200 has a speed rating of ISO 200/24° to daylight").
+- **Exponent:** P = **1.43**, from the reciprocity document only, where the film is listed as "SFX".
+- **No-correction range:** reciprocity document: one second or less. The data sheet says nothing.
+- **Data sheet formula:** none. The SFX 200 data sheet has no "MAKING LONG EXPOSURES" section, no graph of metered against adjusted time, and no mention of reciprocity failure. Its one remark on long times is under "USE OF FILTERS": "With very dark filters, exposure times can be very long, so the use of a tripod is recommended."
+- **Sources:** reciprocity document above; "SFX 200 Technical Information", footer Nov 2018, 6 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1907/product/702/>
+- **Note:** all six pages were read from the rendered page to check that the section is absent. The sheet's two graphs are a characteristic curve and a chart of development time against temperature.
+
+### Ilford XP2 Super
+
+- **Box speed:** ISO 400/27° ("XP2 SUPER film has a speed rating of ISO 400/27° (400ASA, 27DIN, EI 400/27) to daylight").
+- **Exponent:** P = **1.31** (listed as "XP2" in the reciprocity document; both documents agree).
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, XP2 SUPER ... needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less. These agree.
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.31".
+- **Sources:** reciprocity document above; "XP2 SUPER Technical Information", footer Nov 2018, 5 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1909/product/704/>
+- **Note:** a black-and-white film developed in C41 colour chemistry, which changes nothing here.
+
+---
+
+## Kentmere and Harman
+
+Kentmere's films and Harman's own come from the maker of Ilford's: every sheet below has "HARMAN technology Limited" at its head, and the same "MAKING LONG EXPOSURES" section and graph as the Ilford sheets, with the line "The graph is based on the formulae Ta = Tm^p" and "Ta = Adjusted Time, Tm = Metered Time". None of the four prints a worked example.
+
+Ilford's reciprocity document, above, lists Kentmere 100 and Kentmere 400 as "K100" and "K400". It does not list Kentmere 200 or Phoenix II.
+
+### Kentmere Pan 100
+
+- **Box speed:** ISO 100/21° ("KENTMERE PAN 100 has a speed rating of ISO 100/21º to daylight").
+- **Exponent:** P = **1.26** (listed as "K100" in the reciprocity document; both documents agree).
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, KENTMERE PAN 100 ... needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less. These agree.
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.26".
+- **Sources:** reciprocity document above; "KENTMERE PAN 100" technical information, footer code "B26", 4 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1958/product/2131/>
+
+### Kentmere Pan 200
+
+- **Box speed:** ISO 200/24° ("KENTMERE PAN 200 has a speed rating of ISO 200/24º to daylight").
+- **Exponent:** P = **1.26**, from the data sheet only; the reciprocity document does not list the film.
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, KENTMERE PAN 200 ... needs to be given more exposure than indicated by a meter."
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.26".
+- **Source:** "KENTMERE PAN 200" technical information, footer Mar 2025, 4 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1966/product/2191/>
+- **Note:** the reciprocity document is dated Dec 2023 and this sheet Mar 2025, which may be why the film is missing from the document.
+
+### Kentmere Pan 400
+
+- **Box speed:** ISO 400/27° ("KENTMERE PAN 400 has a speed rating of ISO 400/27º to daylight").
+- **Exponent:** P = **1.30** (listed as "K400" in the reciprocity document; both documents agree).
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, KENTMERE PAN 400 ... needs to be given more exposure than indicated by a meter." Reciprocity document: one second or less. These agree.
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.30".
+- **Sources:** reciprocity document above; "KENTMERE PAN 400" technical information, footer code "B26", 4 pages, <https://www.ilfordphoto.com/amfile/file/download/file/1959/product/2136/>
+
+### Harman Phoenix II
+
+- **Box speed:** ISO 200/24° ("HARMAN Phoenix II film has a speed rating of ISO 200/24° (200ASA, 24DIN, EI 200) to daylight. The speed rating was measured using standard C41 processing and the ISO standard method. Practical evaluations have shown that the film works best in the range EI 100-200.").
+- **Exponent:** P = **1.31**, from the data sheet only; the reciprocity document, which is headed for "ILFORD BLACK AND WHITE FILMS", does not list the film.
+- **No-correction range:** data sheet: "For exposures between 1 and 1/10 000 second, no adjustments are needed for reciprocity law failure. When exposures longer than 1 second are given, HARMAN Phoenix II ... needs to be given more exposure than indicated by a meter."
+- **Data sheet formula:** "The graph is based on the formulae Ta = Tm^1.31".
+- **Source:** "HARMAN Phoenix II Technical Information", footer Jul 2025, 5 pages, <https://www.harmanphoto.co.uk/amfile/file/download/file/1967/product/2216/>
+- **Note:** a colour negative film. The sheet gives no colour filter for long exposures (its filter section is about polarising and neutral density filters; checked by text extraction of all five pages).
 
 ---
 
@@ -258,6 +336,14 @@ A second Foma document repeats the same figures: "FOMA Products Catalogue: appli
 | Ilford Delta 100 Professional | 100 | exponent (1.26) | Same reciprocity document; Delta 100 data sheet, Apr 2023 |
 | Ilford Delta 400 Professional | 400 | exponent (1.41) | Same reciprocity document; Delta 400 data sheet, Nov 2018 |
 | Ilford Pan F Plus | 50 | exponent (1.33) | Same reciprocity document; Pan F Plus data sheet, 2026 (B26) |
+| Ilford Delta 3200 Professional | 3200 (meter setting; ISO 1000 measured) | exponent (1.33) | Same reciprocity document; Delta 3200 data sheet, Jun 2025 |
+| Ilford Ortho Plus | 80 (daylight; 40 tungsten) | exponent (1.25) | Same reciprocity document; Ortho Plus data sheet, Oct 2019 |
+| Ilford SFX 200 | 200 | exponent (1.43) | Same reciprocity document only; SFX 200 data sheet, Nov 2018, for the box speed |
+| Ilford XP2 Super | 400 | exponent (1.31) | Same reciprocity document; XP2 Super data sheet, Nov 2018 |
+| Kentmere Pan 100 | 100 | exponent (1.26) | Same reciprocity document; Kentmere Pan 100 data sheet, B26 |
+| Kentmere Pan 200 | 200 | exponent (1.26) | Kentmere Pan 200 data sheet only, Mar 2025 |
+| Kentmere Pan 400 | 400 | exponent (1.30) | Same reciprocity document; Kentmere Pan 400 data sheet, B26 |
+| Harman Phoenix II | 200 | exponent (1.31) | Phoenix II data sheet only, Jul 2025 |
 | Kodak Tri-X 400 (400TX) | 400 | table (3 long-exposure rows, with development adjustment, plus a graph) | Kodak F-4017, Oct 2021 / Dec 2016 / Feb 2016 |
 | Kodak T-Max 100 | 100 | table (3 long-exposure rows; adjusted time for 2 of them) | Kodak F-4016, June 2018 / Feb 2016 |
 | Kodak T-Max 400 | 400 | table (2 long-exposure rows; adjusted time for 1 of them) | Kodak F-4043, Feb 2016 |
@@ -272,6 +358,10 @@ No film is "not found": every film has a maker document. Portra 400 is the one f
 ## Gaps and doubts
 
 - **Ilford threshold, two maker documents disagree.** The reciprocity document (Dec 2023) says no compensation at "one second or less". The HP5 Plus, FP4 Plus and Delta 400 sheets (Nov 2018) and the Pan F Plus sheet (2026, the newest of all these documents) say adjustments start above ½ second. Only the Delta 100 sheet (Apr 2023) says 1 second. The published formula has no threshold term; raising a time between ½ and 1 second to a power above 1 gives a shorter time, not a longer one, so the formula as written only produces an increase from 1 second upward.
+- **Ilford threshold in the sheets read on 2026-12-16.** Delta 3200's (Jun 2025) says "between ½ and 1/10 000 second" and, in the next sentence, "longer than 1 second". The Ortho Plus, XP2 Super, three Kentmere and Phoenix II sheets say 1 second in both sentences, as the reciprocity document does.
+- **Delta 3200's box speed is a choice between two maker's figures.** Ilford measures ISO 1000 and recommends a meter setting of 3200 ("EI 3200/36"), which is the number in the film's name. 3200 is recorded here as the box speed.
+- **Exponents found in one maker's document only.** SFX 200's is in the reciprocity document and not in its data sheet. Kentmere 200's and Phoenix II's are in their data sheets and not in the reciprocity document.
+- **Phoenix II is a colour film,** and the only one here with an exponent. Its sheet says nothing about colour in long exposures.
 - **Ilford exponents, older values not checked.** The Dec 2023 document says "Our Film Fact Sheets use graphs based on a single factor for all our films", but every fact sheet downloaded today prints the per-film exponent, matching the reciprocity document. An earlier edition of the reciprocity document (2017, `wp-content/uploads/2017/06/Reciprocity-Failure-Compensation.pdf`) now returns 404 and the web archive could not be reached, so I could not check whether its factors differed.
 - **Kodak Portra 400:** no data above 1 second. Any exponent for it would have to come from a non-maker source or from testing.
 - **Kodak tables are sparse.** T-Max 400 has one row with an adjusted time (100 s gives 300 s); T-Max 100 has two (10 s gives 15 s, 100 s gives 200 s). The remaining long-exposure rows give only a stops figure with "Change Aperture".
@@ -283,5 +373,6 @@ No film is "not found": every film has a maker document. Portra 400 is the one f
 - **Foma rows are not always equivalent.** Fomapan 400 at 1 s: 1.5x against -1 stop. Fomapan 200: 3x against -1,5; 9x against -3; 18x against -4. Foma's catalogue calls the values "approximate".
 - **Foma threshold:** the data sheet's first column ends at 1/2 s and the next is 1 s; the catalogue says to apply corrections "when exposure time exceeds 0.5 second". Nothing is published between 1/2 and 1 second.
 - **Fujifilm Acros II:** a single step (+1/2 stop from 120 to 1000 s), no figure beyond 1000 s, and no adjusted time, so there is very little to fit.
-- **Verification level.** Read from the rendered page: Ilford reciprocity document and all five Ilford sheets; Kodak F-4017 (Feb 2016, Oct 2021), F-4016 (Feb 2016), F-4043, E-4050 (Feb 2016); all three Foma data sheets; Fujifilm 135 bulletin. Text extraction only: Kodak F-4017 (Dec 2016), F-4016 (June 2018), E-4050 (Jan 2025); Foma catalogue; Fujifilm 120 bulletin. Text extraction dropped a table row once during this work (Tri-X 100 s row in the Feb 2016 sheet, caught on the rendered page), so the text-only items carry slightly more risk, though each matches a version that was read from the page.
+- **Verification level, 2026-12-16.** Read from the rendered page: the Ilford reciprocity document again, and the speed and long-exposure passages of the Delta 3200, Ortho Plus, XP2 Super, Kentmere Pan 100, 200 and 400 and Phoenix II sheets, with each exponent read again from the formula line enlarged; the SFX 200 sheet's box speed, and all six of its pages for the lack of a long-exposure section. Each agrees with the text extracted from the same file. Text extraction only: that the Phoenix II sheet gives no colour filter for long exposures.
+- **Verification level, 2026-12-15.** Read from the rendered page: Ilford reciprocity document and all five Ilford sheets; Kodak F-4017 (Feb 2016, Oct 2021), F-4016 (Feb 2016), F-4043, E-4050 (Feb 2016); all three Foma data sheets; Fujifilm 135 bulletin. Text extraction only: Kodak F-4017 (Dec 2016), F-4016 (June 2018), E-4050 (Jan 2025); Foma catalogue; Fujifilm 120 bulletin. Text extraction dropped a table row once during this work (Tri-X 100 s row in the Feb 2016 sheet, caught on the rendered page), so the text-only items carry slightly more risk, though each matches a version that was read from the page.
 - **Hosting.** `imaging.kodakalaris.com` links redirect to `business.kodakmoments.com`. Ilford's `amfile` download links and Foma's product URLs serve PDFs directly and may change without notice.

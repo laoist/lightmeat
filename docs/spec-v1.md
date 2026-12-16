@@ -52,20 +52,24 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 Built-in films. Each film's numbers come from its maker's own data sheet; the makers' figures and sources are in [`docs/research/film-reciprocity.md`](research/film-reciprocity.md), and `tools/fit_films.py` reproduces the fitted ones.
 
-- Ilford: HP5+, FP4+, Delta 100, Delta 400, Pan F+
+- Ilford: HP5+, FP4+, Delta 100, Delta 400, Delta 3200, Pan F+, Ortho+, SFX 200, XP2 Super
+- Kentmere: Kentmere 100, 200, 400, shown without the space ("Kentmere100") to fit a name's 11 characters
+- Harman: Phoenix II
 - Kodak: Tri-X, T-Max 100, T-Max 400, Portra 400
 - Foma: Fomapan 100, 200, 400
 - Fuji: Acros II
 
 How closely each maker's figures are followed:
 
-- Ilford publishes the exponent itself, so those five are exact.
+- Ilford publishes the exponent itself, so those nine are exact. So are the Kentmere films and Phoenix II: Harman makes them as it makes Ilford's, and their data sheets give an exponent in the same way.
+- Delta 3200's box speed is 3200, the number in its name, which is what Ilford says to set a light meter to. The ISO Ilford measures for it is 1000.
+- Ortho+'s box speed is 80, which Ilford gives for daylight. For tungsten light Ilford gives 40, which has to be set as the rated ISO.
 - Kodak's black-and-white films are fitted to Kodak's tables, to within 0.04 stop.
 - The Fomapan films are fitted loosely, up to 0.4 stop from Foma's figures, and start correcting before Foma's stated 1/2 s.
 - Acros II follows Fuji's single step to within a quarter of a stop.
 - Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
-On the meter, the knob goes through the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so a "Delta 3200" would come after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
+On the meter, the knob goes through the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so "Delta 3200" comes after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
 
 There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 0.5, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
 
@@ -182,7 +186,7 @@ None of these has been measured on real parts.
 - **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing, what each control does, and when and in what order the meter reads, stores, sleeps and wakes are tested on a computer and run in the simulator. Only the thin layer that carries those out on the board is not: the code that reads pins, talks to the screen and sensor, writes to flash and puts the chip to sleep. See [ADR 0004](adr/0004-the-meter-drives-its-parts-through-one-seam.md).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
-- **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (Ilford's graph). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
+- **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (the graph in each Ilford, Kentmere and Harman data sheet that has one). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
 
 ## Not yet decided
 

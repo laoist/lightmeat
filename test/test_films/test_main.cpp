@@ -92,6 +92,48 @@ void test_ilford_films_match_ilfords_published_exponents(void) {
 
   // "Exposure times of one second or less will not require any compensation."
   assertPublished("HP5+", 1.0f, 1.0f, kExact);
+
+  // Delta 3200's box speed is the 3200 of its name, which Ilford says to set a
+  // light meter to; the ISO Ilford measures is 1000. Ortho+ is 80 in daylight,
+  // which is what its cassettes are coded for, and 40 in tungsten light.
+  assertBoxSpeed("Delta 3200", 3200.0f);
+  assertBoxSpeed("Ortho+", 80.0f);
+  assertBoxSpeed("SFX 200", 200.0f);
+  assertBoxSpeed("XP2 Super", 400.0f);
+
+  // 10^1.33 = 21.4, 10^1.25 = 17.8, 10^1.43 = 26.9, 10^1.31 = 20.4.
+  assertPublished("Delta 3200", 10.0f, 21.4f, kExact);
+  assertPublished("Ortho+", 10.0f, 17.8f, kExact);
+  assertPublished("SFX 200", 10.0f, 26.9f, kExact);
+  assertPublished("XP2 Super", 10.0f, 20.4f, kExact);
+
+  // One second or less, again.
+  assertPublished("Delta 3200", 1.0f, 1.0f, kExact);
+  assertPublished("Ortho+", 1.0f, 1.0f, kExact);
+  assertPublished("SFX 200", 1.0f, 1.0f, kExact);
+  assertPublished("XP2 Super", 1.0f, 1.0f, kExact);
+}
+
+// Harman makes Ilford's films, and Kentmere's and its own in the same way:
+// each data sheet prints the exponent, with no worked example, and says that
+// "between 1 and 1/10 000 second, no adjustments are needed". So each time at
+// 10 s is 10 raised to the film's exponent: 10^1.26 = 18.2, 10^1.30 = 20.0,
+// 10^1.31 = 20.4.
+void test_kentmere_and_harman_films_match_their_data_sheets_exponents(void) {
+  assertBoxSpeed("Kentmere100", 100.0f);
+  assertBoxSpeed("Kentmere200", 200.0f);
+  assertBoxSpeed("Kentmere400", 400.0f);
+  assertBoxSpeed("Phoenix II", 200.0f);
+
+  assertPublished("Kentmere100", 10.0f, 18.2f, kExact);
+  assertPublished("Kentmere200", 10.0f, 18.2f, kExact);
+  assertPublished("Kentmere400", 10.0f, 20.0f, kExact);
+  assertPublished("Phoenix II", 10.0f, 20.4f, kExact);
+
+  assertPublished("Kentmere100", 1.0f, 1.0f, kExact);
+  assertPublished("Kentmere200", 1.0f, 1.0f, kExact);
+  assertPublished("Kentmere400", 1.0f, 1.0f, kExact);
+  assertPublished("Phoenix II", 1.0f, 1.0f, kExact);
 }
 
 // Kodak publishes a short table per film, with an adjusted time or a number
@@ -228,6 +270,7 @@ void test_every_film_has_its_own_name_which_fits_the_stored_block(void) {
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_ilford_films_match_ilfords_published_exponents);
+  RUN_TEST(test_kentmere_and_harman_films_match_their_data_sheets_exponents);
   RUN_TEST(test_kodak_films_match_kodaks_published_tables);
   RUN_TEST(test_foma_films_follow_fomas_published_tables);
   RUN_TEST(test_acros_ii_stays_within_a_quarter_stop_of_fujis_step);
