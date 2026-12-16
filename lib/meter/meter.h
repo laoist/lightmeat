@@ -12,10 +12,10 @@ const int kCameraCount = 4;
 enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
 
-// The rows of the settings, in order: three that belong to the selected
+// The rows of the settings, in order: four that belong to the selected
 // camera, and then those that belong to the meter.
-enum class Setting { Film, Set, Lock, CustomFilms, Sleep, Calibration, Commit };
-const int kSettingCount = 7;
+enum class Setting { Film, Set, Lock, Fastest, CustomFilms, Sleep, Calibration, Commit };
+const int kSettingCount = 8;
 
 // A custom film's numbers, in the order a click goes through them.
 enum class CustomNumber { BoxSpeed, Threshold, Exponent };

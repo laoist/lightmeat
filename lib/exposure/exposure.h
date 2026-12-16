@@ -15,6 +15,7 @@ struct Camera {
   Set set;
   float fNumber;            // when the aperture is set
   float seconds;            // when the time is set: real time on the shutter
+  float fastestSeconds;     // its fastest shutter speed: a result is never a shorter time
   float ratedIso;
   float compensationStops;  // positive means more exposure
   Reciprocity reciprocity;  // of the loaded film

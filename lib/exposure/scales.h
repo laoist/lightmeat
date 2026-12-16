@@ -4,11 +4,20 @@
 // turns, moving an exact value to its nearest marking, and putting a stored
 // number back on it. The markings themselves are not visible from outside.
 
+// The fast end of the shutter scale. A camera's shutter can stop short of it,
+// at the camera's fastest speed, which is then the end for that camera: its
+// set time stops there, and so does a result.
+extern const float kShutterFastEndSeconds;
+
 // Each step function moves a value by a number of clicks and stops at the ends.
 float stepRatedIso(float iso, int clicks);
 float stepCompensation(float stops, int clicks);  // a click is a third of a stop
 float stepAperture(float fNumber, int clicks);
-float stepSetSeconds(float seconds, int clicks);  // a click on is the next longer time
+// A click on is the next longer time. With no clicks, a time faster than the
+// camera's fastest speed is brought to it.
+float stepSetSeconds(float seconds, int clicks, float fastestSeconds = kShutterFastEndSeconds);
+// A camera's fastest speed: the shutter speeds and no other time, turning as a set time does.
+float stepFastestSeconds(float seconds, int clicks);
 
 // A custom film's reciprocity correction. Its box speed steps like a rated ISO.
 float stepThresholdSeconds(float seconds, int clicks);
@@ -23,7 +32,9 @@ struct ShutterMarking {
   int marking;  // the x of 1/x s, or 0 for a time over a second: timed by hand, it has no marking
   int leftoverThirds;
 };
-ShutterMarking nearestShutterSpeed(float seconds);
+// A time shorter than the camera's fastest speed gets that speed, as a time
+// off the end of the scale gets the end.
+ShutterMarking nearestShutterSpeed(float seconds, float fastestSeconds = kShutterFastEndSeconds);
 
 struct ApertureMarking {
   float fNumber;
@@ -35,7 +46,17 @@ ApertureMarking nearestAperture(float stopsPastF1);
 
 // A number from elsewhere put on its scale: a stored one, or a result's time
 // that is to be the set time. One off the scale goes to its nearest end.
-// One that is no number at all, or a set time of zero or less, gets the fallback.
+// One that is no number at all, or a time of zero or less that is to be a set
+// time or a fastest speed, gets the fallback.
 // A custom film's box speed is on the rated ISO's scale.
-enum class Scale { RatedIso, Compensation, Aperture, SetSeconds, ThresholdSeconds, Exponent, Calibration };
+enum class Scale {
+  RatedIso,
+  Compensation,
+  Aperture,
+  SetSeconds,
+  FastestSeconds,
+  ThresholdSeconds,
+  Exponent,
+  Calibration,
+};
 float onScale(Scale scale, float value, float fallback);

@@ -37,7 +37,8 @@ controls and the other parts being settled; see [The case](#the-case).
 - Work the same way for every camera, with apertures from f/1 to f/1024: set
   the aperture or the time and it gives the other.
 - Give short times as the nearest shutter speed, with the leftover in thirds
-  of a stop, and times over a second exactly.
+  of a stop, and times over a second exactly. Each camera has its fastest
+  shutter speed, and a result stops there.
 - Lengthen long times for the loaded film's reciprocity failure, from the
   maker's own figures. Thirty-eight films are built in and four more can be
   entered on the meter.

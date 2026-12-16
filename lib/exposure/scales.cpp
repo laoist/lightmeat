@@ -25,7 +25,7 @@ const int kApertureCount = static_cast<int>(std::size(kApertureScale));
 
 // Shutter speeds as their markings: 1/x s, one stop apart, from 1 s to the
 // fastest. The markings are nominal: 1/125 is really 1/128 s.
-const int kShutterScale[] = {1, 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000, 8000};
+constexpr int kShutterScale[] = {1, 2, 4, 8, 15, 30, 60, 125, 250, 500, 1000, 2000, 4000, 8000};
 const int kShutterCount = static_cast<int>(std::size(kShutterScale));
 
 const float kIsoScale[] = {
@@ -63,7 +63,18 @@ float stepEvenly(float value, int clicks, float low, float high, float clicksPer
 int nearestStep(float position, int lastStep) {
   return std::clamp(static_cast<int>(std::lround(position)), 0, lastStep);
 }
+
+// The step of the shutter scale that a camera's fastest speed is: where the
+// scale ends for that camera. One that is no speed at all ends nothing, so it
+// is the scale's own end.
+int fastestStep(float fastestSeconds) {
+  const int end = kShutterCount - 1;
+  if (!std::isfinite(fastestSeconds) || fastestSeconds <= 0.0f) return end;
+  return nearestStep(-std::log2(fastestSeconds), end);
+}
 }  // namespace
+
+const float kShutterFastEndSeconds = 1.0f / kShutterScale[kShutterCount - 1];
 
 float stepRatedIso(float iso, int clicks) {
   return stepOnScale(kIsoScale, std::size(kIsoScale), iso, clicks);
@@ -77,7 +88,7 @@ float stepAperture(float fNumber, int clicks) {
   return stepOnScale(kApertureScale, kApertureCount, fNumber, clicks);
 }
 
-float stepSetSeconds(float seconds, int clicks) {
+float stepSetSeconds(float seconds, int clicks, float fastestSeconds) {
   // The times that can be set are the shutter speeds, fastest first, and then
   // these longer ones. A time's place is found by its stops, since the short
   // times are too close together to tell apart by their difference.
@@ -85,9 +96,16 @@ float stepSetSeconds(float seconds, int clicks) {
   const int oneSecond = kShutterCount - 1;
   const int last = oneSecond + static_cast<int>(std::size(kLongSeconds));
   int nearest = static_cast<int>(std::lround(std::log2(seconds))) + oneSecond;
-  int place = std::clamp(std::clamp(nearest, 0, last) + clicks, 0, last);
+  // The camera's fastest speed is the first of them that this camera has.
+  const int first = oneSecond - fastestStep(fastestSeconds);
+  int place = std::clamp(std::clamp(nearest, first, last) + clicks, first, last);
   return place <= oneSecond ? 1.0f / kShutterScale[oneSecond - place]
                             : kLongSeconds[place - oneSecond - 1];
+}
+
+float stepFastestSeconds(float seconds, int clicks) {
+  // The shutter speeds are the times that can be set, up to the slowest marking.
+  return std::min(stepSetSeconds(seconds, clicks), 1.0f / kShutterScale[0]);
 }
 
 float stepThresholdSeconds(float seconds, int clicks) {
@@ -103,12 +121,12 @@ float stepCalibration(float stops, int clicks) {
   return stepEvenly(stops, clicks, -5.0f, 5.0f, 10.0f);
 }
 
-ShutterMarking nearestShutterSpeed(float seconds) {
+ShutterMarking nearestShutterSpeed(float seconds, float fastestSeconds) {
   // Past the slowest marking a time is timed by hand, and given exactly. So is
   // something that is not a time at all.
   if (!(seconds * kShutterScale[0] <= 1.0f)) return {0, 0};
   float stops = -std::log2(seconds);  // faster than 1 s
-  int step = nearestStep(stops, kShutterCount - 1);
+  int step = nearestStep(stops, fastestStep(fastestSeconds));
   return {kShutterScale[step], static_cast<int>(std::lround((step - stops) * 3.0f))};
 }
 
@@ -131,6 +149,8 @@ float onScale(Scale scale, float value, float fallback) {
     case Scale::SetSeconds:
       // A time's place is found from its logarithm, which zero and less have not got.
       return value > 0.0f ? stepSetSeconds(value, 0) : fallback;
+    case Scale::FastestSeconds:
+      return value > 0.0f ? stepFastestSeconds(value, 0) : fallback;
     case Scale::ThresholdSeconds:
       return stepThresholdSeconds(value, 0);
     case Scale::Exponent:

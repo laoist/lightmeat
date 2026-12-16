@@ -85,7 +85,7 @@ A film the user defines on the meter by entering its box speed and reciprocity c
 _Avoid_: User film, unlisted film
 
 **Camera**:
-A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO, its compensation and its lock. The meter treats every camera the same way, whether it has a lens or a pinhole.
+A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO, its compensation, its lock and its fastest speed. The meter treats every camera the same way, whether it has a lens or a pinhole.
 _Avoid_: Profile, preset, mode, camera kind
 
 **Set value**:
@@ -96,12 +96,16 @@ _Avoid_: Priority, mode, fixed value
 A camera's own setting that keeps the knob off its set value, so that the set value is not changed by accident. A pinhole camera is a camera that is locked.
 _Avoid_: Pinhole mode, fixed aperture, knob lock, hold
 
+**Fastest speed**:
+The fastest shutter speed a camera has: one of the shutter speeds on the meter's scale, set for each camera. For that camera the scale ends there, so a result that would be faster is given as the fastest speed with the rest as its leftover, and the camera's time is never set faster.
+_Avoid_: Top speed, maximum speed, shutter limit, speed cap
+
 **Result**:
 The aperture or the time the meter gives for a reading: whichever one is not the set value.
 _Avoid_: Answer, output, suggestion
 
 **Leftover**:
-The exposure still owed once a result has been moved to the nearest setting on its scale, in thirds of a stop. Positive means the setting gives too little exposure.
+The exposure still owed once a result has been moved to the nearest setting on its scale, in thirds of a stop. Positive means the setting gives too little exposure, and negative too much.
 _Avoid_: Remainder, error, deviation
 
 **Main screen**:
@@ -117,7 +121,7 @@ What the meter shows for a second when it is switched on, before the main screen
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the custom films, the sleep setting, calibration and the commit the firmware was built from.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the custom films, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config
 
 **Row**:

@@ -15,6 +15,7 @@ Camera cameraAtIso100(Set set) {
   Camera camera{};
   camera.set = set;
   camera.ratedIso = 100.0f;
+  camera.fastestSeconds = 1.0f / 8000.0f;  // the whole shutter scale, as a new meter's cameras have
   camera.reciprocity = kNoCorrection;
   return camera;
 }
@@ -144,7 +145,7 @@ void test_a_time_over_one_second_is_exact(void) {
 
 // f/2 at EV 16 and ISO 400 needs 1/65536 s: three stops faster than 1/8000.
 // The meter gives 1/8000 and says the film gets nine thirds too much.
-void test_a_time_faster_than_the_dial_stops_at_its_fastest_speed(void) {
+void test_a_time_faster_than_the_dial_stops_at_the_dials_end(void) {
   Camera slr = cameraAt(2.0f);
   slr.ratedIso = 400.0f;
 
@@ -152,6 +153,47 @@ void test_a_time_faster_than_the_dial_stops_at_its_fastest_speed(void) {
 
   TEST_ASSERT_EQUAL(8000, exposure.shutterDenominator);
   TEST_ASSERT_EQUAL(-9, exposure.leftoverThirds);
+}
+
+// The case the fastest speed is for (issue #26). f/5.6 is really f/5.66, whose
+// square is 32, or 2^5. At EV 18 and ISO 100 the scene asks for 2^18, so the
+// time is 2^5 / 2^18 = 1/8192 s: 1/8000 on the scale, with nothing owed. 1/500
+// is really 1/512 s, four stops slower. So a camera whose fastest speed is
+// 1/500 is given 1/500, and that is twelve thirds too much: "1/500 -4.0".
+void test_a_time_faster_than_the_cameras_fastest_speed_stops_there(void) {
+  Camera camera = cameraAt(5.6f);
+  Exposure whole = expose(18.0f, camera);
+  TEST_ASSERT_EQUAL(8000, whole.shutterDenominator);
+  TEST_ASSERT_EQUAL(0, whole.leftoverThirds);
+
+  camera.fastestSeconds = 1.0f / 500.0f;
+  Exposure stopped = expose(18.0f, camera);
+  TEST_ASSERT_EQUAL(500, stopped.shutterDenominator);
+  TEST_ASSERT_EQUAL(-12, stopped.leftoverThirds);
+  TEST_ASSERT_EQUAL_FLOAT(5.6f, stopped.fNumber);
+
+  // Two stops less light, EV 16, asks for 1/2048 s: still two stops past
+  // 1/500, six thirds. And EV 13 asks for 1/256 s, which this camera has: 1/250.
+  TEST_ASSERT_EQUAL(-6, expose(16.0f, camera).leftoverThirds);
+  TEST_ASSERT_EQUAL(250, expose(13.0f, camera).shutterDenominator);
+  TEST_ASSERT_EQUAL(0, expose(13.0f, camera).leftoverThirds);
+}
+
+// Only a shutter speed can stop there. f/16 at EV 3 meters 32 s, which is timed
+// by hand and exact, whatever the camera's fastest speed: here 1 s, the
+// slowest there is. And 1/2 s, at EV 9, stops at 1 s: three thirds too much.
+void test_a_time_over_one_second_is_exact_whatever_the_cameras_fastest_speed(void) {
+  Camera camera = cameraAt(16.0f);
+  camera.fastestSeconds = 1.0f;
+
+  Exposure exposure = expose(3.0f, camera);
+  TEST_ASSERT_EQUAL(0, exposure.shutterDenominator);
+  TEST_ASSERT_EQUAL(0, exposure.leftoverThirds);
+  ASSERT_SECONDS(32.0f, exposure.correctedSeconds);
+
+  Exposure stopped = expose(9.0f, camera);
+  TEST_ASSERT_EQUAL(1, stopped.shutterDenominator);
+  TEST_ASSERT_EQUAL(-3, stopped.leftoverThirds);
 }
 
 // Sunny 16 the other way round: 1/125 s at EV 15 and ISO 100 wants f/16.
@@ -256,7 +298,9 @@ int main(void) {
   RUN_TEST(test_a_short_time_is_the_nearest_shutter_speed);
   RUN_TEST(test_the_leftover_says_how_much_exposure_the_nearest_speed_still_owes);
   RUN_TEST(test_a_time_over_one_second_is_exact);
-  RUN_TEST(test_a_time_faster_than_the_dial_stops_at_its_fastest_speed);
+  RUN_TEST(test_a_time_faster_than_the_dial_stops_at_the_dials_end);
+  RUN_TEST(test_a_time_faster_than_the_cameras_fastest_speed_stops_there);
+  RUN_TEST(test_a_time_over_one_second_is_exact_whatever_the_cameras_fastest_speed);
   RUN_TEST(test_setting_the_time_gives_the_aperture);
   RUN_TEST(test_a_set_time_is_real_time_so_correction_is_worked_backwards);
   RUN_TEST(test_the_aperture_is_the_nearest_third_of_a_stop);

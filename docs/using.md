@@ -15,12 +15,12 @@ A press acts as it begins. Keeping a control pressed does nothing more, so nothi
 
 ![The main screen after a reading, with the knob on the set value. Camera and film, "1 Tri-X 400": Camera 1, with Tri-X 400 loaded in it. Set value, "f/16": The aperture you chose. It is highlighted, so turning the knob changes it. Result, "1/2": The time the meter gives for that aperture. Rated ISO, "400": The ISO this roll is being shot at. Compensation, "+1.0": One stop more exposure, as for a filter. Leftover, "+0.3": A third of a stop is still owed at 1/2. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/main.svg)
 
-- **Camera and film**, top left. The meter keeps four cameras, numbered 1 to 4, each with its own film, rated ISO, set value, compensation and lock. This is the one selected, and the film loaded in it.
+- **Camera and film**, top left. The meter keeps four cameras, numbered 1 to 4, each with its own film, rated ISO, set value, compensation, lock and fastest speed. This is the one selected, and the film loaded in it.
 - **Rated ISO**, top right. The ISO the roll is shot at. It starts at the film's box speed.
 - **Set value**, middle left. The aperture or the time you chose. The meter works out the other.
 - **Compensation**, middle right, in stops. Positive is more exposure: a 3-stop ND filter is +3.0. It shows only when it is not zero, or while the knob is on it.
 - **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, and follows at once when anything above it is changed.
-- **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Nothing shows when nothing is owed.
+- **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Negative means the setting gives too much: "-0.3" beside "1/125" says that 1/125 s gives a third of a stop more than is wanted. A leftover of a stop or more means the result has stopped at the end of its scale, or at [the camera's fastest speed](#a-cameras-fastest-speed), and could go no further. Nothing shows when nothing is owed.
 - **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time for the loaded film. The time shown is the one to use; do not correct it again.
 
 ### The highlight
@@ -33,7 +33,7 @@ Pressing the reading button puts the knob back on the set value, and so does wak
 
 | On the screen | What it is |
 |---|---|
-| "1/125" | A shutter speed, the nearest on the scale from 1/8000 to 1s, with a leftover |
+| "1/125" | A shutter speed, the nearest on the scale from 1s to the camera's fastest speed, which is 1/8000 until it is set, with a leftover |
 | "2.4s" | An exact time under 10 seconds |
 | "37s" | An exact time up to a minute |
 | "2m 14s" | An exact time up to an hour |
@@ -61,6 +61,22 @@ A camera can be locked, so that its set value is not changed by accident. A pinh
 
 Nothing on the main screen marks a locked camera. The lock is a row of the settings.
 
+## A camera's fastest speed
+
+![A camera whose fastest speed is 1/500, in light that asks for 1/8000: its row of the settings, and the result. Fastest speed, open, "1/500": As fast as this camera's shutter goes. Turning the knob changes it. Result, "1/500": The camera's fastest speed. The light asks for 1/8000. Leftover, "-4.0": At 1/500 the film gets four stops too much.](screens/fastest.svg)
+
+Not every shutter reaches 1/8000: many stop at 1/500, and some sooner. Each camera has its fastest speed, set in the Fastest row of the settings. It is one of the shutter speeds on the meter's scale, from 1s to 1/8000, and it is 1/8000 until you set it, so until then nothing is different. With the row open, turning the knob on gives the next slower speed, as it does for a set time.
+
+A camera here is a body with its lens. With several lenses in different shutters, use a camera for each.
+
+A result that would be faster stops at the camera's fastest speed, and the leftover says the rest. In the picture, Tri-X 400 at f/5.6 in sun on snow, a stop brighter than a sunny day, asks for 1/8000, and the camera stops at 1/500. So the screen shows "1/500" and "-4.0": the leftover is negative because 1/500 gives too much exposure, and here it is four stops too much. Nothing else marks such a result.
+
+The leftover is what there is to lose. Turn the set value to a smaller aperture, or fit a filter and turn the compensation to match it, until the leftover is gone. The result follows each click. Here four stops down from f/5.6 is f/22, where 1/500 is right and nothing is owed.
+
+When the time is the set value, it cannot be turned faster than the camera's fastest speed, and making the fastest speed slower than the set time brings the set time down to it. The Fastest row works on a locked camera as on any other, and a locked camera's set time follows it down too.
+
+A time over a second is exact whatever the fastest speed is: only a shutter speed can stop there.
+
 ## The settings
 
 ![The settings, as they open. The list's name, "Settings": Three rows show under it. The row the knob is on, "Film Acros II": Highlighted from edge to edge. A click opens it. A row, "Lock off": Its name at the left and its value at the right.](screens/settings.svg)
@@ -76,12 +92,13 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Film | The film loaded in the selected camera. A click opens the list of films | When a new roll goes in |
 | Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays where it was. On a locked camera the row does nothing | When the time is what you want to choose |
 | Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
+| Fastest | The selected camera's fastest speed, from 1s to 1/8000. A result stops there, and so does a set time | Once for each camera whose shutter stops short of 1/8000 |
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
 | Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
 
-Film, Set and Lock belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
+Film, Set, Lock and Fastest belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
 
 ### The list of films
 

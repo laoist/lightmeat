@@ -12,7 +12,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 - Incident and spot metering
 - Any phone, WiFi or Bluetooth link
-- Per-camera shutter or aperture scales
+- Per-camera shutter or aperture scales. A camera has its fastest speed and nothing more: no list of the speeds it has, no slowest speed, and no widest or smallest aperture
 - A countdown timer for the exposure
 - Solargraphy and anything longer than 24 hours
 - A custom circuit board
@@ -31,7 +31,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 ### Cameras
 
 - The meter stores four **cameras**, numbered 1 to 4. They have no names.
-- Each camera carries its aperture or time setting, its loaded **film**, its **rated ISO**, its **compensation** and its **lock**. Switching camera switches all of them.
+- Each camera carries its aperture or time setting, its loaded **film**, its **rated ISO**, its **compensation**, its **lock** and its **fastest speed**. Switching camera switches all of them.
 - Every camera works the same way, whether it has a lens or a pinhole. The user sets either the aperture or the time and the meter gives the other.
   - Apertures are in thirds of a stop from f/1 to f/1024. A pinhole camera is a camera left at its one aperture, to the nearest third of a stop.
   - The times that can be set are the shutter speeds from 1/8000 s to 1 s in full stops, then 2, 4, 8, 15, 30 and 60 s.
@@ -39,6 +39,12 @@ v1 is done when one working unit exists and someone else could build it from thi
   - Times longer than 1 second are exact, such as "2m 14s".
   - When the result is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
 - A camera can be locked, so that its set value is not changed by accident. On a locked camera the knob never rests on the set value: a click passes over it, and after a reading or a wake the knob is on compensation. Nothing on the main screen marks a locked camera; the lock shows as on or off in the settings. A pinhole camera is a camera that is locked. It is still a camera like any other; see [ADR 0002](adr/0002-every-camera-works-the-same-way.md).
+- Each camera has a fastest speed: the fastest shutter speed it has. It is one of the shutter speeds on the meter's scale, from 1 s to 1/8000 s, and no other. A new meter has every camera at 1/8000 s, so nothing changes until it is set. A camera here is a body with its lens: lenses in different shutters are different cameras.
+  - For that camera the shutter scale ends at its fastest speed. A result that would be faster is given as the fastest speed, and the leftover says the rest, as it does off the end of any scale. At f/5.6 in light that wants 1/8000, a camera whose fastest speed is 1/500 shows "1/500" and "-4.0".
+  - Nothing else marks a result that has stopped there, and it follows a change of the set value, the compensation or the rated ISO as any result does.
+  - Times longer than 1 second are exact whatever the fastest speed is. Only a shutter speed can stop there.
+  - The camera's time cannot be set faster than its fastest speed: the knob stops there. Making the fastest speed slower than the camera's time brings the time down to it, whether or not the time is the set value just then.
+  - It is one more setting that every camera has, a pinhole camera's as much as any other's, and it is whatever its owner sets.
 
 ### Film and reciprocity
 
@@ -118,12 +124,13 @@ Lock                off
 - Under the list's name three rows show at a time, each a name at the left and its value, if it has one, at the right, in the small text. The row the knob is on is highlighted from edge to edge. It shows with the row before it and the row after it. The first row has none before it and the last none after, so each of those shows with the two rows beyond it, and the list is seen to end there.
 - Turning moves the highlight, and the list joins at its ends.
 - A click opens the row: only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening.
-- The rows, in order: the film ("Film"), which value is set ("Set", aperture or time), the lock ("Lock", on or off), the custom films ("Custom films", a row with no value), sleep ("Sleep", after 60s or never), calibration ("Calibrate") and the firmware's commit ("Firmware"). The first three belong to the selected camera and the rest to the meter. The rows are the same whatever film is loaded.
+- The rows, in order: the film ("Film"), which value is set ("Set", aperture or time), the lock ("Lock", on or off), the camera's fastest speed ("Fastest", a shutter speed), the custom films ("Custom films", a row with no value), sleep ("Sleep", after 60s or never), calibration ("Calibrate") and the firmware's commit ("Firmware"). The first four belong to the selected camera and the rest to the meter. The rows are the same whatever film is loaded.
 - The film row opens the list of films, under the name "Film": each film with its box speed, starting at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen. The settings button goes back to the settings with the film as it was.
 - The list of films says where the highlight is, at the right of its top line: the place of the film the knob is on, counted from 1, and how many films the list has, built-in and custom, as "12/42". It follows the highlight. Nothing else shows a place: the settings are short, and the right of their top line is where the EV shows while calibration is open.
 - The custom films row opens the list of the four custom films, under the name "Custom": each with its box speed, starting at the first. Turning moves the highlight, and the list joins at its ends. A click on a custom film opens its three numbers under its name, as three rows: "Box speed", "Threshold" and "Exponent". None of them has to be opened: the value the knob is on is highlighted, turning changes it, and a click moves the knob on to the next number and round again, as it does on the main screen. The settings button goes back to the list of custom films, on that film.
 - Editing a custom film loads nothing and changes no camera's film, so one can be set up before it is wanted. It is loaded from the list of films like any other. A custom film starts at ISO 100 with no correction.
 - On a locked camera the row for which value is set does nothing. Unlock the camera first.
+- The fastest speed's row opens like any other, at the shutter speeds from 1/8000 s to 1 s. Turning on gives the next slower speed, as it does for a set time, and stops at the ends. It works on a locked camera too: the lock keeps the knob off the set value on the main screen, and the fastest speed is not the set value. A locked camera's time follows its fastest speed down as any camera's does.
 - Calibration moves in tenths of a stop, from −5 to +5. While its row is open, the EV of the held reading shows at the right of the top line, as "EV 15.3".
 - The last row shows the commit the firmware was built from, as a short hash of 7 characters. A "+" after it says that files had changed since that commit, and a build that could not tell its commit says "unknown". The row cannot be opened. The simulator shows the commit its page was built from.
 - While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line. In the list of films it shows there instead of the film's place meanwhile.
@@ -144,7 +151,7 @@ The picture uses the two sizes of text and the places the main screen has, and n
 
 The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value, if it has one. The row the knob is on is followed by "(highlighted)", or by "(open)" when only its value is highlighted and turning changes it: once a click has opened it, and in a custom film's numbers. The switch-on picture is given as its name and then its commit, which is named as its row of the settings names it: "lightmeat, Firmware 1234abc,". A dark screen has no words, so in its place the page says "The meter is asleep." or "The meter is switched off." The second is also shown, beside the page's power switch, for as long as the meter is off, so that a dark screen is not taken for a meter that is asleep or broken.
 
-Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
+Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s, and a result that has stopped at the camera's fastest speed gives that speed. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
 
 The settings are a first version, to be refined once they can be tried on the real meter.
 
@@ -157,9 +164,9 @@ The same for someone using the meter, with each piece of the screen labelled, is
 - A press is a touch when it begins, not for as long as it lasts. So a control kept pressed does not keep the meter awake: it sleeps 60 seconds after the press began.
 - A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
 - If every control that can wake it is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
-- It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob where it rests, wherever it was: on the set value, or on compensation for a locked camera. The knob's place is not stored. Each camera's lock is.
+- It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob where it rests, wherever it was: on the set value, or on compensation for a locked camera. The knob's place is not stored. Each camera's lock is, and so is its fastest speed.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
-- What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
+- What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time or a fastest speed of zero or less, is replaced by a new meter's value. A stored time faster than its camera's fastest speed is brought to that speed.
 - The meter has a **power switch**. The firmware reads it; it does not cut the battery off. Switched off, the meter is in a sleep that only the switch ends. See [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md).
 - Switching off takes effect at once, wherever the meter is, in the middle of a reading or in the settings too. The meter stores what has changed, without waiting its 3 seconds, darkens the screen and sleeps. A reading that was being taken is given up, and the reading before it is kept.
 - Switched off, no button and no turn of the knob does anything, however it is used.

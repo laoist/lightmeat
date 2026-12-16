@@ -20,7 +20,10 @@ void swapSet(Meter& meter) {
     if (camera.set == Set::Time) {
       camera.fNumber = result.fNumber;
     } else if (!result.tooLong) {
-      camera.seconds = onScale(Scale::SetSeconds, result.correctedSeconds, camera.seconds);
+      // A result that stopped at the camera's fastest speed gives that speed.
+      camera.seconds =
+          stepSetSeconds(onScale(Scale::SetSeconds, result.correctedSeconds, camera.seconds), 0,
+                         camera.fastestSeconds);
     }
   }
   camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
@@ -62,6 +65,13 @@ void turnOpenSetting(Meter& meter, int clicks) {
     case Setting::Film:
       meter.chosenFilm = turnFilm(meter.chosenFilm, clicks);
       break;
+    case Setting::Fastest: {
+      Camera& camera = selected(meter).camera;
+      camera.fastestSeconds = stepFastestSeconds(camera.fastestSeconds, clicks);
+      // The camera's set time is never faster, so it follows a slower fastest speed down.
+      camera.seconds = stepSetSeconds(camera.seconds, 0, camera.fastestSeconds);
+      break;
+    }
     case Setting::Calibration:
       meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
       break;
@@ -129,6 +139,7 @@ void clickSetting(Meter& meter) {
       meter.chosenCustomFilm = 0;  // the list opens on the first of them each time
       meter.settingOpen = true;
       break;
+    case Setting::Fastest:  // a locked camera's too: the lock is about its set value
     case Setting::Calibration:
       meter.settingOpen = true;
       break;
@@ -145,6 +156,8 @@ Meter newMeter() {
     slot.camera.set = Set::Aperture;
     slot.camera.fNumber = 8.0f;
     slot.camera.seconds = 1.0f / 125.0f;
+    // Each camera has the whole shutter scale until its fastest speed is set.
+    slot.camera.fastestSeconds = kShutterFastEndSeconds;
     // Each camera starts with the first film loaded, at its box speed.
     slot.camera.ratedIso = filmOf(slot.film, meter.customFilms).boxSpeed;
   }
@@ -171,7 +184,7 @@ void turn(Meter& meter, int clicks) {
       if (camera.set == Set::Aperture) {
         camera.fNumber = stepAperture(camera.fNumber, clicks);
       } else {
-        camera.seconds = stepSetSeconds(camera.seconds, clicks);
+        camera.seconds = stepSetSeconds(camera.seconds, clicks, camera.fastestSeconds);
       }
       break;
     case Field::Compensation:

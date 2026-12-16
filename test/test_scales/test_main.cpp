@@ -44,6 +44,37 @@ void test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, stepSetSeconds(1.0f / 8000.0f, -1));
 }
 
+// A camera's fastest speed is one of the shutter speeds, from 1 s to 1/8000 s,
+// and nothing else: not the longer times that can be set. It turns the way a
+// set time does, so a click on is the next longer time.
+void test_a_cameras_fastest_speed_steps_along_the_shutter_speeds_and_no_further(void) {
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 4000.0f, stepFastestSeconds(1.0f / 8000.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepFastestSeconds(1.0f / 8000.0f, 4));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 1000.0f, stepFastestSeconds(1.0f / 500.0f, -1));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, stepFastestSeconds(1.0f / 2.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, stepFastestSeconds(1.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, stepFastestSeconds(1.0f / 8000.0f, -1));
+}
+
+// A set time cannot be turned past its camera's fastest speed, here 1/500.
+// With no clicks a time is only put in its place, so one that is faster than
+// the camera's fastest speed is brought to it, and any other is left alone.
+// A camera whose fastest speed is 1 s still has the longer times.
+void test_a_set_time_stops_at_the_cameras_fastest_speed(void) {
+  const float fastest = 1.0f / 500.0f;
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepSetSeconds(1.0f / 250.0f, -1, fastest));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepSetSeconds(1.0f / 500.0f, -1, fastest));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepSetSeconds(1.0f / 125.0f, -5, fastest));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 500.0f, 1, fastest));
+
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepSetSeconds(1.0f / 4000.0f, 0, fastest));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, stepSetSeconds(1.0f / 60.0f, 0, fastest));
+  TEST_ASSERT_EQUAL_FLOAT(30.0f, stepSetSeconds(30.0f, 0, fastest));
+
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, stepSetSeconds(2.0f, -3, 1.0f));
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(1.0f, 9, 1.0f));
+}
+
 void test_a_custom_films_threshold_and_exponent_step_within_their_limits(void) {
   TEST_ASSERT_EQUAL_FLOAT(2.0f, stepThresholdSeconds(1.0f, 1));
   TEST_ASSERT_EQUAL_FLOAT(15.0f, stepThresholdSeconds(8.0f, 1));
@@ -73,6 +104,53 @@ void test_an_exact_time_is_moved_to_the_nearest_shutter_speed_with_its_leftover(
   ShutterMarking offTheEnd = nearestShutterSpeed(1.0f / 32768.0f);
   TEST_ASSERT_EQUAL(8000, offTheEnd.marking);
   TEST_ASSERT_EQUAL(-6, offTheEnd.leftoverThirds);
+}
+
+// A camera's shutter may stop short of the scale's end, and then a result
+// stops at the camera's fastest speed. The scale's speeds are a stop apart:
+// 1/500 is really 1/512 s, nine stops from 1 s, and 1/8000 is 1/8192 s,
+// thirteen. So for a camera whose fastest speed is 1/500, a time of 1/8192 s
+// is four stops off the end: the meter gives 1/500, which is twelve thirds too
+// much. A time of 1/512 s is that camera's fastest speed itself, with nothing owed.
+void test_a_time_faster_than_the_cameras_fastest_speed_stops_there_with_its_leftover(void) {
+  ShutterMarking stopped = nearestShutterSpeed(1.0f / 8192.0f, 1.0f / 500.0f);
+  TEST_ASSERT_EQUAL(500, stopped.marking);
+  TEST_ASSERT_EQUAL(-12, stopped.leftoverThirds);
+
+  ShutterMarking atItsFastest = nearestShutterSpeed(1.0f / 512.0f, 1.0f / 500.0f);
+  TEST_ASSERT_EQUAL(500, atItsFastest.marking);
+  TEST_ASSERT_EQUAL(0, atItsFastest.leftoverThirds);
+
+  // 1/128 s is two stops slower than that, and is 1/125 as it always was.
+  ShutterMarking slower = nearestShutterSpeed(1.0f / 128.0f, 1.0f / 500.0f);
+  TEST_ASSERT_EQUAL(125, slower.marking);
+  TEST_ASSERT_EQUAL(0, slower.leftoverThirds);
+
+  // A camera whose fastest speed is 1 s: 1/4 s is two stops off its end, six
+  // thirds too much at 1 s. A time over a second is exact all the same.
+  ShutterMarking atOneSecond = nearestShutterSpeed(0.25f, 1.0f);
+  TEST_ASSERT_EQUAL(1, atOneSecond.marking);
+  TEST_ASSERT_EQUAL(-6, atOneSecond.leftoverThirds);
+  TEST_ASSERT_EQUAL(0, nearestShutterSpeed(2.0f, 1.0f).marking);
+  TEST_ASSERT_EQUAL(0, nearestShutterSpeed(2.0f, 1.0f).leftoverThirds);
+
+  // The fast end of the scale is 1/8000, and a camera that reaches it stops nothing.
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, kShutterFastEndSeconds);
+  TEST_ASSERT_EQUAL(4000, nearestShutterSpeed(1.0f / 4096.0f, kShutterFastEndSeconds).marking);
+}
+
+// A fastest speed that is no speed at all, as a camera has that was never
+// given one, stops nothing: the scale ends at 1/8000 as it does for a new
+// meter's cameras. 1/128 s is 1/125, 1/32768 s is two stops off the end of the
+// scale, and a set time of 1/125 turns back to 1/250.
+void test_a_fastest_speed_that_is_no_speed_stops_nothing(void) {
+  const float noSpeeds[] = {0.0f, -1.0f, NAN, INFINITY};
+  for (float noSpeed : noSpeeds) {
+    TEST_ASSERT_EQUAL(125, nearestShutterSpeed(1.0f / 128.0f, noSpeed).marking);
+    TEST_ASSERT_EQUAL(8000, nearestShutterSpeed(1.0f / 32768.0f, noSpeed).marking);
+    TEST_ASSERT_EQUAL(-6, nearestShutterSpeed(1.0f / 32768.0f, noSpeed).leftoverThirds);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 125.0f, -1, noSpeed));
+  }
 }
 
 // The times that can be set are the shutter speeds from 1/8000 s to 1 s, then
@@ -147,6 +225,17 @@ void test_a_stored_number_is_put_on_its_scale_or_given_its_fallback(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, onScale(Scale::SetSeconds, 1e-30f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(60.0f, onScale(Scale::SetSeconds, 1e30f, kFallback));
 
+  // A camera's fastest speed is a time as well, and its scale is the shutter
+  // speeds: it ends at 1 s, where a set time goes on to 60 s.
+  TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, 0.0f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, -1.0f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, NAN, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, INFINITY, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, onScale(Scale::FastestSeconds, 1e-30f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, onScale(Scale::FastestSeconds, 1e30f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, onScale(Scale::FastestSeconds, 60.0f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, onScale(Scale::FastestSeconds, 1.0f / 500.0f, kFallback));
+
   // A number already on its scale stays where it is.
   TEST_ASSERT_EQUAL_FLOAT(400.0f, onScale(Scale::RatedIso, 400.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, onScale(Scale::SetSeconds, 1.0f / 125.0f, kFallback));
@@ -158,8 +247,12 @@ int main(void) {
   RUN_TEST(test_compensation_steps_in_thirds_from_minus_5_to_plus_20);
   RUN_TEST(test_aperture_steps_in_thirds_from_f1_to_f1024);
   RUN_TEST(test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds);
+  RUN_TEST(test_a_cameras_fastest_speed_steps_along_the_shutter_speeds_and_no_further);
+  RUN_TEST(test_a_set_time_stops_at_the_cameras_fastest_speed);
   RUN_TEST(test_a_custom_films_threshold_and_exponent_step_within_their_limits);
   RUN_TEST(test_an_exact_time_is_moved_to_the_nearest_shutter_speed_with_its_leftover);
+  RUN_TEST(test_a_time_faster_than_the_cameras_fastest_speed_stops_there_with_its_leftover);
+  RUN_TEST(test_a_fastest_speed_that_is_no_speed_stops_nothing);
   RUN_TEST(test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none);
   RUN_TEST(test_an_exact_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover);
   RUN_TEST(test_a_stored_number_is_put_on_its_scale_or_given_its_fallback);

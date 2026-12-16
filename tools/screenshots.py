@@ -114,9 +114,9 @@ def main():
         shot("9-film-list-longest-name")
         press_settings()  # back to the settings, with the film as it was
 
-        # The custom films, three rows on from the film: their row opens the
+        # The custom films, four rows on from the film: their row opens the
         # list of the four, and a click on one opens its three numbers.
-        turn("#right", 3)
+        turn("#right", 4)
         click()
         shot("10-custom-films")
         click()
@@ -126,7 +126,7 @@ def main():
         press_settings()  # and to the settings, on the custom films' row
 
         # A locked camera after a reading: the knob is on compensation.
-        turn("#left", 1)  # the lock is the row before
+        turn("#left", 2)  # the lock is two rows before, past the fastest speed
         click()
         shot("12-settings-lock-on")
         press_settings()

@@ -52,10 +52,21 @@ for words, ground in ((INK, BG), (SOFT, BG), (LIT, GLASS)):
 MAIN_SCREEN = ["main"]
 
 # The settings, with the knob on the custom films' row: past the film, which
-# value is set and the lock. And then the list of custom films, which opens on
-# Custom 1, with the knob turned on to Custom 2.
-CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 3"]
+# value is set, the lock and the fastest speed. And then the list of custom
+# films, which opens on Custom 1, with the knob turned on to Custom 2.
+CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 4"]
 CUSTOM_FILM_LIST = CUSTOM_FILMS_ROW + ["click", "turn 1"]
+
+# A camera whose shutter stops at 1/500, in light that asks for 1/8000: Tri-X
+# 400 at f/5.6 in EV 16, a stop over sunny 16. Its fastest speed is the fourth row of the
+# settings, open here and turned on from 1/8000.
+FASTEST_SPEED_OPEN = MAIN_SCREEN + [
+    "settings", "click", "turn -8", "click",  # load Tri-X 400, eight films back from the first
+    "turn -3",                                # f/8 to f/5.6
+    "sensor 3769", "read",                    # EV 16
+    "settings", "turn 3", "click",            # past the film, which value is set and the lock; open it
+    "turn 4",                                 # 1/4000, 1/2000, 1/1000, 1/500
+]
 
 # Each picture: its file's name, what it is in a sentence, how many times
 # larger than life its dots are drawn, and its scenes, one for each screen in
@@ -91,6 +102,15 @@ PICTURES = [
             ("large", "Result", "A time over a second is exact, and has no leftover."),
             ("middleRight", "Compensation", "Highlighted: on a locked camera the knob rests here."),
             ("reciprocityMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
+        ]),
+    ]),
+    ("fastest", "A camera whose fastest speed is 1/500, in light that asks for 1/8000: its row of the settings, and the result.", 2, [
+        (FASTEST_SPEED_OPEN, [
+            ("row2Value", "Fastest speed, open", "As fast as this camera's shutter goes. Turning the knob changes it."),
+        ]),
+        (FASTEST_SPEED_OPEN + ["settings", "settings"], [  # the row is closed, and the main screen is back
+            ("large", "Result", "The camera's fastest speed. The light asks for 1/8000."),
+            ("leftover", "Leftover", "At 1/500 the film gets four stops too much."),
         ]),
     ]),
     ("messages", "The five things the main screen can say in place of a result.", 2, [

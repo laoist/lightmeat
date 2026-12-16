@@ -29,6 +29,12 @@ Meter usedMeter() {
   Meter meter = newMeter();
   turn(meter, 6);  // camera 1: f/16
   lock(meter);     // and locked, which moves the knob on to compensation
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);    // its fastest speed, the fourth row
+  turn(meter, 4);  // four speeds slower than 1/8000: 1/500
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
   turn(meter, 4);  // compensation +1.3
   click(meter);
   click(meter);
@@ -44,6 +50,10 @@ Meter usedMeter() {
   turn(meter, 1);
   click(meter);  // camera 3 sets the time
   turn(meter, 2);
+  click(meter);
+  turn(meter, 5);  // its fastest speed: 1/250
+  click(meter);
+  turn(meter, 1);
   click(meter);  // the list of custom films
   turn(meter, 1);
   click(meter);    // Custom 2's numbers, with the knob on the first
@@ -119,6 +129,9 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   // And the settings that have no place on the main screen.
   after.selectedCamera = 2;
   TEST_ASSERT_TRUE(after.cameras[2].camera.set == Set::Time);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, after.cameras[0].camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, after.cameras[1].camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, after.cameras[2].camera.fastestSeconds);
   TEST_ASSERT_EQUAL_FLOAT(400.0f, loadedFilm(after).boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(4.0f, loadedFilm(after).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(after).reciprocity.exponent);
@@ -153,6 +166,18 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   meter.cameras[0].camera.seconds = -1.0f;
   meter.cameras[0].camera.ratedIso = 0.0f;
   meter.cameras[0].camera.compensationStops = NAN;
+  // A fastest speed is one of the shutter speeds, 1/8000 to 1 s. One that is
+  // zero or less, or not a number, gets a new meter's, which is 1/8000. One
+  // off the slow end of the scale goes to that end, 1 s, and a set time
+  // longer than that is left alone.
+  meter.cameras[0].camera.fastestSeconds = 0.0f;
+  meter.cameras[1].camera.fastestSeconds = 1e9f;
+  meter.cameras[1].camera.seconds = 4.0f;
+  meter.cameras[2].camera.fastestSeconds = NAN;
+  // A set time faster than the camera's fastest speed is brought to it: the
+  // knob could not have set 1/1000 on a camera that stops at 1/30.
+  meter.cameras[3].camera.fastestSeconds = 1.0f / 30.0f;
+  meter.cameras[3].camera.seconds = 1.0f / 1000.0f;
   meter.customFilms[0].boxSpeed = 1e9f;
   meter.customFilms[0].reciprocity = {0.0f, NAN};
   meter.calibrationStops = 40.0f;
@@ -167,6 +192,12 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, slot.camera.seconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, slot.camera.ratedIso);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, slot.camera.compensationStops);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, slot.camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[1].camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(4.0f, restored.cameras[1].camera.seconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, restored.cameras[2].camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].camera.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].camera.seconds);
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, restored.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(0.5f, restored.customFilms[0].reciprocity.thresholdSeconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.customFilms[0].reciprocity.exponent);
@@ -243,14 +274,15 @@ void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
   TEST_ASSERT_TRUE(screenText(savedAndRestored(meter)).highlighted == Piece::MiddleLeft);
 }
 
-// The lock changed what the block holds, so its layout number went from 3 to
-// 4. A block with any other number is not read, whatever its check: here the
-// number the firmware before this one wrote, with every check there is.
+// Each camera's fastest speed changed what the block holds, so its layout
+// number went from 4 to 5. A block with any other number is not read, whatever
+// its check: here the number the firmware before this one wrote, with every
+// check there is.
 void test_a_block_from_another_layout_gives_a_new_meter(void) {
   Saved saved = saveMeter(usedMeter());
-  TEST_ASSERT_EQUAL(4, saved.layout);
+  TEST_ASSERT_EQUAL(5, saved.layout);
 
-  saved.layout = 3;
+  saved.layout = 4;
   for (int check = 0; check <= 0xFFFF; check++) {
     saved.check = static_cast<uint16_t>(check);
     assertSameScreen(newMeter(), restoreMeter(&saved, sizeof saved));

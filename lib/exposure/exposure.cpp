@@ -41,7 +41,9 @@ Exposure expose(float ev, const Camera& camera) {
   exposure.correctedSeconds =
       correct(exposure.meteredSeconds, film.thresholdSeconds, film.exponent);
   exposure.tooLong = exposure.correctedSeconds > kLongestSeconds;
-  ShutterMarking speed = nearestShutterSpeed(exposure.correctedSeconds);
+  // The camera's fastest speed is where its shutter scale ends. The times stay
+  // what the scene asks for: only the speed given stops there, and the leftover says so.
+  ShutterMarking speed = nearestShutterSpeed(exposure.correctedSeconds, camera.fastestSeconds);
   exposure.shutterDenominator = speed.marking;
   exposure.leftoverThirds = speed.leftoverThirds;
   return exposure;

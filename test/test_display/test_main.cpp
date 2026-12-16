@@ -149,6 +149,27 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
   } while (film != LoadedFilm());
 }
 
+// A camera's fastest speed at each speed it can have: the shutter speeds from
+// 1/8000 s to 1 s, a stop apart (docs/spec-v1.md, "Cameras"). Its row is open,
+// as it is while it is turned.
+void test_the_fastest_row_fits_at_every_shutter_speed(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turn(meter, 3);  // past which value is set and the lock
+  click(meter);
+  const char* const speeds[] = {"1/8000", "1/4000", "1/2000", "1/1000", "1/500", "1/250", "1/125",
+                                "1/60",   "1/30",   "1/15",   "1/8",    "1/4",   "1/2",   "1s"};
+  for (const char* speed : speeds) {
+    ScreenText text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("Fastest", text.rows[text.highlightedRow].name.c_str());
+    TEST_ASSERT_EQUAL_STRING(speed, text.rows[text.highlightedRow].value.c_str());
+    bool fits = drawScreen(&display, text);
+    if (text.rows[text.highlightedRow].value == "1/8000") show("the fastest speed, open");
+    TEST_ASSERT_TRUE_MESSAGE(fits, speed);
+    turn(meter, 1);
+  }
+}
+
 // The list of films, with the knob on each film in turn. The custom films
 // have the longest box speed there is, ISO 6400.
 //
@@ -224,10 +245,10 @@ void test_the_waiting_screens_fit(void) {
   click(meter);
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
 
-  // The list of custom films, three rows on from the film, and then each
+  // The list of custom films, four rows on from the film, and then each
   // custom film's numbers: "no sensor" goes beside the name at the top there too.
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turn(meter, 4);
   click(meter);
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, waitingText(meter, false)),
                            screenWords(waitingText(meter, false)).c_str());
@@ -253,7 +274,7 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
     custom.reciprocity = {120.0f, 2.0f};
   }
   pressSettingsButton(meter);
-  turn(meter, 3);  // past which value is set and the lock
+  turn(meter, 4);  // past which value is set, the lock and the fastest speed
   click(meter);
   for (int slot = 0; slot < kCustomFilmCount; slot++) {
     ScreenText text = screenText(meter);
@@ -331,6 +352,7 @@ int main(void) {
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
+  RUN_TEST(test_the_fastest_row_fits_at_every_shutter_speed);
   RUN_TEST(test_every_row_of_the_film_list_and_every_place_in_it_fits);
   RUN_TEST(test_the_longest_top_line_of_a_list_fits);
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);

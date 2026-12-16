@@ -6,7 +6,7 @@
 #include "scales.h"
 
 namespace {
-const uint8_t kLayout = 4;
+const uint8_t kLayout = 5;
 
 // A sum of the block's bytes up to the check itself, enough to catch a block
 // that was only partly written or has faded.
@@ -33,6 +33,7 @@ Saved saveMeter(const Meter& meter) {
     storeFilm(slot.film, to.film);
     to.fNumber = slot.camera.fNumber;
     to.seconds = slot.camera.seconds;
+    to.fastestSeconds = slot.camera.fastestSeconds;
     to.ratedIso = slot.camera.ratedIso;
     to.compensationStops = slot.camera.compensationStops;
   }
@@ -68,7 +69,11 @@ Meter restoreMeter(const void* bytes, size_t length) {
     camera.set = from.setsTime ? Set::Time : Set::Aperture;
     slot.locked = from.locked;
     camera.fNumber = onScale(Scale::Aperture, from.fNumber, camera.fNumber);
-    camera.seconds = onScale(Scale::SetSeconds, from.seconds, camera.seconds);
+    camera.fastestSeconds =
+        onScale(Scale::FastestSeconds, from.fastestSeconds, camera.fastestSeconds);
+    // The set time is put on its scale, and then within the camera's fastest speed.
+    camera.seconds = stepSetSeconds(onScale(Scale::SetSeconds, from.seconds, camera.seconds), 0,
+                                    camera.fastestSeconds);
     if (filmKnown) camera.ratedIso = onScale(Scale::RatedIso, from.ratedIso, camera.ratedIso);
     camera.compensationStops = onScale(Scale::Compensation, from.compensationStops, 0.0f);
   }

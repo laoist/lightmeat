@@ -66,13 +66,27 @@ void flipTheLock(Meter& meter) {
   pressSettingsButton(meter);
 }
 
+// Turns the selected camera's fastest speed, as the user would: it is the
+// fourth row of the settings, a click opens it, and turning on gives the next
+// slower speed. The settings button closes the row and then leaves the
+// settings. A new meter's cameras are at 1/8000, so four clicks on is 1/500:
+// 1/4000, 1/2000, 1/1000, 1/500.
+void turnTheFastestSpeed(Meter& meter, int clicksOn) {
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);
+  turn(meter, clicksOn);
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+}
+
 // Opens a custom film's numbers from the main screen, as the user would: the
-// custom films are the fourth row of the settings, a click opens the list of
+// custom films are the fifth row of the settings, a click opens the list of
 // them on the first, turning moves through it, and a click opens the one the
 // highlight is on. `slot` counts from 0.
 void openCustomFilm(Meter& meter, int slot) {
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turn(meter, 4);
   click(meter);
   turn(meter, slot);
   click(meter);
@@ -318,13 +332,13 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
   TEST_ASSERT_EQUAL_STRING("", screen.large.c_str());
 }
 
-// The rows in order: the film, which value is set, the lock, the custom films,
-// sleep, calibration and the firmware's commit. The list joins at its ends.
-// The rows are the same whatever film is loaded: a custom film's numbers are
-// not among them, even while one is loaded.
+// The rows in order: the film, which value is set, the lock, the camera's
+// fastest speed, the custom films, sleep, calibration and the firmware's
+// commit. The list joins at its ends. The rows are the same whatever film is
+// loaded: a custom film's numbers are not among them, even while one is loaded.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
-  const char* const rows[] = {"Film",  "Set",       "Lock",     "Custom films",
+  const char* const rows[] = {"Film",  "Set",       "Lock",     "Fastest", "Custom films",
                               "Sleep", "Calibrate", "Firmware", "Film"};
   const char* const loaded[] = {"Acros II", "Custom 1"};
   for (const char* film : loaded) {
@@ -337,8 +351,8 @@ void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(
     }
     turn(meter, -2);  // back the other way, past the first row to the last
     TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
-    turn(meter, 5);  // five on from the last of seven rows is the fifth
-    TEST_ASSERT_EQUAL_STRING("Sleep", highlightedRow(meter).name.c_str());
+    turn(meter, 5);  // five on from the last of eight rows is the fifth
+    TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
     pressSettingsButton(meter);
   }
 }
@@ -353,10 +367,10 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Set", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Lock", screen.rows[1].name.c_str());
-  TEST_ASSERT_EQUAL_STRING("Custom films", screen.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Fastest", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turn(meter, 4);  // the last row
+  turn(meter, 5);  // the last row
   screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[1].name.c_str());
@@ -624,7 +638,7 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
 void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 3);  // past which value is set and the lock
+  turn(meter, 4);  // past which value is set, the lock and the fastest speed
   assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
@@ -675,7 +689,7 @@ void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
 void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 3);
+  turn(meter, 4);
   click(meter);
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("Custom 2", highlightedRow(meter).name.c_str());
@@ -845,7 +859,7 @@ void test_the_sleep_row_flips_on_a_click(void) {
   TEST_ASSERT_TRUE(meter.sleeps);
 
   pressSettingsButton(meter);
-  turn(meter, 4);  // past which value is set, the lock and the custom films
+  turn(meter, 5);  // past which value is set, the lock, the fastest speed and the custom films
   assertRow("Sleep", "after 60s", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_FALSE(meter.sleeps);
@@ -1020,6 +1034,176 @@ void test_each_camera_has_its_own_lock(void) {
   pressSettingsButton(meter);
   turn(meter, 2);
   assertRow("Lock", "on", highlightedRow(meter));
+}
+
+// A camera's fastest speed is the fourth row of the settings, after the lock:
+// the last of the rows that belong to the selected camera. A new meter has
+// every camera at 1/8000, the fast end of the shutter scale. A click opens the
+// row, and turning goes through the shutter speeds as a set time turns: on is
+// the next slower speed, as far as 1 s and no further. Nine speeds faster
+// than 1 s is 1/500: 1/2, 1/4, 1/8, 1/15, 1/30, 1/60, 1/125, 1/250, 1/500.
+void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  assertRow("Fastest", "1/8000", highlightedRow(meter));
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  turn(meter, -1);  // it is at the fast end already
+  assertRow("Fastest", "1/8000", highlightedRow(meter));
+  turn(meter, 4);
+  assertRow("Fastest", "1/500", highlightedRow(meter));
+  turn(meter, 20);
+  assertRow("Fastest", "1s", highlightedRow(meter));
+  turn(meter, -9);
+  assertRow("Fastest", "1/500", highlightedRow(meter));
+
+  click(meter);  // closed, it keeps its value, and a turn moves on to the next row
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  assertRow("Fastest", "1/500", highlightedRow(meter));
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
+  pressSettingsButton(meter);
+
+  // It belongs to the camera: camera 2 is still at 1/8000, and camera 1 keeps its own.
+  clicks(meter, 2);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL(1, meter.selectedCamera);
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  assertRow("Fastest", "1/8000", highlightedRow(meter));
+  pressSettingsButton(meter);
+  turn(meter, -1);
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  assertRow("Fastest", "1/500", highlightedRow(meter));
+}
+
+// The case the fastest speed is for (issue #26). EV 18 is three stops over
+// sunny 16's EV 15, so 8 x 1884.5 = 15076 lux. ISO 100 film at f/5.6 wants
+// 1/8000 there: f/16 wants 1/125, f/5.6 is three stops wider, and the light
+// is three stops more, which is six stops faster than 1/125. A camera whose
+// fastest speed is 1/500 is four stops short of that, so it shows "1/500"
+// and "-4.0": the film gets four stops too much.
+//
+// The result still follows what is turned, with no new reading. Each change
+// here is worth whole stops, counted from that 1/8000:
+//   f/8, one stop smaller, wants 1/4000: three stops past 1/500.
+//   f/22, four stops smaller than f/5.6, wants 1/500: nothing owed.
+//   A stop of compensation on top wants 1/250, which the camera has.
+//   A stop the other way wants 1/1000: one stop past.
+//   Rating the film at ISO 200 as well wants 1/2000: two stops past.
+void test_a_result_stops_at_the_cameras_fastest_speed_and_the_leftover_says_the_rest(void) {
+  Meter meter = newMeter();
+  turn(meter, -3);  // f/8 to f/5.6
+  takeReading(meter, 15076.0f);
+  TEST_ASSERT_EQUAL_STRING("1/8000", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+
+  turnTheFastestSpeed(meter, 4);
+  TEST_ASSERT_EQUAL_STRING("f/5.6", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-4.0", screenText(meter).leftover.c_str());
+
+  turn(meter, 3);  // f/8
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-3.0", screenText(meter).leftover.c_str());
+  turn(meter, 9);  // f/22
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+
+  click(meter);
+  turn(meter, 3);  // compensation +1
+  TEST_ASSERT_EQUAL_STRING("1/250", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+  turn(meter, -6);  // compensation -1
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-1.0", screenText(meter).leftover.c_str());
+
+  clicks(meter, 2);
+  turn(meter, 3);  // rated ISO 200
+  TEST_ASSERT_EQUAL_STRING("200", screenText(meter).topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-2.0", screenText(meter).leftover.c_str());
+}
+
+// When the time is the set value it cannot be turned past the camera's
+// fastest speed, and making the fastest speed slower than the set time brings
+// the set time down to it. Making it faster again leaves the set time where it
+// is. A new meter's set time is 1/125, and a turn back is the next faster speed.
+void test_a_set_time_stops_at_the_cameras_fastest_speed_and_follows_it_down(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  turnTheFastestSpeed(meter, 4);  // 1/500
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
+  turn(meter, -5);  // 1/250, 1/500, and no further
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).middleLeft.c_str());
+
+  turnTheFastestSpeed(meter, 3);  // 1/250, 1/125, 1/60
+  TEST_ASSERT_EQUAL_STRING("1/60", screenText(meter).middleLeft.c_str());
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("1/60", screenText(meter).middleLeft.c_str());
+  turn(meter, 1);  // slower is as free as it was
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+
+  turnTheFastestSpeed(meter, -7);  // back to 1/8000
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+  turn(meter, -2);
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
+
+  // A camera with its aperture set keeps a time too, for when the time is
+  // set. That stops there as well: camera 2's is 1/125, and with its fastest
+  // speed at 1/30, eight clicks from 1/8000, setting the time gives 1/30.
+  clicks(meter, 2);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL(1, meter.selectedCamera);
+  turnTheFastestSpeed(meter, 8);
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+}
+
+// Changing which value is set starts from the result, and a result stopped at
+// the camera's fastest speed is that speed. The case above: f/5.6 in EV 18
+// wants 1/8000, and the camera stops at 1/500, four stops over. The time that
+// becomes the set value is 1/500, the one the camera has. At 1/500 the same
+// light wants an aperture four stops smaller than f/5.6, which is f/22, and
+// then nothing is owed.
+void test_setting_the_time_from_a_result_stopped_at_the_fastest_speed_gives_that_speed(void) {
+  Meter meter = newMeter();
+  turn(meter, -3);  // f/5.6
+  turnTheFastestSpeed(meter, 4);
+  takeReading(meter, 15076.0f);
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-4.0", screenText(meter).leftover.c_str());
+
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/22", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+}
+
+// The lock keeps the knob off the set value on the main screen. The fastest
+// speed is not the set value, so its row works on a locked camera as on any
+// other. A locked camera's set time is still never faster than its fastest
+// speed: here it is 1/125, and follows the fastest speed down to 1/30.
+void test_a_locked_cameras_fastest_speed_can_be_changed(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  flipTheLock(meter);
+
+  pressSettingsButton(meter);
+  turn(meter, 3);
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  turn(meter, 8);
+  assertRow("Fastest", "1/30", highlightedRow(meter));
+  assertRow("Lock", "on", screenText(meter).rows[0]);  // the row before it: still locked
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+
+  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
 }
 
 void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
@@ -1257,8 +1441,8 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
 void test_the_custom_films_are_given_as_words(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 3);
-  TEST_ASSERT_EQUAL_STRING("Settings, Lock off, Custom films (highlighted), Sleep after 60s, ",
+  turn(meter, 4);
+  TEST_ASSERT_EQUAL_STRING("Settings, Fastest 1/8000, Custom films (highlighted), Sleep after 60s, ",
                            screenWords(screenText(meter)).c_str());
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate +0.0, ",
@@ -1373,6 +1557,11 @@ int main(void) {
   RUN_TEST(test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation);
   RUN_TEST(test_with_a_camera_locked_the_row_for_which_value_is_set_does_nothing);
   RUN_TEST(test_each_camera_has_its_own_lock);
+  RUN_TEST(test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds);
+  RUN_TEST(test_a_result_stops_at_the_cameras_fastest_speed_and_the_leftover_says_the_rest);
+  RUN_TEST(test_a_set_time_stops_at_the_cameras_fastest_speed_and_follows_it_down);
+  RUN_TEST(test_setting_the_time_from_a_result_stopped_at_the_fastest_speed_gives_that_speed);
+  RUN_TEST(test_a_locked_cameras_fastest_speed_can_be_changed);
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
   RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
   RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);

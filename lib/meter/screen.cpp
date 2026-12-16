@@ -64,6 +64,8 @@ Row settingRow(const Meter& meter, Setting setting) {
       return {"Set", slot.camera.set == Set::Aperture ? "aperture" : "time"};
     case Setting::Lock:
       return {"Lock", slot.locked ? "on" : "off"};
+    case Setting::Fastest:
+      return {"Fastest", shutterText(nearestShutterSpeed(slot.camera.fastestSeconds).marking)};
     case Setting::CustomFilms:
       return {"Custom films", ""};  // it has no value of its own: it leads to the four of them
     case Setting::Sleep:

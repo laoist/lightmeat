@@ -12,3 +12,5 @@ The meter was first designed with two kinds of camera: a pinhole camera with one
 A pinhole camera's aperture is changed with the knob on the main screen like any other set value, so it can be changed by accident. A short time on a pinhole camera is given as a shutter speed with a leftover, not as an exact time.
 
 The first of these now has an answer: each camera has a lock, which keeps the knob off its set value, and a pinhole camera is a camera that is locked. The lock is one setting that any camera has, not a second kind of camera, so the decision stands.
+
+Each camera also has a fastest speed, where the shutter scale ends for that camera. It is one more setting that every camera has, a pinhole camera's included, and not a second kind of camera: no camera is given one for what it is, and the sums, the screen and the settings stay the same for all of them. A list of the speeds each camera has would have been a scale of its own for each camera, and was left out.
