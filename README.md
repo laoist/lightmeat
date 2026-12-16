@@ -1,5 +1,10 @@
 # <img src="docs/mark.svg" width="34" height="34" alt=""> lightmeat
 
+
+[![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
+[![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
+[![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
+
 An open-source physical light meter for film photographers. It is built for
 what small shoe-mount meters leave out: very small apertures, very long times
 and reciprocity correction, so it serves pinhole cameras as well as lens
@@ -9,10 +14,6 @@ cameras.
 code running in your browser, with a knob to turn and a button to press.
 
 <a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The meter as the simulator draws it. Its screen shows camera 1 loaded with Acros II at ISO 100 and set to f/16, and a result of 3m 50s with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob and the reading button."></a>
-
-[![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
-[![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
-[![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
 
 ## Status
 
