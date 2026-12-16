@@ -354,9 +354,9 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
 // that is loaded. The films are in alphabetical order with the custom films
 // last (docs/spec-v1.md, "Film and reciprocity"), and the list joins at its
 // ends. A number in a name counts as a number, so Delta 3200 comes after Delta
-// 400. A custom film starts at ISO 100. Box speeds are the makers': Delta 100
-// and Kentmere 100 are 100, Delta 400 and HP5+ are 400, Delta 3200 is 3200 and
-// FP4+ is 125.
+// 400. A custom film starts at ISO 100. Box speeds are the makers': CHS 100 II,
+// Delta 100 and Kentmere 100 are 100, Gold 200 is 200, Delta 400 and HP5+ are
+// 400 and Delta 3200 is 3200.
 void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
@@ -365,19 +365,19 @@ void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Film", screen.topLeft.c_str());
   assertRow("Acros II", "100", screen.rows[0]);
-  assertRow("Delta 100", "100", screen.rows[1]);
-  assertRow("Delta 400", "400", screen.rows[2]);
+  assertRow("CHS 100 II", "100", screen.rows[1]);
+  assertRow("Delta 100", "100", screen.rows[2]);
   TEST_ASSERT_TRUE(screen.highlighted == Piece::Row);
   TEST_ASSERT_EQUAL(0, screen.highlightedRow);
 
-  turn(meter, 2);
+  turn(meter, 3);
   screen = screenText(meter);
   assertRow("Delta 100", "100", screen.rows[0]);
   assertRow("Delta 400", "400", screen.rows[1]);
   assertRow("Delta 3200", "3200", screen.rows[2]);
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turn(meter, -3);  // back past the first film to the last
+  turn(meter, -4);  // back past the first film to the last
   screen = screenText(meter);
   assertRow("Custom 2", "100", screen.rows[0]);
   assertRow("Custom 3", "100", screen.rows[1]);
@@ -390,14 +390,14 @@ void test_the_film_row_opens_the_list_of_films_at_the_loaded_film(void) {
   pressSettingsButton(meter);
   click(meter);
   screen = screenText(meter);
-  assertRow("FP4+", "125", screen.rows[0]);
+  assertRow("Gold 200", "200", screen.rows[0]);
   assertRow("HP5+", "400", screen.rows[1]);
   assertRow("Kentmere100", "100", screen.rows[2]);
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 }
 
-// Acros II is rated two stops up here, at 400: six thirds on from 100. There
-// are 17 films, so 20 turns pass every one of them.
+// Acros II is rated two stops up here, at 400: six thirds on from 100. The
+// list has fewer than 50 films, so 50 turns pass every one of them.
 void test_turning_through_the_film_list_loads_no_film_and_leaves_the_rated_iso(void) {
   Meter meter = newMeter();
   clicks(meter, 3);
@@ -405,7 +405,7 @@ void test_turning_through_the_film_list_loads_no_film_and_leaves_the_rated_iso(v
   pressSettingsButton(meter);
   click(meter);
 
-  for (int i = 0; i < 20; i++) {
+  for (int i = 0; i < 50; i++) {
     turn(meter, 1);
     TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(meter).name);
     TEST_ASSERT_EQUAL_FLOAT(400.0f, camera(meter).ratedIso);
@@ -434,8 +434,8 @@ void test_a_click_on_a_film_loads_it_at_box_speed_leaves_compensation_and_shows_
 }
 
 // From the list of films the settings button goes back to the settings, and
-// the film the highlight was on is not loaded: only a click loads one. Delta
-// 100 comes after Acros II, and its box speed is 100 too, so the camera is
+// the film the highlight was on is not loaded: only a click loads one. CHS 100
+// II comes after Acros II, and its box speed is 100 too, so the camera is
 // rated a third of a stop up first, at 125, to show that nothing was reset.
 void test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_and_loads_nothing(void) {
   Meter meter = newMeter();
@@ -445,7 +445,7 @@ void test_the_settings_button_goes_back_from_the_list_of_films_to_the_settings_a
   click(meter);
   turn(meter, 1);  // on to the film after Acros II
   TEST_ASSERT_EQUAL_STRING("Film", screenText(meter).topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("Delta 100", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("CHS 100 II", highlightedRow(meter).name.c_str());
 
   pressSettingsButton(meter);
   TEST_ASSERT_TRUE(meter.inSettings);
@@ -1009,7 +1009,7 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
   turn(meter, 2);
   click(meter);  // the list of films
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("Film, Acros II 100, Delta 100 100 (highlighted), Delta 400 400, ",
+  TEST_ASSERT_EQUAL_STRING("Film, Acros II 100, CHS 100 II 100 (highlighted), Delta 100 100, ",
                            screenWords(screenText(meter)).c_str());
 }
 

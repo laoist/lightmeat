@@ -120,7 +120,7 @@ void test_the_settings_button_opens_the_settings_from_the_main_screen(void) {
 
 // In the settings each press of the button goes back one level. From the list
 // of films it goes back to the settings and loads nothing: the highlight was
-// on Delta 100, the film after Acros II, and Acros II is still loaded. From an
+// on CHS 100 II, the film after Acros II, and Acros II is still loaded. From an
 // open row it goes back to the list: calibration is two rows back from the
 // first, and a click opens it. From the list it goes back to the main screen.
 void test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level(void) {
@@ -131,7 +131,7 @@ void test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level(
   click(run, parts, 500);
   turn(run, parts, 1, 800);
   TEST_ASSERT_EQUAL_STRING("Film", parts.shown.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("Delta 100", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("CHS 100 II", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
 
   pressSettingsButton(run, parts, 900);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());

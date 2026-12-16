@@ -104,7 +104,7 @@ def main():
         turn("#right", 2)
         click()  # the film row opens the list of films
         shot("8-film-list")
-        turn("#right", 5)  # Fomapan 400, the longest name
+        turn("#right", 9)  # Fomapan 400, the longest name
         shot("9-film-list-longest-name")
         press_settings()  # back to the settings, with the film as it was
 

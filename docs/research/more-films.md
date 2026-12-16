@@ -4,6 +4,12 @@ Collected 2026-12-16. This file records, for 34 films that might join the built-
 
 How the figures were checked: every document was downloaded from the maker's own site on 2026-12-16. Each section says whether the passage on reciprocity failure was read from a rendered image of the page or by text extraction only. No figure comes from a forum, a blog, an app or a third-party chart; I did not look for any.
 
+Since then: seventeen of these films were built in later on 2026-12-16, twelve fitted to their makers' tables and five Kodak colour films uncorrected. Their makers' passages were read again from the rendered page for that, and the record is in `film-reciprocity.md`, with the fits. Every figure below agreed with the page. Three statements below did not:
+
+- Rollei RPX 25's sheet does not state its box speed in its text. "25/15°" is in its development table, and "ISO 25" in the table of all Rollei films.
+- The Retro 80S and Superpan 200 sheets print no graph under their tables, as rendered. The three RPX sheets do.
+- The Retropan 320 soft sheet does name 4x5 inches, though not among the sizes it is sold in: its paragraph on how much film a litre of developer develops says "100 sheets of 4x5 inches".
+
 Notation: "metered" is the time the meter indicates; "corrected" is the time the maker says to give instead. Stops are written as the maker writes them. Makers' own headings ("Schwarzschild effect", "adjusted time") appear only inside quotation marks.
 
 ## Summary

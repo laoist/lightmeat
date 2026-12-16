@@ -16,6 +16,9 @@ fi
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check
 
+# The fitted films: the table has the numbers tools/fit_films.py makes from the makers' tables.
+python3 tools/fit_films.py > /dev/null
+
 log=$(mktemp)
 report=$(mktemp)
 status=0

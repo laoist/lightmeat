@@ -59,7 +59,8 @@ Other tools:
   a script that reads them from there.
 - `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
   the makers' tables in
-  [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+  [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md),
+  and fails if the table in `lib/films/films.cpp` has other numbers.
 - `case/build.sh` exports the case's parts for printing. It needs a development
   snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots).
 
@@ -86,7 +87,8 @@ Films join the built-in list by pull request:
 1. Add the maker's published reciprocity figures, with a link to the source,
    to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
 2. If the maker publishes a table of times and not an exponent, add its points
-   to `tools/fit_films.py` and run it to get the threshold and exponent.
+   to `tools/fit_films.py` and run it to get the threshold and exponent. It
+   prints every fit, and then fails until the table in step 3 has its numbers.
 3. Add the film to the table in `lib/films/films.cpp`, in its alphabetical
    place, with a comment giving the source and how far the fit is from the
    maker's figures. If it is in the wrong place, a test says where it belongs.

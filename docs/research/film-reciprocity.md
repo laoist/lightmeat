@@ -1,8 +1,8 @@
 # Film reciprocity data: makers' published figures
 
-Collected 2026-12-15; eight more films were added on 2026-12-16. This file records, for twenty-one films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing here is fitted, interpolated or estimated: formulas and tables are transcribed as published, for curve fitting to be done separately.
+Collected 2026-12-15; eight more films were added on 2026-12-16, and seventeen more later the same day. This file records, for thirty-eight films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing in the makers' sections is fitted, interpolated or estimated: formulas and tables are transcribed as published. The fits made from the tables are in one section, [Fits](#fits), as `tools/fit_films.py` prints them.
 
-How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 (on 2026-12-16 for the eight films added then) and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". No figure in this file comes from a secondary source.
+How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 (on 2026-12-16 for the films added then) and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". For the seventeen films added last, the box speed was read from the rendered page as well. No figure in this file comes from a secondary source.
 
 Notation: "metered" is the time the meter indicates; "adjusted" is the time the maker says to give instead. Stops are written as the maker writes them.
 
@@ -198,6 +198,13 @@ Kodak Alaris hosts several revisions of each sheet. Old `imaging.kodakalaris.com
   - Product page: <https://kodakprofessional.com/photographers/film/black-white/kodak-professional-tri-x-films/515>
 - **Note:** the table is identical in all three revisions (Feb 2016 and Oct 2021 checked on the rendered page; Dec 2016 by text extraction only).
 
+### Kodak Tri-X 320 (320TXP)
+
+- **Box speed:** 320, from the film's name: "KODAK PROFESSIONAL TRI-X 320 Film / 320TXP". As for Tri-X 400, the sheet prints no "ISO 320" speed statement for the film.
+- **No-correction range and published table:** Tri-X 400's, above. F-4017 is one data sheet for both films, headed "KODAK PROFESSIONAL TRI-X 320 and 400 Films", and it prints one table, "Exposure and Development Adjustments for Long and Short Exposures", with neither film named on it. The rows 1/1,000, 1/100 and 1/10 second show "None" for exposure; 1 second gives 2 seconds, 10 seconds 50 and 100 seconds 1200, with the same development adjustments.
+- **Source:** F-4017, October 2021 revision ("Revised 10-21"), 11 pages, <https://kodakprofessional.com/sites/default/files/wysiwyg/film/f4017_trix_320400.pdf>; product page as for Tri-X 400.
+- **Note:** sold in sheets only ("TRI-X 320 Film (320TXP) is available in sheets on a 7-mil KODAK ESTAR Thick Base"). The table was read from the rendered page again on 2026-12-16.
+
 ### Kodak T-Max 100 (100TMX)
 
 - **Box speed:** ISO 100/21° ("medium speed (ISO 100/21° in most developers)"; "The nominal speed of KODAK PROFESSIONAL T-MAX 100 Film is EI 100").
@@ -254,6 +261,43 @@ Kodak Alaris hosts several revisions of each sheet. Old `imaging.kodakalaris.com
   - Product page: <https://kodakprofessional.com/photographers/film/color/kodak-professional-portra-400-film/516>
 - **Note:** the wording is the same in both revisions (Feb 2016 checked on the rendered page; Jan 2025 by text extraction only). Kodak publishes no correction data for Portra 400 beyond 1 second.
 
+### Kodak Portra 160
+
+- **Box speed:** ISO 160 (speed table, column "ISO Speed": "Daylight or Electronic Flash, None, 160").
+- **No-correction range:** 1/10,000 second to 1 second, which the sheet prints as "i second".
+- **Published data:** no table, no formula and no figure for longer times. Full wording ("Adjustments for Long and Short Exposures"): "No filter correction or exposure compensation is required for PORTRA 160 Film for exposures from 1/10,000 second to i second. For critical applications with longer exposure times, make tests under your conditions."
+- **Source:** E-4051, "KODAK PROFESSIONAL PORTRA 160 Film", January 2025 ("Revised 1-25"), 4 pages, <https://kodakprofessional.com/sites/default/files/2025-07/e4051.pdf>; product page <https://kodakprofessional.com/photographers/film/color/kodak-professional-portra-160-film/529>.
+- **Note:** "i second" is as printed, with the letter i. The Portra 400, Portra 800, Ektar 100 and Gold 200 sheets have "1 second" in the same sentence, so it is read here as 1 second; see Gaps and doubts.
+
+### Kodak Portra 800
+
+- **Box speed:** ISO 800 (speed table, column "ISO Speed": "Daylight or Electronic Flash, None, 800").
+- **No-correction range:** 1/10,000 second to 1 second.
+- **Published data:** no figure for longer times. Full wording: "No filter correction or exposure compensation is required for exposures from 1/10,000 second to 1 second. For critical applications with longer exposure times, make tests under your conditions."
+- **Source:** E-4040, "KODAK PROFESSIONAL PORTRA 800 Film", January 2025 ("Revised 1-25"), 5 pages, <https://kodakprofessional.com/sites/default/files/2025-07/e4040.pdf>; product page <https://kodakprofessional.com/photographers/film/color/kodak-professional-portra-800-film/528>.
+
+### Kodak Ektar 100
+
+- **Box speed:** ISO 100 ("With ISO 100 speed"; speed table: "Daylight or Electronic Flash, None, 100").
+- **No-correction range:** 1/10,000 second to 1 second.
+- **Published data:** no figure for longer times. Full wording: "No filter correction or exposure compensation is required for exposures from 1/10,000 second to 1 second. For critical applications with longer exposure times, make tests under your conditions."
+- **Source:** E-4046, "KODAK PROFESSIONAL EKTAR 100 Film", January 2025 ("Revised 1/25"), 4 pages, <https://kodakprofessional.com/sites/default/files/2025-07/e4046.pdf>; product page <https://kodakprofessional.com/photographers/film/color/kodak-professional-ektar-100-film/530>.
+
+### Kodak Gold 200
+
+- **Box speed:** ISO 200 (speed table, column "ISO Speed": "Daylight or Electronic Flash, None, 200").
+- **No-correction range:** 1/10,000 second to 1 second.
+- **Published data:** no figure for longer times. Full wording: "You do not need to make any exposure or filter adjustments for exposure times of 1/10,000 second to 1 second. For critical applications with longer exposure times, make tests under your conditions."
+- **Source:** E-7022, the Gold 200 data sheet, June 2023 ("Revised 06-23"), 4 pages, <https://kodakprofessional.com/sites/default/files/wysiwyg/pro/resources/E7022%20Gold%20tech%20sheet.pdf>; product page <https://kodakprofessional.com/photographers/film/color/kodak-professional-gold-film-120-format/514>.
+
+### Kodak Ektachrome E100
+
+- **Box speed:** 100 (speed table: "Daylight or Electronic Flash, None, 100"; the column is headed "Exposer Index", as printed).
+- **No-correction range:** 1/10,000 second to 10 seconds.
+- **Published data:** a colour filter at one longer time, and no exposure figure. Full wording ("Adjustments for Long and Short Exposures"): "No filter correction or exposure compensation is required for exposure times from 1/10,000 to 10 seconds. At exposure times of 120 seconds, add CC10R filtration. Note: This information applies only when the films are exposed to daylight. The data are based on average emulsions rounded to the nearest 1/3 stop and assume normal, recommended processing. Use the data only as a guide. For critical applications, make tests under your conditions."
+- **Source:** E-4000, "KODAK PROFESSIONAL EKTACHROME Film E100", August 2018 ("Revised 8-18"), 4 pages, <https://kodakprofessional.com/sites/default/files/wysiwyg/pro/resources/e4000_ektachrome_100.pdf>; product page <https://kodakprofessional.com/photographers/film/color/kodak-professional-ektachrome-film-e100/531>.
+- **Note:** Kodak gives no exposure increase with the CC10R filter, and says nothing about times between 10 and 120 seconds or beyond 120.
+
 ---
 
 ## Foma
@@ -304,6 +348,20 @@ A second Foma document repeats the same figures: "FOMA Products Catalogue: appli
 - **Source:** "FOMAPAN 400 Action, black-and-white negative film", footer 04/23 (PDF metadata: created 12 Apr 2023), 2 pages, <https://www.foma.cz/en/fomapan-400> (serves the PDF directly).
 - **Note:** the catalogue gives the same three points (written "1,5x" and "-2,5"). At 1 second the two rows disagree with each other: 1.5x is less than one stop, but the aperture row says -1. No development adjustment is given.
 
+### Foma Retropan 320 soft
+
+- **Box speed:** ISO 320/26° ("Speed: ISO 320/26°, 26° ČSN").
+- **No-correction range:** 1/1000 to 1/2 second.
+- **Published table** ("Schwarzschild effect"), the same figures as Fomapan 400's:
+
+| Exposure (seconds) | 1/1000–1/2 | 1 | 10 | 100 |
+|---|---|---|---|---|
+| Lengthening of exposure | 1x | 1.5x | 6x | 8x |
+| Correction of aperture number | 0 | -1 | -2.5 | -3 |
+
+- **Source:** "RETROPAN 320 soft" data sheet, footer "FOMA 09/19", 1 page, <https://www.foma.cz/en/retropan320> (serves the PDF directly).
+- **Note:** the two rows disagree at 1 second, as they do for Fomapan 400. No development adjustment is given. Foma's catalogue was not checked for this film.
+
 ---
 
 ## Fujifilm
@@ -325,6 +383,178 @@ A second Foma document repeats the same figures: "FOMA Products Catalogue: appli
   - Both linked from <https://www.fujifilm.com/us/en/business/professional-photography/film/neopan-100-acros-ii/support>
 - **Note:** the 135 and 120 bulletins carry the same reciprocity text and table (135 checked on the rendered page; 120 by text extraction only). Nothing is published for exposures longer than 1000 seconds.
 
+### Fujifilm's slide films: what the stops include
+
+Velvia 50, Velvia 100 and Provia 100F each have a table with two rows under each time: a colour compensating filter, and an exposure correction in stops. Fuji states the exposure correction with the filter in place. It does not give the film's own loss apart from the light the filter takes.
+
+- Velvia 50 and Velvia 100, footnote to "Exposure Corrections": "Exposure correction values when using a filter relative to unfiltered exposure results. A "+" followed by a number indicates the required increase in the lens opening."
+- Provia 100F, footnote to "Exposure Corrections": "Exposure correction values include filter exposure factors. These values are added to unfiltered exposure meter readings. "+" followed by number = required increase in lens opening."
+
+So each figure is the whole increase over an unfiltered meter reading, for a frame exposed through the filter named above it.
+
+What the meter does with this: it lengthens the time by Fuji's figure, as printed. What it does not do: it knows nothing of the filter, does not show it, and adds nothing for it. With the filter fitted, the meter's time is the exposure Fuji asks for, and no compensation should be set for the filter, because its light is already in the figure. Without the filter, the time is longer than the film alone needs by the filter's share of the figure, which Fuji does not state, and the colour shifts as Fuji says it will.
+
+### Fujifilm Velvia 50
+
+- **Box speed:** ISO 50/18° (speed table: "Daylight, ISO 50/18º, None").
+- **No-correction range:** 1/4000 second to 1 second.
+- **Published data** ("5. LONG EXPOSURE COMPENSATION"): "No exposure correction or color balance compensation is required for exposures within a shutter speed range of 1/4000 second to 1 second. However, for exposures of 4 seconds or longer, 'reciprocity law failure'-related color balance and exposure compensations are required."
+
+| Exposure Time (sec.) | 1/4000 to 1 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|
+| Color Compensating Filters | None | 5M | 7.5M | 10M | 12.5M | Not recommend |
+| Exposure Corrections* | None | +1/3 stop | +1/2 stop | +2/3 stop | +1 stop | Not recommend |
+
+  Footnote: as quoted above. Note under the table: "The above figures are based on the use of standard processing for films with average emulsions. These figures should therefore be used as a rough guide only. For more accurate results, it is recommended that test exposures be made under the actual shooting conditions."
+- **Maker's limit:** 64 seconds is "Not recommend[ed]", for filter and exposure both. Nothing is published between 1 and 4 seconds.
+- **Source:** "FUJICHROME Velvia 50 Professional [RVP50]" data sheet, "Ref. No. AF3-0221E2 (KAMIQ-07.3-FP)", 8 pages, <https://asset.fujifilm.com/www/us/files/2020-03/742f83fe2440fce58fbcc08f7370a7e6/AF3-0221E2Velvia50PIB.pdf>.
+
+### Fujifilm Velvia 100
+
+- **Box speed:** ISO 100/21° (speed table: "Daylight, ISO 100/21°, None").
+- **No-correction range:** 1/4000 second to 1 minute.
+- **Published data** ("6. LONG AND MULTIPLE EXPOSURE COMPENSATION"): "No exposure correction or color balance compensation is required for exposures within a shutter speed range of 1/4000 second to 1 minute. However, for exposures of 2 minutes or longer, 'reciprocity law failure'-related color balance and exposure compensations are required."
+
+| Exposure Time | 1/4000 sec. – 1 min. | 2 min. | 4 min. | 8 min. |
+|---|---|---|---|---|
+| Color Compensating Filter | None | 2.5M | 2.5M | 2.5M |
+| Exposure Corrections* | None | + 1/3 stop | + 1/2 stop | + 2/3 stop |
+
+  Footnote: as quoted above.
+- **Maker's limit:** none stated; the table ends at 8 minutes. Nothing is published between 1 and 2 minutes.
+- **Source:** "FUJICHROME Velvia 100 Professional [RVP100]" data sheet, "Ref. No. AF3-202E (EIGI-05.2-FG(HB) • 5-1)", 8 pages, <https://asset.fujifilm.com/www/us/files/2020-03/0a569e6e2a9921af89a81a75a526611c/AF3-202E.pdf>.
+- **Note:** Fujifilm USA's page for the film says it is no longer sold in the USA.
+
+### Fujifilm Provia 100F
+
+- **Box speed:** ISO 100/21° (speed table: "Daylight, ISO 100/21°, None").
+- **No-correction range:** 1/4000 to 128 seconds.
+- **Published data** ("5. LONG AND MULTIPLE EXPOSURE COMPENSATION"): "No exposure correction or color balance compensation is required for exposures within a 1/4000 to 128 seconds shutter speed range. However, for exposures of 128 seconds or longer, reciprocity-failure related color balance and exposure compensations are required."
+
+| Exposure time | 1/4000 – 128 sec. | 4 min. | 8 min. |
+|---|---|---|---|
+| Color Compensating Filter | None | 2.5G | Not Recommended |
+| Exposure Corrections* | None | +1/3 stop | Not Recommended |
+
+  Footnote: as quoted above.
+- **Maker's limit:** 8 minutes is "Not Recommended". One correction figure in all, at 4 minutes, and nothing between 128 seconds and 4 minutes.
+- **Source:** "FUJICHROME PROVIA 100F Professional [RDP III]" data sheet, "Ref. No. AF3-036E (EIGI-00.10-HB•5-4)", 6 pages, <https://asset.fujifilm.com/www/us/files/2020-03/dc6e1c21c643f82b7fb393cef94d524a/Provia100FAF3-036E.pdf>.
+- **Note:** the passage starts at the foot of page 2 and its table is at the head of page 3.
+
+---
+
+## Rollei
+
+Sources are the brand's own site, `rolleianalog.com`. Each data sheet is six pages and carries the code "R210701" on each page. Page 3 has a table headed "SCHWARZSCHILD EFFECT:" with two columns, "At" and "Effective exposure", in seconds. The table has no caption, no caveat, no colour filter and no development change. The RPX sheets print a small graph under it, a line through points; no values were read off it. Page 5, "All Rollei films at a glance", gives each film's ISO.
+
+### Rollei RPX 25
+
+- **Box speed:** ISO 25. The sheet has no speed statement in its text ("Nominal Sensitivity: low sensitive"); "25/15°" is the ISO in every row of its development table, and the table on page 5 gives "ISO 25".
+- **No-correction range:** 1/1000 to 1 second.
+
+| At | Effective exposure |
+|---|---|
+| 1/1000 – 1 sec | – |
+| 2 sec | 3 sec |
+| 10 sec | 20 sec |
+| 20 sec | 50 sec |
+| 50 sec | 180 sec |
+
+- **Source:** <https://www.rolleianalog.com/wp-content/uploads/2021/07/RPX25_Data-Sheet_EN_R210701.pdf>.
+
+### Rollei RPX 100
+
+- **Box speed:** ISO 100/21° ("With a nominal sensitivity of ISO 100/21°").
+- **No-correction range:** 1/1000 to 1 second.
+
+| At | Effective exposure |
+|---|---|
+| 1/1000 – 1 sec | – |
+| 2 sec | 3 sec |
+| 5 sec | 8 sec |
+| 10 sec | 25 sec |
+| 20 sec | 75 sec |
+| 30 sec | 150 sec |
+
+- **Source:** <https://www.rolleianalog.com/wp-content/uploads/2021/07/RPX100_Data-Sheet_EN_R210701.pdf>.
+
+### Rollei RPX 400
+
+- **Box speed:** ISO 400/27° ("With a nominal sensitivity of ISO 400/27°").
+- **No-correction range:** 1/1000 to 1/2 second.
+
+| At | Effective exposure |
+|---|---|
+| 1/1000 – 1/2 sec | – |
+| 1 sec | 2 sec |
+| 5 sec | 10 sec |
+| 10 sec | 30 sec |
+| 15 sec | 55 sec |
+| 20 sec | 80 sec |
+
+- **Source:** <https://www.rolleianalog.com/wp-content/uploads/2021/07/RPX400_Data-Sheet_EN_R210701.pdf>.
+
+### Rollei Retro 80S and Rollei Superpan 200
+
+The two sheets print the same table.
+
+- **Box speeds:** Retro 80S ISO 80/20° ("With a nominal sensitivity of ISO 80/20°"); Superpan 200 ISO 200/24° ("With a nominal sensitivity of ISO 200/24°").
+- **No-correction range:** 1/1000 to 1/2 second.
+
+| At | Effective exposure |
+|---|---|
+| 1/1000 – 1/2 sec | -- |
+| 1 sec | 1 – 2 sec |
+| 2 sec | 3 – 4 sec |
+| 4 sec | 8 sec |
+| 8 sec | 24 sec |
+| 15 sec | 60 sec |
+| 30 sec | 180 sec |
+
+- **Sources:** <https://www.rolleianalog.com/wp-content/uploads/2021/07/Retro80S_Data-Sheet_EN_R210701.pdf>; <https://www.rolleianalog.com/wp-content/uploads/2021/07/SUPERPAN200_Data-Sheet_EN_R210701.pdf>.
+- **Note:** the rows at 1 and 2 seconds are ranges, as printed. Every row of both tables was read from the rendered page.
+
+---
+
+## Adox
+
+### Adox CHS 100 II
+
+- **Box speed:** ISO 100/21° ("Speed: ISO 100/21°").
+- **No-correction range:** up to 1 second.
+- **Published table**, the last rows of the sheet's table of properties. Each row gives a multiplier and, in brackets, the time it makes:
+
+| | |
+|---|---|
+| Reciprocity failure: | up to 1 sec. no correction necessary |
+| 2 sec: | 1,5x (3 sec) |
+| 4 sec: | 2x ( 8 sec) |
+| 8 sec: | 2,5x (20 sec) |
+| 15 sec: | 3x (45 sec) |
+
+- **Source:** "CHS 100 TYPE II" data sheet, footer "11. Juli 2024", 2 pages, <https://www.fotoimpex.com/shop/images/products/media/44450_4_PDF-Datenblatt.pdf>, which Adox's product page <https://www.adox.de/films/chs100ii-en/> links as the film's data sheet.
+- **Note:** "1,5x" and "2,5x" are decimal commas. Each multiplier agrees with the time beside it. No colour filter or development change is given.
+
+---
+
+## Bergger
+
+### Bergger Pancro 400
+
+- **Box speed:** ISO 400 ("Sensitivity : ISO 400"; "Black & white film ISO 400/27°").
+- **No-correction range:** shorter than one second.
+- **Published data** ("Long exposure corrections"), in stops: "BERGGER Pancro400 exhibits no reciprocity failures for exposures shorter than one second. For longer exposure times, please follow the table below."
+
+| Theorical exposure time | Correction (f - stop) |
+|---|---|
+| < 1 s | - |
+| 1 s | + 0,5 |
+| 10 s | + 1 |
+| 60 s | + 2 |
+
+- **Source:** "BERGGER Pancro400" data sheet, "January 2017", 5 pages, <https://bergger.com/fr/index.php?controller=attachment&id_attachment=4> (the English one).
+- **Note:** "0,5" is a decimal comma. The table steps from nothing under 1 second to half a stop at 1 second. No time to give instead, no colour filter and no development change are given.
+
 ---
 
 ## Summary
@@ -345,15 +575,71 @@ A second Foma document repeats the same figures: "FOMA Products Catalogue: appli
 | Kentmere Pan 400 | 400 | exponent (1.30) | Same reciprocity document; Kentmere Pan 400 data sheet, B26 |
 | Harman Phoenix II | 200 | exponent (1.31) | Phoenix II data sheet only, Jul 2025 |
 | Kodak Tri-X 400 (400TX) | 400 | table (3 long-exposure rows, with development adjustment, plus a graph) | Kodak F-4017, Oct 2021 / Dec 2016 / Feb 2016 |
+| Kodak Tri-X 320 (320TXP) | 320 | the same table as Tri-X 400 | Kodak F-4017, Oct 2021 |
 | Kodak T-Max 100 | 100 | table (3 long-exposure rows; adjusted time for 2 of them) | Kodak F-4016, June 2018 / Feb 2016 |
 | Kodak T-Max 400 | 400 | table (2 long-exposure rows; adjusted time for 1 of them) | Kodak F-4043, Feb 2016 |
 | Kodak Portra 400 | 400 | stops guidance (no correction to 1 s; "make tests" beyond) | Kodak E-4050, Jan 2025 / Feb 2016 |
+| Kodak Portra 160 | 160 | stops guidance (no correction to 1 s, printed "i second"; "make tests" beyond) | Kodak E-4051, Jan 2025 |
+| Kodak Portra 800 | 800 | stops guidance (no correction to 1 s; "make tests" beyond) | Kodak E-4040, Jan 2025 |
+| Kodak Ektar 100 | 100 | stops guidance (no correction to 1 s; "make tests" beyond) | Kodak E-4046, Jan 2025 |
+| Kodak Gold 200 | 200 | stops guidance (no correction to 1 s; "make tests" beyond) | Kodak E-7022, June 2023 |
+| Kodak Ektachrome E100 | 100 | stops guidance (no correction to 10 s; a colour filter at 120 s; no time) | Kodak E-4000, Aug 2018 |
 | Fomapan 100 Classic | 100 | table (3 points) | Foma data sheet, 05/22; Foma catalogue |
 | Fomapan 200 Creative | 200 | table (3 points) | Foma data sheet, 05/22; Foma catalogue |
 | Fomapan 400 Action | 400 | table (3 points) | Foma data sheet, 04/23; Foma catalogue |
+| Foma Retropan 320 soft | 320 | table (3 points, the same as Fomapan 400's) | Foma data sheet, 09/19 |
 | Fujifilm Neopan 100 Acros II | 100 | stops guidance (+1/2 stop for 120 to 1000 s) | Fujifilm bulletins AF3-0258E (135) and AF3-0259E (120), 20.02 |
+| Fujifilm Velvia 50 | 50 | table in stops (4 rows, 4 to 32 s, with a colour filter; 64 s not recommended) | Fujifilm data sheet AF3-0221E2 |
+| Fujifilm Velvia 100 | 100 | table in stops (3 rows, 2 to 8 minutes, with a colour filter) | Fujifilm data sheet AF3-202E |
+| Fujifilm Provia 100F | 100 | table in stops (1 row, at 4 minutes, with a colour filter; 8 minutes not recommended) | Fujifilm data sheet AF3-036E |
+| Rollei RPX 25 | 25 | table of times (4 rows, to 50 s) | Rollei data sheet, R210701 |
+| Rollei RPX 100 | 100 | table of times (5 rows, to 30 s) | Rollei data sheet, R210701 |
+| Rollei RPX 400 | 400 | table of times (5 rows, to 20 s) | Rollei data sheet, R210701 |
+| Rollei Retro 80S | 80 | table of times (6 rows, to 30 s; two are ranges) | Rollei data sheet, R210701 |
+| Rollei Superpan 200 | 200 | the same table as Retro 80S | Rollei data sheet, R210701 |
+| Adox CHS 100 II | 100 | table of times (4 rows, to 15 s) | Adox data sheet, 11 July 2024 |
+| Bergger Pancro 400 | 400 | table in stops (3 rows, to 60 s) | Bergger data sheet, January 2017 |
 
-No film is "not found": every film has a maker document. Portra 400 is the one film for which the maker publishes no correction figure at all above its no-correction limit.
+No film is "not found": every film has a maker document. Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200 and Ektachrome E100 are the films for which the maker publishes no exposure figure at all above its no-correction limit.
+
+## Fits
+
+A film whose maker publishes a table and not an exponent is fitted to a threshold and an exponent ([ADR 0001](../adr/0001-reciprocity-as-threshold-and-exponent.md)) by `tools/fit_films.py`. This table is what the tool prints, and the tool fails if `lib/films/films.cpp` has other numbers.
+
+The fit minimises the worst error, in stops, against the maker's rows that carry a correction, and "worst error" below is that error. The times a maker says need no correction are not fitted, so a fit may start correcting sooner than the maker does. The last column is how far the fit is from "no correction" at the longest time the maker says needs none.
+
+| Film | Threshold (s) | Exponent | Worst error (stops) | At the maker's last uncorrected time (stops) |
+|---|---|---|---|---|
+| Acros II | 41.6 | 1.163 | 0.00 | +0.25, just under 120 s |
+| CHS 100 II | 0.573 | 1.344 | 0.04 | +0.28, at 1 s |
+| Fomapan 100 | 0.147 | 1.452 | 0.25 | +0.80, at 1/2 s |
+| Fomapan 200 | 0.046 | 1.389 | 0.15 | +1.34, at 1/2 s |
+| Fomapan 400 | 0.154 | 1.363 | 0.40 | +0.62, at 1/2 s |
+| Pancro 400 | 0.408 | 1.254 | 0.17 | +0.33, just under 1 s |
+| Provia 100F | 128 | 1.368 | 0.00 | 0.00, at 128 s |
+| Retro 80S | 0.967 | 1.512 | 0.05 | 0.00, at 1/2 s |
+| Retropan320 | 0.154 | 1.363 | 0.40 | +0.62, at 1/2 s |
+| RPX 25 | 0.593 | 1.272 | 0.11 | +0.21, at 1 s |
+| RPX 100 | 1.18 | 1.445 | 0.25 | 0.00, at 1 s |
+| RPX 400 | 0.112 | 1.231 | 0.27 | +0.50, at 1/2 s |
+| Superpan200 | 0.967 | 1.512 | 0.05 | 0.00, at 1/2 s |
+| T-Max 100 | 0.133 | 1.100 | 0.04 | 0.00, at 1/10 s |
+| T-Max 400 | 5.42 | 1.377 | 0.00 | 0.00, at 1 s |
+| Tri-X 320 | 0.164 | 1.389 | 0.02 | 0.00, at 1/10 s |
+| Tri-X 400 | 0.164 | 1.389 | 0.02 | 0.00, at 1/10 s |
+| Velvia 50 | 1.68 | 1.222 | 0.06 | 0.00, at 1 s |
+| Velvia 100 | 30 | 1.167 | 0.00 | +0.17, at 1 minute |
+
+How each kind of table is treated:
+
+- **Stops.** A row in stops is turned into a time, each stop doubling it: +1/3 stop at 4 s is 5.04 s. This is done for T-Max 100's and T-Max 400's rows without a time, and for every row of Pancro 400, Velvia 50, Velvia 100 and Provia 100F. Where Kodak and Foma give a time or a multiplier as well as stops, the time is used.
+- **Ranges.** Retro 80S's and Superpan 200's rows at 1 and 2 seconds are ranges, "1 – 2 sec" and "3 – 4 sec". A range is in error only by how far the fit falls outside it. The fit gives 1.02 s at 1 s, inside its range, and 2.90 s at 2 s, 0.05 stop under its range.
+- **Films that share a table** have the same numbers: Tri-X 320 and Tri-X 400, Retro 80S and Superpan 200, Fomapan 400 and Retropan 320 soft.
+- **Provia 100F** has one row, +1/3 stop at 4 minutes. The fit runs through it and through "no correction" at 128 seconds, the end of Fuji's uncorrected range, so the threshold is the 128 seconds. It is steep past its one row: at 8 minutes, which Fuji does not recommend, it adds 0.70 stop.
+- **Acros II** has one step, +1/2 stop from 120 to 1000 seconds. It is fitted to run from +1/4 stop at 120 seconds to +3/4 stop at 1000 seconds, so it is within a quarter of a stop of both sides of the step.
+- **The start of correction.** Foma's, Rollei's, Adox's and Bergger's tables go from nothing to a large correction between two neighbouring times (Fomapan 200: nothing at 1/2 s, three times at 1 s), which a threshold and an exponent cannot follow. The fits follow the corrected rows, and so correct too soon: by the last column at the maker's last uncorrected time, and by less at shorter times, down to the threshold.
+
+Past a maker's last row, a fit is the formula carried on and is not checked against anything.
 
 ## Gaps and doubts
 
@@ -373,6 +659,15 @@ No film is "not found": every film has a maker document. Portra 400 is the one f
 - **Foma rows are not always equivalent.** Fomapan 400 at 1 s: 1.5x against -1 stop. Fomapan 200: 3x against -1,5; 9x against -3; 18x against -4. Foma's catalogue calls the values "approximate".
 - **Foma threshold:** the data sheet's first column ends at 1/2 s and the next is 1 s; the catalogue says to apply corrections "when exposure time exceeds 0.5 second". Nothing is published between 1/2 and 1 second.
 - **Fujifilm Acros II:** a single step (+1/2 stop from 120 to 1000 s), no figure beyond 1000 s, and no adjusted time, so there is very little to fit.
-- **Verification level, 2026-12-16.** Read from the rendered page: the Ilford reciprocity document again, and the speed and long-exposure passages of the Delta 3200, Ortho Plus, XP2 Super, Kentmere Pan 100, 200 and 400 and Phoenix II sheets, with each exponent read again from the formula line enlarged; the SFX 200 sheet's box speed, and all six of its pages for the lack of a long-exposure section. Each agrees with the text extracted from the same file. Text extraction only: that the Phoenix II sheet gives no colour filter for long exposures.
+- **Makers' tables that end early.** Rollei's tables end at 20 s (RPX 400), 30 s (RPX 100, Retro 80S, Superpan 200) or 50 s (RPX 25); Adox's at 15 s; Bergger's at 60 s; Velvia 50's at 32 s, Velvia 100's at 8 minutes and Provia 100F's at 4 minutes. Fuji marks Velvia 50 at 64 s and Provia 100F at 8 minutes "not recommended". None says what happens beyond.
+- **Fuji's slide films: the filter.** The stops are stated with the colour filter in place, and Fuji does not give the film's share apart from the filter's. See "what the stops include" above.
+- **Fuji's slide-film data sheets are old.** Their reference codes ("00.10" for Provia 100F, "05.2" for Velvia 100, "07.3" for Velvia 50) suggest dates from 2000 to 2007. They are what Fujifilm's support pages link today; whether the films made now behave as they say is unverified.
+- **Kodak's colour films.** No exposure figure past 1 second, or past 10 seconds for Ektachrome E100. For E100 Kodak asks for a CC10R filter at 120 seconds and gives no exposure change with it.
+- **Portra 160's no-correction limit is misprinted** as "i second". It is read as 1 second, which the same sentence says in Kodak's other colour negative sheets.
+- **Rollei RPX 25's box speed** is not stated in the sheet's text, only in its development table (25/15°) and the table of all Rollei films (ISO 25).
+- **Rollei's ranges.** Retro 80S's and Superpan 200's first two corrected rows are "1 – 2 sec" and "3 – 4 sec". The sheets do not say what the range depends on.
+- **Rollei's and Adox's tables say nothing of how they were made**, and give no caveat. Bergger's and Fuji's are in stops, and give no time.
+- **Verification level, 2026-12-16, the seventeen films added last.** Read from the rendered page, for every one of the seventeen: the whole reciprocity passage or table, and the box speed. That is Kodak F-4017 (Oct 2021), E-4051, E-4040, E-4046, E-7022 and E-4000; Foma's Retropan 320 soft sheet; the three Fuji data sheets, footnotes included; the five Rollei sheets; the Adox and Bergger sheets. Each agrees with the text extracted from the same file. Text extraction only: publication codes, dates and page counts, and the Tri-X 320 sheet's statement of the sizes it is sold in. Not checked: older revisions of any of these sheets, and Foma's catalogue for Retropan 320 soft.
+- **Verification level, 2026-12-16, the eight films added first.** Read from the rendered page: the Ilford reciprocity document again, and the speed and long-exposure passages of the Delta 3200, Ortho Plus, XP2 Super, Kentmere Pan 100, 200 and 400 and Phoenix II sheets, with each exponent read again from the formula line enlarged; the SFX 200 sheet's box speed, and all six of its pages for the lack of a long-exposure section. Each agrees with the text extracted from the same file. Text extraction only: that the Phoenix II sheet gives no colour filter for long exposures.
 - **Verification level, 2026-12-15.** Read from the rendered page: Ilford reciprocity document and all five Ilford sheets; Kodak F-4017 (Feb 2016, Oct 2021), F-4016 (Feb 2016), F-4043, E-4050 (Feb 2016); all three Foma data sheets; Fujifilm 135 bulletin. Text extraction only: Kodak F-4017 (Dec 2016), F-4016 (June 2018), E-4050 (Jan 2025); Foma catalogue; Fujifilm 120 bulletin. Text extraction dropped a table row once during this work (Tri-X 100 s row in the Feb 2016 sheet, caught on the rendered page), so the text-only items carry slightly more risk, though each matches a version that was read from the page.
-- **Hosting.** `imaging.kodakalaris.com` links redirect to `business.kodakmoments.com`. Ilford's `amfile` download links and Foma's product URLs serve PDFs directly and may change without notice.
+- **Hosting.** `imaging.kodakalaris.com` links redirect to `business.kodakmoments.com`. Ilford's `amfile` download links, Foma's product URLs, Bergger's attachment link and the Adox PDF on `fotoimpex.com` serve PDFs directly and may change without notice.

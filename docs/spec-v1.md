@@ -56,21 +56,29 @@ Built-in films. Each film's numbers come from its maker's own data sheet; the ma
 - Ilford: HP5+, FP4+, Delta 100, Delta 400, Delta 3200, Pan F+, Ortho+, SFX 200, XP2 Super
 - Kentmere: Kentmere 100, 200, 400, shown without the space ("Kentmere100") to fit a name's 11 characters
 - Harman: Phoenix II
-- Kodak: Tri-X, T-Max 100, T-Max 400, Portra 400
-- Foma: Fomapan 100, 200, 400
-- Fuji: Acros II
+- Kodak: Tri-X 320, Tri-X 400, T-Max 100, T-Max 400, Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200, Ektachrome E100, shown as "E100"
+- Foma: Fomapan 100, 200, 400, and Retropan 320 soft, shown as "Retropan320"
+- Fuji: Acros II, Velvia 50, Velvia 100, Provia 100F
+- Rollei: RPX 25, RPX 100, RPX 400, Retro 80S, and Superpan 200, shown as "Superpan200"
+- Adox: CHS 100 II
+- Bergger: Pancro 400
 
-How closely each maker's figures are followed:
+How closely each maker's figures are followed. A fitted film's distance from its maker is the worst there is against the rows of the maker's table that carry a correction:
 
 - Ilford publishes the exponent itself, so those nine are exact. So are the Kentmere films and Phoenix II: Harman makes them as it makes Ilford's, and their data sheets give an exponent in the same way.
 - Delta 3200's box speed is 3200, the number in its name, which is what Ilford says to set a light meter to. The ISO Ilford measures for it is 1000.
 - Ortho+'s box speed is 80, which Ilford gives for daylight. For tungsten light Ilford gives 40, which has to be set as the rated ISO.
-- Kodak's black-and-white films are fitted to Kodak's tables, to within 0.04 stop.
-- The Fomapan films are fitted loosely, up to 0.4 stop from Foma's figures, and start correcting before Foma's stated 1/2 s.
+- Kodak's black-and-white films are fitted to Kodak's tables, to within 0.04 stop. Kodak prints one table for Tri-X 320 and Tri-X 400, so they have the same numbers.
+- Kodak's colour films are uncorrected at every length: Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200 and E100. Kodak publishes no figure for them past 1 second, or past 10 seconds for E100, and says to make tests. Long exposures on them will be too short. For E100 Kodak also asks for a colour filter at 120 seconds, which is the photographer's to add.
+- The Fomapan films are fitted loosely, up to 0.4 stop from Foma's figures, and start correcting before Foma's stated 1/2 s. Foma prints Fomapan 400's table for Retropan 320 soft, so it has Fomapan 400's numbers.
+- Rollei's films are fitted to Rollei's tables of times: RPX 25 to within 0.11 stop, RPX 100 to within 0.25 and RPX 400 to within 0.27. Rollei prints one table for Retro 80S and Superpan 200, so they have the same numbers, within 0.05 stop; its rows at 1 and 2 seconds are ranges ("1 – 2 sec"), which a time only has to fall inside. RPX 25 and RPX 400 start correcting before Rollei does: RPX 25 is 0.2 stop over at Rollei's 1 second, and RPX 400 half a stop over at its 1/2 second.
+- CHS 100 II is fitted to Adox's table of times, to within 0.04 stop. It starts correcting before Adox's 1 second, and is 0.3 stop over there.
+- Pancro 400 is fitted to Bergger's table, which is in stops, to within 0.17 stop. Bergger goes from nothing under 1 second to half a stop at 1 second; just under 1 second the meter is a third of a stop over.
 - Acros II follows Fuji's single step to within a quarter of a stop.
-- Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
+- Fuji's slide films are fitted to Fuji's tables, which are in stops: Velvia 50 to within 0.06 stop, and Velvia 100 with no error, though it starts correcting at 30 seconds, before Fuji's 1 minute, and is 0.17 stop over there. Provia 100F has one row, a third of a stop at 4 minutes, and no correction to 128 seconds; the meter follows both.
+- Fuji gives those stops for an exposure made through a colour filter, which it names for each time, and they include the light the filter takes. The meter lengthens the time by Fuji's figure and does nothing else: it does not know of the filter and shows nothing about it. The filter is the photographer's to add, with no compensation set for it, since its light is already counted. Without the filter the time is a little longer than the film alone needs, by an amount Fuji does not give, and the colour shifts.
 
-On the meter, the list of films has the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so "Delta 3200" comes after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
+On the meter, the list of films has the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so "Delta 3200" comes after "Delta 400". A digit or a space comes before a letter, so "E100" comes before "Ektar 100". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
 
 There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 0.5, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
 
@@ -214,7 +222,7 @@ None of these has been measured on real parts.
 - **D7 untried.** The settings button is on D7, the chip's serial receive pin. It is an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet and has not been tried on a board ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
-- **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (the graph in each Ilford, Kentmere and Harman data sheet that has one). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.
+- **Long times.** Makers publish reciprocity figures only so far: to 100 s (Kodak, Foma), 1000 s (Fuji, for Acros II) or about 50 s (the graph in each Ilford, Kentmere and Harman data sheet that has one). Some tables stop much sooner: Adox's at 15 s, Rollei's at 20 to 50 s, Velvia 50's at 32 s and Bergger's at 60 s; Provia 100F's stops at 4 minutes and Velvia 100's at 8. Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. A pinhole camera's times are often past it. Fuji also marks Velvia 50 at 64 s and Provia 100F at 8 minutes "not recommended"; the meter gives a time there as anywhere else. Kodak's six colour films get no correction at all.
 
 ## Not yet decided
 

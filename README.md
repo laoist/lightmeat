@@ -35,7 +35,7 @@ model that has not been printed.
 - Give short times as the nearest shutter speed, with the leftover in thirds
   of a stop, and times over a second exactly.
 - Lengthen long times for the loaded film's reciprocity failure, from the
-  maker's own figures. Twenty-one films are built in and four more can be
+  maker's own figures. Thirty-eight films are built in and four more can be
   entered on the meter.
 
 The full behaviour is in [`docs/spec-v1.md`](docs/spec-v1.md) and the terms it
