@@ -62,8 +62,8 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
       piece(display, kSmall, kMiddleLine, text.middleRight, true, lit == Piece::MiddleRight);
 
   // The result is large at the left. Its leftover and reciprocity mark are
-  // small, one above the other, at the right.
-  int large = piece(display, kLarge, kResultLine, text.large, false, lit == Piece::Large);
+  // small, one above the other, at the right. The knob is never on any of them.
+  int large = piece(display, kLarge, kResultLine, text.large, false, false);
   int leftover = piece(display, kSmall, kLeftoverLine, text.leftover, true, false);
   int mark = piece(display, kSmall, kResultLine, text.reciprocityMark, true, false);
 

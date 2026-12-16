@@ -1,19 +1,26 @@
 #pragma once
 #include <string>
 
-#include "exposure.h"
+// How the meter writes its numbers. Nothing in here knows a camera or a
+// result, or chooses what to show: every word on the screen, and every choice
+// of which number goes where, is in lib/meter/screen.
 
-// The result: the time or aperture to use, shown large. Beside it go two small
-// pieces: the leftover, and an R when reciprocity correction lengthened the time.
-std::string resultText(const Camera& camera, const Exposure& exposure);
-std::string leftoverText(const Exposure& exposure);     // empty when the result is exact
-std::string reciprocityMark(const Exposure& exposure);  // "R" or empty
+// A hand-timed exposure: "2.4s", "37s", "2m 14s" or "4h 12m".
+std::string timeText(float seconds);
+// A marking on the shutter scale, the x of 1/x s: "1/125", or "1s" for its slowest.
+std::string shutterText(int marking);
+// A time picked from a list and not worked out, as a plain number of seconds: "2s", "0.5s".
+std::string secondsText(float seconds);
 
-// The middle line: the set value on the left, the compensation on the right.
-std::string setValueText(const Camera& camera);
-std::string compensationText(float stops);  // empty when there is none
+std::string apertureText(float fNumber);  // "f/5.6"
 
-// The top line: the camera and its film on the left, the rated ISO on the right,
-// as a bare number.
-std::string cameraText(int number, const char* filmName);
-std::string ratedIsoText(float iso);
+// A number of thirds of a stop: "+0.3", "-0.7", "+1.0", and "0.0" for none.
+std::string thirdsText(long thirds);
+
+std::string isoText(float iso);  // a bare number: "400"
+
+std::string exponentText(float exponent);  // to two places: "1.31"
+
+// To a tenth: stops with their sign, "+0.3", and an EV without, "15.3".
+std::string stopsText(float stops);
+std::string evText(float ev);

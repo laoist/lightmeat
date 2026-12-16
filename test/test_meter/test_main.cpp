@@ -30,6 +30,14 @@ void load(Meter& meter, const char* name) {
   hold(meter);
 }
 
+// Makes the time the set value of a camera that has its aperture set, as the
+// user would: it is the first item of the settings.
+void setTheTime(Meter& meter) {
+  hold(meter);
+  turn(meter, 1);
+  hold(meter);
+}
+
 }  // namespace
 
 // A new meter has the first film loaded, which is Acros II, at its box speed.
@@ -230,6 +238,73 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
 }
 
+// HP5+ at ISO 400 and f/256 in EV 10 (58.9 lux) meters 16 s, as above. Ten
+// stops of compensation make that 16 x 1024 = 16384 s, about four and a half
+// hours, and HP5+ lengthens it to 16384^1.31 = 330000 s, nearly four days.
+// The leftover and the reciprocity mark belong to a result, and there is none.
+void test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark(void) {
+  Meter meter = newMeter();
+  load(meter, "HP5+");
+  turn(meter, 30);  // f/256
+  click(meter);
+  turn(meter, 30);  // compensation +10
+  takeReading(meter, 58.9f);
+
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("too long", screen.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.reciprocityMark.c_str());
+}
+
+// A new camera's time is 1/125. The times that can be set go up in full stops
+// to 1 s, seven clicks on, and then 2, 4, 8, 15, 30 and 60 s.
+void test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
+
+  turn(meter, 7);
+  TEST_ASSERT_EQUAL_STRING("1s", screenText(meter).middleLeft.c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("2s", screenText(meter).middleLeft.c_str());
+  turn(meter, 5);
+  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+}
+
+// With the time set, the result is the aperture. Sunny 16 again: 1/125 at ISO
+// 100 in EV 15 wants f/16. Three stops darker, EV 12, is 1884.5 / 8 = 235.6
+// lux and wants f/5.6.
+//
+// 60 s is past where Acros II starts to be corrected (41.6 s, exponent 1.163),
+// so it is worked backwards to a metered 41.6 x (60 / 41.6)^(1 / 1.163) = 57 s.
+// That is 57 x 125 = 7125 times as long as 1/125, or 12.8 stops, so in the
+// first light the aperture wanted is 12.8 stops smaller than f/16. The scale
+// ends at f/1024, which is 12 stops smaller.
+void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+
+  takeReading(meter, 1884.5f);
+  TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
+  takeReading(meter, 235.6f);
+  TEST_ASSERT_EQUAL_STRING("f/5.6", screenText(meter).large.c_str());
+
+  turn(meter, 13);  // 60 s
+  takeReading(meter, 1884.5f);
+  TEST_ASSERT_EQUAL_STRING("f/1024", screenText(meter).large.c_str());
+}
+
+void test_the_top_line_names_the_camera_and_its_film(void) {
+  Meter meter = newMeter();
+  load(meter, "HP5+");
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", screenText(meter).topLeft.c_str());
+
+  clicks(meter, 3);
+  turn(meter, 3);  // on to camera 4
+  load(meter, "Custom 2");
+  TEST_ASSERT_EQUAL_STRING("4 Custom 2", screenText(meter).topLeft.c_str());
+}
+
 void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   Meter meter = newMeter();
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleLeft);
@@ -239,9 +314,12 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   TEST_ASSERT_EQUAL_STRING("0.0", screenText(meter).middleRight.c_str());
   turn(meter, 4);
   TEST_ASSERT_EQUAL_STRING("+1.3", screenText(meter).middleRight.c_str());
+  turn(meter, -6);  // two thirds of a stop the other way
+  TEST_ASSERT_EQUAL_STRING("-0.7", screenText(meter).middleRight.c_str());
 
-  click(meter);
+  click(meter);  // a compensation that is not zero stays once the knob has left it
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopRight);
+  TEST_ASSERT_EQUAL_STRING("-0.7", screenText(meter).middleRight.c_str());
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
   turn(meter, 1);
@@ -319,6 +397,75 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   TEST_ASSERT_EQUAL_STRING("Set", waiting.middleLeft.c_str());
 }
 
+// The screen as one line of words, as a screen reader says it: each piece that
+// says something, in reading order, with a comma after it. That is the form
+// the simulator's page has always given, and the one web/smoke.js looks for.
+//
+// The main screen is the spec's own picture of it. f/256 is 16 stops past f/1.
+// ISO 400 gives back 2 of them and the compensation takes 3 more, so the time
+// is 2^(17 - EV) s. EV 15 is 1884.5 lux, so 179.5 lux is EV 11.61 and meters
+// 2^5.39 = 42 s, which HP5+ lengthens to 42^1.31 = 133.8 s.
+void test_the_screen_is_given_as_one_line_of_words(void) {
+  Meter meter = newMeter();
+  load(meter, "HP5+");
+  turn(meter, 30);  // f/256
+  click(meter);
+  turn(meter, 9);  // compensation +3
+  takeReading(meter, 179.5f);
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, 2m 14s, R, ",
+                           screenWords(screenText(meter)).c_str());
+
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, ..., ",
+                           screenWords(waitingText(meter, true)).c_str());
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, no sensor, ",
+                           screenWords(waitingText(meter, false)).c_str());
+
+  hold(meter);
+  TEST_ASSERT_EQUAL_STRING("Settings, Set, aperture, ", screenWords(screenText(meter)).c_str());
+
+  // A leftover is said after its result, and the reciprocity mark last. With
+  // 15 s set, HP5+ is worked backwards to a metered 15^(1/1.31) = 7.9 s, which
+  // is 3 stops over a second. ISO 400 is 2 more, and EV 16 is twice 1884.5
+  // lux, so the aperture wanted is 21 stops past f/1. The scale ends at
+  // f/1024, which is 20, and gives a stop too much exposure.
+  meter = newMeter();
+  load(meter, "HP5+");
+  setTheTime(meter);
+  turn(meter, 11);  // 1/125 to 1 s, then 2, 4, 8 and 15 s
+  takeReading(meter, 3769.0f);
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s, f/1024, -1.0, R, ",
+                           screenWords(screenText(meter)).c_str());
+}
+
+// A sleeping meter's screen is dark, so there is nothing on it to say. The
+// sentence is the one the simulator's page has always given a screen reader,
+// which web/smoke.js looks for.
+void test_a_sleeping_meter_is_said_to_be_asleep(void) {
+  TEST_ASSERT_EQUAL_STRING("The meter is asleep.", asleepWords().c_str());
+}
+
+// Two screens are the same only when every piece and the highlight are.
+void test_two_screens_are_compared_as_wholes(void) {
+  Meter meter = newMeter();
+  turn(meter, 6);  // f/16
+  takeReading(meter, 1884.5f);  // 1/125, with nothing left over
+  ScreenText exact = screenText(meter);
+  TEST_ASSERT_TRUE(exact == screenText(meter));
+
+  takeReading(meter, 1495.7f);  // 1/125 still, a third short: only the leftover differs
+  TEST_ASSERT_FALSE(exact == screenText(meter));
+
+  clicks(meter, 2);  // the knob on the rated ISO, then on the camera: only the highlight differs
+  ScreenText onRatedIso = screenText(meter);
+  click(meter);
+  TEST_ASSERT_FALSE(onRatedIso == screenText(meter));
+
+  hold(meter);  // the aperture set, then the time: only the setting's value differs
+  ScreenText apertureSet = screenText(meter);
+  turn(meter, 1);
+  TEST_ASSERT_FALSE(apertureSet == screenText(meter));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_new_meter_turns_the_first_cameras_aperture);
@@ -331,8 +478,15 @@ int main(void) {
   RUN_TEST(test_a_custom_film_is_edited_in_the_settings_while_it_is_loaded);
   RUN_TEST(test_sleep_and_calibration_are_the_last_two_settings);
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
+  RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
+  RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);
+  RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);
+  RUN_TEST(test_the_top_line_names_the_camera_and_its_film);
   RUN_TEST(test_the_main_screen_highlights_the_value_the_knob_is_on);
   RUN_TEST(test_the_settings_screen_names_each_item_and_shows_its_value);
   RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
+  RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
+  RUN_TEST(test_a_sleeping_meter_is_said_to_be_asleep);
+  RUN_TEST(test_two_screens_are_compared_as_wholes);
   return UNITY_END();
 }

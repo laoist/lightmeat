@@ -112,14 +112,7 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
 
 // The same screen as words, for screen readers.
 EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
-  if (page.asleep) return "The meter is asleep.";
-  text = "";
-  for (const std::string* piece :
-       {&page.screen.topLeft, &page.screen.topRight, &page.screen.middleLeft,
-        &page.screen.middleRight, &page.screen.large, &page.screen.value, &page.screen.leftover,
-        &page.screen.reciprocityMark}) {
-    if (!piece->empty()) text += *piece + ", ";
-  }
+  text = page.asleep ? asleepWords() : screenWords(page.screen);
   return text.c_str();
 }
 

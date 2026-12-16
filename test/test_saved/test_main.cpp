@@ -58,16 +58,11 @@ Meter savedAndRestored(const Meter& meter) {
   return restoreMeter(&saved, sizeof saved);
 }
 
+// The whole screen: every piece and the highlight. A failure says what the
+// second meter shows.
 void assertSameScreen(const Meter& expected, const Meter& actual) {
-  ScreenText a = screenText(expected), b = screenText(actual);
-  TEST_ASSERT_EQUAL_STRING(a.topLeft.c_str(), b.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.topRight.c_str(), b.topRight.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.middleLeft.c_str(), b.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.middleRight.c_str(), b.middleRight.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.large.c_str(), b.large.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.leftover.c_str(), b.leftover.c_str());
-  TEST_ASSERT_EQUAL_STRING(a.reciprocityMark.c_str(), b.reciprocityMark.c_str());
-  TEST_ASSERT_TRUE(a.highlighted == b.highlighted);
+  ScreenText shown = screenText(actual);
+  TEST_ASSERT_TRUE_MESSAGE(screenText(expected) == shown, screenWords(shown).c_str());
 }
 
 }  // namespace
@@ -78,11 +73,18 @@ void test_a_meter_wakes_exactly_as_it_was(void) {
 
   Meter after = savedAndRestored(before);
 
-  // Every camera shows what it showed before, with the knob where it was.
+  // Every camera shows what it showed before, with the knob where it was, and
+  // so does each item of its settings.
   for (int camera = 0; camera < kCameraCount; camera++) {
     before.selectedCamera = camera;
     after.selectedCamera = camera;
     assertSameScreen(before, after);
+    for (int setting = 0; setting < kSettingCount; setting++) {
+      Meter was = before, is = after;
+      was.inSettings = is.inSettings = true;
+      was.setting = is.setting = static_cast<Setting>(setting);
+      assertSameScreen(was, is);
+    }
   }
   // And the settings that have no place on the main screen.
   after.selectedCamera = 2;

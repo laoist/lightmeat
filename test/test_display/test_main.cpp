@@ -25,6 +25,12 @@ int litDots() {
   return count;
 }
 
+int litAtLeftEdge() {
+  int count = 0;
+  for (int y = 0; y < 64; y++) count += lit(0, y);
+  return count;
+}
+
 // Prints the screen, two rows of dots to a line of text. Run the test program
 // with LIGHTMEAT_SHOW set to see it.
 void show(const char* title) {
@@ -57,19 +63,20 @@ ScreenText mainScreen() {
 void setUp(void) {}
 void tearDown(void) {}
 
-void test_the_screen_text_is_drawn_and_the_highlight_lights_more_dots(void) {
+void test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block(void) {
   ScreenText text = mainScreen();
   TEST_ASSERT_TRUE(drawScreen(&display, text));
   show("main screen");
-  int dots = litDots();
-  TEST_ASSERT_GREATER_THAN(300, dots);
+  TEST_ASSERT_GREATER_THAN(300, litDots());
 
-  // A highlighted piece is dark text on a lit block, so the bigger the piece
-  // the more dots light up.
-  text.highlighted = Piece::Large;
+  // A highlighted piece is dark text on a lit block. Text keeps a dot from the
+  // edge of the screen and the block fills it, so the left edge is lit beside
+  // a highlighted piece at the left, and not when the highlight is at the right.
+  TEST_ASSERT_GREATER_THAN(0, litAtLeftEdge());
+  text.highlighted = Piece::MiddleRight;
   drawScreen(&display, text);
-  show("large piece highlighted");
-  TEST_ASSERT_GREATER_THAN(dots, litDots());
+  show("compensation highlighted");
+  TEST_ASSERT_EQUAL(0, litAtLeftEdge());
 }
 
 // Camera 4 with each film in turn, rated at ISO 6400, with the knob on the ISO.
@@ -155,7 +162,7 @@ void test_the_waiting_screens_fit(void) {
 int main(void) {
   u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
   UNITY_BEGIN();
-  RUN_TEST(test_the_screen_text_is_drawn_and_the_highlight_lights_more_dots);
+  RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_the_waiting_screens_fit);

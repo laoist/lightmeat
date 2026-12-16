@@ -6,7 +6,10 @@
 // What the screen shows for the meter's state: pieces of text, each with its
 // own fixed place and size, and which one the knob is on. The code that draws
 // the screen only has to place them.
-enum class Piece { TopLeft, TopRight, MiddleLeft, MiddleRight, Large, Value };
+//
+// Every word the meter shows, and every choice of what to show, is made in
+// here. Only the writing of a number is left to lib/screen_text.
+enum class Piece { TopLeft, TopRight, MiddleLeft, MiddleRight, Value };
 
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
@@ -16,8 +19,18 @@ struct ScreenText {
   Piece highlighted;
 };
 
+// Whether two screens show the same: every piece, and the highlight.
+bool operator==(const ScreenText& one, const ScreenText& other);
+
 ScreenText screenText(const Meter& meter);
 
 // What the screen shows while a reading is being taken, which can take seconds
 // in the dark, or when a reading is asked for and there is no sensor to take it.
 ScreenText waitingText(const Meter& meter, bool sensorFound);
+
+// A screen as one line of words, for someone who cannot see it: each piece
+// that says something, in reading order, with a comma after it.
+std::string screenWords(const ScreenText& screen);
+
+// What to say in its place while the meter is asleep and the screen is dark.
+std::string asleepWords();
