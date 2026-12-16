@@ -119,6 +119,13 @@ While "Calibrate" is open the meter stays awake for 5 minutes untouched, not its
 
 The adjustment runs from −5 to +5 stops. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
 
+## If the meter will not wake
+
+- **Look at the power switch.** Switched off, no control does anything.
+- **Use another control.** A control that was held closed as the meter went to sleep, such as a button pressed in a bag, cannot wake it afterwards, even once it has been let go, until something else has woken it. If the reading button does nothing, press or turn the knob; if the knob does nothing, press the reading button.
+- **Switch it off and on again.** That always starts it, with every control working and nothing lost.
+- **The settings button never wakes it.** It works only on a meter that is awake.
+
 ## Not yet checked
 
 These need the real parts, and are what [issue 6](https://github.com/laoist/lightmeat/issues/6) still asks for.
