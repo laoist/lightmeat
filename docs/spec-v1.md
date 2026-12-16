@@ -145,6 +145,8 @@ Changing which value is set starts from the result. When the last reading gave a
 
 The settings are a first version, to be refined once they can be tried on the real meter.
 
+The same for someone using the meter, with each piece of the screen labelled, is in [`using.md`](using.md). Its pictures are drawn by `tools/draw_screens.py`, which runs this code on a computer and draws each screen with the meter's drawing code; `tools/check.sh` fails when one is no longer what the code draws.
+
 ### Power and memory
 
 - The meter sleeps after 60 seconds untouched, and after 5 minutes while calibration's row is open. The time a reading takes does not count. A setting can stop it sleeping at all.
@@ -188,7 +190,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
 | Simulator | The firmware's own code compiled for the browser, published with GitHub Pages | The design can be tried before the parts exist; see [ADR 0003](adr/0003-one-codebase-for-board-tests-and-simulator.md) |
 
-The firmware is told the commit it is built from as it is built. `tools/commit.py` asks git for it; PlatformIO runs that before it builds for the board, and `web/build.sh` before it builds the simulator. The tests are built with a stand-in, so that what they expect does not change with each commit.
+The firmware is told the commit it is built from as it is built. `tools/commit.py` asks git for it; PlatformIO runs that before it builds for the board, and `web/build.sh` before it builds the simulator. The tests are built with a stand-in, so that what they expect does not change with each commit, and so are the pictures in the guide to using the meter.
 
 ### Wiring
 

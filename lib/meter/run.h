@@ -9,8 +9,8 @@
 // Runs the meter: the order of waking, taking a reading, storing and sleeping,
 // and what each control does meanwhile. It is the one piece of lib/ that calls
 // out: it drives the real parts itself, through Parts, so that the order is
-// written once and tested (docs/adr/0004). The board, the simulator's page and
-// the tests each supply their own Parts.
+// written once and tested (docs/adr/0004). The board, the simulator's page, the
+// tests and the tool that draws the guide's pictures each supply their own Parts.
 
 // The controls as they are at one moment.
 struct ControlStates {

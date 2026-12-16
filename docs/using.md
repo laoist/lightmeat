@@ -1,0 +1,120 @@
+# Using a lightmeat
+
+What the meter's screen means and what each control does, for someone picking the meter up. The rules behind it are in the [spec](spec-v1.md), and the words are the ones in [`GLOSSARY.md`](../GLOSSARY.md). The meter can be tried in the [simulator](https://laoist.github.io/lightmeat/), which runs its own code.
+
+## The controls
+
+- **Reading button.** A press takes a reading. On a sleeping meter the same press wakes it first.
+- **Knob.** Turning it changes the highlighted value, or in a list moves the highlight from row to row. A click moves on: to the next value on the main screen, and into or out of a row in the settings.
+- **Settings button.** Opens the settings. In them, each press goes back one level. It cannot wake the meter.
+- **Power switch.** Switches the meter off and on.
+
+A press acts as it begins. Keeping a control pressed does nothing more, so nothing depends on how long a press lasts.
+
+## The main screen
+
+![The main screen after a reading, with the knob on the set value. Camera and film, "1 Tri-X 400": Camera 1, with Tri-X 400 loaded in it. Set value, "f/16": The aperture you chose. It is highlighted, so turning the knob changes it. Result, "1/2": The time the meter gives for that aperture. Rated ISO, "400": The ISO this roll is being shot at. Compensation, "+1.0": One stop more exposure, as for a filter. Leftover, "+0.3": A third of a stop is still owed at 1/2. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/main.svg)
+
+- **Camera and film**, top left. The meter keeps four cameras, numbered 1 to 4, each with its own film, rated ISO, set value, compensation and lock. This is the one selected, and the film loaded in it.
+- **Rated ISO**, top right. The ISO the roll is shot at. It starts at the film's box speed.
+- **Set value**, middle left. The aperture or the time you chose. The meter works out the other.
+- **Compensation**, middle right, in stops. Positive is more exposure: a 3-stop ND filter is +3.0. It shows only when it is not zero, or while the knob is on it.
+- **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, and follows at once when anything above it is changed.
+- **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Nothing shows when nothing is owed.
+- **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time for the loaded film. The time shown is the one to use; do not correct it again.
+
+### The highlight
+
+The highlighted value is the one the knob is on, and turning changes it. A click moves the highlight from the set value to compensation, the camera, the rated ISO and round again.
+
+Pressing the reading button puts the knob back on the set value, and so does waking. So a turn made straight after a reading changes the set value and nothing else.
+
+### How a time is written
+
+| On the screen | What it is |
+|---|---|
+| "1/125" | A shutter speed, the nearest on the scale from 1/8000 to 1s, with a leftover |
+| "2.4s" | An exact time under 10 seconds |
+| "37s" | An exact time up to a minute |
+| "2m 14s" | An exact time up to an hour |
+| "4h 12m" | An exact time beyond that |
+
+A time over a second is exact, to be timed by hand, and has no leftover.
+
+### When there is no result
+
+![The five things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 4 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
+
+| The screen says | What it means | What to do |
+|---|---|---|
+| "--" | No reading has been taken yet | Press the reading button |
+| "..." | A reading is being taken. In the dark it takes about 4 seconds | Wait. The controls do nothing meanwhile |
+| "no sensor" | The sensor was not found. It shows for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
+| "too dark" | The scene is darker than the sensor can read reliably | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference |
+| "too long" | The corrected time is over 24 hours | Set a wider aperture, a higher rated ISO or less compensation |
+
+## A locked camera
+
+![The main screen of a locked camera after a reading: a pinhole camera at f/256. Set value, "f/256": The pinhole's aperture. The knob never rests on it while the camera is locked. Result, "2m 14s": A time over a second is exact, and has no leftover. Compensation, "+3.0": Highlighted: on a locked camera the knob rests here. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/locked.svg)
+
+A camera can be locked, so that its set value is not changed by accident. A pinhole camera, with its one aperture, is a camera that is locked. On a locked camera the knob never rests on the set value: a click passes over it, and after a reading or a wake the knob is on compensation, which then shows even at zero, as "0.0".
+
+Nothing on the main screen marks a locked camera. The lock is a row of the settings.
+
+## The settings
+
+![The settings, as they open. The list's name, "Settings": Three rows show under it. The row the knob is on, "Film Acros II": Highlighted from edge to edge. A click opens it. A row, "Lock off": Its name at the left and its value at the right.](screens/settings.svg)
+
+The settings button opens them, on their first row. Three rows show at a time.
+
+- Turning moves the highlight from row to row. The list joins at its ends.
+- A click opens the row the highlight is on. Only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening.
+- The settings button goes back one level: from an open row to the list, and from the list to the main screen.
+
+| Row | What it is for | When to touch it |
+|---|---|---|
+| Film | The film loaded in the selected camera. A click opens the list of films | When a new roll goes in |
+| Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays where it was. On a locked camera the row does nothing | When the time is what you want to choose |
+| Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
+| Box speed, Threshold, Exponent | A custom film's numbers. They are there only while one is loaded | When entering a film that is not built in |
+| Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
+| Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
+| Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
+
+Film, Set and Lock belong to the selected camera. Sleep and Calibrate belong to the meter.
+
+### The list of films
+
+![The list of films, with the highlight turned to HP5+. The list's name, "Film": Three films show under it. The film the knob is on, "HP5+ 400": A click loads it. Box speed, "100": Each film is listed with its box speed.](screens/films.svg)
+
+The built-in films are in alphabetical order, with the four custom films after them. The list opens at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen; the settings button goes back to the settings with the film as it was.
+
+Loading a different film puts the rated ISO at the new film's box speed. Compensation stays.
+
+### A custom film
+
+![The settings while a custom film is loaded, with the knob on its threshold. Box speed, "Box speed 100": The ISO its maker gives the film. Threshold, "Threshold 1s": Times longer than this are lengthened. Exponent, "Exponent 1.00": How much they are lengthened. 1.00 is not at all.](screens/custom-film.svg)
+
+A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4". Load one from the end of the list of films and its three rows appear after Lock. Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A custom film starts at ISO 100 with no correction. With a row open, a turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
+
+### Calibration
+
+![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The commit the firmware was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
+
+While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
+
+## Switching on, asleep and switched off
+
+![The switch-on picture, which shows for a second when the meter is switched on. The mark: The project's own picture: a cut of meat. The meter's name, "lightmeat": Large, where a result goes. Firmware, "1234abc": The commit the firmware was built from.](screens/switch-on.svg)
+
+- **Switched on**, the meter shows the switch-on picture for a second and then the main screen, as it was left. A control used during that second ends the picture and does what it does on the main screen.
+- **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes as it was, on the main screen.
+- **Switched off**, the screen is dark and no control does anything. Only the power switch starts it again. The battery charges whichever way the switch is.
+
+A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).
+
+## Where the rules are
+
+The spec says exactly what happens and when: the scales and their ends under ["Cameras"](spec-v1.md#cameras), films and reciprocity correction under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity), the screen and every control under ["Screen and controls"](spec-v1.md#screen-and-controls), and sleeping, waking and the power switch under ["Power and memory"](spec-v1.md#power-and-memory).
+
+The pictures here are the meter's own dots: `python3 tools/draw_screens.py` runs the meter's code, draws each screen with its drawing code and adds the labels. The commit they show, "1234abc", is a stand-in.

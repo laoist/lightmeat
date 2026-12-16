@@ -66,10 +66,13 @@ Every picture of the meter is drawn by a script from the project's own code and 
 | [`wiring.svg`](wiring.svg) | `python3 tools/draw_wiring.py` |
 | [`simulator.png`](simulator.png), and `web/card.png`, the picture a shared link shows | `tools/screenshots.py _site --docs`, after `web/build.sh _site` |
 | [`case.png`](case.png) | `case/build.sh` |
+| The pictures in [`screens/`](screens), the screen with its pieces labelled, for [`using.md`](using.md) | `python3 tools/draw_screens.py`, after `tools/check.sh` |
 
 Each stands on Bone, so that it sits the same on a light page and a dark one. Each has alt text that says what it shows.
 
 The mark's dots for the switch-on picture are drawn the same way. `python3 tools/draw_mark.py --write` makes `lib/display/mark_dots.h` from the shapes in `tools/brand.py`, the ones `mark.svg` is drawn from; without `--write` it prints the dots, and `tools/check.sh` fails if the file has others.
+
+The pictures in `screens/` are the meter's own dots, as its code draws them for a meter that has been switched on, turned and read, with labels in Case and Soft round them. `tools/check.sh` fails if one is not what the code draws now, if a label points at a piece of the screen that says nothing, or if `using.md` shows a picture without its labels as alt text.
 
 `web/card.png` is also the repo's social preview. GitHub only lets the repo's owner set that, in the repo's settings.
 

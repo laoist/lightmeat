@@ -76,7 +76,7 @@ If it cannot find the board, put the board in bootloader mode and run step 4 aga
 
 A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. A meter that is switched off cannot be found at all: switch it on first. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
 
-A bare board shows nothing. Once the screen and the reading button are wired, a press shows "no sensor" until the sensor is wired too.
+A bare board shows nothing. Once the screen and the reading button are wired, a press shows "no sensor" until the sensor is wired too. What the screen shows from then on, and what each control does, is in [Using a lightmeat](using.md).
 
 ## Printing the case
 

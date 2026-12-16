@@ -60,6 +60,12 @@ Other tools:
 - `python3 tools/draw_mark.py` prints the mark as the dots the meter shows in
   its switch-on picture, and fails if `lib/display/mark_dots.h` has others.
   With `--write` it writes that file.
+- `python3 tools/draw_screens.py` draws the pictures of the screen in
+  [`docs/using.md`](docs/using.md), the guide to using the meter. It runs the
+  meter's own code and drawing, so run it again after a change to what the
+  screen shows; `tools/check.sh` fails until the pictures and the guide's alt
+  text match the code. It needs a C++ compiler and `tools/check.sh` to have
+  run once, which fetches and builds the screen library.
 - `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
   the makers' tables in
   [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md),
@@ -81,7 +87,8 @@ is short. The two rules that matter most:
 - New behaviour goes in `lib/`, with a test that was seen failing before the
   code was written.
 - A change carries its own docs: the spec, the glossary, the ADRs and the
-  README are checked against it before it is committed.
+  README are checked against it before it is committed, and a change to the
+  screen or the controls carries the guide to using the meter.
 
 ## Adding a film
 

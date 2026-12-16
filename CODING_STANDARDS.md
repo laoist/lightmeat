@@ -36,7 +36,7 @@ A table of values in code is laid out in columns, by hand: each kind of value in
 
 Before a commit, each of these five is checked against the change, and whatever the change made untrue is updated in the same commit:
 
-- `docs/spec-v1.md`: behaviour, ranges, wording on the screen, build choices, known risks.
+- `docs/spec-v1.md`: behaviour, ranges, wording on the screen, build choices, known risks. A change to what the screen shows or what a control does also carries the guide, `docs/using.md`: its words, and its pictures, which `python3 tools/draw_screens.py` draws again.
 - `GLOSSARY.md`: any domain term the change adds, renames or redefines in code, tests or the spec.
 - `docs/adr/`: a new ADR for a decision that is hard to reverse, surprising without context and a real trade-off; an existing ADR the change contradicts.
 - `README.md` and `CONTRIBUTING.md`: the status line, what the meter does, how to build, test and contribute.

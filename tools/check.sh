@@ -52,6 +52,11 @@ if [ -n "$GITHUB_STEP_SUMMARY" ]; then
   echo "No compiler warnings in the project's own code." >> "$GITHUB_STEP_SUMMARY"
 fi
 
+# The guide's pictures of the screen: each is the one tools/draw_screens.py draws from the meter's own
+# code, and docs/using.md shows it with its labels as alt text. After the tests, which fetch and build
+# the screen library it draws with.
+python3 tools/draw_screens.py --check
+
 if [ "$1" = "--all" ]; then
   pio run -e xiao > "$log" 2>&1 || { grep -E "error|FAILED" "$log"; echo "check: the board build failed"; exit 1; }
   grep -E "Flash:|SUCCESS" "$log"

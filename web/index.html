@@ -39,6 +39,7 @@
   h1 svg { width: 2.1rem; height: 2.1rem; flex: none; }
   h1 .what { font-weight: 400; color: var(--soft); }
   p { margin: 0 0 1rem; color: var(--soft); }
+  a { color: var(--pink); }
 
   .meter {
     background: var(--case);
@@ -118,7 +119,7 @@
     font: inherit; padding: 0.45rem 0.8rem; border-radius: 0.5rem;
     border: 1px solid var(--soft); background: var(--white); color: var(--case); cursor: pointer;
   }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
 
   label { display: block; font-weight: 600; }
   input[type="range"] { width: 100%; margin: 0.4rem 0 0.1rem; accent-color: var(--pink); }
@@ -179,6 +180,9 @@
   which, and beside it the meter says when it is off.</p>
   <p>The screen shows the real one dot for dot: 128 by 64 dots, drawn by the meter's own
   drawing code in the fonts it will use. The real screen is 0.96 inches across the corner.</p>
+  <p>What everything on the screen means is in
+  <a href="https://github.com/laoist/lightmeat/blob/main/docs/using.md">the guide to using the meter</a>,
+  with each piece of it labelled.</p>
 </main>
 
 <script src="sim.js"></script>
