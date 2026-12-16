@@ -13,7 +13,7 @@ A cut of meat, with a round bone where the meter has its tube: the meter's front
 - **Once on a surface.** The page's heading and tab, the README's title, the picture a shared link shows. It is not a pattern, a bullet or a decoration.
 - **At the size of a tab's icon** the bone is drawn larger and the line of fat is left out, so that it still reads.
 - **In one colour**, where there is only one, the bone is cut out of the slab.
-- **Never on the meter's screen**, and never inside a picture of it.
+- **Not on the meter's screen**, and never inside a picture of it. The one exception, if it is built, is a picture shown once when the meter is switched on ([#21](https://github.com/laoist/lightmeat/issues/21)).
 - **The emoji pair, 💡🥩, is for plain text**, where a drawing cannot go, such as the repo's description. Every system draws emoji differently, so it is not the mark.
 
 ## Colours
@@ -71,8 +71,8 @@ Each stands on Bone, so that it sits the same on a light page and a dark one. Ea
 
 `web/card.png` is also the repo's social preview. GitHub only lets the repo's owner set that, in the repo's settings.
 
-## Not decided
+## Decided for later
 
-- Whether the real reading button is pink. That belongs with the design of the case.
-- Whether the meter shows a picture on its own screen when it is switched on. That would be a change to what the meter does.
-- Whether the meter drawn on the simulator's page should take the case's shape, with the screen beside the controls and not above them.
+- **The colour of the real reading button** is left for later, with the design of the case.
+- **A picture on the meter's own screen when it is switched on** is wanted in principle. It is a change to what the meter does, so it has its own issue: [#21](https://github.com/laoist/lightmeat/issues/21).
+- **The meter drawn on the simulator's page** will take the case's shape in the end, with the screen beside the controls. The case's shape is expected to change first, so the drawing stays as it is for now.
