@@ -18,10 +18,10 @@ namespace {
 // Locks the selected camera: the lock is the third row of the settings, and a
 // click flips it.
 void lock(Meter& meter) {
-  hold(meter);
+  pressSettingsButton(meter);
   turn(meter, 2);
   click(meter);
-  hold(meter);
+  pressSettingsButton(meter);
 }
 
 // A meter with something other than the starting value everywhere.
@@ -36,11 +36,11 @@ Meter usedMeter() {
   click(meter);  // round past the locked set value to compensation, then the camera
   click(meter);
   turn(meter, 2);  // on to camera 3
-  hold(meter);
+  pressSettingsButton(meter);
   click(meter);     // the list of films
   turn(meter, -3);  // back from the first film to Custom 2
   click(meter);     // loaded, and the main screen again
-  hold(meter);
+  pressSettingsButton(meter);
   turn(meter, 1);
   click(meter);  // camera 3 sets the time
   turn(meter, 2);
@@ -60,7 +60,8 @@ Meter usedMeter() {
   turn(meter, 1);
   click(meter);
   turn(meter, -7);  // calibration -0.7
-  hold(meter);
+  pressSettingsButton(meter);  // back to the list
+  pressSettingsButton(meter);  // and to the main screen
   takeReading(meter, 58.9f);
   return meter;
 }
@@ -69,7 +70,7 @@ Meter usedMeter() {
 // the film row, a click opens the list of films, turning moves through it and
 // a click loads the film the highlight is on.
 void load(Meter& meter, const char* name) {
-  hold(meter);
+  pressSettingsButton(meter);
   click(meter);
   for (int i = 0; i < 100; i++) {
     ScreenText screen = screenText(meter);

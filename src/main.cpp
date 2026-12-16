@@ -1,5 +1,5 @@
-// The firmware: it stands the real reading button, knob, sensor, screen and
-// memory behind Parts, for the meter in lib/ to drive. Everything the meter
+// The firmware: it stands the real reading button, knob, settings button,
+// sensor, screen and memory behind Parts, for the meter in lib/ to drive. Everything the meter
 // does, including the order it wakes, reads, stores and sleeps in, is in lib/
 // and tested there (docs/adr/0003, docs/adr/0004). This file only reads pins
 // and does what it is asked.
@@ -20,13 +20,16 @@
 namespace {
 
 // Wiring, as in docs/spec-v1.md. Each switch joins its pin to GND when closed.
-// All four pins can wake the board from sleep. The screen and the sensor share
-// the board's I2C pins (SDA on D4, SCL on D5).
+// The first four pins can wake the board from sleep. The screen and the sensor
+// share the board's I2C pins (SDA on D4, SCL on D5).
 const uint8_t kReadingButton = D0;
 const uint8_t kKnobA = D1;
 const uint8_t kKnobB = D3;
 const uint8_t kKnobPush = D8;
-const uint8_t kControlPins[] = {kReadingButton, kKnobA, kKnobB, kKnobPush};
+const uint8_t kWakingPins[] = {kReadingButton, kKnobA, kKnobB, kKnobPush};
+// D7 cannot wake the board, and the settings button is not meant to: it is
+// only read.
+const uint8_t kSettingsButton = D7;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_VEML7700 sensor;
@@ -71,7 +74,7 @@ class Board final : public Parts {
  public:
   ControlStates controls() override {
     return {closed(kReadingButton), closed(kKnobPush), closed(kKnobA), closed(kKnobB),
-            takeTurned()};
+            takeTurned(), closed(kSettingsButton)};
   }
 
   bool hasSensor() override { return sensorFound; }
@@ -127,10 +130,11 @@ Run run(board);
 
 void setup() {
   Woke woke = whatWoke();
-  for (uint8_t pin : kControlPins) {
+  for (uint8_t pin : kWakingPins) {
     rtc_gpio_deinit(static_cast<gpio_num_t>(pin));  // hand the pin back after sleep
     pinMode(pin, INPUT_PULLUP);
   }
+  pinMode(kSettingsButton, INPUT_PULLUP);
 
   Wire.begin();
   oled.begin();

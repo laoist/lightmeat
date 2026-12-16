@@ -12,10 +12,11 @@ void tearDown(void) {}
 
 namespace {
 
-const ControlStates kUntouched = {false, false, false, false, 0};
-const ControlStates kReadingButtonDown = {true, false, false, false, 0};
-const ControlStates kAllClosed = {true, true, true, true, 0};
-const ControlStates kAllButOneClosed = {true, true, true, false, 0};
+const ControlStates kUntouched = {false, false, false, false, 0, false};
+const ControlStates kReadingButtonDown = {true, false, false, false, 0, false};
+const ControlStates kSettingsButtonDown = {false, false, false, false, 0, true};
+const ControlStates kAllClosed = {true, true, true, true, 0, false};
+const ControlStates kAllButOneClosed = {true, true, true, false, 0, false};
 
 // Holds the controls in one state from `fromMs` to `toMs`, looked at every
 // 10 ms as the loop would, asleep or awake.
@@ -79,7 +80,7 @@ void test_the_knob_wakes_a_sleeping_meter_and_changes_nothing(void) {
 
   // The knob mid-turn, as the board sees it: one contact closes, and the
   // click it completes arrives later.
-  holdFor(chip, parts, {false, false, true, false, 0}, 70000, 70050);
+  holdFor(chip, parts, {false, false, true, false, 0, false}, 70000, 70050);
   TEST_ASSERT_FALSE(chip.asleep());
   turn(chip, parts, 1, 70060);
   holdFor(chip, parts, kUntouched, 70070, 70200);
@@ -112,7 +113,7 @@ void test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_a
 
   // The knob still wakes it.
   holdFor(chip, parts, kUntouched, 82010, 83000);
-  holdFor(chip, parts, {false, false, false, true, 0}, 83010, 83050);
+  holdFor(chip, parts, {false, false, false, true, 0, false}, 83010, 83050);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 
@@ -123,6 +124,56 @@ void test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_a
   holdFor(chip, parts, kReadingButtonDown, 150000, 150100);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+}
+
+// The settings button cannot wake the meter: the reading button and the knob
+// do that. Never touched, the meter is asleep by 61 s. A press of the settings
+// button then lights nothing, and is not kept for later: the reading button
+// wakes the meter on the main screen, with the settings shut.
+void test_the_settings_button_does_not_wake_a_sleeping_meter(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.switchOn(0);
+  holdFor(chip, parts, kUntouched, 10, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  int shows = parts.shows;
+
+  holdFor(chip, parts, kSettingsButtonDown, 70000, 72000);
+  holdFor(chip, parts, kUntouched, 72010, 73000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+
+  holdFor(chip, parts, kReadingButtonDown, 73010, 73100);
+  holdFor(chip, parts, kUntouched, 73110, 73200);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+}
+
+// The settings button pressed in a bag. Pressed from 0.11 s it opens the
+// settings, and 60 seconds on the meter sleeps all the same: awake at 59 s,
+// asleep by 61 s. Still pressed, let go or pressed again, it does not wake the
+// meter. The knob does, and the meter wakes on the main screen.
+void test_the_settings_button_kept_pressed_as_the_meter_sleeps_keeps_nothing_awake(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.switchOn(0);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  holdFor(chip, parts, kSettingsButtonDown, 110, 59000);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_FALSE(chip.asleep());
+  holdFor(chip, parts, kSettingsButtonDown, 59010, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  holdFor(chip, parts, kSettingsButtonDown, 61010, 80000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  holdFor(chip, parts, kUntouched, 80010, 81000);
+  holdFor(chip, parts, kSettingsButtonDown, 81010, 82000);
+  holdFor(chip, parts, kUntouched, 82010, 83000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  holdFor(chip, parts, {false, false, false, true, 0, false}, 83010, 83050);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 }
 
 // Asleep, the program is not running. The button held as the meter sleeps
@@ -156,7 +207,7 @@ void test_the_knob_turned_a_whole_click_wakes_the_meter_if_either_turning_contac
   FakeParts parts;
   Chip chip(parts);
   chip.switchOn(0);
-  holdFor(chip, parts, {false, false, false, true, 0}, 10, 70000);
+  holdFor(chip, parts, {false, false, false, true, 0, false}, 10, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
 
   turn(chip, parts, 1, 71000);
@@ -169,12 +220,12 @@ void test_the_knob_turned_a_whole_click_does_not_wake_the_meter_if_neither_conta
   FakeParts parts;
   Chip chip(parts);
   chip.switchOn(0);
-  holdFor(chip, parts, {false, false, true, true, 0}, 10, 70000);
+  holdFor(chip, parts, {false, false, true, true, 0, false}, 10, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
 
   turn(chip, parts, 1, 71000);
   TEST_ASSERT_TRUE(chip.asleep());
-  holdFor(chip, parts, {false, true, false, false, 0}, 72000, 72050);
+  holdFor(chip, parts, {false, true, false, false, 0, false}, 72000, 72050);
   TEST_ASSERT_FALSE(chip.asleep());
 }
 
@@ -253,6 +304,8 @@ int main(void) {
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
   RUN_TEST(test_the_knob_wakes_a_sleeping_meter_and_changes_nothing);
   RUN_TEST(test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_again);
+  RUN_TEST(test_the_settings_button_does_not_wake_a_sleeping_meter);
+  RUN_TEST(test_the_settings_button_kept_pressed_as_the_meter_sleeps_keeps_nothing_awake);
   RUN_TEST(test_nothing_is_asked_of_the_run_while_the_meter_is_asleep);
   RUN_TEST(test_the_knob_turned_a_whole_click_wakes_the_meter_if_either_turning_contact_may);
   RUN_TEST(test_the_knob_turned_a_whole_click_does_not_wake_the_meter_if_neither_contact_may);

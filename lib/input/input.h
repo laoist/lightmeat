@@ -5,22 +5,23 @@
 // in here: the firmware reads them and passes their states in, with the time
 // in milliseconds.
 
-enum class Press { None, Down, Click, Hold };
-
-// One push switch: the reading button, or the push of the knob.
+// One push switch: the reading button, the settings button, or the push of the
+// knob.
 class Switch {
  public:
-  // Give it the switch's state now. It answers Down when a press starts, Click
-  // when a short press ends, and Hold once a press has lasted long enough, in
-  // which case no Click follows. Contact bounce is ignored.
-  Press update(bool pressed, uint32_t nowMs);
+  // A switch that is pressed already starts out spent: that press answers
+  // nothing.
+  explicit Switch(bool pressed = false) : raw_(pressed), down_(pressed) {}
+
+  // Give it the switch's state now. It answers true once, as a press begins,
+  // and nothing while the press lasts or when it ends: nothing depends on how
+  // long a switch is kept pressed. Contact bounce is ignored.
+  bool update(bool pressed, uint32_t nowMs);
 
  private:
-  bool raw_ = false;   // as last read
-  bool down_ = false;  // once it has stayed that way
-  bool held_ = false;
+  bool raw_;   // as last read
+  bool down_;  // once it has stayed that way
   uint32_t changedMs_ = 0;
-  uint32_t downMs_ = 0;
 };
 
 // The knob's two turning contacts. Each click of the knob takes them through

@@ -2,9 +2,9 @@
 #include "exposure.h"
 #include "films.h"
 
-// The meter's state, and how the reading button and the knob change it. No
-// screen and no pins in here: events in, state out. Vocabulary follows
-// GLOSSARY.md; behaviour follows docs/spec-v1.md.
+// The meter's state, and how the reading button, the knob and the settings
+// button change it. No screen and no pins in here: events in, state out.
+// Vocabulary follows GLOSSARY.md; behaviour follows docs/spec-v1.md.
 
 const int kCameraCount = 4;
 
@@ -51,7 +51,11 @@ Meter newMeter();
 
 void turn(Meter& meter, int clicks);
 void click(Meter& meter);
-void hold(Meter& meter);
+// A press of the settings button. On the main screen it opens the settings, on
+// their first row. In them it goes back one level: from an open row to the
+// list, from the list of films to the settings without loading a film, and
+// from the settings to the main screen.
+void pressSettingsButton(Meter& meter);
 // Puts the knob where it rests on the main screen: on the set value, or on
 // compensation when the selected camera is locked. A press of the reading
 // button does this, so that "press, then turn" always changes the same thing,

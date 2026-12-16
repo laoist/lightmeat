@@ -1,6 +1,6 @@
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
-// the page standing in for the reading button, the knob, the sensor, the screen
-// and the board's memory. The meter in lib/ drives it through Parts, as it
+// the page standing in for the reading button, the knob, the settings button,
+// the sensor, the screen and the board's memory. The meter in lib/ drives it through Parts, as it
 // drives the board in src/main.cpp. The chip that sleeps and wakes is played by
 // Chip in lib/, which is what the tests use too.
 #include <emscripten/emscripten.h>
@@ -83,10 +83,11 @@ EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Answers 1 when the screen has changed.
-EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks) {
+EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks,
+                                  int settingsButton) {
   page.nowMs = nowMs;
   // The page's knob is never left between clicks, so its contacts are open.
-  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks};
+  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks, settingsButton != 0};
   page.changed = false;
   bool wasAsleep = page.asleep;
   chip.step(nowMs);

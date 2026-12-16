@@ -18,12 +18,16 @@ struct ControlStates {
   bool knobPush;       // pressed
   bool knobA, knobB;   // the knob's turning contacts: closed while it is between clicks
   int knobClicks;      // whole clicks turned since the last look
+  // Pressed. Last, apart from the four above: it is the one control that
+  // cannot wake the meter.
+  bool settingsButton;
 };
 
 // What woke the meter.
 enum class Woke { PowerUp, ReadingButton, OtherControl, Timer };
 
-// Which controls may wake the meter from this sleep.
+// Which controls may wake the meter from this sleep. The settings button never
+// does, so it is not here.
 struct SleepOrder {
   bool readingButton, knobPush, knobA, knobB;
   uint32_t wakeAfterSeconds;  // wake then with nothing touched; 0: sleep until a control is used
@@ -64,14 +68,14 @@ class Run {
 
  private:
   void beginReading(uint32_t nowMs);
+  void spendPresses(const ControlStates& now);
   void store();
   void sleep(const ControlStates& now);
 
   Parts& parts_;
   Meter meter_;
-  Switch readingButton_, knobPush_;
+  Switch readingButton_, knobPush_, settingsButton_;
   bool settling_;  // just woken: nothing counts until every control is let go
-  bool pushSpent_;  // the knob was pushed as a reading ended: that push does nothing more
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
   bool unstored_;  // the meter has changed since it was last stored

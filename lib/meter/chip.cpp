@@ -13,6 +13,7 @@ void Chip::step(uint32_t nowMs) {
   // The simulator's page reports whole clicks of the knob and never its
   // turning contacts. A click closes both in turn, so it counts as both closed.
   bool turned = now.knobClicks != 0;
+  // The settings button is not looked at: it cannot wake the meter.
   bool button = now.readingButton && order_.readingButton;
   bool other = (now.knobPush && order_.knobPush) || ((now.knobA || turned) && order_.knobA) ||
                ((now.knobB || turned) && order_.knobB);

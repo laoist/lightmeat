@@ -11,16 +11,16 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 require(path.resolve(process.argv[2]))().then((sim) => {
-  const step = sim.cwrap('sim_step', 'number', ['number', 'number', 'number', 'number']);
+  const step = sim.cwrap('sim_step', 'number', ['number', 'number', 'number', 'number', 'number']);
   const setScene = sim.cwrap('sim_scene', null, ['number']);
   const screen = sim.cwrap('sim_screen', 'string', []);
   const dots = sim.cwrap('sim_dots', 'number', []);
 
   let now = 0;
   // Holds the controls in one state for `ms`, looked at every 10 ms as the page does.
-  const run = (ms, read = 0, push = 0, clicks = 0) => {
+  const run = (ms, read = 0, push = 0, clicks = 0, settings = 0) => {
     for (const end = now + ms; now < end; now += 10) {
-      step(now, read, push, clicks);
+      step(now, read, push, clicks, settings);
       clicks = 0;
     }
   };
@@ -52,9 +52,10 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(100);
   shows('+1.3', 'a click moves the knob to compensation');
 
-  run(900, 0, 1);
+  run(150, 0, 0, 0, 1);
   run(200);
-  shows('Settings, Film Acros II (highlighted), Set aperture, Lock off', 'a hold opens the settings');
+  shows('Settings, Film Acros II (highlighted), Set aperture, Lock off',
+        'the settings button opens the settings');
 
   // The last row is one turn back from the first. It shows the commit the page
   // was built from: the first 7 characters of its hash, as git itself gives
@@ -70,9 +71,9 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(100);
   shows(`Firmware ${commit}`, 'the last row shows the commit the page was built from');
 
-  run(900, 0, 1);
+  run(150, 0, 0, 0, 1);
   run(200);
-  shows('1 Acros II', 'a second hold leaves them');
+  shows('1 Acros II', 'a second press of it goes back to the main screen');
 
   run(61000);
   shows('asleep', 'left alone for 61 seconds');

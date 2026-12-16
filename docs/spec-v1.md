@@ -24,7 +24,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 - **Reflective metering** only, with a 45° **metering angle**.
 - Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor" for 1.5 seconds.
-- While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped. A push of the knob that began before the reading was over does nothing either, however long it lasts.
+- While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped. A press of any control that began before the reading was over does nothing either, however long it lasts: the control has to be let go and pressed again.
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
 - Changing a setting after a reading recalculates the result from that reading straight away.
 
@@ -92,11 +92,13 @@ There are two sizes of text: small, and large for the result. Every piece always
 
 Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
 
-Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, the camera and the rated ISO, in that order and round again, and turning changes the highlighted one. On a locked camera the click passes over the set value.
+A press of the knob is a click. It counts as the knob is pressed, and keeping it pressed does nothing more. That goes for every control: nothing the meter does depends on how long a press lasts. On this screen a click of the knob moves between the set value, compensation, the camera and the rated ISO, in that order and round again, and turning changes the highlighted one. On a locked camera the click passes over the set value.
 
 Pressing the reading button puts the knob back on the set value, and so does waking, so a turn made straight after a reading or a wake changes the set value and nothing else. The knob goes back at the press, whether or not the reading then succeeds. On a locked camera it goes to compensation instead, which shows while the knob is on it, even at zero. A reading taken in the settings leaves them as they were, on the same row and with that row still open if it was, since calibrating needs readings; the knob is back where it rests once they are left.
 
-Holding the knob opens the settings, which are a list:
+The settings button is a third control: a small push button of the same kind as the reading button. On the main screen a press of it opens the settings. In the settings each press goes back one level: from an open row to the list, from the list of films to the settings without loading a film, and from the settings to the main screen. Like the others it acts as it is pressed.
+
+The settings are a list, which opens on its first row each time:
 
 ```
 Settings
@@ -109,12 +111,12 @@ Lock                off
 - Turning moves the highlight, and the list joins at its ends.
 - A click opens the row: only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening.
 - The rows, in order: the film ("Film"), which value is set ("Set", aperture or time), the lock ("Lock", on or off), sleep ("Sleep", after 60s or never), calibration ("Calibrate") and the firmware's commit ("Firmware"). While the film loaded is a custom film, its box speed, threshold and exponent come after the lock, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction.
-- The film row opens the list of films, under the name "Film": each film with its box speed, starting at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen. A hold leaves with the film as it was.
+- The film row opens the list of films, under the name "Film": each film with its box speed, starting at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen. The settings button goes back to the settings with the film as it was.
 - On a locked camera the row for which value is set does nothing. Unlock the camera first.
 - Calibration moves in tenths of a stop, from −5 to +5. While its row is open, the EV of the held reading shows at the right of the top line, as "EV 15.3".
 - The last row shows the commit the firmware was built from, as a short hash of 7 characters. A "+" after it says that files had changed since that commit, and a build that could not tell its commit says "unknown". The row cannot be opened. The simulator shows the commit its page was built from.
 - While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line.
-- Holding the knob leaves the settings, from anywhere in them.
+- The settings button is the way back at every level, so leaving the settings from an open row takes two presses.
 
 The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it.
 
@@ -125,9 +127,10 @@ The settings are a first version, to be refined once they can be tried on the re
 ### Power and memory
 
 - The meter sleeps after 60 seconds untouched, and after 5 minutes while calibration's row is open. The time a reading takes does not count. A setting can stop it sleeping at all.
-- The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. After waking, the controls do nothing until every one of them has been let go, or 2 seconds have passed.
+- The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. After waking, the controls do nothing until every one of them has been let go, the settings button too, or 2 seconds have passed. A press still going on then does nothing either, however long it lasts: that control has to be let go and pressed again.
+- A press is a touch when it begins, not for as long as it lasts. So a control kept pressed does not keep the meter awake: it sleeps 60 seconds after the press began.
 - A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
-- If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
+- If every control that can wake it is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
 - It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob where it rests, wherever it was: on the set value, or on compensation for a locked camera. The knob's place is not stored. Each camera's lock is.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
@@ -145,7 +148,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Board | Seeed XIAO ESP32-S3, wireless off | 21 × 18 mm, built-in battery charger, 13 µA measured asleep |
 | Screen | 0.96" SSD1306 OLED | Small, cheap, used by comparable open projects |
 | Battery | 400 mAh or larger rechargeable cell | Charged through the board's USB-C port |
-| Controls | One reading button, one clickable rotary knob | Turn to change a value, click for the next field, hold for settings |
+| Controls | One reading button, one clickable rotary knob, one settings button | Turn to change a value, click for the next field, and a button of its own for the settings, so that nothing depends on how long a press lasts; see [`docs/research/controls-and-screen.md`](research/controls-and-screen.md) |
 | Case | 3D printed in matte black PETG, modelled in OpenSCAD | The model is a text file in the repo with every dimension a named number, so it can be changed and rebuilt |
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
 | Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
@@ -164,12 +167,13 @@ The firmware is told the commit it is built from as it is built. `tools/commit.p
 | Knob, turning contact A | D1 | Can wake the board from sleep |
 | Knob, turning contact B | D3 | Can wake the board from sleep |
 | Knob, push | D8 | Can wake the board from sleep |
+| Settings button | D7 | Does not have to wake the board, so it takes a pin that cannot |
 | Screen and sensor power | 3V3 and GND | |
 | Battery | The two pads under the board | Negative is the pad nearest the USB port |
 
 The same wiring as a picture is in [`wiring.svg`](wiring.svg), drawn by `tools/draw_wiring.py`.
 
-Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up, and D6 and D7 because they cannot wake the board. D9 and D10 are spare.
+Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up. D6 is left free because it cannot wake the board and is the chip's serial transmit pin, which a pressed switch would join to GND. D7 cannot wake the board either, but it is the chip's serial receive pin, an input, so a switch can go there. D9 and D10 are spare.
 
 The meter's state is stored in the board's flash memory 3 seconds after the last change, and again before it sleeps, so it survives a flat or disconnected battery even when the meter is set never to sleep.
 
@@ -178,7 +182,7 @@ The meter's state is stored in the board's flash memory 3 seconds after the last
 The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a prototype, so larger is acceptable. It is held in the hand or sits in a camera's flash shoe.
 
 - **Front face**, which points at the scene: the sensor in the middle, behind the **tube**.
-- **Back face**, which points at the user: the screen on the left, the knob at the upper right and the reading button at the lower right.
+- **Back face**, which points at the user: the screen on the left, the knob at the upper right and the reading button at the lower right. The settings button goes here too, but the model has no hole for it yet: where it goes, and how it is told from the reading button by touch, belongs to the case's design ([#19](https://github.com/laoist/lightmeat/issues/19)).
 - The tube is a separate plug pressed into the front, open with no window, black with a ridged inner wall. A different metering angle can be tried by printing another plug.
 - The screen sits in an open cut-out, its glass about a millimetre below the surface.
 - The USB-C port comes out of the left edge, looking at the screen.
@@ -205,8 +209,9 @@ None of these has been measured on real parts.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
-- **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors on its four control pins powered so that the controls can wake it, which may add to that.
+- **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors powered on the four pins that can wake it, which may add to that. The settings button's pin, D7, cannot wake it and is not kept powered.
 - **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing, what each control does, and when and in what order the meter reads, stores, sleeps and wakes are tested on a computer and run in the simulator. Only the thin layer that carries those out on the board is not: the code that reads pins, talks to the screen and sensor, writes to flash and puts the chip to sleep. See [ADR 0004](adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+- **D7 untried.** The settings button is on D7, the chip's serial receive pin. It is an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet and has not been tried on a board ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 
 - **Long times.** Makers publish reciprocity figures only up to 100 s (Kodak, Foma), 1000 s (Fuji) or about 50 s (the graph in each Ilford, Kentmere and Harman data sheet that has one). Past that, corrected times are the formula carried on unverified, and the screen shows them with no mark. Portra 400 gets no correction at all.

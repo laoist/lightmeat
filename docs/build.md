@@ -16,6 +16,7 @@ Prices are in US dollars, as listed on 2026-12-16, before postage. All of it com
 | Battery | 3.7 V lithium polymer cell with protection circuit, 400 mAh, about 36 × 17 × 8 mm | $6.95 | [Adafruit 3898](https://www.adafruit.com/product/3898) |
 | Knob | Sold as an "EC11 rotary encoder with push switch": 24 clicks a turn, one pulse a click, a threaded collar with a nut, and a cap for its 6 mm shaft | $4.50 | [Adafruit 377](https://www.adafruit.com/product/377), or any electronics shop |
 | Reading button | 6 × 6 mm tactile switch, 7 mm tall or more | $3 for a pack | Any electronics shop |
+| Settings button | Another 6 × 6 mm tactile switch | From the same pack | |
 | Screws | Six M2 self-tapping screws, 6 mm long | $2 | Any hardware shop |
 | Case | About 30 g of matte black PETG | $1 | |
 
@@ -29,7 +30,7 @@ Three things to get right when buying:
 
 ## Wiring
 
-![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the battery on the pads under the board](wiring.svg)
+![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the battery on the pads under the board](wiring.svg)
 
 | Part | Its pin | Board pin |
 |---|---|---|
@@ -44,6 +45,8 @@ Three things to get right when buying:
 | Knob | Turning common (the middle of the three) | GND |
 | Knob | Push, one side | D8 |
 | Knob | Push, other side | GND |
+| Settings button | One side | D7 |
+| Settings button | Other side | GND |
 | Battery | Negative (black) | The pad under the board nearest the USB port |
 | Battery | Positive (red) | The pad under the board away from the USB port |
 
@@ -86,7 +89,7 @@ Solder the wiring with every part loose on the bench, wires about 60 mm long so 
 3. Lay the sensor face down in its pocket inside the tray, the sensor itself over the end of the tube.
 4. Lay the board between its rails, USB-C port in the opening in the left wall.
 5. Lay the battery flat, its length running up the case, between the low fence and the two right-hand corner posts.
-6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case.
+6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case. The lid has no hole for the settings button yet (see [Not yet checked](#not-yet-checked)). Until it has, the button stays on its wires inside the case, so load the films and calibrate before closing the lid, or make a hole for it.
 7. Upload the firmware a last time if it has changed.
 8. Close the lid and drive a screw into each corner. Push the cap onto the knob.
 
@@ -98,12 +101,12 @@ Each meter needs calibration once. It is stored on the meter and survives a flat
 
 1. On a phone, open a metering app that shows the EV at ISO 100. If it shows only an aperture and a time, set it to ISO 100 and use EV = log2(aperture² ÷ time): f/8 at 1/125 s is EV 13, and each stop more light is one EV more.
 2. Find an evenly lit, plain wall, larger than both the meter and the phone can see, and stand so that no shadow of yours falls on it.
-3. Hold the knob for 0.6 seconds to open the settings. Turn it back two clicks, so that "Calibrate" is highlighted, and click to open that row: its value is then highlighted.
+3. Press the settings button to open the settings. Turn the knob back two clicks, so that "Calibrate" is highlighted, and click it to open that row: its value is then highlighted.
 4. Point the front face of the meter at the wall and press the reading button. "EV" and a figure appear at the top right of the screen.
 5. Point the phone at the same part of the wall from the same place and read its EV.
 6. Turn the knob until the meter's EV agrees with the phone's. Each click is a tenth of a stop, and the figure follows as you turn; there is no need to take another reading.
 7. Take a second reading of a brighter or darker wall to see that the two still agree.
-8. Hold the knob to leave the settings.
+8. Press the settings button twice to leave the settings: once closes the row, and once more goes back to the main screen.
 
 While "Calibrate" is open the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and open "Calibrate" again, and the reading and the adjustment are as they were.
 
@@ -115,6 +118,8 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 
 - **The firmware on a board.** It builds, and it has not run on one.
 - **The wiring picture against a real board**, above all which battery pad is which. Seeed's page says the negative pad is "the side closest to the USB port".
+- **The settings button on D7.** D7 is the chip's serial receive pin: an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet, and has not been tried.
+- **A hole for the settings button.** The lid has no hole or fence for it. Where it goes, and how it is told from the reading button by touch, is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **The case's sizes.** Three do not suit the parts above, going by the sellers' published sizes and the model's own numbers:
   - The sensor's pocket is 18 × 13 mm (`sensor_board`). Retailers give the Adafruit 4162 board as 16.6 × 16.5 mm, which does not go in. Where the sensor sits on that board, and whether the connectors on it let it lie face down, also need looking at.
   - The battery's space is 17.75 mm wide, between the fence and the corner posts, for a cell 17 mm wide. The model's own battery (`battery`) is 20 mm wide, which does not go in.

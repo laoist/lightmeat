@@ -11,7 +11,7 @@ and reciprocity correction, so it serves pinhole cameras as well as lens
 cameras.
 
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
-code running in your browser, with a knob to turn and a button to press.
+code running in your browser, with a knob to turn and buttons to press.
 
 <a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The meter as the simulator draws it. Its screen shows camera 1 loaded with Acros II at ISO 100 and set to f/16, and a result of 3m 50s with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob and the reading button."></a>
 
@@ -49,7 +49,7 @@ uses are in [`GLOSSARY.md`](GLOSSARY.md).
 | Board | Seeed XIAO ESP32-S3 |
 | Screen | 0.96" SSD1306 OLED |
 | Battery | 400 mAh or larger rechargeable cell |
-| Controls | One reading button, one knob that turns and clicks |
+| Controls | One reading button, one knob that turns and clicks, one settings button |
 | Case | 3D printed |
 
 No custom circuit board is needed. What exactly to buy, rough prices and where
@@ -63,7 +63,7 @@ calibration step by step.
 is in the [build guide](docs/build.md). The firmware has not yet run on real
 parts.
 
-![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the battery on the pads under the board](docs/wiring.svg)
+![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the battery on the pads under the board](docs/wiring.svg)
 
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 "Wiring". The picture is drawn by `tools/draw_wiring.py`.

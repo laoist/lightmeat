@@ -174,12 +174,13 @@ void click(Meter& meter) {
   } while (meter.field == Field::SetValue && selected(meter).locked);
 }
 
-// A hold opens the settings on their first row, and leaves them from anywhere
-// in them: from the list of films too, with the film as it was.
-void hold(Meter& meter) {
-  meter.inSettings = !meter.inSettings;
-  meter.setting = Setting::Film;
-  meter.settingOpen = false;
+void pressSettingsButton(Meter& meter) {
+  if (meter.settingOpen) {
+    meter.settingOpen = false;  // the list of films too: the film stays as it was
+  } else {
+    meter.inSettings = !meter.inSettings;
+    meter.setting = Setting::Film;  // they open on their first row
+  }
 }
 
 void restKnob(Meter& meter) {

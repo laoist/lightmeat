@@ -34,13 +34,15 @@ PINK = COLOURS["pink"]     # reading button
 PURPLE = "#8250df"         # knob A
 ORANGE = "#bc4c00"         # knob B
 GREEN = "#1a7f37"          # knob push switch
+TEAL = "#0b7285"           # settings button
 
 # A wire is a line, which has to stand out 3 to 1 from the ground it runs
 # over; words have to stand out 4.5 to 1.
-for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN):
+for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN, TEAL):
     assert ratio(wire_colour, PANEL) >= 3, "a wire in %s is too faint on the panel" % wire_colour
 for words, ground in ((INK, PANEL), (SOFT, PANEL), (ON_PART, PCB), (DIM, PCB), (DIM, GLASS), (ON_PART, SOFT), (INK, EDGE)):
     assert ratio(words, ground) >= 4.5, "%s on %s is too faint to read" % (words, ground)
+assert ratio(EDGE, PCB) >= 3, "the settings button is too faint on its part"
 
 LEFT_PINS = ["D0", "D1", "D2", "D3", "D4", "D5", "D6"]
 RIGHT_PINS = ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"]
@@ -186,6 +188,20 @@ def button(px, by):
     return pins
 
 
+def settings_button(px, by):
+    """Smaller than the reading button and in the hairline colour, as on the
+    simulator's page. Both its legs face the board."""
+    x, y = px + 362, by + 214
+    rect(x, y, 50, 50, PCB, rx=5)
+    circle(x + 25, y + 25, 11, EDGE)
+    text(x + 25, y - 22, "settings", 12, SOFT, "middle")
+    text(x + 25, y - 8, "button", 12, SOFT, "middle")
+    pins = {"gnd": (x, y + 14), "d7": (x, y + 36)}
+    for pin in pins.values():
+        circle(pin[0], pin[1], 5, PAD, SOFT)
+    return pins
+
+
 def battery(px, by):
     x, y = px + 330, by + 12
     rect(x, y, 74, 60, SOFT, rx=6)
@@ -200,7 +216,8 @@ add('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" heig
 add('<title id="wiring-title">Wiring the lightmeat meter</title>')
 add('<desc id="wiring-desc">Three pictures of the XIAO ESP32-S3 board from above. The screen and '
     'the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins D0 and '
-    'GND. The knob joins D1, D3, D8 and GND. The battery joins the two pads under the board.</desc>')
+    'GND. The knob joins D1, D3, D8 and GND. The settings button joins D7 and GND. The battery '
+    'joins the two pads under the board.</desc>')
 rect(0, 0, W, H, BG, rx=0)
 I2C = {"GND": BLACK, "3V3": RED, "D4": BLUE, "D5": AMBER}
 
@@ -234,12 +251,13 @@ wire([sda, (px + 100, sda[1]), (px + 100, py + 116), (px + 282, py + 116), (px +
 board(bx, by, I2C)
 sensor(px, by)
 
-# ---- 3. the reading button, the knob and the battery
+# ---- 3. the two buttons, the knob and the battery
 px, py = 20, 516
-panel(px, py, "3 · Button, knob and battery", "Every black wire is ground.")
+panel(px, py, "3 · Buttons, knob and battery", "Every black wire is ground.")
 bx, by = px + 200, py + 140
-k, b, cell = knob(px, by), button(px, by), battery(px, by)
+k, b, s, cell = knob(px, by), button(px, by), settings_button(px, by), battery(px, by)
 gnd, d8, d0 = right_pad(bx, by, "GND"), right_pad(bx, by, "D8"), left_pad(bx, by, "D0")
+d7 = right_pad(bx, by, "D7")
 rail = px + 40                  # the ground wire down the left and round under the board
 under = by + BOARD_H            # the board's bottom edge
 c_y = row_y(by, 3) + 44         # where the knob's C wire turns back to the ground wire
@@ -252,9 +270,15 @@ wire([k["A"], left_pad(bx, by, "D1")], PURPLE)
 wire([k["B"], left_pad(bx, by, "D3")], ORANGE)
 wire([k["C"], (px + 172, k["C"][1]), (px + 172, c_y), (rail, c_y)], BLACK)
 wire([b["b"], (px + 182, b["b"][1]), (px + 182, d0[1]), d0], PINK)
+# The settings button sits beyond the ground wire: one leg joins it, and the
+# wire from D7 crosses it and the knob's.
+wire([s["gnd"], (px + 346, s["gnd"][1])], BLACK)
+wire([d7, s["d7"]], TEAL)
 joint(rail, k["SW1"][1], BLACK)
 joint(rail, c_y, BLACK)
-board(bx, by, {"GND": BLACK, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN}, battery=True)
+joint(px + 346, s["gnd"][1], BLACK)
+board(bx, by, {"GND": BLACK, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN, "D7": TEAL},
+      battery=True)
 # The battery's two wires go to the pads on the underside, drawn on top here.
 wire([cell["-"], (bx + 70, cell["-"][1])], BLACK, on=EDGE)
 wire([cell["+"], (bx + 70, cell["+"][1])], RED, on=PCB)
@@ -262,6 +286,7 @@ for y, colour in ((by + 30, BLACK), (by + 50, RED)):
     circle(bx + 70, y, 5.5, colour, ON_PART, 1.5, ' stroke-dasharray="2.5,2"')
 knob(px, by)
 button(px, by)
+settings_button(px, by)
 battery(px, by)
 
 # ---- what joins what, in words, beside the third picture
@@ -273,12 +298,13 @@ for heading, lines in (
     ("Light sensor", ["GND → GND", "3V3 → VIN", "D5  → SCL", "D4  → SDA"]),
     ("Reading button", ["D0  → one leg", "GND → the other leg"]),
     ("Knob", ["D1  → A", "D3  → B", "GND → C", "D8  → one leg of its switch", "GND → the other leg"]),
+    ("Settings button", ["D7  → one leg", "GND → the other leg"]),
     ("Battery", ["BAT− pad → black wire", "BAT+ pad → red wire"]),
 ):
-    y += 26
+    y += 22
     text(x, y, heading, 13, INK, weight=600)
     for line in lines:
-        y += 19
+        y += 17
         add('<text x="%g" y="%g" font-family="%s" font-size="12.5" fill="%s" xml:space="preserve">%s</text>'
             % (x + 12, y, MONO, INK, line))
 

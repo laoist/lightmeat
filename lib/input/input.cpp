@@ -2,32 +2,18 @@
 
 namespace {
 const uint32_t kBounceMs = 20;  // a switch must stay put this long before its new state counts
-const uint32_t kHoldMs = 600;   // a press this long is a hold
 }  // namespace
 
 // Times are subtracted, never compared, so the millisecond count wrapping round
 // to zero after 49 days does no harm.
-Press Switch::update(bool pressed, uint32_t nowMs) {
+bool Switch::update(bool pressed, uint32_t nowMs) {
   if (pressed != raw_) {
     raw_ = pressed;
     changedMs_ = nowMs;
   }
-  if (raw_ != down_ && nowMs - changedMs_ >= kBounceMs) {
-    down_ = raw_;
-    if (down_) {
-      downMs_ = nowMs;
-      held_ = false;
-      return Press::Down;
-    }
-    return held_ ? Press::None : Press::Click;
-  }
-  // Only while it is still pressed: a release that has just been noticed, late,
-  // was a click however long ago the press began.
-  if (down_ && raw_ && !held_ && nowMs - downMs_ >= kHoldMs) {
-    held_ = true;
-    return Press::Hold;
-  }
-  return Press::None;
+  if (raw_ == down_ || nowMs - changedMs_ < kBounceMs) return false;
+  down_ = raw_;
+  return down_;
 }
 
 int Knob::update(bool a, bool b) {

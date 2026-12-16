@@ -13,8 +13,12 @@ The button on the meter that takes a reading.
 _Avoid_: Shutter button, trigger, measure button
 
 **Knob**:
-The one rotary control on the meter. It can be turned, clicked (a short press) and held (a long press).
+The one rotary control on the meter. It can be turned and clicked. A press of it is a click, which counts as the knob is pressed, however long the press lasts.
 _Avoid_: Encoder, dial, wheel, joystick
+
+**Settings button**:
+The small button on the meter that opens the settings and, in them, goes back one level. It cannot wake the meter.
+_Avoid_: Menu button, back button, mode button, set button
 
 **Reflective metering**:
 Measuring the light bouncing off the scene, with the meter pointing the same way as the camera. The only metering method the meter supports.
@@ -33,7 +37,7 @@ The face of the meter that points at the scene. It carries the sensor and the tu
 _Avoid_: Top, sensor side, business end
 
 **Back face**:
-The face of the meter that points at the user. It carries the screen, the knob and the reading button.
+The face of the meter that points at the user. It carries the screen, the knob, the reading button and the settings button.
 _Avoid_: Rear, screen side, user side
 
 **Shoe foot**:
@@ -101,7 +105,7 @@ What the meter shows in use: the selected camera, its film and settings, and the
 _Avoid_: Home screen, default view, dashboard
 
 **Settings**:
-The second screen, opened by holding the knob, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, a custom film's numbers, the sleep setting, calibration and the commit the firmware was built from.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, a custom film's numbers, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config
 
 **Row**:
@@ -113,7 +117,7 @@ The "R" shown beside a result when reciprocity correction has lengthened the tim
 _Avoid_: R flag, correction warning, asterisk
 
 **Simulator**:
-The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the sensor and the screen.
+The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the sensor and the screen.
 _Avoid_: Emulator, demo, mock-up
 
 **Calibration**:

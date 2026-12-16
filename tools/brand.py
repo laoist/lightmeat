@@ -105,6 +105,7 @@ def check():
         ("pink", "bone", 4.5, "links"),
         ("white", "pink", 4.5, "the word on the reading button"),
         ("edge", "case", 4.5, "text that sits on the case"),
+        ("case", "edge", 4.5, "the word on the settings button"),
         ("bone", "case", 4.5, "the name on the shared-link picture"),
         ("pink", "case", 3.0, "the reading button against the case"),
         ("lit", "glass", 4.5, "the screen"),

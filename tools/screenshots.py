@@ -86,13 +86,14 @@ def main():
             page.click("#click")
             page.wait_for_timeout(300)  # the page presses for 150 ms: wait for it to let go
 
-        def hold():
-            page.click("#hold")
-            page.wait_for_timeout(1200)
+        def press_settings():
+            page.click("#settings")
+            page.wait_for_timeout(300)
 
-        # The settings are a list: a turn moves the highlight, and a click
+        # The settings button opens the settings, and in them goes back one
+        # level. They are a list: a turn moves the highlight, and a click
         # opens the row it is on or flips it.
-        hold()
+        press_settings()
         shot("5-settings")
         turn("#left", 1)  # back from the first row to the last, which is the commit
         shot("6-settings-last-rows")
@@ -105,14 +106,13 @@ def main():
         shot("8-film-list")
         turn("#right", 5)  # Fomapan 400, the longest name
         shot("9-film-list-longest-name")
-        hold()  # leaves with the film as it was
+        press_settings()  # back to the settings, with the film as it was
 
         # A locked camera after a reading: the knob is on compensation.
-        hold()
         turn("#right", 2)
         click()
         shot("10-settings-lock-on")
-        hold()
+        press_settings()
         page.click("#read")
         page.wait_for_timeout(4000)
         shot("11-locked-after-reading")

@@ -8,9 +8,11 @@ namespace {
 const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is waited for
 const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
-const uint32_t kLookAgainSeconds = 10;  // when every control is stuck closed as it sleeps
+// When every control that can wake the meter is stuck closed as it sleeps.
+const uint32_t kLookAgainSeconds = 10;
 
-bool everyControlClosed(const ControlStates& now) {
+// The settings button cannot wake the meter, so it does not count.
+bool everyWakingControlClosed(const ControlStates& now) {
   return now.readingButton && now.knobPush && now.knobA && now.knobB;
 }
 }  // namespace
@@ -22,17 +24,16 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   Saved stored;
   meter_ = restoreMeter(&stored, parts_.load(&stored, sizeof stored));
-  readingButton_ = knobPush_ = Switch();
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = nowMs;
-  reading_ = unstored_ = pushSpent_ = false;
+  reading_ = unstored_ = false;
 
   // A timed wake that finds every control still closed sleeps again at once,
   // without lighting the screen.
   ControlStates now = parts_.controls();
-  if (woke == Woke::Timer && everyControlClosed(now)) return sleep(now);
+  if (woke == Woke::Timer && everyWakingControlClosed(now)) return sleep(now);
 
   // The reading button wakes the meter and takes a reading in the same press.
   if (woke == Woke::ReadingButton) return beginReading(nowMs);
@@ -53,10 +54,9 @@ void Run::step(uint32_t nowMs) {
       return;
     }
     reading_ = false;
-    // A push of the knob that began before now does nothing more. Its click or
-    // hold, arriving late, would move the knob off the set value again.
-    knobPush_ = Switch();
-    pushSpent_ = now.knobPush;
+    // A press that began before now does nothing more: a click of the knob
+    // would move it off the set value again.
+    spendPresses(now);
     lastTouchedMs_ = nowMs;  // the time it took does not count towards sleeping
     unstored_ = true;
     parts_.show(screenText(meter_));
@@ -65,36 +65,47 @@ void Run::step(uint32_t nowMs) {
   if (settling_) {
     // A control stuck closed (a button pressed in a bag, a knob left between
     // clicks) is waited for only so long, or the meter would never sleep again.
-    bool inUse = now.readingButton || now.knobPush || now.knobA || now.knobB;
+    bool inUse = now.readingButton || now.knobPush || now.knobA || now.knobB ||
+                 now.settingsButton;
     lastTouchedMs_ = nowMs;
-    if (!inUse || nowMs - wokeMs_ >= kSettleMs) settling_ = false;
+    if (!inUse || nowMs - wokeMs_ >= kSettleMs) {
+      settling_ = false;
+      // A control still pressed is stuck, or is the press that woke the meter.
+      // Either way that press does nothing more, however long it lasts.
+      spendPresses(now);
+    }
     return;
   }
 
-  Press push = Press::None;
-  if (pushSpent_) {
-    pushSpent_ = now.knobPush;  // until it is let go
-  } else {
-    push = knobPush_.update(now.knobPush, nowMs);
-  }
-  Press button = readingButton_.update(now.readingButton, nowMs);
+  // Each press counts as it begins, and is a touch then. How long it lasts,
+  // and letting go, count for nothing.
+  bool clicked = knobPush_.update(now.knobPush, nowMs);
+  bool readingPressed = readingButton_.update(now.readingButton, nowMs);
+  bool settingsPressed = settingsButton_.update(now.settingsButton, nowMs);
   if (now.knobClicks != 0) turn(meter_, now.knobClicks);
-  if (push == Press::Click) click(meter_);
-  if (push == Press::Hold) hold(meter_);
+  if (clicked) click(meter_);
+  if (settingsPressed) pressSettingsButton(meter_);
 
-  if (now.knobClicks != 0 || push != Press::None) {
+  if (now.knobClicks != 0 || clicked || settingsPressed) {
     lastTouchedMs_ = nowMs;
     unstored_ = true;
     parts_.show(screenText(meter_));
   }
-  // Letting go of the reading button is not a touch: the press already was.
-  if (button == Press::Down) return beginReading(nowMs);
+  if (readingPressed) return beginReading(nowMs);
 
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
   bool calibrating =
       meter_.inSettings && meter_.settingOpen && meter_.setting == Setting::Calibration;
   uint32_t sleepSeconds = calibrating ? kCalibrationSleepSeconds : kSleepSeconds;
   if (meter_.sleeps && nowMs - lastTouchedMs_ >= sleepSeconds * 1000u) sleep(now);
+}
+
+// Each switch starts again from the state it is in, and one that is pressed
+// starts out spent.
+void Run::spendPresses(const ControlStates& now) {
+  readingButton_ = Switch(now.readingButton);
+  knobPush_ = Switch(now.knobPush);
+  settingsButton_ = Switch(now.settingsButton);
 }
 
 void Run::beginReading(uint32_t nowMs) {
@@ -122,6 +133,6 @@ void Run::sleep(const ControlStates& now) {
   // A control that is closed already (a button pressed in a bag) would wake the
   // meter at once, so it is left out. With all of them closed, look again later.
   SleepOrder order = {!now.readingButton, !now.knobPush, !now.knobA, !now.knobB, 0};
-  if (everyControlClosed(now)) order.wakeAfterSeconds = kLookAgainSeconds;
+  if (everyWakingControlClosed(now)) order.wakeAfterSeconds = kLookAgainSeconds;
   parts_.sleep(order);
 }

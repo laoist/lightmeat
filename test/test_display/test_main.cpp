@@ -144,7 +144,7 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
       custom.reciprocity = {120.0f, 2.0f};
     }
     meter.cameras[0].film = film;
-    hold(meter);
+    pressSettingsButton(meter);
     do {
       ScreenText text = screenText(meter);
       bool fits = drawScreen(&display, text);
@@ -162,7 +162,7 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
 void test_every_row_of_the_film_list_fits(void) {
   Meter meter = newMeter();
   for (Film& custom : meter.customFilms) custom.boxSpeed = 6400.0f;
-  hold(meter);
+  pressSettingsButton(meter);
   click(meter);
   do {
     ScreenText text = screenText(meter);
@@ -198,7 +198,7 @@ void test_the_longest_top_line_of_a_list_fits(void) {
 // Once the row is open only its value is on a lit block, at the right.
 void test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value(void) {
   Meter meter = newMeter();
-  hold(meter);
+  pressSettingsButton(meter);
   turn(meter, -2);  // calibration
   drawScreen(&display, screenText(meter));
   show("a highlighted row");
@@ -219,7 +219,7 @@ void test_the_waiting_screens_fit(void) {
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
   show("no sensor");
 
-  hold(meter);  // the settings, and then the list of films
+  pressSettingsButton(meter);  // the settings, and then the list of films
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
   show("no sensor, in the settings");
   click(meter);
