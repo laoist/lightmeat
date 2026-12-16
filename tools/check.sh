@@ -13,6 +13,9 @@ if command -v shellcheck > /dev/null; then
   shellcheck tools/*.sh web/*.sh .githooks/*
 fi
 
+# The page's colours: each pair readable, and none written twice (docs/brand.md).
+python3 tools/brand.py --check
+
 log=$(mktemp)
 report=$(mktemp)
 status=0

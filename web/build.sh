@@ -23,4 +23,5 @@ done
 em++ -std=gnu++17 -O2 $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \
   -sMODULARIZE=1 -sEXPORT_NAME=createSim -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPU8 \
   -o "$out/sim.js"
-cp web/index.html "$out/"
+# The page, and the picture a shared link to it shows.
+cp web/index.html web/card.png "$out/"

@@ -4,33 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lightmeat simulator</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
+<meta name="description" content="A light meter for film cameras, pinhole or lens. This page runs the meter's own code, so what it does here is what the real one will do.">
+<meta name="theme-color" content="#1c1a1b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="lightmeat simulator">
+<meta property="og:description" content="An open-source light meter for film photographers. Try it here: this page runs the meter's own code.">
+<meta property="og:image" content="https://laoist.github.io/lightmeat/card.png">
+<meta property="og:image:alt" content="The lightmeat mark and name, the line 'An open-source light meter for film photographers', and the meter's screen above its knob and its pink reading button.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2096%2096%22%3E%3Cpath%20fill=%22%23c2335c%22%20d=%22M12%2030C14%2020%2024%2015%2036%2016L66%2020C80%2022%2090%2032%2090%2046C90%2066%2072%2082%2048%2082C26%2082%208%2062%2012%2030Z%22/%3E%3Cpath%20fill-rule=%22evenodd%22%20fill=%22%23f3efe7%22%20d=%22M46.5%2048a15.5%2015.5%200%201%200%2031%200a15.5%2015.5%200%201%200%20-31%200ZM55%2048a7%207%200%201%200%2014%200a7%207%200%201%200%20-14%200Z%22/%3E%3C/svg%3E">
 <style>
+  /* The project's colours, written once. The tools that draw its pictures read
+     them from here (tools/brand.py), and docs/brand.md says what each is for. */
   :root {
-    --page: #f4f2ee;
-    --ink: #1d1d1b;
-    --soft: #5f5c55;
-    --body: #2b2b2e;
-    --edge: #18181a;
-    --glass: #050505;
-    --lit: #f2f5f7;
-    --accent: #c2410c;
+    --bone: #f3efe7;   /* the page, the ground of every picture, the knob */
+    --case: #1c1a1b;   /* the case, and all text */
+    --soft: #625c58;   /* second-rank text: captions and notes */
+    --pink: #c2335c;   /* the mark, the reading button, links, the focus ring */
+    --edge: #d9d2c5;   /* hairlines, and text that sits on the case */
+    --white: #ffffff;  /* the word on the reading button, and a plain button */
+    --glass: #050505;  /* the real screen, dark */
+    --lit: #f2f5f7;    /* and its lit dots */
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 2rem 1rem 3rem;
-    background: var(--page);
-    color: var(--ink);
+    background: var(--bone);
+    color: var(--case);
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   main { max-width: 30rem; margin: 0 auto; }
-  h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.5rem; }
+  h1 svg { width: 2.1rem; height: 2.1rem; flex: none; }
+  h1 .what { font-weight: 400; color: var(--soft); }
   p { margin: 0 0 1rem; color: var(--soft); }
 
   .meter {
-    background: var(--body);
-    border: 2px solid var(--edge);
+    background: var(--case);
     border-radius: 1.25rem;
     padding: 1.25rem;
     margin: 1.5rem 0;
@@ -49,23 +60,22 @@
   /* The glass is about 22 mm wide. 128 dots rarely divide evenly into that, so
      the dots are blended there; left sharp, some would be drawn wider than others. */
   .screen.real { width: 0.87in; border-radius: 0; image-rendering: auto; }
-  .size { display: block; margin-top: 0.75rem; color: #c9c9cf; font-weight: 400; font-size: 0.9rem; }
+  .size { display: block; margin-top: 0.75rem; color: var(--edge); font-weight: 400; font-size: 0.9rem; }
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
   .knob {
     width: 6rem; height: 6rem; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #77777c, #3a3a3e 70%);
-    border: 2px solid var(--edge);
+    background: var(--bone);
     position: relative; cursor: grab; touch-action: none; user-select: none;
   }
   .knob::after {
     content: ""; position: absolute; left: 50%; top: 0.4rem;
     width: 0.35rem; height: 1.1rem; margin-left: -0.175rem;
-    background: var(--lit); border-radius: 0.2rem;
+    background: var(--case); border-radius: 0.2rem;
   }
   .read {
     width: 4.5rem; height: 4.5rem; border-radius: 50%;
-    background: var(--accent); color: #fff; border: 2px solid var(--edge);
+    background: var(--pink); color: var(--white); border: none;
     font: inherit; font-weight: 600; cursor: pointer;
   }
   .read:active { filter: brightness(0.85); }
@@ -73,23 +83,23 @@
   .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.25rem; }
   button.plain {
     font: inherit; padding: 0.45rem 0.8rem; border-radius: 0.5rem;
-    border: 1px solid #b9b5ab; background: #fff; color: var(--ink); cursor: pointer;
+    border: 1px solid var(--soft); background: var(--white); color: var(--case); cursor: pointer;
   }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
 
   label { display: block; font-weight: 600; }
-  input[type="range"] { width: 100%; margin: 0.4rem 0 0.1rem; accent-color: var(--accent); }
+  input[type="range"] { width: 100%; margin: 0.4rem 0 0.1rem; accent-color: var(--pink); }
   .scene { color: var(--soft); margin-bottom: 1.25rem; }
   kbd {
     font: 0.85em ui-monospace, Menlo, Consolas, monospace;
-    border: 1px solid #b9b5ab; border-radius: 0.3rem; padding: 0.05rem 0.35rem; background: #fff;
+    border: 1px solid var(--edge); border-radius: 0.3rem; padding: 0.05rem 0.35rem; background: var(--white);
   }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
 <main>
-  <h1>💡🥩 lightmeat simulator</h1>
+  <h1><svg viewBox="0 0 96 96" aria-hidden="true"><path fill="var(--pink)" d="M12 30C14 20 24 15 36 16L66 20C80 22 90 32 90 46C90 66 72 82 48 82C26 82 8 62 12 30Z"/><path fill-rule="evenodd" fill="var(--bone)" d="M52 46a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM58 46a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/><path d="M24 34C22 50 30 64 44 70" fill="none" stroke="var(--bone)" stroke-width="3" stroke-linecap="round"/></svg><span>lightmeat <span class="what">simulator</span></span></h1>
   <p>A light meter for film cameras, pinhole or lens. This page runs the meter's own
   code, so what it does here is what the real one will do.</p>
 
@@ -142,6 +152,14 @@ createSim().then((sim) => {
     canvas.classList.toggle('real', event.target.checked);
   });
 
+  // The screen's two colours come from the page's own list, as red, green, blue and opaque.
+  const colour = (name) => {
+    const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).concat(255);
+  };
+  const litDot = colour('--lit');
+  const darkDot = colour('--glass');
+
   function draw() {
     const start = dots();
     const buffer = sim.HEAPU8.subarray(start, start + 1024);
@@ -149,10 +167,7 @@ createSim().then((sim) => {
       for (let x = 0; x < 128; x++) {
         const lit = (buffer[(y >> 3) * 128 + x] >> (y & 7)) & 1;
         const at = (y * 128 + x) * 4;
-        image.data[at] = lit ? 242 : 5;
-        image.data[at + 1] = lit ? 245 : 5;
-        image.data[at + 2] = lit ? 247 : 5;
-        image.data[at + 3] = 255;
+        image.data.set(lit ? litDot : darkDot, at);
       }
     }
     context.putImageData(image, 0, 0);

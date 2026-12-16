@@ -7,24 +7,40 @@ pictures are clearer than one: with pins on both sides of the board, sixteen
 wires in a single picture cross each other a dozen times.
 """
 
-BG = "#ffffff"
-PANEL = "#f6f8fa"
-EDGE = "#d0d7de"
-INK = "#1f2328"
-SOFT = "#59636e"
-PCB = "#2d333b"
-SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+from brand import MONO, SANS, blend, palette, ratio
 
-# One colour per wire, the same in every picture.
-RED = "#d1242f"     # power
-BLACK = "#1f2328"   # ground
-BLUE = "#0969da"    # SDA
-AMBER = "#bf8700"   # SCL
-GREEN = "#1a7f37"   # reading button
-PURPLE = "#8250df"  # knob A
-ORANGE = "#bc4c00"  # knob B
-PINK = "#bf3989"    # knob push switch
+# The project's colours (docs/brand.md). Every part is drawn in the case's
+# black on the page's ground, so that the wires are the only colour.
+COLOURS = palette()
+BG = PANEL = COLOURS["bone"]
+EDGE = COLOURS["edge"]
+INK = PCB = COLOURS["case"]
+SOFT = COLOURS["soft"]
+GLASS = COLOURS["glass"]
+ON_PART = COLOURS["bone"]            # a used pin's name, and other words on a part
+DIM = blend(PCB, EDGE, 0.68)         # a pin that is not used, and its name
+DIM_PAD = blend(PCB, EDGE, 0.4)
+DETAIL = blend(PCB, EDGE, 0.25)      # an edge drawn on a part
+PAD = COLOURS["bone"]                # a part's own solder pads
+
+# One colour per wire, the same in every picture. Red for power and black for
+# ground are how wiring is always drawn. The reading button's wire is the pink
+# the reading button has everywhere else. The rest are only told apart.
+RED = "#d1242f"            # power
+BLACK = INK                # ground
+BLUE = "#0969da"           # SDA
+AMBER = "#9a6700"          # SCL
+PINK = COLOURS["pink"]     # reading button
+PURPLE = "#8250df"         # knob A
+ORANGE = "#bc4c00"         # knob B
+GREEN = "#1a7f37"          # knob push switch
+
+# A wire is a line, which has to stand out 3 to 1 from the ground it runs
+# over; words have to stand out 4.5 to 1.
+for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN):
+    assert ratio(wire_colour, PANEL) >= 3, "a wire in %s is too faint on the panel" % wire_colour
+for words, ground in ((INK, PANEL), (SOFT, PANEL), (ON_PART, PCB), (DIM, PCB), (DIM, GLASS), (ON_PART, SOFT), (INK, EDGE)):
+    assert ratio(words, ground) >= 4.5, "%s on %s is too faint to read" % (words, ground)
 
 LEFT_PINS = ["D0", "D1", "D2", "D3", "D4", "D5", "D6"]
 RIGHT_PINS = ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"]
@@ -86,21 +102,21 @@ def joint(x, y, colour):
 def board(bx, by, used, battery=False):
     """The XIAO ESP32-S3 from above, USB port at the top. `used` maps a pin
     name to the colour of the wire on it; the other pins are dimmed."""
-    rect(bx, by, BOARD_W, BOARD_H, PCB, "#0d1117", rx=8)
-    rect(bx + 38, by - 9, 44, 26, "#c9d1d9", "#8c959f", rx=4)
-    text(bx + 60, by + 8, "USB-C", 8, "#24292f", "middle", 600, MONO)
-    text(bx + 60, by + 271, "XIAO ESP32-S3", 9, "#9198a1", "middle", 600)
+    rect(bx, by, BOARD_W, BOARD_H, PCB, rx=8)
+    rect(bx + 38, by - 9, 44, 26, EDGE, SOFT, rx=4)
+    text(bx + 60, by + 8, "USB-C", 8, INK, "middle", 600, MONO)
+    text(bx + 60, by + 271, "XIAO ESP32-S3", 9, DIM, "middle", 600)
     for names, pad_x, label_x, anchor in ((LEFT_PINS, bx + 14, bx + 26, "start"),
                                          (RIGHT_PINS, bx + 106, bx + 94, "end")):
         for row, name in enumerate(names):
             y = row_y(by, row)
             colour = used.get(name)
-            circle(pad_x, y, 6, colour or "#57606a", "#ffffff" if colour else "#6e7781", 1.5)
-            text(label_x, y + 4, name, 11, "#ffffff" if colour else "#9198a1", anchor,
+            circle(pad_x, y, 6, colour or DIM_PAD, ON_PART if colour else DIM, 1.5)
+            text(label_x, y + 4, name, 11, ON_PART if colour else DIM, anchor,
                  700 if colour else 400, MONO)
     if battery:
-        text(bx + 60, by + 34, "BAT−", 8.5, "#ffffff", "end", 600, MONO)
-        text(bx + 60, by + 54, "BAT+", 8.5, "#ffffff", "end", 600, MONO)
+        text(bx + 60, by + 34, "BAT−", 8.5, ON_PART, "end", 600, MONO)
+        text(bx + 60, by + 54, "BAT+", 8.5, ON_PART, "end", 600, MONO)
 
 
 def panel(px, py, title, note):
@@ -112,14 +128,14 @@ def panel(px, py, title, note):
 def screen(px, py):
     """A 0.96 inch I2C OLED, upright, with its four pins along the top."""
     x, y = px + 290, py + 150
-    rect(x, y, 112, 100, "#1f4e8c", "#143a6b", rx=5)
-    rect(x + 10, y + 30, 92, 58, "#0d1117", "#30363d", rx=2)
-    text(x + 56, y + 63, "screen", 11, "#9198a1", "middle")
+    rect(x, y, 112, 100, PCB, rx=5)
+    rect(x + 10, y + 30, 92, 58, GLASS, DETAIL, rx=2)
+    text(x + 56, y + 63, "screen", 11, DIM, "middle")
     pins = {}
     for i, name in enumerate(["GND", "VCC", "SCL", "SDA"]):
         pin_x = x + 14 + 28 * i
-        circle(pin_x, y, 5, "#d4a72c", "#9a6700")
-        text(pin_x, y + 20, name, 9.5, "#ffffff", "middle", 600, MONO)
+        circle(pin_x, y, 5, PAD, SOFT)
+        text(pin_x, y + 20, name, 9.5, ON_PART, "middle", 600, MONO)
         pins[name] = (pin_x, y)
     return pins
 
@@ -127,14 +143,14 @@ def screen(px, py):
 def sensor(px, by):
     """A VEML7700 breakout, turned so its four pins face the board."""
     x, y = px + 300, row_y(by, 1) - 84
-    rect(x, y, 96, 140, "#6639ba", "#512a97", rx=5)
-    rect(x + 58, y + 58, 20, 20, "#0d1117", "#30363d", rx=2)
-    text(x + 68, y + 98, "sensor", 11, "#e2d6f8", "middle")
+    rect(x, y, 96, 140, PCB, rx=5)
+    rect(x + 58, y + 58, 20, 20, GLASS, DETAIL, rx=2)
+    text(x + 68, y + 98, "sensor", 11, DIM, "middle")
     pins = {}
     for i, name in enumerate(["SDA", "SCL", "GND", "VIN"]):
         pin_y = row_y(by, 1) - 60 + 30 * i
-        circle(x, pin_y, 5, "#d4a72c", "#9a6700")
-        text(x + 12, pin_y + 4, name, 9.5, "#ffffff", "start", 600, MONO)
+        circle(x, pin_y, 5, PAD, SOFT)
+        text(x + 12, pin_y + 4, name, 9.5, ON_PART, "start", 600, MONO)
         pins[name] = (x, pin_y)
     return pins
 
@@ -142,17 +158,17 @@ def sensor(px, by):
 def knob(px, by):
     """A rotary encoder: A, C and B on one side, the push switch on the other."""
     x, top = px + 70, row_y(by, 1) - 12
-    rect(x, top, 80, 84, "#afb8c1", "#6e7781", rx=6)
-    circle(x + 40, top + 42, 20, "#d0d7de", "#6e7781", 1.5)
-    circle(x + 40, top + 42, 8, "#8c959f", "#57606a")
+    rect(x, top, 80, 84, EDGE, SOFT, rx=6)
+    circle(x + 40, top + 42, 20, PAD, SOFT, 1.5)
+    circle(x + 40, top + 42, 8, EDGE, SOFT)
     pins = {}
     for row, name in ((1, "A"), (2, "C"), (3, "B")):
         y = row_y(by, row)
-        circle(x + 80, y, 5, "#d4a72c", "#9a6700")
+        circle(x + 80, y, 5, PAD, SOFT)
         text(x + 71, y + 4, name, 10, INK, "end", 700, MONO)
         pins[name] = (x + 80, y)
     for name, y in (("SW1", row_y(by, 1) + 10), ("SW2", row_y(by, 3) - 10)):
-        circle(x, y, 5, "#d4a72c", "#9a6700")
+        circle(x, y, 5, PAD, SOFT)
         text(x + 9, y + 3.5, "sw", 9, INK, "start", 700, MONO)
         pins[name] = (x, y)
     text(x + 40, top - 8, "knob", 12, SOFT, "middle")
@@ -161,20 +177,20 @@ def knob(px, by):
 
 def button(px, by):
     x, y = px + 96, by - 30
-    rect(x, y, 54, 50, "#32383f", "#0d1117", rx=5)
-    circle(x + 27, y + 25, 14, "#57606a", "#8c959f", 1.5)
+    rect(x, y, 54, 50, PCB, rx=5)
+    circle(x + 27, y + 25, 14, PINK)
     text(x + 27, y - 8, "reading button", 12, SOFT, "middle")
     pins = {"a": (x, y + 20), "b": (x + 54, y + 34)}
     for pin in pins.values():
-        circle(pin[0], pin[1], 5, "#d4a72c", "#9a6700")
+        circle(pin[0], pin[1], 5, PAD, SOFT)
     return pins
 
 
 def battery(px, by):
     x, y = px + 330, by + 12
-    rect(x, y, 74, 60, "#8c959f", "#57606a", rx=6)
-    text(x + 37, y + 27, "battery", 11, "#ffffff", "middle", 600)
-    text(x + 37, y + 42, "3.7 V", 10, "#ffffff", "middle")
+    rect(x, y, 74, 60, SOFT, rx=6)
+    text(x + 37, y + 27, "battery", 11, ON_PART, "middle", 600)
+    text(x + 37, y + 42, "3.7 V", 10, ON_PART, "middle")
     return {"-": (x, by + 30), "+": (x, by + 50)}
 
 
@@ -230,20 +246,20 @@ c_y = row_y(by, 3) + 44         # where the knob's C wire turns back to the grou
 wire([b["a"], (rail, b["a"][1]), (rail, under + 36), (px + 346, under + 36), (px + 346, gnd[1]), gnd],
      BLACK)
 wire([d8, (px + 330, d8[1]), (px + 330, under + 20), (px + 56, under + 20), (px + 56, k["SW2"][1]),
-      k["SW2"]], PINK)
+      k["SW2"]], GREEN)
 wire([k["SW1"], (rail, k["SW1"][1])], BLACK)
 wire([k["A"], left_pad(bx, by, "D1")], PURPLE)
 wire([k["B"], left_pad(bx, by, "D3")], ORANGE)
 wire([k["C"], (px + 172, k["C"][1]), (px + 172, c_y), (rail, c_y)], BLACK)
-wire([b["b"], (px + 182, b["b"][1]), (px + 182, d0[1]), d0], GREEN)
+wire([b["b"], (px + 182, b["b"][1]), (px + 182, d0[1]), d0], PINK)
 joint(rail, k["SW1"][1], BLACK)
 joint(rail, c_y, BLACK)
-board(bx, by, {"GND": BLACK, "D0": GREEN, "D1": PURPLE, "D3": ORANGE, "D8": PINK}, battery=True)
+board(bx, by, {"GND": BLACK, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN}, battery=True)
 # The battery's two wires go to the pads on the underside, drawn on top here.
-wire([cell["-"], (bx + 70, cell["-"][1])], BLACK, on="#c9d1d9")
+wire([cell["-"], (bx + 70, cell["-"][1])], BLACK, on=EDGE)
 wire([cell["+"], (bx + 70, cell["+"][1])], RED, on=PCB)
 for y, colour in ((by + 30, BLACK), (by + 50, RED)):
-    circle(bx + 70, y, 5.5, colour, "#ffffff", 1.5, ' stroke-dasharray="2.5,2"')
+    circle(bx + 70, y, 5.5, colour, ON_PART, 1.5, ' stroke-dasharray="2.5,2"')
 knob(px, by)
 button(px, by)
 battery(px, by)

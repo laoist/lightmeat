@@ -1,8 +1,4 @@
-# 💡🥩 lightmeat
-
-[![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
-[![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
-[![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-blue.svg)](#licence)
+# <img src="docs/mark.svg" width="34" height="34" alt=""> lightmeat
 
 An open-source physical light meter for film photographers. It is built for
 what small shoe-mount meters leave out: very small apertures, very long times
@@ -12,7 +8,11 @@ cameras.
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
 code running in your browser, with a knob to turn and a button to press.
 
-<a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The simulator: the meter's screen shows camera 1 loaded with HP5+ at ISO 400 and set to f/8, and a result of 15 seconds with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob and the reading button."></a>
+<a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The meter as the simulator draws it. Its screen shows camera 1 loaded with Acros II at ISO 100 and set to f/16, and a result of 3m 50s with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob and the reading button."></a>
+
+[![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
+[![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
+[![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
 
 ## Status
 
@@ -87,6 +87,9 @@ the top of the file against your own parts before printing.
 | [`case/`](case) | The case, modelled in OpenSCAD |
 | [`docs/`](docs) | The spec, the build guide, the research behind the choices and the decisions made |
 | [`tools/`](tools) | The check the workflows run, and the scripts that draw and fit things |
+
+How the project looks and sounds, and how its pictures are made, is in
+[`docs/brand.md`](docs/brand.md).
 
 The decisions that shaped it are short reads in [`docs/adr/`](docs/adr): why
 films are [a threshold and an exponent](docs/adr/0001-reciprocity-as-threshold-and-exponent.md),

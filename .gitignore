@@ -2,3 +2,5 @@
 .venv/
 _site/
 case/print/
+__pycache__/
+.claude/worktrees/

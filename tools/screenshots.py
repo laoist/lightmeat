@@ -3,6 +3,10 @@ a change to the page or to what the screen shows is pushed.
 
   web/build.sh _site
   .venv/bin/python tools/screenshots.py _site [folder for the pictures]
+  .venv/bin/python tools/screenshots.py _site --docs
+
+With --docs it also retakes the two pictures kept in the repo: docs/simulator.png,
+which the README shows, and web/card.png, which a shared link shows.
 
 Needs Playwright and its browser, once:
 
@@ -12,6 +16,7 @@ Needs Playwright and its browser, once:
 It is for looking, not a check: web/smoke.js is the check. It fails only if the
 page does not load or reports an error.
 """
+import base64
 import functools
 import http.server
 import pathlib
@@ -21,6 +26,8 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
+import brand
+
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -28,8 +35,9 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
-    site = sys.argv[1] if len(sys.argv) > 1 else "_site"
-    out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="lightmeat-"))
+    args = [arg for arg in sys.argv[1:] if arg != "--docs"]
+    site = args[0] if args else "_site"
+    out = pathlib.Path(args[1] if len(args) > 1 else tempfile.mkdtemp(prefix="lightmeat-"))
     out.mkdir(parents=True, exist_ok=True)
 
     # The page fetches its WebAssembly, which a browser only allows over HTTP.
@@ -83,6 +91,30 @@ def main():
 
         page.clock.fast_forward(31000)
         shot("8-asleep")
+
+        if "--docs" in sys.argv:
+            # A new meter stopped down to f/16, after one reading in poor light:
+            # a time of minutes, which the film's reciprocity correction has
+            # lengthened. Much darker and the meter says "too dark".
+            page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
+            page.goto("http://127.0.0.1:%d/" % server.server_port)
+            page.wait_for_function("document.getElementById('spoken').textContent !== ''")
+            for _ in range(6):
+                page.click("#right")
+            scene(0.5)
+            page.click("#read")
+            page.wait_for_timeout(4500)
+            # The meter with some of the page around it: its own ground, so that
+            # it sits the same on a light page and a dark one.
+            meter, margin = page.locator(".meter").bounding_box(), 20
+            page.screenshot(path=brand.ROOT / "docs/simulator.png", clip={
+                "x": meter["x"] - margin, "y": meter["y"] - margin,
+                "width": meter["width"] + 2 * margin, "height": meter["height"] + 2 * margin})
+            dots = base64.b64encode(page.locator("#dots").screenshot()).decode()
+            card = browser.new_page(viewport={"width": 1280, "height": 640})
+            card.set_content(brand.card("data:image/png;base64," + dots))
+            card.screenshot(path=brand.ROOT / "web/card.png")
+            print("docs/simulator.png and web/card.png show: %s" % page.locator("#spoken").text_content())
         browser.close()
 
     print("pictures in %s" % out)

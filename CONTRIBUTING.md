@@ -52,7 +52,11 @@ Other tools:
   the screen library fetched by `pio pkg install -e native`.
 - `tools/screenshots.py` saves pictures of the simulator page in a few states,
   to look at before changing the page or what the screen shows. How to set it
-  up is at the top of the file.
+  up is at the top of the file. With `--docs` it also retakes the two pictures
+  kept in the repo.
+- [`docs/brand.md`](docs/brand.md) says how the project looks and sounds. Its
+  colours are written once, in `web/index.html`, and every picture is drawn by
+  a script that reads them from there.
 - `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
   the makers' tables in
   [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).

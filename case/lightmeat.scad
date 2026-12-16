@@ -11,6 +11,14 @@
 // Choose what to draw, or run case/build.sh to export everything:
 part = "assembly";  // assembly | tray | lid | tube | foot
 
+// The picture of the assembly gives each part its own tone of the case's
+// black, to tell them apart. build.sh passes these from the project's colours
+// (docs/brand.md); the values here are for opening this file by hand.
+tray_colour = "#383634";
+lid_colour = "#55514e";
+tube_colour = "#1c1a1b";
+foot_colour = "#6b6762";
+
 $fn = 64;
 
 /* [Case] */
@@ -229,8 +237,8 @@ else if (part == "tube") tube();
 else if (part == "foot") foot();
 else {
   // Pulled apart, to show how it goes together.
-  color("#3a3f47") tray();
-  color("#555c66") translate([0, 0, 22]) lid();
-  color("#16181c") translate([0, 0, -14]) tube();
-  color("#6b7280") translate([0, -10, 0]) foot();
+  color(tray_colour) tray();
+  color(lid_colour) translate([0, 0, 22]) lid();
+  color(tube_colour) translate([0, 0, -14]) tube();
+  color(foot_colour) translate([0, -10, 0]) foot();
 }
