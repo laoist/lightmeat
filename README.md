@@ -21,8 +21,8 @@ Early. The exposure sums, the built-in film list, the settings, the drawing of
 the screen, what each control does and when the meter stores, sleeps and wakes
 are written and tested on a computer, and the firmware builds for the board.
 Nothing has run on the real parts yet, so the [build guide](docs/build.md) is
-written from the design and has not been followed, and the case is a first
-model that has not been printed.
+written from the design and has not been followed. The case is waiting on the
+controls and the other parts being settled; see [The case](#the-case).
 
 ## What it will do
 
@@ -50,7 +50,7 @@ uses are in [`GLOSSARY.md`](GLOSSARY.md).
 | Screen | 0.96" SSD1306 OLED |
 | Battery | 400 mAh or larger rechargeable cell |
 | Controls | One reading button, one knob that turns and clicks, one settings button |
-| Case | 3D printed |
+| Case | 3D printed. Its design is waiting on the parts above being settled |
 
 No custom circuit board is needed. What exactly to buy, rough prices and where
 are in the [build guide](docs/build.md), with the wiring, the assembly and the
@@ -68,16 +68,18 @@ parts.
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 "Wiring". The picture is drawn by `tools/draw_wiring.py`.
 
-## Printing the case
+## The case
 
-![The case pulled apart: the back face with its screen window, knob hole and button hole; the tray with its walls; the shoe foot below](docs/case.png)
+Not designed yet. The case follows its parts, and those are still changing: the
+settings button has just been added, a power switch is next, and the sizes of
+the bought parts have not been measured in the hand. What it is to be is in
+[the case investigation](docs/research/case-design.md) and
+[issue #27](https://github.com/laoist/lightmeat/issues/27): smaller, printed
+without supports, and modelled so that it follows its parts.
 
-The case is modelled in [`case/lightmeat.scad`](case/lightmeat.scad). With
-a development snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots)
-installed, `case/build.sh` exports its four
-parts (tray, lid, tube and shoe foot) into `case/print/`, ready to open in a
-slicer. It is a first model, drawn from typical part sizes: check the numbers at
-the top of the file against your own parts before printing.
+[`case/`](case) holds an earlier first model and the investigation's trial
+model. Neither is ready to print: the first model has no hole for the settings
+button.
 
 ## Where things are
 
@@ -87,7 +89,7 @@ the top of the file against your own parts before printing.
 | [`src/`](src) | The firmware for the board, which connects the real parts to `lib/` |
 | [`web/`](web) | The simulator: the same code compiled for the browser |
 | [`test/`](test) | The tests, which run on a computer |
-| [`case/`](case) | The case, modelled in OpenSCAD |
+| [`case/`](case) | An earlier model of the case and a trial of the next one, in OpenSCAD. Not ready to print |
 | [`docs/`](docs) | The spec, the build guide, the research behind the choices and the decisions made |
 | [`tools/`](tools) | The check the workflows run, and the scripts that draw and fit things |
 
