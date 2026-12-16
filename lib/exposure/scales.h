@@ -1,7 +1,7 @@
 #pragma once
 // The scales values sit on (see docs/spec-v1.md), and everything that depends
 // on where a scale's markings are: stepping a value along it as the knob
-// turns, moving an exact value to its nearest marking, and putting a stored
+// turns, moving a value the sums give to its nearest marking, and putting a stored
 // number back on it. The markings themselves are not visible from outside.
 
 // The fast end of the shutter scale. A camera's shutter can stop short of it,
@@ -13,6 +13,10 @@ extern const float kShutterFastEndSeconds;
 float stepRatedIso(float iso, int clicks);
 float stepCompensation(float stops, int clicks);  // a click is a third of a stop
 float stepAperture(float fNumber, int clicks);
+// An exact aperture: a whole f-number from f/32 to f/1024, a click to each,
+// starting from the aperture as it is. Below f/32 there are only the scale's
+// markings: a turn on from one goes to f/32, and a turn back does nothing.
+float stepExactAperture(float fNumber, int clicks);
 // A click on is the next longer time. With no clicks, a time faster than the
 // camera's fastest speed is brought to it.
 float stepSetSeconds(float seconds, int clicks, float fastestSeconds = kShutterFastEndSeconds);
@@ -25,7 +29,7 @@ float stepExponent(float exponent, int clicks);  // a click is 0.01
 
 float stepCalibration(float stops, int clicks);  // a click is a tenth of a stop
 
-// An exact value moved to the nearest marking on its scale, with the leftover:
+// A value the sums give, moved to the nearest marking on its scale, with the leftover:
 // the exposure still owed, in thirds of a stop, positive when the marking gives
 // too little. A value off the end of a scale gets the end.
 struct ShutterMarking {
@@ -49,6 +53,8 @@ ApertureMarking nearestAperture(float stopsPastF1);
 // One that is no number at all, or a time of zero or less that is to be a set
 // time or a fastest speed, gets the fallback.
 // A custom film's box speed is on the rated ISO's scale.
+// An aperture is a camera's: a marking of the scale below f/32, and from there up
+// any whole number, which is kept as it is.
 enum class Scale {
   RatedIso,
   Compensation,

@@ -35,7 +35,8 @@ controls and the other parts being settled; see [The case](#the-case).
   A camera can be locked, so that a pinhole's one aperture is not changed by
   accident.
 - Work the same way for every camera, with apertures from f/1 to f/1024: set
-  the aperture or the time and it gives the other.
+  the aperture or the time and it gives the other. From f/32 up a camera
+  can have an exact aperture, such as a pinhole's f/300.
 - Give short times as the nearest shutter speed, with the leftover in thirds
   of a stop, and times over a second exactly. Each camera has its fastest
   shutter speed, and a result stops there.

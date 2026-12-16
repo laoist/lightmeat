@@ -53,7 +53,7 @@ Meter usedMeter() {
   click(meter);
   turn(meter, 5);  // its fastest speed: 1/250
   click(meter);
-  turn(meter, 1);
+  turn(meter, 2);  // past its aperture
   click(meter);  // the list of custom films
   turn(meter, 1);
   click(meter);    // Custom 2's numbers, with the knob on the first
@@ -166,6 +166,14 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   meter.cameras[0].camera.seconds = -1.0f;
   meter.cameras[0].camera.ratedIso = 0.0f;
   meter.cameras[0].camera.compensationStops = NAN;
+  // An aperture is a marking of the scale below f/32, and from there up any
+  // whole number. Nothing on the meter makes f/5.7, so it goes to the nearest
+  // marking, f/5.6. An aperture that is not a number gets a new meter's, f/8.
+  // An exact aperture, f/300, is kept, and not moved to the nearest marking,
+  // f/287.
+  meter.cameras[1].camera.fNumber = 5.7f;
+  meter.cameras[2].camera.fNumber = NAN;
+  meter.cameras[3].camera.fNumber = 300.0f;
   // A fastest speed is one of the shutter speeds, 1/8000 to 1 s. One that is
   // zero or less, or not a number, gets a new meter's, which is 1/8000. One
   // off the slow end of the scale goes to that end, 1 s, and a set time
@@ -189,6 +197,9 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_EQUAL(0, restored.selectedCamera);
   const CameraSlot& slot = restored.cameras[0];
   TEST_ASSERT_EQUAL_FLOAT(1024.0f, slot.camera.fNumber);
+  TEST_ASSERT_EQUAL_FLOAT(5.6f, restored.cameras[1].camera.fNumber);
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, restored.cameras[2].camera.fNumber);
+  TEST_ASSERT_TRUE(restored.cameras[3].camera.fNumber == 300.0f);
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, slot.camera.seconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, slot.camera.ratedIso);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, slot.camera.compensationStops);
@@ -275,9 +286,10 @@ void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
 }
 
 // Each camera's fastest speed changed what the block holds, so its layout
-// number went from 4 to 5. A block with any other number is not read, whatever
-// its check: here the number the firmware before this one wrote, with every
-// check there is.
+// number went from 4 to 5. The exact aperture left it at 5: the block holds
+// what it held, and every aperture stored before is read as it was. A block
+// with any other number is not read, whatever its check: here the number the
+// firmware before the fastest speed wrote, with every check there is.
 void test_a_block_from_another_layout_gives_a_new_meter(void) {
   Saved saved = saveMeter(usedMeter());
   TEST_ASSERT_EQUAL(5, saved.layout);

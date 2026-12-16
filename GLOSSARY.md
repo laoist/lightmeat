@@ -96,6 +96,10 @@ _Avoid_: Priority, mode, fixed value
 A camera's own setting that keeps the knob off its set value, so that the set value is not changed by accident. A pinhole camera is a camera that is locked.
 _Avoid_: Pinhole mode, fixed aperture, knob lock, hold
 
+**Exact aperture**:
+A camera's aperture as a whole f-number from f/32 to f/1024, where the apertures on the scale are too far apart for a pinhole: f/300, and not the nearest on the scale, f/287. Any camera can have one. It is entered in the "Aperture" row of the settings; the knob on the main screen keeps to the scale, and a turn there takes an exact aperture back onto it. Not a result's aperture, which is always one on the scale.
+_Avoid_: Pinhole aperture, custom aperture, fine aperture, true aperture
+
 **Fastest speed**:
 The fastest shutter speed a camera has: one of the shutter speeds on the meter's scale, set for each camera. For that camera the scale ends there, so a result that would be faster is given as the fastest speed with the rest as its leftover, and the camera's time is never set faster.
 _Avoid_: Top speed, maximum speed, shutter limit, speed cap
@@ -121,7 +125,7 @@ What the meter shows for a second when it is switched on, before the main screen
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the custom films, the sleep setting, calibration and the commit the firmware was built from.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config
 
 **Row**:

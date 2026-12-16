@@ -52,9 +52,10 @@ for words, ground in ((INK, BG), (SOFT, BG), (LIT, GLASS)):
 MAIN_SCREEN = ["main"]
 
 # The settings, with the knob on the custom films' row: past the film, which
-# value is set, the lock and the fastest speed. And then the list of custom
-# films, which opens on Custom 1, with the knob turned on to Custom 2.
-CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 4"]
+# value is set, the lock, the fastest speed and the aperture. And then
+# the list of custom films, which opens on Custom 1, with the knob turned on
+# to Custom 2.
+CUSTOM_FILMS_ROW = MAIN_SCREEN + ["settings", "turn 5"]
 CUSTOM_FILM_LIST = CUSTOM_FILMS_ROW + ["click", "turn 1"]
 
 # A camera whose shutter stops at 1/500, in light that asks for 1/8000: Tri-X
@@ -89,16 +90,17 @@ PICTURES = [
             ("reciprocityMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
         ]),
     ]),
-    ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/256.", 3, [
+    ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/300.", 3, [
         (MAIN_SCREEN + [
             "click", "click", "turn 1",                 # on to the camera: camera 2
             "settings", "click", "turn 12", "click",    # load HP5+
-            "click", "click", "turn 30",                # on to the set value: f/8 to f/256
-            "settings", "turn 2", "click", "settings",  # lock the camera
+            "click", "click", "turn 31",                # on to the set value: f/8 to f/287, the nearest on the scale
+            "settings", "turn 4", "click", "turn 13",   # its aperture, the fifth row, made exact: f/300
+            "settings", "turn -2", "click", "settings", # close the row, and lock the camera two rows before
             "turn 9",                                   # the knob is on compensation now: +3.0
-            "sensor 179", "read",                       # the knob stays on compensation
+            "sensor 246", "read",                       # the knob stays on compensation
         ], [
-            ("middleLeft", "Set value", "The pinhole's aperture. The knob never rests on it while the camera is locked."),
+            ("middleLeft", "Set value", "The pinhole's exact aperture. The knob never rests on it while the camera is locked."),
             ("large", "Result", "A time over a second is exact, and has no leftover."),
             ("middleRight", "Compensation", "Highlighted: on a locked camera the knob rests here."),
             ("reciprocityMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),

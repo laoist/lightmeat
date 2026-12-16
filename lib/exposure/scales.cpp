@@ -22,6 +22,9 @@ const float kApertureScale[] = {
     1024.0f,
 };
 const int kApertureCount = static_cast<int>(std::size(kApertureScale));
+// From here to the end of the scale a camera's aperture can be any whole
+// number: an exact aperture. The markings are too far apart there for a pinhole.
+const float kExactApertureFrom = 32.0f;
 
 // Shutter speeds as their markings: 1/x s, one stop apart, from 1 s to the
 // fastest. The markings are nominal: 1/125 is really 1/128 s.
@@ -88,6 +91,17 @@ float stepAperture(float fNumber, int clicks) {
   return stepOnScale(kApertureScale, kApertureCount, fNumber, clicks);
 }
 
+float stepExactAperture(float fNumber, int clicks) {
+  // Below the first of them there are only the scale's markings. A turn back
+  // does nothing, and the first click of a turn on is the one that reaches f/32.
+  if (fNumber < kExactApertureFrom) {
+    if (clicks <= 0) return fNumber;
+    clicks--;
+  }
+  // Counted in whole numbers, a click to each, so no fraction is ever made.
+  return stepEvenly(fNumber, clicks, kExactApertureFrom, kApertureScale[kApertureCount - 1], 1.0f);
+}
+
 float stepSetSeconds(float seconds, int clicks, float fastestSeconds) {
   // The times that can be set are the shutter speeds, fastest first, and then
   // these longer ones. A time's place is found by its stops, since the short
@@ -145,7 +159,9 @@ float onScale(Scale scale, float value, float fallback) {
     case Scale::Compensation:
       return stepCompensation(value, 0);
     case Scale::Aperture:
-      return stepAperture(value, 0);
+      // Below f/32 an aperture is a marking of the scale. From there up it is any
+      // whole number, and is kept: f/300 must not come back as f/287.
+      return value < kExactApertureFrom ? stepAperture(value, 0) : stepExactAperture(value, 0);
     case Scale::SetSeconds:
       // A time's place is found from its logarithm, which zero and less have not got.
       return value > 0.0f ? stepSetSeconds(value, 0) : fallback;

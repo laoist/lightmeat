@@ -330,7 +330,7 @@ void test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_bac
   Run run(parts);
   powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
-  turn(run, parts, 4, 500);
+  turn(run, parts, 5, 500);
   TEST_ASSERT_EQUAL_STRING("Custom films", parts.shown.rows[1].name.c_str());
   click(run, parts, 600);
   TEST_ASSERT_EQUAL_STRING("Custom", parts.shown.topLeft.c_str());
@@ -747,15 +747,15 @@ void test_it_sleeps_on_time_when_the_millisecond_count_wraps(void) {
 }
 
 // Set never to sleep, it still stores what changed: a flat battery must not
-// lose it. Sleep is the sixth row of the settings, after the film, which
-// value is set, the lock, the fastest speed and the custom films, and a click
-// flips it.
+// lose it. Sleep is the seventh row of the settings, after the film, which
+// value is set, the lock, the fastest speed, the aperture and the custom
+// films, and a click flips it.
 void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   FakeParts parts;
   Run run(parts);
   powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
-  turn(run, parts, 5, 1200);
+  turn(run, parts, 6, 1200);
   TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[1].name.c_str());
   click(run, parts, 1500);
   TEST_ASSERT_EQUAL_STRING("never", parts.shown.rows[1].value.c_str());

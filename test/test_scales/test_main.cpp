@@ -35,6 +35,49 @@ void test_aperture_steps_in_thirds_from_f1_to_f1024(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, stepAperture(1.0f, -1));
 }
 
+// An exact aperture is a whole f-number from f/32 to f/1024, one to a click
+// (docs/spec-v1.md, "Cameras"). The scale's marking nearest f/300 is f/287,
+// and 287 + 13 is 300; the one nearest f/225 is f/228, and 228 - 3 is 225. It
+// stops at f/32 and at f/1024.
+void test_an_exact_aperture_steps_in_whole_numbers_from_f32_to_f1024(void) {
+  TEST_ASSERT_EQUAL_FLOAT(300.0f, stepExactAperture(287.0f, 13));
+  TEST_ASSERT_EQUAL_FLOAT(225.0f, stepExactAperture(228.0f, -3));
+  TEST_ASSERT_EQUAL_FLOAT(33.0f, stepExactAperture(32.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(32.0f, stepExactAperture(32.0f, -1));
+  TEST_ASSERT_EQUAL_FLOAT(32.0f, stepExactAperture(40.0f, -20));
+  TEST_ASSERT_EQUAL_FLOAT(1023.0f, stepExactAperture(1024.0f, -1));
+  TEST_ASSERT_EQUAL_FLOAT(1024.0f, stepExactAperture(1024.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(1024.0f, stepExactAperture(1000.0f, 50));
+
+  // Every one of them is the whole number itself and nothing near it: clicked
+  // through one at a time from f/32 and back, each is compared exactly, with
+  // no tolerance.
+  float fNumber = 32.0f;
+  for (int whole = 33; whole <= 1024; whole++) {
+    fNumber = stepExactAperture(fNumber, 1);
+    TEST_ASSERT_TRUE_MESSAGE(fNumber == static_cast<float>(whole), "going up");
+  }
+  for (int whole = 1023; whole >= 32; whole--) {
+    fNumber = stepExactAperture(fNumber, -1);
+    TEST_ASSERT_TRUE_MESSAGE(fNumber == static_cast<float>(whole), "coming down");
+  }
+}
+
+// Below f/32 there are only the scale's markings, and the step to an exact
+// aperture makes no other: no camera has f/2.3 or f/5.7. A turn back from one
+// of them does nothing. A turn on goes to f/32: the first click reaches it
+// and any more go on from it, so three clicks at once are the same as three
+// clicks, f/34.
+void test_from_below_f32_a_turn_on_goes_to_f32_and_a_turn_back_does_nothing(void) {
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, stepExactAperture(8.0f, 0));
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, stepExactAperture(8.0f, -1));
+  TEST_ASSERT_EQUAL_FLOAT(5.6f, stepExactAperture(5.6f, -4));
+  TEST_ASSERT_EQUAL_FLOAT(32.0f, stepExactAperture(8.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(32.0f, stepExactAperture(29.0f, 1));
+  TEST_ASSERT_EQUAL_FLOAT(34.0f, stepExactAperture(8.0f, 3));
+  TEST_ASSERT_EQUAL_FLOAT(34.0f, stepExactAperture(stepExactAperture(8.0f, 1), 2));
+}
+
 void test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, stepSetSeconds(1.0f / 125.0f, 1));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 125.0f, -1));
@@ -176,7 +219,7 @@ void test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none
 // f-number squared, so f/16 is 8 stops (16 squared is 2^8) and the markings a
 // third of a stop either side of it are f/14 and f/18. f/5.5 squared is 30.25,
 // which is 4.92 stops: nearest the 15th third, 5 stops, marked f/5.6.
-void test_an_exact_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover(void) {
+void test_a_results_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover(void) {
   TEST_ASSERT_EQUAL_FLOAT(16.0f, nearestAperture(8.0f).fNumber);
   TEST_ASSERT_EQUAL_FLOAT(18.0f, nearestAperture(8.0f + 1.0f / 3.0f).fNumber);
   TEST_ASSERT_EQUAL_FLOAT(14.0f, nearestAperture(8.0f - 1.0f / 3.0f).fNumber);
@@ -236,6 +279,28 @@ void test_a_stored_number_is_put_on_its_scale_or_given_its_fallback(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, onScale(Scale::FastestSeconds, 60.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, onScale(Scale::FastestSeconds, 1.0f / 500.0f, kFallback));
 
+  // A camera's aperture is one of the scale's markings below f/32, and any
+  // whole number from f/32 to f/1024. A stored one that is such a whole number
+  // is kept exactly, and not moved to the scale's nearest marking: f/300 is
+  // not f/287.
+  const float exact[] = {32.0f, 33.0f, 225.0f, 300.0f, 1023.0f, 1024.0f};
+  for (float fNumber : exact) {
+    TEST_ASSERT_TRUE(onScale(Scale::Aperture, fNumber, kFallback) == fNumber);
+  }
+  // Below f/32 one that is not a marking of the scale is still moved to the
+  // nearest: f/2.3 is 0.1 from f/2.2 and 0.2 from f/2.5, f/5.7 is 0.1 from
+  // f/5.6, f/30 is 1 from f/29 and 2 from f/32, and f/31 is 1 from f/32.
+  TEST_ASSERT_EQUAL_FLOAT(2.2f, onScale(Scale::Aperture, 2.3f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(5.6f, onScale(Scale::Aperture, 5.7f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(29.0f, onScale(Scale::Aperture, 30.0f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(32.0f, onScale(Scale::Aperture, 31.0f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, onScale(Scale::Aperture, 8.0f, kFallback));
+  // From f/32 up one that is not whole goes to the nearest whole number, and
+  // one past f/1024 to f/1024.
+  TEST_ASSERT_TRUE(onScale(Scale::Aperture, 300.4f, kFallback) == 300.0f);
+  TEST_ASSERT_TRUE(onScale(Scale::Aperture, 224.6f, kFallback) == 225.0f);
+  TEST_ASSERT_TRUE(onScale(Scale::Aperture, 1024.5f, kFallback) == 1024.0f);
+
   // A number already on its scale stays where it is.
   TEST_ASSERT_EQUAL_FLOAT(400.0f, onScale(Scale::RatedIso, 400.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, onScale(Scale::SetSeconds, 1.0f / 125.0f, kFallback));
@@ -246,6 +311,8 @@ int main(void) {
   RUN_TEST(test_rated_iso_steps_in_thirds_from_1_to_6400);
   RUN_TEST(test_compensation_steps_in_thirds_from_minus_5_to_plus_20);
   RUN_TEST(test_aperture_steps_in_thirds_from_f1_to_f1024);
+  RUN_TEST(test_an_exact_aperture_steps_in_whole_numbers_from_f32_to_f1024);
+  RUN_TEST(test_from_below_f32_a_turn_on_goes_to_f32_and_a_turn_back_does_nothing);
   RUN_TEST(test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds);
   RUN_TEST(test_a_cameras_fastest_speed_steps_along_the_shutter_speeds_and_no_further);
   RUN_TEST(test_a_set_time_stops_at_the_cameras_fastest_speed);
@@ -254,7 +321,7 @@ int main(void) {
   RUN_TEST(test_a_time_faster_than_the_cameras_fastest_speed_stops_there_with_its_leftover);
   RUN_TEST(test_a_fastest_speed_that_is_no_speed_stops_nothing);
   RUN_TEST(test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none);
-  RUN_TEST(test_an_exact_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover);
+  RUN_TEST(test_a_results_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover);
   RUN_TEST(test_a_stored_number_is_put_on_its_scale_or_given_its_fallback);
   return UNITY_END();
 }

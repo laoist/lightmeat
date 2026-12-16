@@ -55,11 +55,27 @@ A time over a second is exact, to be timed by hand, and has no leftover.
 
 ## A locked camera
 
-![The main screen of a locked camera after a reading: a pinhole camera at f/256. Set value, "f/256": The pinhole's aperture. The knob never rests on it while the camera is locked. Result, "2m 14s": A time over a second is exact, and has no leftover. Compensation, "+3.0": Highlighted: on a locked camera the knob rests here. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/locked.svg)
+![The main screen of a locked camera after a reading: a pinhole camera at f/300. Set value, "f/300": The pinhole's exact aperture. The knob never rests on it while the camera is locked. Result, "2m 14s": A time over a second is exact, and has no leftover. Compensation, "+3.0": Highlighted: on a locked camera the knob rests here. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/locked.svg)
 
-A camera can be locked, so that its set value is not changed by accident. A pinhole camera, with its one aperture, is a camera that is locked. On a locked camera the knob never rests on the set value: a click passes over it, and after a reading or a wake the knob is on compensation, which then shows even at zero, as "0.0".
+A camera can be locked, so that its set value is not changed by accident. A pinhole camera, with its one aperture, is a camera given its exact aperture and then locked. On a locked camera the knob never rests on the set value: a click passes over it, and after a reading or a wake the knob is on compensation, which then shows even at zero, as "0.0".
 
 Nothing on the main screen marks a locked camera. The lock is a row of the settings.
+
+### A pinhole camera's exact aperture
+
+A pinhole's f-number is rarely on the meter's scale. The knob on the main screen moves the aperture a third of a stop at a time, and near f/300 that gives f/256, f/287 and f/323. The Aperture row of the settings gives a camera its exact aperture: any whole number from f/32 to f/1024.
+
+1. On the main screen, turn the set value to the aperture nearest the camera's f-number. For f/300 that is f/287.
+2. In the settings, click the Aperture row to open it, and turn. Each click is one f-number, from where the aperture is: thirteen clicks on from f/287 give f/300. A click closes the row.
+3. Turn back two rows to Lock, and click to lock the camera.
+
+The main screen then shows "f/300", and the time is the time for f/300. In the picture that is the camera, with HP5+ and three stops of compensation.
+
+- The row stops at f/32 and at f/1024. Below f/32 there are only the apertures on the scale, set on the main screen: there the row shows the aperture as it is, a turn on takes it to f/32, and a turn back does nothing.
+- A turn of the set value on the main screen takes an exact aperture back to the nearest on the scale and on from it, and the exact number is lost. The lock is what keeps it. The Aperture row itself works on a locked camera.
+- While the time is the set value the row shows "--" and a click does nothing. The aperture is then the meter's result, which is the nearest on the scale with a leftover, as before.
+
+The Aperture row is not the Set row. Set says which of the two you set, and reads "aperture" or "time". Aperture is the camera's own f-number, and reads "f/300". The two are never on the screen together.
 
 ## A camera's fastest speed
 
@@ -93,12 +109,13 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays where it was. On a locked camera the row does nothing | When the time is what you want to choose |
 | Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
 | Fastest | The selected camera's fastest speed, from 1s to 1/8000. A result stops there, and so does a set time | Once for each camera whose shutter stops short of 1/8000 |
+| Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
 | Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
 
-Film, Set, Lock and Fastest belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
+Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
 
 ### The list of films
 

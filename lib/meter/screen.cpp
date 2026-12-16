@@ -25,6 +25,10 @@ std::string commitText() {
   return commit.empty() ? "unknown" : commit;
 }
 
+// What stands where there is nothing to show: a result before the first
+// reading, and a camera's aperture in the settings while its time is set.
+const char* const kNothingToShow = "--";
+
 // The set value: an aperture, or a time. A set time of a second or less is a
 // marking on the shutter scale, and a longer one is whole seconds.
 std::string setValueText(const Camera& camera) {
@@ -66,6 +70,11 @@ Row settingRow(const Meter& meter, Setting setting) {
       return {"Lock", slot.locked ? "on" : "off"};
     case Setting::Fastest:
       return {"Fastest", shutterText(nearestShutterSpeed(slot.camera.fastestSeconds).marking)};
+    case Setting::ExactAperture:
+      // The camera's own aperture. While the time is set it has none to show:
+      // the aperture is then the result, on the main screen.
+      return {"Aperture", slot.camera.set == Set::Aperture ? apertureText(slot.camera.fNumber)
+                                                            : kNothingToShow};
     case Setting::CustomFilms:
       return {"Custom films", ""};  // it has no value of its own: it leads to the four of them
     case Setting::Sleep:
@@ -186,7 +195,7 @@ ScreenText screenText(const Meter& meter) {
     screen.middleRight = thirdsText(compensationThirds);
   }
   if (!meter.hasReading) {
-    screen.large = "--";
+    screen.large = kNothingToShow;
   } else if (readingTooDark(meter)) {
     screen.large = "too dark";
   } else {

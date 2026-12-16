@@ -12,10 +12,15 @@ const int kCameraCount = 4;
 enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
 
-// The rows of the settings, in order: four that belong to the selected
-// camera, and then those that belong to the meter.
-enum class Setting { Film, Set, Lock, Fastest, CustomFilms, Sleep, Calibration, Commit };
-const int kSettingCount = 8;
+// The rows of the settings, in order: five that belong to the selected
+// camera, and then those that belong to the meter. The fifth is the camera's
+// aperture, which that row can make an exact aperture: not `Set`, the row for
+// which value is set.
+enum class Setting {
+  Film, Set, Lock, Fastest, ExactAperture,  // the camera's
+  CustomFilms, Sleep, Calibration, Commit,  // the meter's
+};
+const int kSettingCount = 9;
 
 // A custom film's numbers, in the order a click goes through them.
 enum class CustomNumber { BoxSpeed, Threshold, Exponent };

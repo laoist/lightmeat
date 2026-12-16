@@ -170,6 +170,53 @@ void test_the_fastest_row_fits_at_every_shutter_speed(void) {
   }
 }
 
+// A camera's exact aperture at the longest it can be, f/1024: four digits,
+// and the small text gives every digit the same width. It is the fifth row of
+// the settings, and from a new meter's f/8 the first click is f/32, so 993
+// clicks reach f/1024: 1 + (1024 - 32). The row is drawn open, as it is while
+// it is turned, and closed. Then the main screen, where the same number is
+// the set value, beside the longest compensation: 60 thirds on from none is
+// +20.0 (docs/spec-v1.md, "Film and reciprocity"). And the row once more with
+// the time set, when it has no aperture to show.
+void test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_drawn(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  click(meter);
+  turn(meter, 993);
+  ScreenText text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Aperture", text.rows[text.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/1024", text.rows[text.highlightedRow].value.c_str());
+  TEST_ASSERT_TRUE(text.highlighted == Piece::RowValue);
+  bool fits = drawScreen(&display, text);
+  show("the exact aperture, open");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+  click(meter);
+  text = screenText(meter);
+  TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+
+  pressSettingsButton(meter);
+  click(meter);
+  turn(meter, 60);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("f/1024", text.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+20.0", text.middleRight.c_str());
+  fits = drawScreen(&display, text);
+  show("the exact aperture as the set value");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+
+  pressSettingsButton(meter);
+  turn(meter, 1);
+  click(meter);  // which value is set: the time
+  turn(meter, 3);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Aperture", text.rows[text.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", text.rows[text.highlightedRow].value.c_str());
+  fits = drawScreen(&display, text);
+  show("the Aperture row with the time set");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+}
+
 // The list of films, with the knob on each film in turn. The custom films
 // have the longest box speed there is, ISO 6400.
 //
@@ -245,10 +292,10 @@ void test_the_waiting_screens_fit(void) {
   click(meter);
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
 
-  // The list of custom films, four rows on from the film, and then each
+  // The list of custom films, five rows on from the film, and then each
   // custom film's numbers: "no sensor" goes beside the name at the top there too.
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turn(meter, 5);
   click(meter);
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, waitingText(meter, false)),
                            screenWords(waitingText(meter, false)).c_str());
@@ -274,7 +321,7 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
     custom.reciprocity = {120.0f, 2.0f};
   }
   pressSettingsButton(meter);
-  turn(meter, 4);  // past which value is set, the lock and the fastest speed
+  turn(meter, 5);  // past which value is set, the lock, the fastest speed and the aperture
   click(meter);
   for (int slot = 0; slot < kCustomFilmCount; slot++) {
     ScreenText text = screenText(meter);
@@ -353,6 +400,7 @@ int main(void) {
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
   RUN_TEST(test_the_fastest_row_fits_at_every_shutter_speed);
+  RUN_TEST(test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_drawn);
   RUN_TEST(test_every_row_of_the_film_list_and_every_place_in_it_fits);
   RUN_TEST(test_the_longest_top_line_of_a_list_fits);
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);

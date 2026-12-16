@@ -80,13 +80,26 @@ void turnTheFastestSpeed(Meter& meter, int clicksOn) {
   pressSettingsButton(meter);
 }
 
+// Turns the selected camera's aperture in the settings, as the user would:
+// the Aperture row is the fifth row, a click opens it, and each click of a
+// turn is one whole f-number. The settings button closes the row and then
+// leaves the settings.
+void turnTheApertureRow(Meter& meter, int clicksOn) {
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  click(meter);
+  turn(meter, clicksOn);
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+}
+
 // Opens a custom film's numbers from the main screen, as the user would: the
-// custom films are the fifth row of the settings, a click opens the list of
+// custom films are the sixth row of the settings, a click opens the list of
 // them on the first, turning moves through it, and a click opens the one the
 // highlight is on. `slot` counts from 0.
 void openCustomFilm(Meter& meter, int slot) {
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turn(meter, 5);
   click(meter);
   turn(meter, slot);
   click(meter);
@@ -333,13 +346,14 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 }
 
 // The rows in order: the film, which value is set, the lock, the camera's
-// fastest speed, the custom films, sleep, calibration and the firmware's
-// commit. The list joins at its ends. The rows are the same whatever film is
-// loaded: a custom film's numbers are not among them, even while one is loaded.
+// fastest speed, its aperture, the custom films, sleep, calibration and
+// the firmware's commit. The list joins at its ends. The rows are the same
+// whatever film is loaded: a custom film's numbers are not among them, even
+// while one is loaded.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
-  const char* const rows[] = {"Film",  "Set",       "Lock",     "Fastest", "Custom films",
-                              "Sleep", "Calibrate", "Firmware", "Film"};
+  const char* const rows[] = {"Film",         "Set",   "Lock",      "Fastest",  "Aperture",
+                              "Custom films", "Sleep", "Calibrate", "Firmware", "Film"};
   const char* const loaded[] = {"Acros II", "Custom 1"};
   for (const char* film : loaded) {
     load(meter, film);
@@ -351,8 +365,8 @@ void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(
     }
     turn(meter, -2);  // back the other way, past the first row to the last
     TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
-    turn(meter, 5);  // five on from the last of eight rows is the fifth
-    TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
+    turn(meter, 5);  // five on from the last of nine rows is the fifth
+    TEST_ASSERT_EQUAL_STRING("Aperture", highlightedRow(meter).name.c_str());
     pressSettingsButton(meter);
   }
 }
@@ -370,7 +384,7 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
   TEST_ASSERT_EQUAL_STRING("Fastest", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turn(meter, 5);  // the last row
+  turn(meter, 6);  // the last row
   screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[1].name.c_str());
@@ -638,7 +652,7 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
 void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 4);  // past which value is set, the lock and the fastest speed
+  turn(meter, 5);  // past which value is set, the lock, the fastest speed and the aperture
   assertRow("Custom films", "", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
 
@@ -689,7 +703,7 @@ void test_the_custom_films_row_opens_the_list_of_the_four_custom_films(void) {
 void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 4);
+  turn(meter, 5);
   click(meter);
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("Custom 2", highlightedRow(meter).name.c_str());
@@ -859,7 +873,9 @@ void test_the_sleep_row_flips_on_a_click(void) {
   TEST_ASSERT_TRUE(meter.sleeps);
 
   pressSettingsButton(meter);
-  turn(meter, 5);  // past which value is set, the lock, the fastest speed and the custom films
+  // Past which value is set, the lock, the fastest speed, the aperture
+  // and the custom films.
+  turn(meter, 6);
   assertRow("Sleep", "after 60s", highlightedRow(meter));
   click(meter);
   TEST_ASSERT_FALSE(meter.sleeps);
@@ -1036,8 +1052,8 @@ void test_each_camera_has_its_own_lock(void) {
   assertRow("Lock", "on", highlightedRow(meter));
 }
 
-// A camera's fastest speed is the fourth row of the settings, after the lock:
-// the last of the rows that belong to the selected camera. A new meter has
+// A camera's fastest speed is the fourth row of the settings, after the lock,
+// among the rows that belong to the selected camera. A new meter has
 // every camera at 1/8000, the fast end of the shutter scale. A click opens the
 // row, and turning goes through the shutter speeds as a set time turns: on is
 // the next slower speed, as far as 1 s and no further. Nine speeds faster
@@ -1064,7 +1080,7 @@ void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
   assertRow("Fastest", "1/500", highlightedRow(meter));
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Aperture", highlightedRow(meter).name.c_str());
   pressSettingsButton(meter);
 
   // It belongs to the camera: camera 2 is still at 1/8000, and camera 1 keeps its own.
@@ -1204,6 +1220,258 @@ void test_a_locked_cameras_fastest_speed_can_be_changed(void) {
   pressSettingsButton(meter);
 
   TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+}
+
+// The case the exact aperture is for (issue #30): a pinhole camera marked
+// f/300. The scale's marking nearest it is f/287, 31 clicks on from a new
+// meter's f/8: f/256 is five doublings of f/8, which is ten stops and thirty
+// thirds, and f/287 is the third after it. The Aperture row is the fifth row of the
+// settings, after the fastest speed: the last of the rows that belong to the
+// selected camera. A click opens it, and each click of a turn is one whole
+// f-number, so thirteen clicks from f/287 give f/300, and the main screen
+// then shows it.
+void test_the_aperture_row_takes_f287_to_f300_in_thirteen_clicks(void) {
+  Meter meter = newMeter();
+  turn(meter, 31);
+  TEST_ASSERT_EQUAL_STRING("f/287", screenText(meter).middleLeft.c_str());
+
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  assertRow("Aperture", "f/287", highlightedRow(meter));
+  assertRow("Fastest", "1/8000", screenText(meter).rows[0]);
+  assertRow("Custom films", "", screenText(meter).rows[2]);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  const char* const numbers[] = {"f/288", "f/289", "f/290", "f/291", "f/292", "f/293", "f/294",
+                                 "f/295", "f/296", "f/297", "f/298", "f/299", "f/300"};
+  for (const char* number : numbers) {
+    turn(meter, 1);
+    assertRow("Aperture", number, highlightedRow(meter));
+  }
+
+  click(meter);  // closed, it keeps its value, and a turn moves on to the next row
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  assertRow("Aperture", "f/300", highlightedRow(meter));
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+
+  // It belongs to the camera: camera 2 is still at a new meter's f/8, and camera 1 keeps its own.
+  clicks(meter, 2);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL(1, meter.selectedCamera);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  assertRow("Aperture", "f/8", highlightedRow(meter));
+  pressSettingsButton(meter);
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+}
+
+// The Aperture row stops at f/32 and at f/1024, and every whole number
+// between is written as itself: "f/225" and never "f/224.99998". f/32 is
+// twelve clicks on from a new meter's f/8: two doublings, four stops, twelve
+// thirds. The main screen writes the same number, here at the two ends and at
+// the two cameras the row was asked for, f/225 and f/300: 32 + 193 is 225,
+// 225 + 75 is 300 and 300 + 724 is 1024.
+void test_the_aperture_row_stops_at_f32_and_at_f1024_and_writes_each_whole_number(void) {
+  Meter meter = newMeter();
+  turn(meter, 12);
+  TEST_ASSERT_EQUAL_STRING("f/32", screenText(meter).middleLeft.c_str());
+
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  click(meter);
+  turn(meter, -1);
+  assertRow("Aperture", "f/32", highlightedRow(meter));
+  for (int number = 33; number <= 1024; number++) {
+    turn(meter, 1);
+    assertRow("Aperture", ("f/" + std::to_string(number)).c_str(), highlightedRow(meter));
+  }
+  turn(meter, 1);
+  assertRow("Aperture", "f/1024", highlightedRow(meter));
+  turn(meter, -2000);  // a long way back stops at f/32 as well
+  assertRow("Aperture", "f/32", highlightedRow(meter));
+  turn(meter, 2000);
+  assertRow("Aperture", "f/1024", highlightedRow(meter));
+  turn(meter, -992);  // 1024 - 992
+  assertRow("Aperture", "f/32", highlightedRow(meter));
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+
+  TEST_ASSERT_EQUAL_STRING("f/32", screenText(meter).middleLeft.c_str());
+  turnTheApertureRow(meter, 193);
+  TEST_ASSERT_EQUAL_STRING("f/225", screenText(meter).middleLeft.c_str());
+  turnTheApertureRow(meter, 75);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/300, --, ", screenWords(screenText(meter)).c_str());
+  turnTheApertureRow(meter, 724);
+  TEST_ASSERT_EQUAL_STRING("f/1024", screenText(meter).middleLeft.c_str());
+}
+
+// At f/300 the result is the time for f/300, and not for f/287, the scale's
+// nearest marking. Custom 1 is a new custom film: ISO 100 with no reciprocity
+// correction. The light is five stops under sunny 16's EV 15, which is EV 10:
+// 1884.5 / 32 = 58.89 lux. There f/16 wants 32 / 128 = 1/4 s, since 1/125 is
+// really 1/128 s, and the time goes as the square of the f-number:
+//   f/287: (287 / 16)^2 / 4 = 321.75 / 4 = 80.4 s, "1m 20s"
+//   f/300: (300 / 16)^2 / 4 = 351.56 / 4 = 87.9 s, "1m 28s"
+// The two differ by 2 x log2(300 / 287) = 0.128 stop, an eighth. A time over
+// a second is exact, so there is no leftover for the difference to go into.
+void test_at_f300_the_result_is_the_time_for_f300_and_not_for_the_nearest_marking(void) {
+  Meter meter = newMeter();
+  load(meter, "Custom 1");
+  turn(meter, 31);
+  takeReading(meter, 58.89f);
+  TEST_ASSERT_EQUAL_STRING("f/287", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1m 20s", screenText(meter).large.c_str());
+
+  turnTheApertureRow(meter, 13);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1m 28s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
+}
+
+// The main screen's knob keeps to the scale. A turn there from an exact
+// aperture goes to the nearest marking and on from it, and the exact number
+// is lost. The markings either side of f/300 are f/287, which is 13 away, and
+// f/323, which is 23 away, so it goes from f/287: a click on is f/323, and a
+// click back is f/256.
+void test_a_turn_on_the_main_screen_from_an_exact_aperture_goes_back_onto_the_scale(void) {
+  Meter meter = newMeter();
+  turn(meter, 31);
+  turnTheApertureRow(meter, 13);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("f/323", screenText(meter).middleLeft.c_str());
+
+  turn(meter, -1);  // on the scale again, at f/287
+  turnTheApertureRow(meter, 13);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("f/256", screenText(meter).middleLeft.c_str());
+}
+
+// On a camera whose aperture is below f/32 the Aperture row shows it as it
+// is. There are only the scale's markings there, so a turn back does nothing
+// and a turn on goes to f/32, the first click reaching it and any more going
+// on from it. The row does not go back below f/32: the main screen's knob does,
+// where a click back from f/32 is f/29.
+void test_below_f32_the_aperture_row_shows_the_aperture_and_only_turns_on_to_f32(void) {
+  Meter meter = newMeter();
+  turn(meter, -3);  // f/8 to f/5.6
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  assertRow("Aperture", "f/5.6", highlightedRow(meter));
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  turn(meter, -1);
+  assertRow("Aperture", "f/5.6", highlightedRow(meter));
+  turn(meter, -5);
+  assertRow("Aperture", "f/5.6", highlightedRow(meter));
+  turn(meter, 1);
+  assertRow("Aperture", "f/32", highlightedRow(meter));
+  turn(meter, -1);
+  assertRow("Aperture", "f/32", highlightedRow(meter));
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+
+  TEST_ASSERT_EQUAL_STRING("f/32", screenText(meter).middleLeft.c_str());
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("f/29", screenText(meter).middleLeft.c_str());
+  turnTheApertureRow(meter, 3);  // f/32, f/33, f/34
+  TEST_ASSERT_EQUAL_STRING("f/34", screenText(meter).middleLeft.c_str());
+}
+
+// The lock keeps the knob off the set value on the main screen, where it
+// could be turned by accident. The Aperture row is the deliberate way to give
+// a pinhole camera its aperture, so it works on a locked camera, and the
+// camera stays locked: the knob rests on compensation, and a turn there
+// leaves the aperture alone.
+void test_a_locked_cameras_exact_aperture_can_be_changed(void) {
+  Meter meter = newMeter();
+  turn(meter, 31);
+  flipTheLock(meter);
+
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
+  turn(meter, 13);
+  assertRow("Aperture", "f/300", highlightedRow(meter));
+  pressSettingsButton(meter);
+  turn(meter, -2);
+  assertRow("Lock", "on", highlightedRow(meter));
+  pressSettingsButton(meter);
+
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleRight);
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).middleRight.c_str());
+}
+
+// While the time is the set value the aperture is the meter's result, and not
+// the photographer's to give. So the Aperture row has none to show: its value
+// is "--", as the main screen says where it has no result. A click does not
+// open it, as a click on "Set" does nothing on a locked camera, and a turn
+// moves on to the next row. With no reading the camera keeps its last
+// aperture for when the aperture is set again, here f/300, and the row has
+// left it alone.
+void test_while_the_time_is_set_the_aperture_row_shows_no_aperture_and_does_nothing(void) {
+  Meter meter = newMeter();
+  turn(meter, 31);
+  turnTheApertureRow(meter, 13);
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).middleLeft.c_str());
+
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  assertRow("Aperture", "--", highlightedRow(meter));
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  assertRow("Aperture", "--", highlightedRow(meter));
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("Custom films", highlightedRow(meter).name.c_str());
+  pressSettingsButton(meter);
+
+  setTheAperture(meter);
+  TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
+  pressSettingsButton(meter);
+  turn(meter, 4);
+  assertRow("Aperture", "f/300", highlightedRow(meter));
+}
+
+// "Set" says which value is set, "aperture" or "time", and "Aperture" gives
+// the camera's own f-number. The two are never on the screen together, so
+// "Set aperture" is never read beside "Aperture f/8": three rows show at a
+// time, and there are two rows between them. Here the knob is on each row of
+// the settings in turn.
+void test_the_set_row_and_the_aperture_row_never_show_together(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  int showedSet = 0, showedAperture = 0;
+  do {
+    ScreenText screen = screenText(meter);
+    bool set = false, aperture = false;
+    for (const Row& row : screen.rows) {
+      set = set || row.name == "Set";
+      aperture = aperture || row.name == "Aperture";
+    }
+    TEST_ASSERT_FALSE_MESSAGE(set && aperture, screenWords(screen).c_str());
+    showedSet += set;
+    showedAperture += aperture;
+    turn(meter, 1);
+  } while (highlightedRow(meter).name != "Film");
+  // Each was looked for and found: it shows from its own row and from the
+  // row either side of it.
+  TEST_ASSERT_EQUAL(3, showedSet);
+  TEST_ASSERT_EQUAL(3, showedAperture);
 }
 
 void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
@@ -1441,8 +1709,8 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
 void test_the_custom_films_are_given_as_words(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, 4);
-  TEST_ASSERT_EQUAL_STRING("Settings, Fastest 1/8000, Custom films (highlighted), Sleep after 60s, ",
+  turn(meter, 5);
+  TEST_ASSERT_EQUAL_STRING("Settings, Aperture f/8, Custom films (highlighted), Sleep after 60s, ",
                            screenWords(screenText(meter)).c_str());
   turn(meter, 1);
   TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate +0.0, ",
@@ -1562,6 +1830,14 @@ int main(void) {
   RUN_TEST(test_a_set_time_stops_at_the_cameras_fastest_speed_and_follows_it_down);
   RUN_TEST(test_setting_the_time_from_a_result_stopped_at_the_fastest_speed_gives_that_speed);
   RUN_TEST(test_a_locked_cameras_fastest_speed_can_be_changed);
+  RUN_TEST(test_the_aperture_row_takes_f287_to_f300_in_thirteen_clicks);
+  RUN_TEST(test_the_aperture_row_stops_at_f32_and_at_f1024_and_writes_each_whole_number);
+  RUN_TEST(test_at_f300_the_result_is_the_time_for_f300_and_not_for_the_nearest_marking);
+  RUN_TEST(test_a_turn_on_the_main_screen_from_an_exact_aperture_goes_back_onto_the_scale);
+  RUN_TEST(test_below_f32_the_aperture_row_shows_the_aperture_and_only_turns_on_to_f32);
+  RUN_TEST(test_a_locked_cameras_exact_aperture_can_be_changed);
+  RUN_TEST(test_while_the_time_is_set_the_aperture_row_shows_no_aperture_and_does_nothing);
+  RUN_TEST(test_the_set_row_and_the_aperture_row_never_show_together);
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
   RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
   RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);

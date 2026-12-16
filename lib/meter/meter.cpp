@@ -72,6 +72,11 @@ void turnOpenSetting(Meter& meter, int clicks) {
       camera.seconds = stepSetSeconds(camera.seconds, 0, camera.fastestSeconds);
       break;
     }
+    case Setting::ExactAperture: {
+      Camera& camera = selected(meter).camera;
+      camera.fNumber = stepExactAperture(camera.fNumber, clicks);
+      break;
+    }
     case Setting::Calibration:
       meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
       break;
@@ -138,6 +143,12 @@ void clickSetting(Meter& meter) {
     case Setting::CustomFilms:
       meter.chosenCustomFilm = 0;  // the list opens on the first of them each time
       meter.settingOpen = true;
+      break;
+    case Setting::ExactAperture:
+      // A locked camera's too: the lock guards the knob on the main screen, and
+      // this is the deliberate way to give a pinhole camera its aperture. While
+      // the time is set the aperture is the result, and not the photographer's.
+      meter.settingOpen = slot.camera.set == Set::Aperture;
       break;
     case Setting::Fastest:  // a locked camera's too: the lock is about its set value
     case Setting::Calibration:

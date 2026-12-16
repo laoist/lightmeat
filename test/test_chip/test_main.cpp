@@ -545,6 +545,74 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
   TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[2].value.c_str());
 }
 
+// A pinhole camera marked f/300: given its exact aperture and locked, it
+// keeps f/300 through readings, sleep and switching off and on, and is never
+// put back on the scale at f/287. The scale's marking nearest f/300 is f/287,
+// 31 clicks on from a new meter's f/8. The Aperture row is four rows on from
+// the first, where thirteen clicks make f/300, and the lock is two rows
+// before it.
+//
+// The light is three stops under sunny 16's EV 15: 1884.5 / 8 = 235.56 lux.
+// There f/16 at ISO 100 wants 8 / 128 = 1/16 s, and the time goes as the
+// square of the f-number: (300 / 16)^2 / 16 = 351.56 / 16 = 22.0 s. That is
+// under the 41.6 s where Acros II's reciprocity correction starts, so "22s".
+// At f/287 it would be 321.75 / 16 = 20.1 s.
+//
+// The last touch before it is left alone ends at 2.3 s, so it is asleep by
+// 64 s. The knob wakes it at 70 s and changes nothing. It is switched off at
+// 71 s and on at 80 s, and the switch-on picture's second is over by 81.1 s.
+void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off(
+    void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  turn(chip, parts, 31, 200);
+  TEST_ASSERT_EQUAL_STRING("f/287", parts.shown.middleLeft.c_str());
+  pressSettingsButton(chip, parts, 300);
+  turn(chip, parts, 4, 600);
+  click(chip, parts, 700);
+  turn(chip, parts, 13, 1000);
+  TEST_ASSERT_EQUAL_STRING("Aperture", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.rows[parts.shown.highlightedRow].value.c_str());
+  pressSettingsButton(chip, parts, 1100);
+  turn(chip, parts, -2, 1400);
+  click(chip, parts, 1500);
+  TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[parts.shown.highlightedRow].value.c_str());
+  pressSettingsButton(chip, parts, 1800);
+
+  parts.lux = 235.56f;
+  holdFor(chip, parts, kReadingButtonDown, 2100, 2200);
+  holdFor(chip, parts, kUntouched, 2210, 2300);
+  TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+
+  holdFor(chip, parts, kUntouched, 2310, 64000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  holdFor(chip, parts, {false, false, true, false, 0, false, false}, 70000, 70050);
+  TEST_ASSERT_FALSE(chip.asleep());
+  holdFor(chip, parts, kUntouched, 70060, 70200);
+  TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);  // still locked
+
+  holdFor(chip, parts, switchedOff(kUntouched), 71000, 80000);
+  TEST_ASSERT_TRUE(chip.off());
+  holdFor(chip, parts, kUntouched, 80010, 81100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+
+  // And a reading taken after all that is still worked out for f/300.
+  holdFor(chip, parts, kReadingButtonDown, 81200, 81300);
+  holdFor(chip, parts, kUntouched, 81310, 81400);
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
@@ -564,5 +632,6 @@ int main(void) {
   RUN_TEST(test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes_it);
   RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before);
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
+  RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
   return UNITY_END();
 }
