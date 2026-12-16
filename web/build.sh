@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the browser simulator into the folder given (default: _site).
-# Needs Emscripten's emcc on the path, and the screen library fetched by
-# PlatformIO: pio pkg install -e native
+# Needs Emscripten's emcc on the path, python3, and the screen library fetched
+# by PlatformIO: pio pkg install -e native
 set -e
 out="${1:-_site}"
 cd "$(dirname "$0")/.."
@@ -19,8 +19,10 @@ for dir in lib/*/; do
   includes="$includes -I$dir"
   sources="$sources $dir*.cpp"
 done
+# The page's meter shows the commit the page was built from.
+commit="$(python3 tools/commit.py)"
 # shellcheck disable=SC2086  # the lists are meant to split into separate words
-em++ -std=gnu++17 -O2 $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \
+em++ -std=gnu++17 -O2 "-DLIGHTMEAT_COMMIT=\"$commit\"" $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \
   -sMODULARIZE=1 -sEXPORT_NAME=createSim -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPU8 \
   -o "$out/sim.js"
 # The page, and the picture a shared link to it shows.

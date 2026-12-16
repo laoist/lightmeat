@@ -77,12 +77,16 @@ A film the user defines on the meter by entering its box speed and reciprocity c
 _Avoid_: User film, unlisted film
 
 **Camera**:
-A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO and its compensation. The meter treats every camera the same way, whether it has a lens or a pinhole.
+A camera the user owns, stored on the meter together with its aperture or time setting, the film loaded in it, its rated ISO, its compensation and its lock. The meter treats every camera the same way, whether it has a lens or a pinhole.
 _Avoid_: Profile, preset, mode, camera kind
 
 **Set value**:
 The aperture or the time the user has chosen on a camera. The meter works out the other one.
 _Avoid_: Priority, mode, fixed value
+
+**Lock**:
+A camera's own setting that keeps the knob off its set value, so that the set value is not changed by accident. A pinhole camera is a camera that is locked.
+_Avoid_: Pinhole mode, fixed aperture, knob lock, hold
 
 **Result**:
 The aperture or the time the meter gives for a reading: whichever one is not the set value.
@@ -97,8 +101,12 @@ What the meter shows in use: the selected camera, its film and settings, and the
 _Avoid_: Home screen, default view, dashboard
 
 **Settings**:
-The second screen, opened by holding the knob, for what is changed rarely: which value is set, the film, a custom film's numbers, the sleep setting and calibration.
+The second screen, opened by holding the knob, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, a custom film's numbers, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config
+
+**Row**:
+One line of a list on the screen: a name at the left and its value at the right. The settings are rows, and so is the list of films.
+_Avoid_: Item, entry, option, line
 
 **Reciprocity mark**:
 The "R" shown beside a result when reciprocity correction has lengthened the time.

@@ -28,6 +28,8 @@ model that has not been printed.
 
 - Take a reflective reading over a 45° angle.
 - Store four cameras, each with its loaded film, rated ISO and compensation.
+  A camera can be locked, so that a pinhole's one aperture is not changed by
+  accident.
 - Work the same way for every camera, with apertures from f/1 to f/1024: set
   the aperture or the time and it gives the other.
 - Give short times as the nearest shutter speed, with the leftover in thirds

@@ -231,14 +231,15 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
 }
 
 // Calibrating needs readings, so a reading taken in the settings leaves them
-// open on the same item. Calibration is three clicks in: after which value is
-// set come the film, the sleep setting and calibration. 1884.5 lux is EV 15,
-// and three clicks of the knob on calibration are three tenths of a stop.
+// as they were: here on calibration, with its row open. Calibration is two
+// rows back from the first row, past the commit, and a click opens it. Open,
+// it shows the EV of the held reading in place of its name. 1884.5 lux is EV
+// 15, and three clicks of the knob on calibration are three tenths of a stop.
 //
 // The knob was on the camera when the settings were opened. The reading put it
 // back on the set value all the same, which shows once the settings are left:
 // a new meter is at f/8 on camera 1, and f/9 is the next aperture.
-void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_item(void) {
+void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void) {
   FakeParts parts;
   Run run(parts);
   switchOn(run, parts);
@@ -247,21 +248,23 @@ void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_item(void
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
   holdFor(run, parts, kKnobPushed, 800, 1600);  // a hold: the settings
   holdFor(run, parts, kUntouched, 1610, 1700);
-  click(run, parts, 1800);
+  turn(run, parts, -2, 1800);
   click(run, parts, 2100);
-  click(run, parts, 2400);
-  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
 
   parts.lux = 1884.5f;
   holdFor(run, parts, kReadingButtonDown, 2700, 2800);
   holdFor(run, parts, kUntouched, 2810, 2900);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
 
   turn(run, parts, 3, 3000);
-  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.value.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 15.3", parts.shown.middleRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.3", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.rows[1].value.c_str());
 
   holdFor(run, parts, kKnobPushed, 3100, 3900);  // a hold: the main screen again
   holdFor(run, parts, kUntouched, 3910, 4000);
@@ -318,22 +321,42 @@ void test_it_sleeps_after_60_seconds_untouched(void) {
 
 // Calibrating means reading a phone as well, which takes longer than a minute,
 // so with calibration open the meter stays awake for 5 minutes. Calibration is
-// three clicks into the settings. Last touched at 3 s, it is awake until 303 s.
+// two rows back from the first row of the settings, and a click opens it. Last
+// touched at 3 s, it is awake until 303 s.
 void test_with_calibration_open_it_sleeps_after_5_minutes_untouched(void) {
   FakeParts parts;
   Run run(parts);
   switchOn(run, parts);
   holdFor(run, parts, kKnobPushed, 200, 1000);  // a hold: the settings
   holdFor(run, parts, kUntouched, 1010, 1100);
-  click(run, parts, 1200);
+  turn(run, parts, -2, 1200);
   click(run, parts, 1500);
-  click(run, parts, 1800);
-  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
   turn(run, parts, 1, 3000);
 
   holdFor(run, parts, kUntouched, 3010, 302990);
   TEST_ASSERT_FALSE(parts.asleep);
   holdFor(run, parts, kUntouched, 303000, 303010);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// The 5 minutes are for a calibration that is open. With the highlight only
+// on its row the meter sleeps after 60 seconds, as anywhere else. Last touched
+// at 1.2 s, it is awake until 61.2 s.
+void test_with_calibration_highlighted_but_not_open_it_sleeps_after_60_seconds(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kKnobPushed, 200, 1000);  // a hold: the settings
+  holdFor(run, parts, kUntouched, 1010, 1100);
+  turn(run, parts, -2, 1200);
+  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+
+  holdFor(run, parts, kUntouched, 1210, 61190);
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 61200, 61210);
   TEST_ASSERT_TRUE(parts.asleep);
 }
 
@@ -353,22 +376,20 @@ void test_it_sleeps_on_time_when_the_millisecond_count_wraps(void) {
 }
 
 // Set never to sleep, it still stores what changed: a flat battery must not
-// lose it. The sleep setting is the third item in the settings.
+// lose it. Sleep is the fourth row of the settings, after the film, which
+// value is set and the lock, and a click flips it.
 void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   FakeParts parts;
   Run run(parts);
   switchOn(run, parts);
   holdFor(run, parts, kKnobPushed, 200, 1000);  // a hold: the settings
-  for (uint32_t ms = 1100; ms < 1900; ms += 400) {  // two clicks
-    holdFor(run, parts, kUntouched, ms, ms + 190);
-    holdFor(run, parts, kKnobPushed, ms + 200, ms + 390);
-  }
-  holdFor(run, parts, kUntouched, 1900, 2100);
-  TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.middleLeft.c_str());
-  turn(run, parts, 1, 2200);
-  TEST_ASSERT_EQUAL_STRING("never", parts.shown.value.c_str());
+  holdFor(run, parts, kUntouched, 1010, 1100);
+  turn(run, parts, 3, 1200);
+  TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[1].name.c_str());
+  click(run, parts, 1500);
+  TEST_ASSERT_EQUAL_STRING("never", parts.shown.rows[1].value.c_str());
 
-  holdFor(run, parts, kUntouched, 2210, 90000);
+  holdFor(run, parts, kUntouched, 1710, 90000);
   TEST_ASSERT_FALSE(parts.asleep);
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
@@ -460,6 +481,48 @@ void test_it_wakes_with_the_knob_on_the_set_value(void) {
   turn(woken, parts, 1, 200200);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
+}
+
+// A locked camera's knob never rests on the set value. The lock is the third
+// row of the settings, and a click flips it. After a reading the knob is on
+// compensation, which shows even at zero while the knob is on it, and after a
+// wake it is there too. A new meter is at f/8, and compensation goes in thirds
+// of a stop.
+void test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensation(void) {
+  FakeParts parts;
+  Run run(parts);
+  switchOn(run, parts);
+  holdFor(run, parts, kKnobPushed, 200, 1000);  // a hold: the settings
+  holdFor(run, parts, kUntouched, 1010, 1100);
+  turn(run, parts, 2, 1200);
+  click(run, parts, 1500);
+  TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[1].value.c_str());
+  holdFor(run, parts, kKnobPushed, 1800, 2600);  // a hold: the main screen again
+  holdFor(run, parts, kUntouched, 2610, 2700);
+  click(run, parts, 2800);  // on to the camera
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
+
+  parts.lux = 1884.5f;
+  holdFor(run, parts, kReadingButtonDown, 3100, 3200);
+  holdFor(run, parts, kUntouched, 3210, 3300);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+  TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
+  turn(run, parts, 1, 3400);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.middleRight.c_str());
+
+  click(run, parts, 3500);  // on to the camera again, and left to sleep
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
+  holdFor(run, parts, kUntouched, 3710, 70000);
+  TEST_ASSERT_TRUE(parts.asleep);
+
+  Run woken = wake(parts, Woke::OtherControl, 80000);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+  holdFor(woken, parts, kUntouched, 80010, 80100);
+  turn(woken, parts, 1, 80200);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.7", parts.shown.middleRight.c_str());
 }
 
 // The press that woke it does nothing more, however long it lasts.
@@ -571,17 +634,19 @@ int main(void) {
   RUN_TEST(test_a_reading_puts_the_knob_back_on_the_set_value);
   RUN_TEST(test_a_push_of_the_knob_that_began_before_a_reading_was_over_does_nothing);
   RUN_TEST(test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too);
-  RUN_TEST(test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_item);
+  RUN_TEST(test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row);
   RUN_TEST(test_without_a_sensor_it_says_so_for_a_second_and_a_half);
   RUN_TEST(test_a_change_is_stored_3_seconds_after_the_last_touch);
   RUN_TEST(test_it_sleeps_after_60_seconds_untouched);
   RUN_TEST(test_with_calibration_open_it_sleeps_after_5_minutes_untouched);
+  RUN_TEST(test_with_calibration_highlighted_but_not_open_it_sleeps_after_60_seconds);
   RUN_TEST(test_it_sleeps_on_time_when_the_millisecond_count_wraps);
   RUN_TEST(test_set_never_to_sleep_it_stays_awake_and_still_stores);
   RUN_TEST(test_the_time_a_reading_takes_does_not_count_towards_sleeping);
   RUN_TEST(test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed);
   RUN_TEST(test_it_wakes_as_it_was_on_the_main_screen);
   RUN_TEST(test_it_wakes_with_the_knob_on_the_set_value);
+  RUN_TEST(test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensation);
   RUN_TEST(test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press);
   RUN_TEST(test_the_knob_wakes_it_and_changes_nothing);
   RUN_TEST(test_a_control_stuck_as_the_meter_wakes_is_waited_for_only_2_seconds);

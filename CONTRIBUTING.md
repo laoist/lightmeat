@@ -48,8 +48,8 @@ git config core.hooksPath .githooks
 
 Other tools:
 
-- `web/build.sh` builds the simulator into `_site/`. It needs Emscripten, and
-  the screen library fetched by `pio pkg install -e native`.
+- `web/build.sh` builds the simulator into `_site/`. It needs Emscripten,
+  Python 3, and the screen library fetched by `pio pkg install -e native`.
 - `tools/screenshots.py` saves pictures of the simulator page in a few states,
   to look at before changing the page or what the screen shows. How to set it
   up is at the top of the file. With `--docs` it also retakes the two pictures

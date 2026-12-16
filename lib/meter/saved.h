@@ -5,12 +5,12 @@
 #include "meter.h"
 
 // What the meter keeps while it sleeps, so it wakes with everything as it was
-// but the knob, which is back on the set value and so has no place in here. The
+// but the knob, which is back where it rests and so has no place in here. The
 // code that talks to the board's memory stores and loads this as one block of
 // bytes.
 
 struct SavedCamera {
-  uint8_t setsTime;
+  uint8_t setsTime, locked;
   char film[kFilmNameSize];  // its name: see lib/films
   float fNumber, seconds, ratedIso, compensationStops;
 };

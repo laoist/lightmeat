@@ -7,6 +7,7 @@
 // their own tests. Each expected text is what docs/spec-v1.md says the screen
 // shows.
 const assert = require('node:assert');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 require(path.resolve(process.argv[2]))().then((sim) => {
@@ -53,7 +54,22 @@ require(path.resolve(process.argv[2]))().then((sim) => {
 
   run(900, 0, 1);
   run(200);
-  shows('Settings, Set, aperture', 'a hold opens the settings');
+  shows('Settings, Film Acros II (highlighted), Set aperture, Lock off', 'a hold opens the settings');
+
+  // The last row is one turn back from the first. It shows the commit the page
+  // was built from: the first 7 characters of its hash, as git itself gives
+  // it. A page built outside a git checkout says "unknown".
+  let commit = 'unknown';
+  try {
+    const git = { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
+    commit = execFileSync('git', ['rev-parse', 'HEAD'], git).slice(0, 7);
+  } catch (error) {
+    // not a git checkout, or no git
+  }
+  run(10, 0, 0, -1);
+  run(100);
+  shows(`Firmware ${commit}`, 'the last row shows the commit the page was built from');
+
   run(900, 0, 1);
   run(200);
   shows('1 Acros II', 'a second hold leaves them');

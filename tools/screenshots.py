@@ -77,20 +77,51 @@ def main():
         page.click("#click")
         shot("4-knob-on-next-value")
 
-        page.click("#hold")
-        page.wait_for_timeout(1200)
+        def turn(button, clicks):
+            for _ in range(clicks):
+                page.click(button)
+                page.wait_for_timeout(100)
+
+        def click():
+            page.click("#click")
+            page.wait_for_timeout(300)  # the page presses for 150 ms: wait for it to let go
+
+        def hold():
+            page.click("#hold")
+            page.wait_for_timeout(1200)
+
+        # The settings are a list: a turn moves the highlight, and a click
+        # opens the row it is on or flips it.
+        hold()
         shot("5-settings")
-        page.click("#click")  # a click moves to the next setting; a turn would change this one
-        page.wait_for_timeout(300)
-        shot("6-settings-next")
-        page.click("#hold")
-        page.wait_for_timeout(1200)
+        turn("#left", 1)  # back from the first row to the last, which is the commit
+        shot("6-settings-last-rows")
+        turn("#left", 1)
+        click()  # calibration, open: its value is highlighted, with the EV beside it
+        shot("7-settings-row-open")
+        click()
+        turn("#right", 2)
+        click()  # the film row opens the list of films
+        shot("8-film-list")
+        turn("#right", 5)  # Fomapan 400, the longest name
+        shot("9-film-list-longest-name")
+        hold()  # leaves with the film as it was
+
+        # A locked camera after a reading: the knob is on compensation.
+        hold()
+        turn("#right", 2)
+        click()
+        shot("10-settings-lock-on")
+        hold()
+        page.click("#read")
+        page.wait_for_timeout(4000)
+        shot("11-locked-after-reading")
 
         page.check("#real")
-        shot("7-real-size")
+        shot("12-real-size")
 
         page.clock.fast_forward(61000)
-        shot("8-asleep")
+        shot("13-asleep")
 
         if "--docs" in sys.argv:
             # A new meter stopped down to f/16, after one reading in poor light:

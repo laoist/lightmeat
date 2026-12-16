@@ -5,6 +5,7 @@
 
 #include "display.h"
 #include "meter.h"
+#include "screen.h"
 
 // The drawing is done into the real screen library's buffer, with no screen
 // attached, so these tests see the same 128 x 64 dots the meter will show.
@@ -25,11 +26,13 @@ int litDots() {
   return count;
 }
 
-int litAtLeftEdge() {
+int litInColumn(int x) {
   int count = 0;
-  for (int y = 0; y < 64; y++) count += lit(0, y);
+  for (int y = 0; y < 64; y++) count += lit(x, y);
   return count;
 }
+
+int litAtLeftEdge() { return litInColumn(0); }
 
 // Prints the screen, two rows of dots to a line of text. Run the test program
 // with LIGHTMEAT_SHOW set to see it.
@@ -125,31 +128,89 @@ void test_the_longest_text_in_each_place_fits(void) {
     show(time);
     TEST_ASSERT_TRUE_MESSAGE(fits, time);
   }
+}
 
-  // The Film setting, with each film in turn as its value.
+// Every row of the settings, with each film loaded in turn, and the knob on
+// each row in turn so that every row is drawn in each of its places. The
+// custom films are given the longest numbers they can hold: ISO 6400, a
+// threshold of 120 s and an exponent of 2.00 (docs/spec-v1.md, "Film and
+// reciprocity").
+void test_every_row_of_the_settings_fits_for_every_film(void) {
   LoadedFilm film;
   do {
     Meter meter = newMeter();
+    for (Film& custom : meter.customFilms) {
+      custom.boxSpeed = 6400.0f;
+      custom.reciprocity = {120.0f, 2.0f};
+    }
     meter.cameras[0].film = film;
-    meter.inSettings = true;
-    meter.setting = Setting::Film;
-    ScreenText settings = screenText(meter);
-    bool fits = drawScreen(&display, settings);
-    if (settings.value == "Fomapan 400") show("film setting");
-    TEST_ASSERT_TRUE_MESSAGE(fits, settings.value.c_str());
+    hold(meter);
+    do {
+      ScreenText text = screenText(meter);
+      bool fits = drawScreen(&display, text);
+      if (text.rows[0].value == "Fomapan 400" && text.highlightedRow == 0) show("settings");
+      if (text.rows[text.highlightedRow].name == "Exponent") show("a custom film's rows");
+      TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+      turn(meter, 1);
+    } while (meter.setting != Setting::Film);
     film = turnFilm(film, 1);
   } while (film != LoadedFilm());
+}
 
-  // Calibration, which has the EV beside its name.
-  text = ScreenText{};
+// The list of films, with the knob on each film in turn. The custom films
+// have the longest box speed there is, ISO 6400.
+void test_every_row_of_the_film_list_fits(void) {
+  Meter meter = newMeter();
+  for (Film& custom : meter.customFilms) custom.boxSpeed = 6400.0f;
+  hold(meter);
+  click(meter);
+  do {
+    ScreenText text = screenText(meter);
+    bool fits = drawScreen(&display, text);
+    if (text.rows[text.highlightedRow].name == "Fomapan 400") show("film list");
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+    turn(meter, 1);
+  } while (meter.chosenFilm != LoadedFilm());
+}
+
+// The top line of a list: its name at the left, and at the right a reading
+// being taken or the missing sensor. Under it, calibration open with the
+// longest EV there could be beside its value.
+void test_the_longest_top_line_of_a_list_fits(void) {
+  ScreenText text{};
   text.topLeft = "Settings";
-  text.middleLeft = "Calibrate";
-  text.middleRight = "EV -12.3";
-  text.value = "-5.0";
-  text.highlighted = Piece::Value;
-  bool fits = drawScreen(&display, text);
-  show("calibration");
-  TEST_ASSERT_TRUE(fits);
+  text.rows[0] = {"Sleep", "after 60s"};
+  text.rows[1] = {"EV -12.3", "-5.0"};
+  text.rows[2] = {"Firmware", "1234abc+"};
+  text.highlighted = Piece::RowValue;
+  text.highlightedRow = 1;
+  const char* const longest[] = {"no sensor", "..."};
+  for (const char* topRight : longest) {
+    text.topRight = topRight;
+    bool fits = drawScreen(&display, text);
+    show(topRight);
+    TEST_ASSERT_TRUE_MESSAGE(fits, topRight);
+  }
+}
+
+// A highlighted row is dark text on a block lit from one edge of the screen
+// to the other. Text keeps a dot from each edge, so nothing else lights them.
+// Once the row is open only its value is on a lit block, at the right.
+void test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value(void) {
+  Meter meter = newMeter();
+  hold(meter);
+  turn(meter, -2);  // calibration
+  drawScreen(&display, screenText(meter));
+  show("a highlighted row");
+  TEST_ASSERT_GREATER_THAN(0, litInColumn(0));
+  TEST_ASSERT_EQUAL(litInColumn(0), litInColumn(127));
+  TEST_ASSERT_EQUAL(litInColumn(0), litInColumn(64));  // between the name and the value too
+
+  click(meter);
+  drawScreen(&display, screenText(meter));
+  show("an open row");
+  TEST_ASSERT_EQUAL(0, litInColumn(0));
+  TEST_ASSERT_GREATER_THAN(0, litInColumn(127));
 }
 
 void test_the_waiting_screens_fit(void) {
@@ -157,6 +218,12 @@ void test_the_waiting_screens_fit(void) {
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, true)));
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
   show("no sensor");
+
+  hold(meter);  // the settings, and then the list of films
+  TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
+  show("no sensor, in the settings");
+  click(meter);
+  TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
 }
 
 int main(void) {
@@ -165,6 +232,10 @@ int main(void) {
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
+  RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
+  RUN_TEST(test_every_row_of_the_film_list_fits);
+  RUN_TEST(test_the_longest_top_line_of_a_list_fits);
+  RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);
   RUN_TEST(test_the_waiting_screens_fit);
   return UNITY_END();
 }

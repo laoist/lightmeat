@@ -12,14 +12,15 @@ const int kCameraCount = 4;
 enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
 
-// What the knob changes in the settings, in click order. The three custom film
-// items are there only while the selected camera has a custom film loaded.
-enum class Setting { Set, Film, BoxSpeed, Threshold, Exponent, Sleep, Calibration };
-const int kSettingCount = 7;
+// The rows of the settings, in order. The three custom film rows are there
+// only while the selected camera has a custom film loaded.
+enum class Setting { Film, Set, Lock, BoxSpeed, Threshold, Exponent, Sleep, Calibration, Commit };
+const int kSettingCount = 9;
 
 struct CameraSlot {
   Camera camera;    // its reciprocity is filled in from the film when a result is worked out
   LoadedFilm film;  // lib/films says which film that is
+  bool locked;      // the knob never rests on its set value
 };
 
 const unsigned kSleepSeconds = 60;  // untouched this long, a meter that sleeps does
@@ -38,7 +39,12 @@ struct Meter {
 
   bool inSettings;
   Field field;
-  Setting setting;
+  Setting setting;  // the row of the settings the knob is on
+  // That row is open, so turning changes its value. The film row, open, is the
+  // list of films.
+  bool settingOpen;
+  // The film the knob is on in the list of films. It is not loaded until a click.
+  LoadedFilm chosenFilm;
 };
 
 Meter newMeter();
@@ -46,11 +52,17 @@ Meter newMeter();
 void turn(Meter& meter, int clicks);
 void click(Meter& meter);
 void hold(Meter& meter);
-// The reading button is pressed: the knob goes back to the set value, so that
-// "press, then turn" always changes that. The settings stay as they are. The
-// reading comes later, with takeReading, if the sensor gives one.
-void pressReadingButton(Meter& meter);
+// Puts the knob where it rests on the main screen: on the set value, or on
+// compensation when the selected camera is locked. A press of the reading
+// button does this, so that "press, then turn" always changes the same thing,
+// and so does waking. The settings stay as they are. The reading comes later,
+// with takeReading, if the sensor gives one.
+void restKnob(Meter& meter);
 void takeReading(Meter& meter, float lux);
+
+// The row of the settings `clicks` on from this one as the knob turns: through
+// the rows there are now, and round to the first again.
+Setting turnSetting(const Meter& meter, Setting setting, int clicks);
 
 // All of these are for the selected camera and the held reading.
 const Film& loadedFilm(const Meter& meter);

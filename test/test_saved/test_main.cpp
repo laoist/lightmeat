@@ -6,7 +6,7 @@
 #include "saved.h"
 #include "screen.h"
 
-// The meter must wake as it was, with the knob back on the set value
+// The meter must wake as it was, with the knob back where it rests
 // (docs/spec-v1.md, "Power and memory"), and must never trust what it reads
 // back from memory.
 
@@ -15,31 +15,49 @@ void tearDown(void) {}
 
 namespace {
 
+// Locks the selected camera: the lock is the third row of the settings, and a
+// click flips it.
+void lock(Meter& meter) {
+  hold(meter);
+  turn(meter, 2);
+  click(meter);
+  hold(meter);
+}
+
 // A meter with something other than the starting value everywhere.
 Meter usedMeter() {
   Meter meter = newMeter();
   turn(meter, 6);  // camera 1: f/16
-  click(meter);
+  lock(meter);     // and locked, which moves the knob on to compensation
   turn(meter, 4);  // compensation +1.3
   click(meter);
   click(meter);
   turn(meter, -3);  // rated ISO 50
-  click(meter);  // round past the set value and compensation to the camera
-  click(meter);
+  click(meter);  // round past the locked set value to compensation, then the camera
   click(meter);
   turn(meter, 2);  // on to camera 3
   hold(meter);
-  turn(meter, 1);  // camera 3 sets the time
+  click(meter);     // the list of films
+  turn(meter, -3);  // back from the first film to Custom 2
+  click(meter);     // loaded, and the main screen again
+  hold(meter);
+  turn(meter, 1);
+  click(meter);  // camera 3 sets the time
+  turn(meter, 2);
   click(meter);
-  turn(meter, -3);  // film: Custom 2
+  turn(meter, 6);  // Custom 2's box speed: 400
   click(meter);
-  turn(meter, 6);  // its box speed: 400
+  turn(meter, 1);
   click(meter);
   turn(meter, 2);  // its threshold: 4 s
   click(meter);
+  turn(meter, 1);
+  click(meter);
   turn(meter, 31);  // its exponent: 1.31
   click(meter);
-  turn(meter, 1);  // never sleeps
+  turn(meter, 1);
+  click(meter);  // never sleeps
+  turn(meter, 1);
   click(meter);
   turn(meter, -7);  // calibration -0.7
   hold(meter);
@@ -47,14 +65,19 @@ Meter usedMeter() {
   return meter;
 }
 
-// Loads a film in the selected camera as the user would: in the settings,
-// turning the knob on the film until it comes up.
+// Loads a film in the selected camera as the user would: the settings open on
+// the film row, a click opens the list of films, turning moves through it and
+// a click loads the film the highlight is on.
 void load(Meter& meter, const char* name) {
   hold(meter);
   click(meter);
-  for (int i = 0; i < 100 && std::strcmp(loadedFilm(meter).name, name) != 0; i++) turn(meter, 1);
+  for (int i = 0; i < 100; i++) {
+    ScreenText screen = screenText(meter);
+    if (screen.rows[screen.highlightedRow].name == name) break;
+    turn(meter, 1);
+  }
+  click(meter);
   TEST_ASSERT_EQUAL_STRING(name, loadedFilm(meter).name);
-  hold(meter);
 }
 
 Meter savedAndRestored(const Meter& meter) {
@@ -80,7 +103,7 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   TEST_ASSERT_TRUE(screenText(after).highlighted == Piece::MiddleLeft);
 
   // The knob apart, every camera shows what it showed before, and so does each
-  // item of its settings.
+  // row of its settings.
   before.field = Field::SetValue;
   for (int camera = 0; camera < kCameraCount; camera++) {
     before.selectedCamera = camera;
@@ -194,6 +217,46 @@ void test_a_stored_film_that_is_not_known_gives_the_first_film(void) {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[0].camera.compensationStops);
 }
 
+// Cameras 1 and 3 are locked, and 2 and 4 are not. The meter wakes on camera
+// 3, so with the knob on compensation, which shows even at zero while the
+// knob is on it. On camera 2 the knob rests on the set value.
+void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
+  Meter meter = newMeter();
+  lock(meter);
+  click(meter);  // from compensation to the camera
+  turn(meter, 2);
+  lock(meter);
+  TEST_ASSERT_EQUAL_STRING("3 Acros II", screenText(meter).topLeft.c_str());
+
+  Meter restored = savedAndRestored(meter);
+  TEST_ASSERT_TRUE(restored.cameras[0].locked);
+  TEST_ASSERT_FALSE(restored.cameras[1].locked);
+  TEST_ASSERT_TRUE(restored.cameras[2].locked);
+  TEST_ASSERT_FALSE(restored.cameras[3].locked);
+
+  TEST_ASSERT_EQUAL_STRING("3 Acros II", screenText(restored).topLeft.c_str());
+  TEST_ASSERT_TRUE(screenText(restored).highlighted == Piece::MiddleRight);
+  TEST_ASSERT_EQUAL_STRING("0.0", screenText(restored).middleRight.c_str());
+
+  turn(meter, -1);  // the knob is still on the camera: back to camera 2
+  TEST_ASSERT_EQUAL_STRING("2 Acros II", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_TRUE(screenText(savedAndRestored(meter)).highlighted == Piece::MiddleLeft);
+}
+
+// The lock changed what the block holds, so its layout number went from 3 to
+// 4. A block with any other number is not read, whatever its check: here the
+// number the firmware before this one wrote, with every check there is.
+void test_a_block_from_another_layout_gives_a_new_meter(void) {
+  Saved saved = saveMeter(usedMeter());
+  TEST_ASSERT_EQUAL(4, saved.layout);
+
+  saved.layout = 3;
+  for (int check = 0; check <= 0xFFFF; check++) {
+    saved.check = static_cast<uint16_t>(check);
+    assertSameScreen(newMeter(), restoreMeter(&saved, sizeof saved));
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value);
@@ -201,5 +264,7 @@ int main(void) {
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
   RUN_TEST(test_a_loaded_film_is_stored_as_its_name);
   RUN_TEST(test_a_stored_film_that_is_not_known_gives_the_first_film);
+  RUN_TEST(test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own);
+  RUN_TEST(test_a_block_from_another_layout_gives_a_new_meter);
   return UNITY_END();
 }

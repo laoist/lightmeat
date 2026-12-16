@@ -20,7 +20,7 @@ A test's expected value comes from the spec, a maker's data sheet or a sum worke
 
 ## What the screen says comes from the screen code
 
-Every fixed word the meter shows, and every choice of what to show, is in `lib/meter/screen`: "too dark", a setting's name, whether a result is an aperture, a shutter speed or an exact time, whether a leftover is shown at all. `lib/screen_text` only writes numbers: it is handed a time, an f-number or a number of thirds of a stop and writes it, and knows nothing of a camera or a result. So a new word goes in `screen`, and a new way of writing a number goes in `screen_text`. A film's name is the one thing on the screen from elsewhere: it comes with the film, from `lib/films`.
+Every fixed word the meter shows, and every choice of what to show, is in `lib/meter/screen`: "too dark", a setting's name, whether a result is an aperture, a shutter speed or an exact time, whether a leftover is shown at all. `lib/screen_text` only writes numbers: it is handed a time, an f-number or a number of thirds of a stop and writes it, and knows nothing of a camera or a result. So a new word goes in `screen`, and a new way of writing a number goes in `screen_text`. Two things on the screen come from elsewhere. A film's name comes with the film, from `lib/films`. The firmware's commit comes from the build, as `tools/commit.py` writes it, and `screen` refuses one too long for its row.
 
 None of the meter's words are anywhere else. The line of words the simulator gives a screen reader, and what it says for a sleeping meter, come from `lib/meter/screen` too, so `web/sim.cpp` and `src/` word nothing. Text assembled outside the screen code skips the test that checks it fits the display.
 

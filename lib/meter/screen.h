@@ -9,14 +9,33 @@
 //
 // Every word the meter shows, and every choice of what to show, is made in
 // here. Only the writing of a number is left to lib/screen_text.
-enum class Piece { TopLeft, TopRight, MiddleLeft, MiddleRight, Value };
+enum class Piece {
+  TopLeft,
+  TopRight,
+  MiddleLeft,
+  MiddleRight,
+  Row,       // a whole row of a list
+  RowValue,  // the value of a row that is open
+};
+
+// One row of a list: a name at the left and its value at the right.
+struct Row {
+  std::string name, value;
+};
+
+// A list shows this many rows at a time: the one the knob is on, the row
+// before it and the row after it.
+const int kRowCount = 3;
 
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
   std::string reciprocityMark;  // small, beside the large piece
-  std::string value;            // a setting's value: medium, in place of the large piece
+  // A list: the settings, or the films. Its rows take the place of everything
+  // under the top line, and the main screen has none.
+  Row rows[kRowCount];
   Piece highlighted;
+  int highlightedRow;  // which of the rows, when the highlight is on a row or its value
 };
 
 // Whether two screens show the same: every piece, and the highlight.
@@ -29,7 +48,9 @@ ScreenText screenText(const Meter& meter);
 ScreenText waitingText(const Meter& meter, bool sensorFound);
 
 // A screen as one line of words, for someone who cannot see it: each piece
-// that says something, in reading order, with a comma after it.
+// that says something, in reading order, with a comma after it. A row of a
+// list is one piece, its name and then its value, and the row the knob is on
+// is said to be highlighted, or open.
 std::string screenWords(const ScreenText& screen);
 
 // What to say in its place while the meter is asleep and the screen is dark.

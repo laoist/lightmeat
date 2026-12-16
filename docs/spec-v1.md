@@ -31,20 +31,21 @@ v1 is done when one working unit exists and someone else could build it from thi
 ### Cameras
 
 - The meter stores four **cameras**, numbered 1 to 4. They have no names.
-- Each camera carries its aperture or time setting, its loaded **film**, its **rated ISO** and its **compensation**. Switching camera switches all of them.
+- Each camera carries its aperture or time setting, its loaded **film**, its **rated ISO**, its **compensation** and its **lock**. Switching camera switches all of them.
 - Every camera works the same way, whether it has a lens or a pinhole. The user sets either the aperture or the time and the meter gives the other.
   - Apertures are in thirds of a stop from f/1 to f/1024. A pinhole camera is a camera left at its one aperture, to the nearest third of a stop.
   - The times that can be set are the shutter speeds from 1/8000 s to 1 s in full stops, then 2, 4, 8, 15, 30 and 60 s.
   - A result is the nearest setting on the scale, with the leftover shown beside it in thirds of a stop, such as "1/125 +0.3". Thirds are written as cameras show them: 0.3 for a third and 0.7 for two thirds.
   - Times longer than 1 second are exact, such as "2m 14s".
   - When the result is off the end of a scale, the meter gives the end of the scale (1/8000 s, f/1 or f/1024) and the leftover says by how many thirds of a stop it is out.
+- A camera can be locked, so that its set value is not changed by accident. On a locked camera the knob never rests on the set value: a click passes over it, and after a reading or a wake the knob is on compensation. Nothing on the main screen marks a locked camera; the lock shows as on or off in the settings. A pinhole camera is a camera that is locked. It is still a camera like any other; see [ADR 0002](adr/0002-every-camera-works-the-same-way.md).
 
 ### Film and reciprocity
 
 - A film is a name, a **box speed** and a reciprocity correction.
 - The reciprocity correction is a threshold and an exponent `p`. Above the threshold, **corrected time** = threshold × (**metered time** ÷ threshold) ^ `p`; at or below it, nothing changes. With a threshold of 1 second this is the metered time raised to `p`. See [ADR 0001](adr/0001-reciprocity-as-threshold-and-exponent.md).
 - The rated ISO starts at box speed and can be changed per camera, from ISO 1 to 6400 in thirds of a stop. Exposures are calculated from the rated ISO.
-- Loading a different film in a camera resets its rated ISO to the new film's box speed. Compensation stays as it was. Changing a custom film's box speed does the same in every camera that has it loaded.
+- Loading a different film in a camera resets its rated ISO to the new film's box speed. Compensation stays as it was. Changing a custom film's box speed does the same in every camera that has it loaded. Loading the film that is loaded already changes nothing.
 - Compensation is one value per camera, from −5 to +20 stops in thirds. Positive means more exposure: a 3-stop ND filter is +3.
 - Reciprocity correction applies to every camera. When the user sets the time, that time is the real time on the shutter, and the meter works the correction backwards to find the aperture.
 - Only the corrected time is shown. A small "R" beside it says that reciprocity correction has lengthened it.
@@ -69,7 +70,7 @@ How closely each maker's figures are followed:
 - Acros II follows Fuji's single step to within a quarter of a stop.
 - Portra 400 is uncorrected at every length, because Kodak publishes nothing past 1 second.
 
-On the meter, the knob goes through the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so "Delta 3200" comes after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
+On the meter, the list of films has the built-in films in alphabetical order by the name shown, whatever their maker: capitals are ignored, and a number in a name counts as a number, so "Delta 3200" comes after "Delta 400". The four custom films come after the built-in ones. A new meter has the first film loaded in every camera, which is Acros II.
 
 There are four **custom film** slots, named "Custom 1" to "Custom 4", entered on the meter as numbers only: a box speed from ISO 1 to 6400, a threshold of 0.5, 1, 2, 4, 8, 15, 30, 60 or 120 s, and an exponent from 1.00 to 2.00. A new named film is added by contributing to the built-in list.
 
@@ -87,15 +88,35 @@ f/256              +3.0
 - Middle: the value the user set at the left, and the compensation at the right when it is not zero. While the knob is on the compensation it shows even at zero, as "0.0".
 - Bottom: the result, large, at the left. At the right, small, are its leftover and under that an "R" when reciprocity correction has lengthened the time.
 
-There are three sizes of text: small, large for the result, and a medium size for a setting's value, which is the largest in which the longest film name fits. Every piece always has the same size and the same place, whatever it says, so the longest thing each piece can say has to fit; tests check that it does.
+There are two sizes of text: small, and large for the result. Every piece always has the same size and the same place, whatever it says, so the longest thing each piece can say has to fit; tests check that it does.
 
 Times are written "2.4s" under 10 seconds, "37s" up to a minute, "2m 14s" up to an hour and "4h 12m" beyond.
 
-Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, the camera and the rated ISO, in that order and round again, and turning changes the highlighted one.
+Pressing the knob and letting go within 0.6 seconds is a click; keeping it pressed for 0.6 seconds is a hold. On this screen a click of the knob moves between the set value, compensation, the camera and the rated ISO, in that order and round again, and turning changes the highlighted one. On a locked camera the click passes over the set value.
 
-Pressing the reading button puts the knob back on the set value, and so does waking, so a turn made straight after a reading or a wake changes the set value and nothing else. The knob goes back at the press, whether or not the reading then succeeds. A reading taken in the settings leaves them open on the same item, since calibrating needs readings; the knob is on the set value once they are left.
+Pressing the reading button puts the knob back on the set value, and so does waking, so a turn made straight after a reading or a wake changes the set value and nothing else. The knob goes back at the press, whether or not the reading then succeeds. On a locked camera it goes to compensation instead, which shows while the knob is on it, even at zero. A reading taken in the settings leaves them as they were, on the same row and with that row still open if it was, since calibrating needs readings; the knob is back where it rests once they are left.
 
-Holding the knob opens the settings, where a click moves to the next item and turning changes it. Each item shows its name small and its value in the medium size. The items are: whether the aperture or the time is set, the film, the sleep setting and calibration ("Calibrate"). While the film loaded is a custom film, its box speed, threshold and exponent come straight after the film, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction. Calibration moves in tenths of a stop, from −5 to +5. Holding again leaves the settings.
+Holding the knob opens the settings, which are a list:
+
+```
+Settings
+Film           Acros II
+Set            aperture
+Lock                off
+```
+
+- Under the list's name three rows show at a time, each a name at the left and its value at the right, in the small text. The row the knob is on is highlighted from edge to edge. It shows with the row before it and the row after it. The first row has none before it and the last none after, so each of those shows with the two rows beyond it, and the list is seen to end there.
+- Turning moves the highlight, and the list joins at its ends.
+- A click opens the row: only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening.
+- The rows, in order: the film ("Film"), which value is set ("Set", aperture or time), the lock ("Lock", on or off), sleep ("Sleep", after 60s or never), calibration ("Calibrate") and the firmware's commit ("Firmware"). While the film loaded is a custom film, its box speed, threshold and exponent come after the lock, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction.
+- The film row opens the list of films, under the name "Film": each film with its box speed, starting at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen. A hold leaves with the film as it was.
+- On a locked camera the row for which value is set does nothing. Unlock the camera first.
+- Calibration moves in tenths of a stop, from −5 to +5. While its row is open, the EV of the held reading shows beside its value, in place of the row's name, as "EV 15.3".
+- The last row shows the commit the firmware was built from, as a short hash of 7 characters. A "+" after it says that files had changed since that commit, and a build that could not tell its commit says "unknown". The row cannot be opened. The simulator shows the commit its page was built from.
+- While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line.
+- Holding the knob leaves the settings, from anywhere in them.
+
+The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it.
 
 Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
 
@@ -103,18 +124,18 @@ The settings are a first version, to be refined once they can be tried on the re
 
 ### Power and memory
 
-- The meter sleeps after 60 seconds untouched, and after 5 minutes while calibration is open. The time a reading takes does not count. A setting can stop it sleeping at all.
+- The meter sleeps after 60 seconds untouched, and after 5 minutes while calibration's row is open. The time a reading takes does not count. A setting can stop it sleeping at all.
 - The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. After waking, the controls do nothing until every one of them has been let go, or 2 seconds have passed.
 - A control that is stuck closed when the meter goes to sleep, such as a button pressed in a bag, is left out of the controls that can wake it, so it cannot keep the meter awake. It stays left out until something else wakes the meter.
 - If every control is closed when it goes to sleep, nothing could wake it, so it wakes by itself after 10 seconds. If they are all still closed it sleeps again at once, without lighting the screen.
-- It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob on the set value, wherever it was: the knob's place is not stored.
+- It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob where it rests, wherever it was: on the set value, or on compensation for a locked camera. The knob's place is not stored. Each camera's lock is.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
 - There is no power switch.
 
 ### Calibration
 
-Each unit needs **calibration** once: a single adjustment in stops, stored on the meter. It is set by pointing the meter and a trusted phone metering app at the same evenly lit wall and adjusting until the **EV** figures agree. The calibration screen is the only place the EV is shown.
+Each unit needs **calibration** once: a single adjustment in stops, stored on the meter. It is set by pointing the meter and a trusted phone metering app at the same evenly lit wall and adjusting until the **EV** figures agree. The calibration row of the settings, while it is open, is the only place the EV is shown.
 
 ## Build
 
@@ -130,6 +151,8 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
 | Sensor driver | Adafruit VEML7700 library, automatic range | It already steps the sensor's sensitivity up and down the way Vishay's application note describes |
 | Simulator | The firmware's own code compiled for the browser, published with GitHub Pages | The design can be tried before the parts exist; see [ADR 0003](adr/0003-one-codebase-for-board-tests-and-simulator.md) |
+
+The firmware is told the commit it is built from as it is built. `tools/commit.py` asks git for it; PlatformIO runs that before it builds for the board, and `web/build.sh` before it builds the simulator. The tests are built with a stand-in, so that what they expect does not change with each commit.
 
 ### Wiring
 

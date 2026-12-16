@@ -6,7 +6,21 @@
 #include "scales.h"
 #include "screen_text.h"
 
+// The commit the firmware was built from, as a short hash. Each build gives
+// its own (tools/commit.py), and one that gives none says so.
+#ifndef LIGHTMEAT_COMMIT
+#define LIGHTMEAT_COMMIT ""
+#endif
+// The tests draw the row with a stand-in of this length, so no build may give more.
+static_assert(sizeof(LIGHTMEAT_COMMIT) <= sizeof("1234567+"),
+              "the commit is at most 7 characters and a mark");
+
 namespace {
+std::string commitText() {
+  std::string commit = LIGHTMEAT_COMMIT;
+  return commit.empty() ? "unknown" : commit;
+}
+
 // The set value: an aperture, or a time. A set time of a second or less is a
 // marking on the shutter scale, and a longer one is whole seconds.
 std::string setValueText(const Camera& camera) {
@@ -35,55 +49,84 @@ void fillInResult(ScreenText& screen, const Camera& camera, const Exposure& expo
   if (exposure.correctedSeconds > exposure.meteredSeconds) screen.reciprocityMark = "R";
 }
 
-// The settings show one item at a time: its name small, and its value in the
-// medium size, which is the largest that fits the longest film name.
-ScreenText settingsText(const Meter& meter) {
-  const Camera& camera = meter.cameras[meter.selectedCamera].camera;
+// One row of the settings: its name, and its value for the selected camera.
+Row settingRow(const Meter& meter, Setting setting) {
+  const CameraSlot& slot = meter.cameras[meter.selectedCamera];
   const Film& film = loadedFilm(meter);
-  ScreenText screen{};
-  screen.topLeft = "Settings";
-  screen.highlighted = Piece::Value;
-  switch (meter.setting) {
-    case Setting::Set:
-      screen.middleLeft = "Set";
-      screen.value = camera.set == Set::Aperture ? "aperture" : "time";
-      break;
+  switch (setting) {
     case Setting::Film:
-      screen.middleLeft = "Film";
-      screen.value = film.name;
-      break;
+      return {"Film", film.name};
+    case Setting::Set:
+      return {"Set", slot.camera.set == Set::Aperture ? "aperture" : "time"};
+    case Setting::Lock:
+      return {"Lock", slot.locked ? "on" : "off"};
     case Setting::BoxSpeed:
-      screen.middleLeft = "Box speed";
-      screen.value = isoText(film.boxSpeed);
-      break;
+      return {"Box speed", isoText(film.boxSpeed)};
     case Setting::Threshold:
-      screen.middleLeft = "Threshold";
-      screen.value = secondsText(film.reciprocity.thresholdSeconds);
-      break;
+      return {"Threshold", secondsText(film.reciprocity.thresholdSeconds)};
     case Setting::Exponent:
-      screen.middleLeft = "Exponent";
-      screen.value = exponentText(film.reciprocity.exponent);
-      break;
+      return {"Exponent", exponentText(film.reciprocity.exponent)};
     case Setting::Sleep:
-      screen.middleLeft = "Sleep";
-      screen.value = meter.sleeps ? "after " + secondsText(kSleepSeconds) : "never";
-      break;
-    case Setting::Calibration:
-      screen.middleLeft = "Calibrate";
-      screen.value = stopsText(meter.calibrationStops);
-      if (meter.hasReading && !readingTooDark(meter)) {
-        screen.middleRight = "EV " + evText(readingEv(meter));
-      }
-      break;
+      return {"Sleep", meter.sleeps ? "after " + secondsText(kSleepSeconds) : "never"};
+    case Setting::Calibration: {
+      // While the row is open the EV of the held reading takes the place of
+      // its name, beside the value, to be turned until it matches a reference.
+      // It is shown nowhere else.
+      bool showEv = meter.settingOpen && meter.setting == setting && meter.hasReading &&
+                    !readingTooDark(meter);
+      return {showEv ? "EV " + evText(readingEv(meter)) : "Calibrate",
+              stopsText(meter.calibrationStops)};
+    }
+    case Setting::Commit:
+      return {"Firmware", commitText()};
+  }
+  return {};
+}
+
+// Where the row the knob is on sits among the rows shown: in the middle, with
+// the row before it above and the row after it below. The first row of a list
+// has none before it and the last has none after, so there it sits at that
+// end with the two rows beyond it, and the list is seen to end.
+int placeInRows(bool first, bool last) { return first ? 0 : last ? kRowCount - 1 : 1; }
+
+// The list of films, each with its box speed. lib/films knows their order: a
+// new LoadedFilm is the first of them, and the one before it is the last.
+ScreenText filmListText(const Meter& meter) {
+  ScreenText screen{};
+  screen.topLeft = "Film";
+  screen.highlighted = Piece::Row;
+  LoadedFilm first;
+  screen.highlightedRow =
+      placeInRows(meter.chosenFilm == first, meter.chosenFilm == turnFilm(first, -1));
+  for (int i = 0; i < kRowCount; i++) {
+    const Film& film =
+        filmOf(turnFilm(meter.chosenFilm, i - screen.highlightedRow), meter.customFilms);
+    screen.rows[i] = {film.name, isoText(film.boxSpeed)};
   }
   return screen;
 }
 
-// Every piece of a screen, in the order it is read out. The one list of them:
-// a new piece goes in here to be compared and to be said.
-std::array<std::string, 8> pieces(const ScreenText& screen) {
-  return {screen.topLeft, screen.topRight, screen.middleLeft, screen.middleRight,
-          screen.large,   screen.value,    screen.leftover,   screen.reciprocityMark};
+// The settings are a list. The row the knob is on is highlighted, and once a
+// click has opened it, only its value is.
+ScreenText settingsText(const Meter& meter) {
+  if (meter.settingOpen && meter.setting == Setting::Film) return filmListText(meter);
+  ScreenText screen{};
+  screen.topLeft = "Settings";
+  screen.highlighted = meter.settingOpen ? Piece::RowValue : Piece::Row;
+  int place = static_cast<int>(meter.setting);  // the first and last rows are always there
+  screen.highlightedRow = placeInRows(place == 0, place == kSettingCount - 1);
+  for (int i = 0; i < kRowCount; i++) {
+    screen.rows[i] =
+        settingRow(meter, turnSetting(meter, meter.setting, i - screen.highlightedRow));
+  }
+  return screen;
+}
+
+// Every piece of a screen but its rows, in the order it is read out. The one
+// list of them: a new piece goes in here to be compared and to be said.
+std::array<std::string, 7> pieces(const ScreenText& screen) {
+  return {screen.topLeft, screen.topRight, screen.middleLeft,     screen.middleRight,
+          screen.large,   screen.leftover, screen.reciprocityMark};
 }
 }  // namespace
 
@@ -128,19 +171,36 @@ ScreenText screenText(const Meter& meter) {
 
 ScreenText waitingText(const Meter& meter, bool sensorFound) {
   ScreenText screen = screenText(meter);
-  screen.large = sensorFound ? "..." : "no sensor";
-  screen.leftover = screen.reciprocityMark = screen.value = "";
+  // A list has no result to give way, so there it goes at the right of the
+  // top line.
+  std::string& waiting = meter.inSettings ? screen.topRight : screen.large;
+  waiting = sensorFound ? "..." : "no sensor";
+  screen.leftover = screen.reciprocityMark = "";
   return screen;
 }
 
 bool operator==(const ScreenText& one, const ScreenText& other) {
-  return pieces(one) == pieces(other) && one.highlighted == other.highlighted;
+  for (int i = 0; i < kRowCount; i++) {
+    if (one.rows[i].name != other.rows[i].name || one.rows[i].value != other.rows[i].value) {
+      return false;
+    }
+  }
+  return pieces(one) == pieces(other) && one.highlighted == other.highlighted &&
+         one.highlightedRow == other.highlightedRow;
 }
 
 std::string screenWords(const ScreenText& screen) {
   std::string words;
   for (const std::string& piece : pieces(screen)) {
     if (!piece.empty()) words += piece + ", ";
+  }
+  for (int i = 0; i < kRowCount; i++) {
+    const Row& row = screen.rows[i];
+    if (row.name.empty()) continue;
+    words += row.name + " " + row.value;
+    if (i == screen.highlightedRow && screen.highlighted == Piece::Row) words += " (highlighted)";
+    if (i == screen.highlightedRow && screen.highlighted == Piece::RowValue) words += " (open)";
+    words += ", ";
   }
   return words;
 }

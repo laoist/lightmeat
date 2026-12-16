@@ -98,14 +98,14 @@ Each meter needs calibration once. It is stored on the meter and survives a flat
 
 1. On a phone, open a metering app that shows the EV at ISO 100. If it shows only an aperture and a time, set it to ISO 100 and use EV = log2(aperture² ÷ time): f/8 at 1/125 s is EV 13, and each stop more light is one EV more.
 2. Find an evenly lit, plain wall, larger than both the meter and the phone can see, and stand so that no shadow of yours falls on it.
-3. Hold the knob for 0.6 seconds to open the settings, then click until the screen says "Calibrate".
-4. Point the front face of the meter at the wall and press the reading button. "EV" and a figure appear at the right.
+3. Hold the knob for 0.6 seconds to open the settings. Turn it back two clicks, so that "Calibrate" is highlighted, and click to open that row: its value is then highlighted.
+4. Point the front face of the meter at the wall and press the reading button. "EV" and a figure take the place of "Calibrate", beside the adjustment.
 5. Point the phone at the same part of the wall from the same place and read its EV.
 6. Turn the knob until the meter's EV agrees with the phone's. Each click is a tenth of a stop, and the figure follows as you turn; there is no need to take another reading.
 7. Take a second reading of a brighter or darker wall to see that the two still agree.
 8. Hold the knob to leave the settings.
 
-While the screen says "Calibrate" the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and click to "Calibrate" again, and the reading and the adjustment are as they were.
+While "Calibrate" is open the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and open "Calibrate" again, and the reading and the adjustment are as they were.
 
 The adjustment runs from −5 to +5 stops. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
 

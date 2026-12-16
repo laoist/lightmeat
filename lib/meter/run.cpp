@@ -91,7 +91,8 @@ void Run::step(uint32_t nowMs) {
   if (button == Press::Down) return beginReading(nowMs);
 
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
-  bool calibrating = meter_.inSettings && meter_.setting == Setting::Calibration;
+  bool calibrating =
+      meter_.inSettings && meter_.settingOpen && meter_.setting == Setting::Calibration;
   uint32_t sleepSeconds = calibrating ? kCalibrationSleepSeconds : kSleepSeconds;
   if (meter_.sleeps && nowMs - lastTouchedMs_ >= sleepSeconds * 1000u) sleep(now);
 }
@@ -100,7 +101,7 @@ void Run::beginReading(uint32_t nowMs) {
   reading_ = true;
   hasSensor_ = parts_.hasSensor();
   readingBeganMs_ = nowMs;
-  pressReadingButton(meter_);  // at the press, so a reading that fails does it too
+  restKnob(meter_);  // at the press, so a reading that fails does it too
   parts_.show(waitingText(meter_, hasSensor_));  // first: the board's sensor may not answer for seconds
   if (hasSensor_) parts_.beginReading();
 }
