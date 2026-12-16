@@ -55,3 +55,6 @@ std::string screenWords(const ScreenText& screen);
 
 // What to say in its place while the meter is asleep and the screen is dark.
 std::string asleepWords();
+
+// And while it is switched off, which leaves the screen dark too.
+std::string offWords();

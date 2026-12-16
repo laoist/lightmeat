@@ -30,9 +30,14 @@ void Run::start(Woke woke, uint32_t nowMs) {
   wokeMs_ = lastTouchedMs_ = nowMs;
   reading_ = unstored_ = false;
 
+  ControlStates now = parts_.controls();
+  // A meter that starts switched off is off at once, without lighting the
+  // screen, whatever started it: the battery being joined, or the switch being
+  // turned off as it slept.
+  if (now.switchedOff) return switchOff();
+
   // A timed wake that finds every control still closed sleeps again at once,
   // without lighting the screen.
-  ControlStates now = parts_.controls();
   if (woke == Woke::Timer && everyWakingControlClosed(now)) return sleep(now);
 
   // The reading button wakes the meter and takes a reading in the same press.
@@ -44,6 +49,8 @@ void Run::step(uint32_t nowMs) {
   // Looked at even when they are to be ignored, so that turns made meanwhile
   // are dropped and not kept for later.
   ControlStates now = parts_.controls();
+  // Switched off, it is off at once, wherever it is.
+  if (now.switchedOff) return switchOff();
   if (reading_) {
     // With no sensor the reading fails: it ends by the clock, with no result.
     float lux;
@@ -128,11 +135,20 @@ void Run::store() {
   }
 }
 
+// Off is a sleep that only the power switch ends: no control is named, and no
+// time (docs/adr/0006).
+void Run::switchOff() {
+  store();
+  SleepOrder order = {};
+  order.switchedOff = true;
+  parts_.sleep(order);
+}
+
 void Run::sleep(const ControlStates& now) {
   store();
   // A control that is closed already (a button pressed in a bag) would wake the
   // meter at once, so it is left out. With all of them closed, look again later.
-  SleepOrder order = {!now.readingButton, !now.knobPush, !now.knobA, !now.knobB, 0};
+  SleepOrder order = {!now.readingButton, !now.knobPush, !now.knobA, !now.knobB, 0, false};
   if (everyWakingControlClosed(now)) order.wakeAfterSeconds = kLookAgainSeconds;
   parts_.sleep(order);
 }

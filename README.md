@@ -11,7 +11,8 @@ and reciprocity correction, so it serves pinhole cameras as well as lens
 cameras.
 
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
-code running in your browser, with a knob to turn and buttons to press.
+code running in your browser, with a knob to turn, buttons to press and a
+power switch.
 
 <a href="https://laoist.github.io/lightmeat/"><img src="docs/simulator.png" width="500" alt="The meter as the simulator draws it. Its screen shows camera 1 loaded with Acros II at ISO 100 and set to f/16, and a result of 3m 50s with an R beside it, which marks a time lengthened by reciprocity correction. Below the screen are the knob, the settings button and the reading button."></a>
 
@@ -49,7 +50,7 @@ uses are in [`GLOSSARY.md`](GLOSSARY.md).
 | Board | Seeed XIAO ESP32-S3 |
 | Screen | 0.96" SSD1306 OLED |
 | Battery | 400 mAh or larger rechargeable cell |
-| Controls | One reading button, one knob that turns and clicks, one settings button |
+| Controls | One reading button, one knob that turns and clicks, one settings button, one power switch |
 | Case | 3D printed. Its design is waiting on the parts above being settled |
 
 No custom circuit board is needed. What exactly to buy, rough prices and where
@@ -63,7 +64,7 @@ calibration step by step.
 is in the [build guide](docs/build.md). The firmware has not yet run on real
 parts.
 
-![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the battery on the pads under the board](docs/wiring.svg)
+![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board](docs/wiring.svg)
 
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 "Wiring". The picture is drawn by `tools/draw_wiring.py`.
@@ -71,7 +72,7 @@ The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under
 ## The case
 
 Not designed yet. The case follows its parts, and those are still changing: the
-settings button has just been added, a power switch is next, and the sizes of
+settings button and the power switch have just been added, and the sizes of
 the bought parts have not been measured in the hand. What it is to be is in
 [the case investigation](docs/research/case-design.md) and
 [issue #27](https://github.com/laoist/lightmeat/issues/27): smaller, printed
@@ -79,7 +80,7 @@ without supports, and modelled so that it follows its parts.
 
 [`case/`](case) holds an earlier first model and the investigation's trial
 model. Neither is ready to print: the first model has no hole for the settings
-button.
+button and no slot for the power switch.
 
 ## Where things are
 
@@ -100,8 +101,9 @@ The decisions that shaped it are short reads in [`docs/adr/`](docs/adr): why
 films are [a threshold and an exponent](docs/adr/0001-reciprocity-as-threshold-and-exponent.md),
 why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-way.md),
 why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md),
-how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md)
-and why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md).
+how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md),
+why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md)
+and why [the power switch does not cut the battery off](docs/adr/0006-the-power-switch-is-read-by-the-firmware.md).
 
 ## Contributing
 

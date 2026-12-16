@@ -11,16 +11,18 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 require(path.resolve(process.argv[2]))().then((sim) => {
-  const step = sim.cwrap('sim_step', 'number', ['number', 'number', 'number', 'number', 'number']);
+  const step = sim.cwrap('sim_step', 'number',
+                         ['number', 'number', 'number', 'number', 'number', 'number']);
   const setScene = sim.cwrap('sim_scene', null, ['number']);
   const screen = sim.cwrap('sim_screen', 'string', []);
   const dots = sim.cwrap('sim_dots', 'number', []);
 
   let now = 0;
   // Holds the controls in one state for `ms`, looked at every 10 ms as the page does.
-  const run = (ms, read = 0, push = 0, clicks = 0, settings = 0) => {
+  // The power switch is on unless `off` is 1.
+  const run = (ms, read = 0, push = 0, clicks = 0, settings = 0, off = 0) => {
     for (const end = now + ms; now < end; now += 10) {
-      step(now, read, push, clicks, settings);
+      step(now, read, push, clicks, settings, off);
       clicks = 0;
     }
   };
@@ -91,6 +93,25 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('...', 'the reading button wakes the meter and starts a reading');
   run(4000);
   assert.ok(!screen().includes('...') && !screen().includes('--'), `a result after the reading: got "${screen()}"`);
+
+  // The power switch. Switched off, the screen is blank and the meter is said
+  // to be off, not asleep. No control does anything then. Switched on, it
+  // shows what it showed before.
+  const lit = screen();
+  run(100, 0, 0, 0, 0, 1);
+  shows('switched off', 'the power switch turned off');
+  assert.ok(!screen().includes('asleep'), `off is not said to be asleep: got "${screen()}"`);
+  assert.strictEqual(litDots(), 0, 'the screen is blank while switched off');
+  run(150, 1, 0, 0, 0, 1);
+  run(150, 0, 1, 0, 0, 1);
+  run(10, 0, 0, 1, 0, 1);
+  run(150, 0, 0, 0, 1, 1);
+  run(5000, 0, 0, 0, 0, 1);
+  shows('switched off', 'no control wakes a meter that is switched off');
+  assert.strictEqual(litDots(), 0, 'the screen is still blank');
+  run(300);
+  assert.strictEqual(screen(), lit, 'switched on, the meter shows what it showed before');
+  assert.ok(litDots() > 300, 'the screen is drawn again');
 
   console.log('simulator check passed');
 }).catch((error) => {

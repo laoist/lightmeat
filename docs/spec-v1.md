@@ -126,7 +126,7 @@ Lock                off
 - While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line.
 - The settings button is the way back at every level, so leaving the settings from an open row takes two presses.
 
-The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it.
+The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it. A dark screen has no words, so in its place the page says "The meter is asleep." or "The meter is switched off." The second is also shown, beside the page's power switch, for as long as the meter is off, so that a dark screen is not taken for a meter that is asleep or broken.
 
 Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
 
@@ -142,7 +142,13 @@ The settings are a first version, to be refined once they can be tried on the re
 - It wakes as it was: same camera, film, settings and last reading. It always wakes on the main screen, even if it went to sleep in the settings, and with the knob where it rests, wherever it was: on the set value, or on compensation for a locked camera. The knob's place is not stored. Each camera's lock is.
 - A loaded film is stored by its name. If the stored name is one the firmware does not know, as after a film is renamed, the camera is treated as if the first film had just been loaded: that film, the rated ISO at its box speed, and compensation as it was. See [ADR 0005](adr/0005-a-stored-film-is-its-name.md).
 - What it stored is not trusted when it wakes. If the stored block is damaged, incomplete or left by a firmware with a different layout, the meter starts as new; settings are not carried across a change of layout. A single stored value that is off its scale is moved onto it, at the nearest end. One that is not a finite number, or a set time of zero or less, is replaced by a new meter's value.
-- There is no power switch.
+- The meter has a **power switch**. The firmware reads it; it does not cut the battery off. Switched off, the meter is in a sleep that only the switch ends. See [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md).
+- Switching off takes effect at once, wherever the meter is, in the middle of a reading or in the settings too. The meter stores what has changed, without waiting its 3 seconds, darkens the screen and sleeps. A reading that was being taken is given up, and the reading before it is kept.
+- Switched off, no button and no turn of the knob does anything, however it is used.
+- A meter switched off while it is asleep is woken by the switch, lights nothing, and is off from then on. So is a meter that is powered up or reset while switched off.
+- Switching on starts the meter as waking does: on the main screen, as it was, with the knob where it rests. The meter is told that the switch started it, as it is told when the reading button, another control or the timer did.
+- Left switched on, it sleeps and wakes as above.
+- The battery charges whichever way the switch is, since the cell is always joined to the board.
 
 ### Calibration
 
@@ -157,6 +163,7 @@ Each unit needs **calibration** once: a single adjustment in stops, stored on th
 | Screen | 0.96" SSD1306 OLED | Small, cheap, used by comparable open projects |
 | Battery | 400 mAh or larger rechargeable cell | Charged through the board's USB-C port |
 | Controls | One reading button, one clickable rotary knob, one settings button | Turn to change a value, click for the next field, and a button of its own for the settings, so that nothing depends on how long a press lasts; see [`docs/research/controls-and-screen.md`](research/controls-and-screen.md) |
+| Power switch | A small slide switch with three legs, read by the firmware | Off is sleep, so the battery charges whichever way the switch is; see [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md) |
 | Case | 3D printed in matte black PETG, modelled in OpenSCAD | The model is a text file in the repo with every dimension a named number, so it can be changed and rebuilt |
 | Firmware | C++ on Arduino, built with PlatformIO | Exposure and reciprocity sums are kept free of hardware and tested on a computer |
 | Screen library | U8g2 | Its core is plain C that also runs on a computer and in a browser, so the drawing is tested and simulated dot for dot |
@@ -176,14 +183,16 @@ The firmware is told the commit it is built from as it is built. `tools/commit.p
 | Knob, turning contact B | D3 | Can wake the board from sleep |
 | Knob, push | D8 | Can wake the board from sleep |
 | Settings button | D7 | Does not have to wake the board, so it takes a pin that cannot |
+| Power switch, middle leg | D9 | Can wake the board from sleep |
+| Power switch, its two ends | 3V3 and GND | The end joined to 3V3 is on |
 | Screen and sensor power | 3V3 and GND | |
 | Battery | The two pads under the board | Negative is the pad nearest the USB port |
 
 The same wiring as a picture is in [`wiring.svg`](wiring.svg), drawn by `tools/draw_wiring.py`.
 
-Each switch joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. D2 is left free because the chip reads it at power-up. D6 is left free because it cannot wake the board and is the chip's serial transmit pin, which a pressed switch would join to GND. D7 cannot wake the board either, but it is the chip's serial receive pin, an input, so a switch can go there. D9 and D10 are spare.
+Each button, and each contact of the knob, joins its pin to GND when closed and relies on the board's built-in pull-up resistors, so no other parts are needed. The power switch is a changeover switch: its middle leg is on D9 and its ends are on 3V3 and GND, so the pin is always held one way or the other: it needs no resistor and draws nothing in either position. The board's pull-up on D9 is on only while the switch is at 3V3, where it draws nothing; it is there so that a board with nothing on D9, such as a bare one, takes itself to be switched on. D2 is left free because the chip reads it at power-up. D6 is left free because it cannot wake the board and is the chip's serial transmit pin, which a pressed switch would join to GND. D7 cannot wake the board either, but it is the chip's serial receive pin, an input, so a switch can go there. D10 is left free: it is kept for a possible battery warning.
 
-The meter's state is stored in the board's flash memory 3 seconds after the last change, and again before it sleeps, so it survives a flat or disconnected battery even when the meter is set never to sleep.
+The meter's state is stored in the board's flash memory 3 seconds after the last change, and again before it sleeps or is switched off, so it survives a flat or disconnected battery even when the meter is set never to sleep.
 
 ### Case
 
@@ -191,6 +200,7 @@ The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a proto
 
 - **Front face**, which points at the scene: the sensor in the middle, behind the **tube**.
 - **Back face**, which points at the user: the screen on the left, the knob at the upper right and the reading button at the lower right. The settings button goes here too, but the model has no hole for it yet: where it goes, and how it is told from the reading button by touch, belongs to the case's design ([#19](https://github.com/laoist/lightmeat/issues/19)).
+- The power switch needs a slot, which the model does not have yet either. Where it goes belongs to the case's design too ([#19](https://github.com/laoist/lightmeat/issues/19)).
 - The tube is a separate plug pressed into the front, open with no window, black with a ridged inner wall. A different metering angle can be tried by printing another plug.
 - The screen sits in an open cut-out, its glass about a millimetre below the surface.
 - The USB-C port comes out of the left edge, looking at the screen.
@@ -210,14 +220,22 @@ Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the too
 None of these has been measured on real parts.
 
 - **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. Behind an ideal 45° tube 0.06 lux is about EV 0 at ISO 100. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits night-time use with a lens. The TSL2591 is the fallback if that matters, but its low end is unproven.
-- **Slow readings in the dark.** The sensor library tries each sensitivity in turn, so a reading in very low light takes about 4 seconds.
+- **Slow readings in the dark.** The sensor library tries each sensitivity in turn, so a reading in very low light takes about 4 seconds. On the board nothing else happens meanwhile, so a meter switched off in the middle of such a reading goes off when the sensor answers, not at once.
 - **Sensor library figure.** The Adafruit library converts counts to lux with an older datasheet figure (0.0036 lux a count, not 0.0042), so its lux reads about 0.2 stop low. Calibration takes this up.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
 - **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
-- **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors powered on the four pins that can wake it, which may add to that. The settings button's pin, D7, cannot wake it and is not kept powered.
+- **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors powered on the four pins that can wake it, which may add to that. The settings button's pin, D7, cannot wake it and is not kept powered. The power switch's pin, D9, has its pull-up on through a sleep, where the switch is at 3V3 and it draws nothing, and off while the meter is switched off.
+- **Current when switched off.** Off is sleep, so a switched-off meter draws what a sleeping one draws. Seeed's data sheet gives 18 µA for the board asleep on a 3.7 V cell, which is about 3% of a 400 mAh cell a month; the screen's chip may add to that. To be measured on a built meter ([#7](https://github.com/laoist/lightmeat/issues/7)). If it is much worse, the second charging board in [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md) is in reserve.
+- **Power switch untried.** How the board reads the switch and wakes on it is written from Espressif's documents and has not run on a board ([#7](https://github.com/laoist/lightmeat/issues/7)). To be tried there:
+  - That the chip wakes on the one pin at its own level (ext0) while the other controls wake it together (ext1), and that it then says which of them woke it.
+  - That a switch moved in the moment before the board sleeps still wakes it. The chip is taken to watch for a level, not for a change.
+  - That D9 reads steadily while the switch's lever is between its two ends, and does not flicker the meter on or off.
+  - That D9 draws nothing through a sleep in either position, with its pull-up on at 3V3 and off at GND.
+  - That a board with nothing on D9 takes itself to be switched on, and stays so through a sleep.
+  - What the chip's short low pulse on D9 at power-up does. Espressif's data sheet has the chip drive that pin low for about 60 µs as it powers up (see [`docs/research/addons.md`](research/addons.md)), and with the switch at on the pin is joined straight to 3V3. A resistor in the wire to D9 would limit that; none is fitted.
 - **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing, what each control does, and when and in what order the meter reads, stores, sleeps and wakes are tested on a computer and run in the simulator. Only the thin layer that carries those out on the board is not: the code that reads pins, talks to the screen and sensor, writes to flash and puts the chip to sleep. See [ADR 0004](adr/0004-the-meter-drives-its-parts-through-one-seam.md).
 - **D7 untried.** The settings button is on D7, the chip's serial receive pin. It is an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet and has not been tried on a board ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
@@ -230,7 +248,7 @@ None of these has been measured on real parts.
 
 ## Sources
 
-The comparison of sensors, boards and screens behind the Build table is in [`docs/research/hardware.md`](research/hardware.md).
+The comparison of sensors, boards and screens behind the Build table is in [`docs/research/hardware.md`](research/hardware.md). The ways of adding a power switch, and what the board draws asleep, are in [`docs/research/power-switch.md`](research/power-switch.md).
 
 - VEML7700 datasheet: https://www.vishay.com/docs/84286/veml7700.pdf
 - VEML7700 application note: https://www.vishay.com/docs/84323/designingveml7700.pdf

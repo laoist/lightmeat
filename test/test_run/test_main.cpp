@@ -11,11 +11,11 @@ void tearDown(void) {}
 
 namespace {
 
-const ControlStates kUntouched = {false, false, false, false, 0, false};
-const ControlStates kReadingButtonDown = {true, false, false, false, 0, false};
-const ControlStates kKnobPushed = {false, true, false, false, 0, false};
-const ControlStates kBothPressed = {true, true, false, false, 0, false};
-const ControlStates kSettingsButtonDown = {false, false, false, false, 0, true};
+const ControlStates kUntouched = {false, false, false, false, 0, false, false};
+const ControlStates kReadingButtonDown = {true, false, false, false, 0, false, false};
+const ControlStates kKnobPushed = {false, true, false, false, 0, false, false};
+const ControlStates kBothPressed = {true, true, false, false, 0, false, false};
+const ControlStates kSettingsButtonDown = {false, false, false, false, 0, true, false};
 
 // Holds the controls in one state from `fromMs` to `toMs`, looked at every
 // 10 ms as the loop would.
@@ -45,6 +45,12 @@ void pressSettingsButton(Run& run, FakeParts& parts, uint32_t ms) {
   holdFor(run, parts, kUntouched, ms + 110, ms + 200);
 }
 
+// The same controls, with the power switch at off.
+ControlStates switchedOff(ControlStates states) {
+  states.switchedOff = true;
+  return states;
+}
+
 // Wakes a sleeping meter. Waking restarts the board, so it is a new Run on the
 // same parts.
 Run wake(FakeParts& parts, Woke woke, uint32_t ms) {
@@ -54,8 +60,9 @@ Run wake(FakeParts& parts, Woke woke, uint32_t ms) {
   return run;
 }
 
-// Switches the meter on at time 0 and lets the controls settle, to time 100.
-void switchOn(Run& run, FakeParts& parts) {
+// Powers the meter up at time 0, switched on, and lets the controls settle, to
+// time 100.
+void powerUp(Run& run, FakeParts& parts) {
   run.start(Woke::PowerUp, 0);
   holdFor(run, parts, kUntouched, 10, 100);
 }
@@ -63,10 +70,10 @@ void switchOn(Run& run, FakeParts& parts) {
 }  // namespace
 
 // A new meter is at f/8, and the apertures go in thirds of a stop: f/9 is next.
-void test_switched_on_it_shows_the_main_screen_and_the_knob_changes_the_set_value(void) {
+void test_powered_up_it_shows_the_main_screen_and_the_knob_changes_the_set_value(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
 
   turn(run, parts, 1, 200);
@@ -78,7 +85,7 @@ void test_switched_on_it_shows_the_main_screen_and_the_knob_changes_the_set_valu
 void test_a_click_moves_the_knob_on_and_the_settings_button_opens_and_leaves_the_settings(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
 
   holdFor(run, parts, kKnobPushed, 300, 400);
   holdFor(run, parts, kUntouched, 410, 500);
@@ -103,7 +110,7 @@ void test_a_click_moves_the_knob_on_and_the_settings_button_opens_and_leaves_the
 void test_the_settings_button_opens_the_settings_from_the_main_screen(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 
   holdFor(run, parts, kSettingsButtonDown, 200, 300);
@@ -126,7 +133,7 @@ void test_the_settings_button_opens_the_settings_from_the_main_screen(void) {
 void test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   click(run, parts, 500);
   turn(run, parts, 1, 800);
@@ -163,7 +170,7 @@ void test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level(
 void test_a_long_press_of_the_knob_is_one_click_on_the_main_screen_and_in_the_settings(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
 
   holdFor(run, parts, kKnobPushed, 200, 3200);
   TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
@@ -193,7 +200,7 @@ void test_a_long_press_of_the_knob_is_one_click_on_the_main_screen_and_in_the_se
 void test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   turn(run, parts, 2, 500);
   TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[1].name.c_str());
@@ -211,7 +218,7 @@ void test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click(v
 void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   turn(run, parts, 6, 200);
   TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 
@@ -233,7 +240,7 @@ void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(
 void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   parts.lux = 1884.5f;
   parts.sensorBusy = true;
   holdFor(run, parts, kReadingButtonDown, 200, 300);
@@ -265,7 +272,7 @@ void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_a
 void test_a_reading_puts_the_knob_back_on_the_set_value(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   click(run, parts, 200);
   click(run, parts, 500);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
@@ -289,7 +296,7 @@ void test_a_reading_puts_the_knob_back_on_the_set_value(void) {
 void test_a_push_of_the_knob_that_began_before_a_reading_was_over_does_nothing(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
 
   // Pushed before the reading button, and both let go while the reading is taken.
   parts.sensorBusy = true;
@@ -332,7 +339,7 @@ void test_a_push_of_the_knob_that_began_before_a_reading_was_over_does_nothing(v
 void test_the_settings_button_does_nothing_while_a_reading_is_taken(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
 
   // Pressed and let go while the reading is taken.
   parts.sensorBusy = true;
@@ -365,7 +372,7 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
   FakeParts parts;
   parts.sensor = false;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   click(run, parts, 200);
   click(run, parts, 500);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
@@ -390,7 +397,7 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
 void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   click(run, parts, 200);
   click(run, parts, 500);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
@@ -441,7 +448,7 @@ void test_without_a_sensor_it_says_so_for_a_second_and_a_half(void) {
 void test_a_change_is_stored_3_seconds_after_the_last_touch(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   holdFor(run, parts, kUntouched, 110, 5000);
   TEST_ASSERT_EQUAL(0, parts.writes);  // nothing to store
 
@@ -459,7 +466,7 @@ void test_a_change_is_stored_3_seconds_after_the_last_touch(void) {
 void test_it_sleeps_after_60_seconds_untouched(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   turn(run, parts, 1, 1000);
   holdFor(run, parts, kUntouched, 1010, 60990);
   TEST_ASSERT_FALSE(parts.asleep);
@@ -474,7 +481,7 @@ void test_it_sleeps_after_60_seconds_untouched(void) {
 void test_with_calibration_open_it_sleeps_after_5_minutes_untouched(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   turn(run, parts, -2, 1200);
   click(run, parts, 1500);
@@ -494,7 +501,7 @@ void test_with_calibration_open_it_sleeps_after_5_minutes_untouched(void) {
 void test_with_calibration_highlighted_but_not_open_it_sleeps_after_60_seconds(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   turn(run, parts, -2, 1200);
   TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
@@ -527,7 +534,7 @@ void test_it_sleeps_on_time_when_the_millisecond_count_wraps(void) {
 void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   turn(run, parts, 3, 1200);
   TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[1].name.c_str());
@@ -543,7 +550,7 @@ void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
 void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   parts.sensorBusy = true;
   holdFor(run, parts, kReadingButtonDown, 200, 300);
   holdFor(run, parts, kUntouched, 310, 4990);
@@ -561,7 +568,7 @@ void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
 void test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   holdFor(run, parts, kUntouched, 110, 61000);
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_EQUAL(1, parts.writes);
@@ -579,7 +586,7 @@ void test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed
 void test_it_wakes_as_it_was_on_the_main_screen(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   turn(run, parts, 6, 200);
   parts.lux = 1884.5f;
   holdFor(run, parts, kReadingButtonDown, 300, 400);
@@ -612,7 +619,7 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
 void test_it_wakes_with_the_knob_on_the_set_value(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   click(run, parts, 200);
   click(run, parts, 500);
   click(run, parts, 800);
@@ -636,7 +643,7 @@ void test_it_wakes_with_the_knob_on_the_set_value(void) {
 void test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensation(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   pressSettingsButton(run, parts, 200);
   turn(run, parts, 2, 1200);
   click(run, parts, 1500);
@@ -691,11 +698,11 @@ void test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press(void
 // The turn that woke it must not also change the set value.
 void test_the_knob_wakes_it_and_changes_nothing(void) {
   FakeParts parts;
-  parts.now = {false, false, true, false, 1, false};  // the knob, mid-turn
+  parts.now = {false, false, true, false, 1, false, false};  // the knob, mid-turn
   Run run = wake(parts, Woke::OtherControl, 1000);
   // Still between clicks, and the click it completes arrives late.
-  holdFor(run, parts, {false, false, true, false, 0, false}, 1010, 1050);
-  holdFor(run, parts, {false, false, false, true, 1, false}, 1060, 1100);
+  holdFor(run, parts, {false, false, true, false, 0, false, false}, 1010, 1050);
+  holdFor(run, parts, {false, false, false, true, 1, false, false}, 1060, 1100);
   holdFor(run, parts, kUntouched, 1110, 1200);
   TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL(0, parts.readingsBegun);
@@ -785,7 +792,7 @@ void test_the_settings_button_pressed_as_the_meter_wakes_does_nothing_until_it_i
 void test_the_settings_button_kept_pressed_does_not_keep_the_meter_awake(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   holdFor(run, parts, kSettingsButtonDown, 200, 59000);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
   TEST_ASSERT_FALSE(parts.asleep);
@@ -802,7 +809,7 @@ void test_the_settings_button_kept_pressed_does_not_keep_the_meter_awake(void) {
 void test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it(void) {
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   holdFor(run, parts, kReadingButtonDown, 110, 70000);
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_FALSE(parts.order.readingButton);
@@ -813,7 +820,7 @@ void test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it(vo
 
   // The knob left between clicks, with one of its contacts closed.
   Run woken = wake(parts, Woke::OtherControl, 80000);
-  holdFor(woken, parts, {false, false, false, true, 0, false}, 80010, 150000);
+  holdFor(woken, parts, {false, false, false, true, 0, false, false}, 80010, 150000);
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_TRUE(parts.order.readingButton);
   TEST_ASSERT_TRUE(parts.order.knobPush);
@@ -824,10 +831,10 @@ void test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it(vo
 // With every control closed nothing could wake it, so it looks again in 10
 // seconds, and goes straight back to sleep while they are all still closed.
 void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_once(void) {
-  const ControlStates kAllClosed = {true, true, true, true, 0, false};
+  const ControlStates kAllClosed = {true, true, true, true, 0, false, false};
   FakeParts parts;
   Run run(parts);
-  switchOn(run, parts);
+  powerUp(run, parts);
   holdFor(run, parts, kAllClosed, 110, 70000);
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
@@ -844,15 +851,64 @@ void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_o
   TEST_ASSERT_EQUAL(writes, parts.writes);
 
   // Once one is let go, it wakes.
-  parts.now = {true, true, true, false, 0, false};
+  parts.now = {true, true, true, false, 0, false, false};
   wake(parts, Woke::Timer, 90000);
   TEST_ASSERT_FALSE(parts.asleep);
   TEST_ASSERT_EQUAL(shows + 1, parts.shows);
 }
 
+// The power switch (docs/spec-v1.md, "Power and memory"). Switched off, the
+// meter stores what has changed and sleeps at once, without waiting the 3
+// seconds to store or the 60 to sleep: it is turned a click at 0.2 s, from f/8
+// to f/9, and switched off at 0.3 s. The order to sleep names no control and
+// no time, so only the switch wakes it. Switched on, it shows what it stored.
+void test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it(
+    void) {
+  FakeParts parts;
+  Run run(parts);
+  powerUp(run, parts);
+  turn(run, parts, 1, 200);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+
+  holdFor(run, parts, switchedOff(kUntouched), 300, 300);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                    parts.order.knobB);
+  TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
+
+  parts.now = kUntouched;
+  wake(parts, Woke::PowerSwitch, 5000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// A meter that starts with the switch at off is off at once and lights
+// nothing, whatever started it: the battery being joined, the switch being
+// turned off as it slept, or a press of the reading button in the same moment,
+// which takes no reading.
+void test_started_while_switched_off_it_is_off_at_once_and_lights_nothing(void) {
+  const Woke causes[] = {Woke::PowerUp, Woke::PowerSwitch, Woke::ReadingButton, Woke::OtherControl,
+                         Woke::Timer};
+  for (Woke cause : causes) {
+    FakeParts parts;
+    parts.now = switchedOff(kReadingButtonDown);
+    Run run(parts);
+    run.start(cause, 0);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_TRUE(parts.order.switchedOff);
+    TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                      parts.order.knobB);
+    TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
+    TEST_ASSERT_EQUAL(0, parts.shows);
+    TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
-  RUN_TEST(test_switched_on_it_shows_the_main_screen_and_the_knob_changes_the_set_value);
+  RUN_TEST(test_powered_up_it_shows_the_main_screen_and_the_knob_changes_the_set_value);
   RUN_TEST(test_a_click_moves_the_knob_on_and_the_settings_button_opens_and_leaves_the_settings);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level);
@@ -884,5 +940,7 @@ int main(void) {
   RUN_TEST(test_the_settings_button_kept_pressed_does_not_keep_the_meter_awake);
   RUN_TEST(test_a_control_closed_as_it_sleeps_is_left_out_of_those_that_may_wake_it);
   RUN_TEST(test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_once);
+  RUN_TEST(test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it);
+  RUN_TEST(test_started_while_switched_off_it_is_off_at_once_and_lights_nothing);
   return UNITY_END();
 }

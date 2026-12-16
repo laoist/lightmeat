@@ -20,11 +20,11 @@ A cut of meat, with a round bone where the meter has its tube: the meter's front
 
 | Name | Value | What it is for |
 |---|---|---|
-| Bone | `#f3efe7` | The page, the ground of every picture, the knob, and the bone in the mark |
+| Bone | `#f3efe7` | The page, the ground of every picture, the knob, the power switch's lever, and the bone in the mark |
 | Case | `#1c1a1b` | The case, and all text |
 | Soft | `#625c58` | Second-rank text: captions and notes |
 | Pink | `#c2335c` | The mark, the reading button, links and the focus ring. Nothing else |
-| Edge | `#d9d2c5` | Hairlines, text that sits on the case, and the settings button |
+| Edge | `#d9d2c5` | Hairlines, text that sits on the case, the settings button, and the power switch's slot |
 | White | `#ffffff` | The word on the reading button, and a plain button |
 
 Two more belong to the real screen and are not part of the look: Glass, `#050505`, and Lit, `#f2f5f7`. The screen is white dots on black because the part is, and it is always drawn dot for dot.

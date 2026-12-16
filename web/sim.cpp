@@ -1,8 +1,9 @@
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
 // the page standing in for the reading button, the knob, the settings button,
-// the sensor, the screen and the board's memory. The meter in lib/ drives it through Parts, as it
-// drives the board in src/main.cpp. The chip that sleeps and wakes is played by
-// Chip in lib/, which is what the tests use too.
+// the power switch, the sensor, the screen and the board's memory. The meter in
+// lib/ drives it through Parts, as it drives the board in src/main.cpp. The
+// chip that sleeps and wakes is played by Chip in lib/, which is what the tests
+// use too.
 #include <emscripten/emscripten.h>
 
 #include <cmath>
@@ -23,7 +24,6 @@ class Page final : public Parts {
   float sceneEv = 15.0f;
   ScreenText screen;    // as last shown
   bool changed = false;
-  bool asleep = false;  // as the chip last said
 
   ControlStates controls() override { return now; }
 
@@ -73,8 +73,8 @@ bool displayReady = false;
 uint8_t noHardware(u8x8_t*, uint8_t, uint8_t, void*) { return 1; }
 }  // namespace
 
-// Switching on, as the board's setup() does.
-int main() { chip.switchOn(0); }
+// Powering up, as the board's setup() does. The page's power switch starts at on.
+int main() { chip.powerUp(0); }
 
 extern "C" {
 
@@ -82,28 +82,31 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
 
 // One look at the controls, as the firmware's loop takes many times a second.
-// Answers 1 when the screen has changed.
+// Each is 1 while it is pressed, and the power switch is 1 while it is at off.
+// Answers 1 when the screen, or what is said in its place, has changed.
 EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks,
-                                  int settingsButton) {
+                                  int settingsButton, int switchedOff) {
   page.nowMs = nowMs;
   // The page's knob is never left between clicks, so its contacts are open.
-  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks, settingsButton != 0};
+  page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks, settingsButton != 0,
+              switchedOff != 0};
   page.changed = false;
-  bool wasAsleep = page.asleep;
+  bool wasAsleep = chip.asleep(), wasOff = chip.off();
   chip.step(nowMs);
-  page.asleep = chip.asleep();
-  // Falling asleep blanks the screen, though nothing is shown to do it.
-  return page.changed || page.asleep != wasAsleep;
+  // Falling asleep blanks the screen, and a sleeping meter that is switched
+  // off is then said to be off, though nothing is shown to do either.
+  return page.changed || chip.asleep() != wasAsleep || chip.off() != wasOff;
 }
 
 // Draws the screen and gives the display's buffer: 8 bands of 128 bytes, each
-// byte a column of 8 dots with its lowest bit at the top. Asleep, it is blank.
+// byte a column of 8 dots with its lowest bit at the top. Asleep, or switched
+// off, it is blank.
 EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
   if (!displayReady) {
     u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
     displayReady = true;
   }
-  if (page.asleep) {
+  if (chip.asleep()) {
     u8g2_ClearBuffer(&display);
   } else {
     drawScreen(&display, page.screen);
@@ -113,7 +116,7 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
 
 // The same screen as words, for screen readers.
 EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
-  text = page.asleep ? asleepWords() : screenWords(page.screen);
+  text = chip.off() ? offWords() : chip.asleep() ? asleepWords() : screenWords(page.screen);
   return text.c_str();
 }
 

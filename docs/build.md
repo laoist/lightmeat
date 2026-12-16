@@ -6,7 +6,7 @@ How to build one meter: what to buy, how to wire it, how to put the firmware on 
 
 ## Parts
 
-Prices are in US dollars, as listed on 2026-12-16, before postage. All of it comes to about $35.
+Prices are in US dollars, as listed on 2026-12-16, before postage. All of it comes to about $36.
 
 | Part | What to buy | Rough price | Where |
 |---|---|---|---|
@@ -17,20 +17,22 @@ Prices are in US dollars, as listed on 2026-12-16, before postage. All of it com
 | Knob | Sold as an "EC11 rotary encoder with push switch": 24 clicks a turn, one pulse a click, a threaded collar with a nut, and a cap for its 6 mm shaft | $4.50 | [Adafruit 377](https://www.adafruit.com/product/377), or any electronics shop |
 | Reading button | 6 × 6 mm tactile switch, 7 mm tall or more | $3 for a pack | Any electronics shop |
 | Settings button | Another 6 × 6 mm tactile switch | From the same pack | |
+| Power switch | A small slide switch with three legs in a row, sold as "SPDT" or "1P2T" | About $1 | Any electronics shop |
 | Screws | Six M2 self-tapping screws, 6 mm long | $2 | Any hardware shop |
 | Case | About 30 g of matte black PETG | $1 | |
 
 You also need thin stranded wire, a soldering iron, a USB-C cable that carries data, and a 3D printer.
 
-Three things to get right when buying:
+Four things to get right when buying:
 
 - **The screen.** Modules that look the same are sold with an SH1106 driver, which this firmware does not drive, and with six or seven pins (SPI), which it does not use. The order of the GND and VCC pins also differs between sellers: read the labels on the board you receive, not a picture. The lid holds the board by its four mounting holes, which the model expects 23.5 × 23.8 mm apart.
 - **The knob.** One pulse for each click felt. A knob with a click every half pulse counts one step for every two clicks; see "Knob type" in the [spec](spec-v1.md)'s known risks.
 - **The reading button.** The back face is 2.5 mm thick, so the common 5 mm switch, whose plunger stands 1.5 mm above its body, would end below the surface. A 7 mm one stands about 1 mm proud. [Adafruit 367](https://www.adafruit.com/product/367) is the 5 mm kind.
+- **The power switch.** It needs three legs, of which the middle one is joined to one end or the other as the lever slides. A switch with two legs will not do. It carries no current, so any rating is enough.
 
 ## Wiring
 
-![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the battery on the pads under the board](wiring.svg)
+![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board](wiring.svg)
 
 | Part | Its pin | Board pin |
 |---|---|---|
@@ -47,10 +49,15 @@ Three things to get right when buying:
 | Knob | Push, other side | GND |
 | Settings button | One side | D7 |
 | Settings button | Other side | GND |
+| Power switch | Middle leg | D9 |
+| Power switch | The end the lever is at when the meter is on | 3V3 |
+| Power switch | The other end | GND |
 | Battery | Negative (black) | The pad under the board nearest the USB port |
 | Battery | Positive (red) | The pad under the board away from the USB port |
 
-No resistors or other parts are needed: each switch joins its pin to GND and the board's own pull-up resistors do the rest.
+No resistors or other parts are needed: each button, and each contact of the knob, joins its pin to GND and the board's own pull-up resistors do the rest.
+
+The power switch does not cut the battery off. The meter reads it, and switched off it sleeps until it is switched on, so the battery charges over USB whichever way the switch is. A switched-off meter still draws what a sleeping one does; why is in [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md). Slid towards the leg on 3V3 the meter is on, and towards the leg on GND it is off. A board with nothing on D9 takes itself to be switched on, so a bare board can be tried, and a meter can be built without the switch.
 
 The battery's plug is cut off and its two wires are soldered to the pads. Cut and solder one wire at a time, so the bare ends can never touch. Getting the two the wrong way round can destroy the board.
 
@@ -67,7 +74,7 @@ Do this before soldering anything, to find out that the board works, and again w
 
 If it cannot find the board, put the board in bootloader mode and run step 4 again: unplug it, hold its BOOT button, plug it in while still holding, then let go. Press the board's Reset button afterwards to start the meter.
 
-A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
+A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. A meter that is switched off cannot be found at all: switch it on first. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
 
 A bare board shows nothing. Once the screen and the reading button are wired, a press shows "no sensor" until the sensor is wired too.
 
@@ -89,7 +96,7 @@ Solder the wiring with every part loose on the bench, wires about 60 mm long so 
 3. Lay the sensor face down in its pocket inside the tray, the sensor itself over the end of the tube.
 4. Lay the board between its rails, USB-C port in the opening in the left wall.
 5. Lay the battery flat, its length running up the case, between the low fence and the two right-hand corner posts.
-6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case. The lid has no hole for the settings button yet (see [Not yet checked](#not-yet-checked)). Until it has, the button stays on its wires inside the case, so load the films and calibrate before closing the lid, or make a hole for it.
+6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case. The lid has no hole for the settings button yet (see [Not yet checked](#not-yet-checked)). Until it has, the button stays on its wires inside the case, so load the films and calibrate before closing the lid, or make a hole for it. The case has no slot for the power switch yet either: leave it switched on inside the case, or make a slot for it.
 7. Upload the firmware a last time if it has changed.
 8. Close the lid and drive a screw into each corner. Push the cap onto the knob.
 
@@ -119,6 +126,8 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **The firmware on a board.** It builds, and it has not run on one.
 - **The wiring picture against a real board**, above all which battery pad is which. Seeed's page says the negative pad is "the side closest to the USB port".
 - **The settings button on D7.** D7 is the chip's serial receive pin: an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet, and has not been tried.
+- **The power switch on D9.** How the board reads the switch and wakes on it has not run on a board. What is to be tried is under "Power switch untried" in the [spec](spec-v1.md)'s known risks, and what a switched-off meter draws is under "Current when switched off".
+- **A slot for the power switch.** The case has none. Where the switch goes is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **A hole for the settings button.** The lid has no hole or fence for it. Where it goes, and how it is told from the reading button by touch, is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **The case's sizes.** Three do not suit the parts above, going by the sellers' published sizes and the model's own numbers:
   - The sensor's pocket is 18 × 13 mm (`sensor_board`). Retailers give the Adafruit 4162 board as 16.6 × 16.5 mm, which does not go in. Where the sensor sits on that board, and whether the connectors on it let it lie face down, also need looking at.
@@ -135,4 +144,5 @@ The known risks in the [spec](spec-v1.md), such as the low-light floor and batte
 
 - Seeed XIAO ESP32-S3, bootloader mode and battery pads: https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
 - Adafruit 4162 board size, as listed by Mouser: https://www.mouser.com/ProductDetail/485-4162
+- The power switch's price is the rough figure in [`research/power-switch.md`](research/power-switch.md), which saw one listing and only as a search snippet.
 - Prices: the product pages linked in the parts table, read on 2026-12-16. The screen's price is from marketplace listings, which ranged from $4.50 to about $14 for one.

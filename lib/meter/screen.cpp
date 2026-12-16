@@ -206,3 +206,5 @@ std::string screenWords(const ScreenText& screen) {
 }
 
 std::string asleepWords() { return "The meter is asleep."; }
+
+std::string offWords() { return "The meter is switched off."; }

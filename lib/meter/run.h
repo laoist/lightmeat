@@ -18,19 +18,28 @@ struct ControlStates {
   bool knobPush;       // pressed
   bool knobA, knobB;   // the knob's turning contacts: closed while it is between clicks
   int knobClicks;      // whole clicks turned since the last look
-  // Pressed. Last, apart from the four above: it is the one control that
-  // cannot wake the meter.
+  // Pressed. Kept apart from the four above: it is the one button that cannot
+  // wake the meter.
   bool settingsButton;
+  // The power switch is at off. It is not a press: it stays where it is put.
+  bool switchedOff;
 };
 
-// What woke the meter.
-enum class Woke { PowerUp, ReadingButton, OtherControl, Timer };
+// What woke the meter. PowerUp is the battery being joined, or the board
+// reset. PowerSwitch is the power switch being moved: to on, which starts a
+// meter that was switched off, or to off as the meter slept.
+enum class Woke { PowerUp, ReadingButton, OtherControl, Timer, PowerSwitch };
 
 // Which controls may wake the meter from this sleep. The settings button never
 // does, so it is not here.
 struct SleepOrder {
   bool readingButton, knobPush, knobA, knobB;
   uint32_t wakeAfterSeconds;  // wake then with nothing touched; 0: sleep until a control is used
+  // The power switch always may, by being moved from where it is. True: the
+  // meter is switched off, nothing above may wake it, and it wakes when it is
+  // switched on. False: it is asleep, and wakes when it is switched off too,
+  // to end up off (docs/adr/0006).
+  bool switchedOff;
 };
 
 class Parts {
@@ -61,7 +70,7 @@ class Run {
  public:
   explicit Run(Parts& parts) : parts_(parts) {}
 
-  // The meter has just woken, or been switched on.
+  // The meter has just woken, been switched on or been powered up.
   void start(Woke woke, uint32_t nowMs);
   // One look at the controls. The board's loop does this many times a second.
   void step(uint32_t nowMs);
@@ -71,6 +80,7 @@ class Run {
   void spendPresses(const ControlStates& now);
   void store();
   void sleep(const ControlStates& now);
+  void switchOff();
 
   Parts& parts_;
   Meter meter_;

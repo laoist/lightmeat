@@ -1,6 +1,6 @@
 #include "chip.h"
 
-void Chip::switchOn(uint32_t nowMs) {
+void Chip::powerUp(uint32_t nowMs) {
   nowMs_ = nowMs;
   run_.start(Woke::PowerUp, nowMs);
 }
@@ -10,6 +10,10 @@ void Chip::step(uint32_t nowMs) {
   if (!asleep_) return run_.step(nowMs);
 
   ControlStates now = parts_.controls();
+  // The power switch wakes the meter by being moved from where it was when
+  // the meter slept: to on from a meter switched off, and to off from one
+  // that is asleep.
+  bool switched = now.switchedOff != order_.switchedOff;
   // The simulator's page reports whole clicks of the knob and never its
   // turning contacts. A click closes both in turn, so it counts as both closed.
   bool turned = now.knobClicks != 0;
@@ -21,12 +25,17 @@ void Chip::step(uint32_t nowMs) {
   // zero after 49 days does no harm.
   bool timer =
       order_.wakeAfterSeconds != 0 && nowMs - sleptMs_ >= order_.wakeAfterSeconds * 1000u;
-  if (!timer && !button && !other) return;
+  if (!switched && !timer && !button && !other) return;
 
   // The causes are told apart as the board tells them (whatWoke in
-  // src/main.cpp): the timer first, then the reading button.
+  // src/main.cpp): the power switch first, then the timer, then the reading
+  // button.
   asleep_ = false;
-  run_.start(timer ? Woke::Timer : button ? Woke::ReadingButton : Woke::OtherControl, nowMs);
+  woke_ = switched ? Woke::PowerSwitch
+          : timer  ? Woke::Timer
+          : button ? Woke::ReadingButton
+                   : Woke::OtherControl;
+  run_.start(woke_, nowMs);
 }
 
 void Chip::sleep(const SleepOrder& order) {

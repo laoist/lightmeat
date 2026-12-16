@@ -20,6 +20,10 @@ _Avoid_: Encoder, dial, wheel, joystick
 The small button on the meter that opens the settings and, in them, goes back one level. It cannot wake the meter.
 _Avoid_: Menu button, back button, mode button, set button
 
+**Power switch**:
+The slide switch on the meter that switches it off and on. The firmware reads it; it does not cut the battery off. Switched off, the meter is in a sleep that only the switch ends, which is not the same as asleep: a meter left alone sleeps, and its controls wake it.
+_Avoid_: Power button, on/off button, battery switch, kill switch
+
 **Reflective metering**:
 Measuring the light bouncing off the scene, with the meter pointing the same way as the camera. The only metering method the meter supports.
 _Avoid_: Reflected metering, averaging
@@ -117,7 +121,7 @@ The "R" shown beside a result when reciprocity correction has lengthened the tim
 _Avoid_: R flag, correction warning, asterisk
 
 **Simulator**:
-The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the sensor and the screen.
+The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the power switch, the sensor and the screen.
 _Avoid_: Emulator, demo, mock-up
 
 **Calibration**:

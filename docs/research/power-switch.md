@@ -4,6 +4,8 @@ Gathered on 2026-12-16 to answer one question: can the meter have a power switch
 
 How the claims were checked. Every claim about the board comes from a document opened on the day: Seeed's schematic for the board, looked at as pictures and read as extracted text [2], Seeed's data sheet for the XIAO ESP32-S3 series [3], its wiki page [1] and its picture of the pads under the board [4]. Chips are from their makers' data sheets, cited by page or table [5][6][7][12][13][14][22], and cells from cell makers' data sheets [9][10][11]. Pages read through a summarising fetch or only as search snippets are marked in the sources list. Sums marked "my sum" are mine, and so is anything marked "my reading" or "my reasoning". What [`hardware.md`](hardware.md) and [`addons.md`](addons.md) already establish about the board and its free pins is used, not repeated.
 
+**Since this was written, way A was chosen**: a switch that the firmware reads, on D9 ([issue 25](https://github.com/laoist/lightmeat/issues/25)). Why, against the recommendation below, is in [ADR 0006](../adr/0006-the-power-switch-is-read-by-the-firmware.md). What is said below of the firmware under A, that a meter switched off in its sleep finds out only at the next press, is not how it was built: the switch has the chip's other way of waking on a pin, and wakes the meter both ways.
+
 ## Headline
 
 **Not with a switch alone.** On this board the cell's pads, the charger's output and the way to the regulator are one node, so a switch that stops the cell feeding the board also stops the board's charger reaching the cell, and anything that leaves them joined leaves the board drawing its sleep current, about 18 µA.

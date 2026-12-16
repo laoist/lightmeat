@@ -17,11 +17,11 @@
   /* The project's colours, written once. The tools that draw its pictures read
      them from here (tools/brand.py), and docs/brand.md says what each is for. */
   :root {
-    --bone: #f3efe7;   /* the page, the ground of every picture, the knob */
+    --bone: #f3efe7;   /* the page, the ground of every picture, the knob, the power switch's lever */
     --case: #1c1a1b;   /* the case, and all text */
     --soft: #625c58;   /* second-rank text: captions and notes */
     --pink: #c2335c;   /* the mark, the reading button, links, the focus ring */
-    --edge: #d9d2c5;   /* hairlines, text that sits on the case, the settings button */
+    --edge: #d9d2c5;   /* hairlines, text that sits on the case, the settings button, the power switch's slot */
     --white: #ffffff;  /* the word on the reading button, and a plain button */
     --glass: #050505;  /* the real screen, dark */
     --lit: #f2f5f7;    /* and its lit dots */
@@ -61,6 +61,31 @@
      the dots are blended there; left sharp, some would be drawn wider than others. */
   .screen.real { width: 0.87in; border-radius: 0; image-rendering: auto; }
   .size { display: block; margin-top: 0.75rem; color: var(--edge); font-weight: 400; font-size: 0.9rem; }
+
+  /* The power switch: a lever in a slot with a word at each end, so that it
+     reads as a switch and not as a third button, and shows which way it is. It
+     has a row of its own above the screen, because the three controls below
+     only just fit a narrow phone. */
+  .power { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+  /* What the meter says in place of a dark screen. It is for screen readers,
+     and is shown to everyone while the meter is switched off. */
+  .said { margin-right: auto; color: var(--edge); font-size: 0.9rem; }
+  .switch {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0;
+    background: none; border: none; color: var(--edge);
+    font: inherit; font-size: 0.9rem; cursor: pointer;
+  }
+  .switch .slot {
+    position: relative; width: 2.75rem; height: 1.5rem;
+    border: 2px solid var(--edge); border-radius: 0.3rem;
+  }
+  .switch .slot::after {
+    content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: 1.1rem;
+    background: var(--bone); border-radius: 0.15rem;
+  }
+  .switch[aria-checked="true"] .slot::after { left: auto; right: 2px; }
+  /* The word at the lever's end is the heavier one. */
+  .switch[aria-checked="false"] .off, .switch[aria-checked="true"] .on { font-weight: 700; }
 
   .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
   .knob {
@@ -112,6 +137,13 @@
   code, so what it does here is what the real one will do.</p>
 
   <div class="meter">
+    <div class="power">
+      <div class="said hidden" aria-live="polite" id="spoken"></div>
+      <button class="switch" id="power" role="switch" aria-checked="true" aria-label="Power"
+              title="The power switch">
+        <span class="off">Off</span><span class="slot"></span><span class="on">On</span>
+      </button>
+    </div>
     <canvas class="screen" id="dots" width="128" height="64" aria-hidden="true"></canvas>
     <label class="size"><input type="checkbox" id="real"> Show the screen at about its real size</label>
     <div class="controls">
@@ -120,8 +152,6 @@
       <button class="read" id="read">Read</button>
     </div>
   </div>
-  <div class="hidden" aria-live="polite" id="spoken"></div>
-
   <div class="buttons">
     <button class="plain" id="left">◀ Turn</button>
     <button class="plain" id="right">Turn ▶</button>
@@ -138,10 +168,14 @@
   settings are a list: turn to move the highlight, and click to open the row it is on, where
   turning changes it and a click closes it. A row with only two values flips on the click.</p>
   <p>Keys: <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>Enter</kbd> click, <kbd>S</kbd> settings,
-  <kbd>R</kbd> read.</p>
+  <kbd>R</kbd> read, <kbd>P</kbd> power switch.</p>
   <p>Leave it alone for 60 seconds and it sleeps, as the real one will. Read wakes it and takes
   a reading; the knob only wakes it, and Settings does not wake it at all. A reading takes
   longer the darker the scene.</p>
+  <p>The switch above the screen is the power switch. Switch it off and the screen goes dark
+  at once, whatever the meter was doing, and no button or turn of the knob wakes it. Switch
+  it on and it starts as it was. The screen is dark asleep and dark off: the switch says
+  which, and beside it the meter says when it is off.</p>
   <p>The screen shows the real one dot for dot: 128 by 64 dots, drawn by the meter's own
   drawing code in the fonts it will use. The real screen is 0.96 inches across the corner.</p>
 </main>
@@ -149,7 +183,8 @@
 <script src="sim.js"></script>
 <script>
 createSim().then((sim) => {
-  const step = sim.cwrap('sim_step', 'number', ['number', 'number', 'number', 'number', 'number']);
+  const step = sim.cwrap('sim_step', 'number',
+                         ['number', 'number', 'number', 'number', 'number', 'number']);
   const setScene = sim.cwrap('sim_scene', null, ['number']);
   const screen = sim.cwrap('sim_screen', 'string', []);
   const dots = sim.cwrap('sim_dots', 'number', []);
@@ -182,7 +217,12 @@ createSim().then((sim) => {
       }
     }
     context.putImageData(image, 0, 0);
-    document.getElementById('spoken').textContent = screen();
+    // The screen as words is hidden from sight, except while the power switch
+    // is at off: the meter then says that it is off, and that is shown, so
+    // that a dark screen is not taken for a meter that is asleep or broken.
+    const spoken = document.getElementById('spoken');
+    spoken.textContent = screen();
+    spoken.classList.toggle('hidden', !switchedOff);
   }
 
   // The page only says what the controls are doing. What a press or a turn
@@ -192,6 +232,7 @@ createSim().then((sim) => {
   let readUntil = 0;         // the same for the reading button
   let settingsUntil = 0;     // and for the settings button
   let clicks = 0;            // turns of the knob not yet passed on
+  let switchedOff = false;   // the power switch, which stays where it is put
   let angle = 0;
 
   function turnBy(amount) {
@@ -205,11 +246,16 @@ createSim().then((sim) => {
   const pressKnob = () => { pushUntil = pressEnds(); };
   const pressRead = () => { readUntil = pressEnds(); };
   const pressSettings = () => { settingsUntil = pressEnds(); };
+  const power = document.getElementById('power');
+  const flipSwitch = () => {
+    switchedOff = !switchedOff;
+    power.setAttribute('aria-checked', String(!switchedOff));
+  };
 
   setInterval(() => {
     const now = performance.now();
     const changed = step(now, now < readUntil ? 1 : 0, knobHeld || now < pushUntil ? 1 : 0, clicks,
-                         now < settingsUntil ? 1 : 0);
+                         now < settingsUntil ? 1 : 0, switchedOff ? 1 : 0);
     clicks = 0;
     if (changed) draw();
   }, 10);
@@ -230,6 +276,7 @@ createSim().then((sim) => {
   document.getElementById('click').addEventListener('click', pressKnob);
   document.getElementById('settings').addEventListener('click', pressSettings);
   document.getElementById('read').addEventListener('click', pressRead);
+  power.addEventListener('click', flipSwitch);
 
   // The knob itself: scroll to turn, press it as you would the real one.
   knob.addEventListener('wheel', (event) => {
@@ -241,13 +288,16 @@ createSim().then((sim) => {
   knob.addEventListener('pointerleave', () => { knobHeld = false; });
 
   document.addEventListener('keydown', (event) => {
-    // Leave keys alone while a button or the slider has them.
+    // Leave keys alone while a button or the slider has them, and with Ctrl,
+    // Cmd or Alt, which make them the browser's own.
     if (event.target.closest('button, input') || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'ArrowLeft') turnBy(-1);
     else if (event.key === 'ArrowRight') turnBy(1);
     else if (event.key === 'Enter') pressKnob();
     else if (event.key === 's' || event.key === 'S') pressSettings();
     else if (event.key === 'r' || event.key === 'R') pressRead();
+    else if (event.key === 'p' || event.key === 'P') flipSwitch();
     else return;
     event.preventDefault();
   });

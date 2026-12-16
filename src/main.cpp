@@ -1,8 +1,8 @@
 // The firmware: it stands the real reading button, knob, settings button,
-// sensor, screen and memory behind Parts, for the meter in lib/ to drive. Everything the meter
-// does, including the order it wakes, reads, stores and sleeps in, is in lib/
-// and tested there (docs/adr/0003, docs/adr/0004). This file only reads pins
-// and does what it is asked.
+// power switch, sensor, screen and memory behind Parts, for the meter in lib/
+// to drive. Everything the meter does, including the order it wakes, reads,
+// stores and sleeps in, is in lib/ and tested there (docs/adr/0003,
+// docs/adr/0004). This file only reads pins and does what it is asked.
 //
 // It builds, but it has not yet run on real parts.
 #include <Arduino.h>
@@ -30,6 +30,10 @@ const uint8_t kWakingPins[] = {kReadingButton, kKnobA, kKnobB, kKnobPush};
 // D7 cannot wake the board, and the settings button is not meant to: it is
 // only read.
 const uint8_t kSettingsButton = D7;
+// The power switch's middle leg. Its other two legs are on 3V3 and GND: at GND
+// it is off, as a closed control is, and at 3V3 it is on. It can wake the
+// board, at a level of its own (docs/adr/0006).
+const uint8_t kPowerSwitch = D9;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_VEML7700 sensor;
@@ -64,6 +68,7 @@ uint64_t waker(uint8_t pin) {
 // What woke the board; nothing after a power-up or reset.
 Woke whatWoke() {
   uint32_t causes = esp_sleep_get_wakeup_causes();
+  if (causes & BIT(ESP_SLEEP_WAKEUP_EXT0)) return Woke::PowerSwitch;
   if (causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) return Woke::Timer;
   if (esp_sleep_get_ext1_wakeup_status() & (1ULL << kReadingButton)) return Woke::ReadingButton;
   if (causes & BIT(ESP_SLEEP_WAKEUP_EXT1)) return Woke::OtherControl;
@@ -74,7 +79,7 @@ class Board final : public Parts {
  public:
   ControlStates controls() override {
     return {closed(kReadingButton), closed(kKnobPush), closed(kKnobA), closed(kKnobB),
-            takeTurned(), closed(kSettingsButton)};
+            takeTurned(), closed(kSettingsButton), closed(kPowerSwitch)};
   }
 
   bool hasSensor() override { return sensorFound; }
@@ -116,6 +121,24 @@ class Board final : public Parts {
     if (order.wakeAfterSeconds != 0) {
       esp_sleep_enable_timer_wakeup(order.wakeAfterSeconds * 1000000ULL);
     }
+    // The power switch wakes the board by being moved from where the meter
+    // last saw it: to 3V3 from off, to GND from on. The controls wake it
+    // together on one level, so the switch has the chip's other way of waking
+    // on a pin, which watches one pin for a level of its own.
+    //
+    // The switch holds its pin one way or the other, so the pin needs no
+    // pull-up. It has the board's all the same while the switch is at 3V3,
+    // where a pull-up draws nothing, so that a board with nothing on the pin
+    // takes itself to be switched on. Through an off it has none: at GND a
+    // pull-up would draw current for as long as the meter stayed off.
+    gpio_num_t powerSwitch = static_cast<gpio_num_t>(kPowerSwitch);
+    if (order.switchedOff) {
+      rtc_gpio_pullup_dis(powerSwitch);
+    } else {
+      rtc_gpio_pullup_en(powerSwitch);
+    }
+    rtc_gpio_pulldown_dis(powerSwitch);
+    esp_sleep_enable_ext0_wakeup(powerSwitch, order.switchedOff ? HIGH : LOW);
     esp_deep_sleep_start();
   }
 
@@ -135,6 +158,8 @@ void setup() {
     pinMode(pin, INPUT_PULLUP);
   }
   pinMode(kSettingsButton, INPUT_PULLUP);
+  rtc_gpio_deinit(static_cast<gpio_num_t>(kPowerSwitch));
+  pinMode(kPowerSwitch, INPUT_PULLUP);
 
   Wire.begin();
   oled.begin();

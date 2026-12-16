@@ -3,7 +3,7 @@
 Run it from the repo root:  python3 tools/draw_wiring.py
 
 The pins are the ones in the "Wiring" table of docs/spec-v1.md. Three small
-pictures are clearer than one: with pins on both sides of the board, sixteen
+pictures are clearer than one: with pins on both sides of the board, nineteen
 wires in a single picture cross each other a dozen times.
 """
 
@@ -35,10 +35,11 @@ PURPLE = "#8250df"         # knob A
 ORANGE = "#bc4c00"         # knob B
 GREEN = "#1a7f37"          # knob push switch
 TEAL = "#0b7285"           # settings button
+GREY = "#6e7781"           # power switch
 
 # A wire is a line, which has to stand out 3 to 1 from the ground it runs
 # over; words have to stand out 4.5 to 1.
-for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN, TEAL):
+for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN, TEAL, GREY):
     assert ratio(wire_colour, PANEL) >= 3, "a wire in %s is too faint on the panel" % wire_colour
 for words, ground in ((INK, PANEL), (SOFT, PANEL), (ON_PART, PCB), (DIM, PCB), (DIM, GLASS), (ON_PART, SOFT), (INK, EDGE)):
     assert ratio(words, ground) >= 4.5, "%s on %s is too faint to read" % (words, ground)
@@ -202,6 +203,22 @@ def settings_button(px, by):
     return pins
 
 
+def power_switch(px, by):
+    """A slide switch with three legs in a row, all facing the board: the
+    middle one and an end on either side. Its lever is drawn at the 3V3 end,
+    which is on."""
+    x, y = px + 362, by + 106
+    rect(x, y, 50, 68, PCB, rx=5)
+    rect(x + 20, y + 8, 18, 52, PCB, EDGE, rx=3, width=1.5)
+    rect(x + 23, y + 11, 12, 20, PAD, rx=2)
+    text(x + 25, y - 22, "power", 12, SOFT, "middle")
+    text(x + 25, y - 8, "switch", 12, SOFT, "middle")
+    pins = {"3v3": (x, y + 10), "d9": (x, y + 34), "gnd": (x, y + 58)}
+    for pin in pins.values():
+        circle(pin[0], pin[1], 5, PAD, SOFT)
+    return pins
+
+
 def battery(px, by):
     x, y = px + 330, by + 12
     rect(x, y, 74, 60, SOFT, rx=6)
@@ -210,14 +227,15 @@ def battery(px, by):
     return {"-": (x, by + 30), "+": (x, by + 50)}
 
 
-W, H = 890, 1176
+W, H = 890, 1268
 add('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
     'role="img" aria-labelledby="wiring-title wiring-desc">' % (W, H, W, H))
 add('<title id="wiring-title">Wiring the lightmeat meter</title>')
 add('<desc id="wiring-desc">Three pictures of the XIAO ESP32-S3 board from above. The screen and '
     'the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins D0 and '
-    'GND. The knob joins D1, D3, D8 and GND. The settings button joins D7 and GND. The battery '
-    'joins the two pads under the board.</desc>')
+    'GND. The knob joins D1, D3, D8 and GND. The settings button joins D7 and GND. The power '
+    'switch joins D9 by its middle leg, and 3V3 and GND by its two ends. The battery joins the '
+    'two pads under the board.</desc>')
 rect(0, 0, W, H, BG, rx=0)
 I2C = {"GND": BLACK, "3V3": RED, "D4": BLUE, "D5": AMBER}
 
@@ -251,13 +269,14 @@ wire([sda, (px + 100, sda[1]), (px + 100, py + 116), (px + 282, py + 116), (px +
 board(bx, by, I2C)
 sensor(px, by)
 
-# ---- 3. the two buttons, the knob and the battery
+# ---- 3. the two buttons, the knob, the power switch and the battery
 px, py = 20, 516
-panel(px, py, "3 · Buttons, knob and battery", "Every black wire is ground.")
+panel(px, py, "3 · Buttons, knob, switch and battery", "Every black wire is ground.")
 bx, by = px + 200, py + 140
 k, b, s, cell = knob(px, by), button(px, by), settings_button(px, by), battery(px, by)
+p = power_switch(px, by)
 gnd, d8, d0 = right_pad(bx, by, "GND"), right_pad(bx, by, "D8"), left_pad(bx, by, "D0")
-d7 = right_pad(bx, by, "D7")
+d7, d9, v33 = right_pad(bx, by, "D7"), right_pad(bx, by, "D9"), right_pad(bx, by, "3V3")
 rail = px + 40                  # the ground wire down the left and round under the board
 under = by + BOARD_H            # the board's bottom edge
 c_y = row_y(by, 3) + 44         # where the knob's C wire turns back to the ground wire
@@ -274,11 +293,17 @@ wire([b["b"], (px + 182, b["b"][1]), (px + 182, d0[1]), d0], PINK)
 # wire from D7 crosses it and the knob's.
 wire([s["gnd"], (px + 346, s["gnd"][1])], BLACK)
 wire([d7, s["d7"]], TEAL)
+# The power switch sits beyond the ground wire too: one end joins it, and the
+# wires from 3V3 and D9 cross it.
+wire([p["gnd"], (px + 346, p["gnd"][1])], BLACK)
+wire([v33, (px + 330, v33[1]), (px + 330, p["3v3"][1]), p["3v3"]], RED)
+wire([d9, (px + 334, d9[1]), (px + 334, p["d9"][1]), p["d9"]], GREY)
 joint(rail, k["SW1"][1], BLACK)
 joint(rail, c_y, BLACK)
 joint(px + 346, s["gnd"][1], BLACK)
-board(bx, by, {"GND": BLACK, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN, "D7": TEAL},
-      battery=True)
+joint(px + 346, p["gnd"][1], BLACK)
+board(bx, by, {"GND": BLACK, "3V3": RED, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN,
+               "D7": TEAL, "D9": GREY}, battery=True)
 # The battery's two wires go to the pads on the underside, drawn on top here.
 wire([cell["-"], (bx + 70, cell["-"][1])], BLACK, on=EDGE)
 wire([cell["+"], (bx + 70, cell["+"][1])], RED, on=PCB)
@@ -287,6 +312,7 @@ for y, colour in ((by + 30, BLACK), (by + 50, RED)):
 knob(px, by)
 button(px, by)
 settings_button(px, by)
+power_switch(px, by)
 battery(px, by)
 
 # ---- what joins what, in words, beside the third picture
@@ -299,6 +325,7 @@ for heading, lines in (
     ("Reading button", ["D0  → one leg", "GND → the other leg"]),
     ("Knob", ["D1  → A", "D3  → B", "GND → C", "D8  → one leg of its switch", "GND → the other leg"]),
     ("Settings button", ["D7  → one leg", "GND → the other leg"]),
+    ("Power switch", ["D9  → the middle leg", "3V3 → the end that is on", "GND → the end that is off"]),
     ("Battery", ["BAT− pad → black wire", "BAT+ pad → red wire"]),
 ):
     y += 22
@@ -308,13 +335,14 @@ for heading, lines in (
         add('<text x="%g" y="%g" font-family="%s" font-size="12.5" fill="%s" xml:space="preserve">%s</text>'
             % (x + 12, y, MONO, INK, line))
 
-y = 1052
+y = 1125
 for i, line in enumerate([
     "Wire by the names printed on your parts, not by where the pins sit: sellers order the pins differently,",
     "and some screens swap VCC and GND.",
     "The screen and the sensor go to the same four board pins. Join them at the board or at one of the parts.",
     "The battery pads are under the board; the − pad is the one nearer the USB port.",
     "On a KY-040 knob module, CLK is A, DT is B, SW is the switch and GND is C.",
+    "The power switch is read by the meter and does not cut the battery off. Slid towards its 3V3 leg, the meter is on.",
     "Dimmed pins are not used. Wires that cross are not joined, unless there is a dot where they meet.",
 ]):
     text(20, y + 19 * i, line, 12.5, SOFT)

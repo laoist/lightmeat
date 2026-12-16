@@ -12,11 +12,18 @@ void tearDown(void) {}
 
 namespace {
 
-const ControlStates kUntouched = {false, false, false, false, 0, false};
-const ControlStates kReadingButtonDown = {true, false, false, false, 0, false};
-const ControlStates kSettingsButtonDown = {false, false, false, false, 0, true};
-const ControlStates kAllClosed = {true, true, true, true, 0, false};
-const ControlStates kAllButOneClosed = {true, true, true, false, 0, false};
+const ControlStates kUntouched = {false, false, false, false, 0, false, false};
+const ControlStates kReadingButtonDown = {true, false, false, false, 0, false, false};
+const ControlStates kSettingsButtonDown = {false, false, false, false, 0, true, false};
+const ControlStates kAllClosed = {true, true, true, true, 0, false, false};
+const ControlStates kKnobPushed = {false, true, false, false, 0, false, false};
+const ControlStates kAllButOneClosed = {true, true, true, false, 0, false, false};
+
+// The same controls, with the power switch at off.
+ControlStates switchedOff(ControlStates states) {
+  states.switchedOff = true;
+  return states;
+}
 
 // Holds the controls in one state from `fromMs` to `toMs`, looked at every
 // 10 ms as the loop would, asleep or awake.
@@ -34,6 +41,18 @@ void turn(Chip& chip, FakeParts& parts, int clicks, uint32_t ms) {
   chip.step(ms);
 }
 
+// A click of the knob: pushed for 100 ms from `ms`, then let go for 100 ms.
+void click(Chip& chip, FakeParts& parts, uint32_t ms) {
+  holdFor(chip, parts, kKnobPushed, ms, ms + 100);
+  holdFor(chip, parts, kUntouched, ms + 110, ms + 200);
+}
+
+// A press of the settings button, the same way.
+void pressSettingsButton(Chip& chip, FakeParts& parts, uint32_t ms) {
+  holdFor(chip, parts, kSettingsButtonDown, ms, ms + 100);
+  holdFor(chip, parts, kUntouched, ms + 110, ms + 200);
+}
+
 // Closes every control and keeps them closed until the meter sleeps, and
 // answers when that was. Closing them is itself a touch, so the moment is
 // taken from the meter and not worked out; what the tests check is the 10
@@ -48,17 +67,18 @@ uint32_t closeEveryControlUntilAsleep(Chip& chip, FakeParts& parts, uint32_t fro
 
 }  // namespace
 
-// Switched on and never touched, the meter sleeps after 60 seconds: awake at
+// Powered up and never touched, the meter sleeps after 60 seconds: awake at
 // 59, asleep by 61. The reading button then wakes it and takes a reading in
 // the same press.
 void test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 59000);
   TEST_ASSERT_FALSE(chip.asleep());
   holdFor(chip, parts, kUntouched, 59010, 61000);
   TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_FALSE(chip.off());  // asleep, and still switched on
 
   holdFor(chip, parts, kUntouched, 61010, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
@@ -74,13 +94,13 @@ void test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins(void) {
 void test_the_knob_wakes_a_sleeping_meter_and_changes_nothing(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 61000);
   TEST_ASSERT_TRUE(chip.asleep());
 
   // The knob mid-turn, as the board sees it: one contact closes, and the
   // click it completes arrives later.
-  holdFor(chip, parts, {false, false, true, false, 0, false}, 70000, 70050);
+  holdFor(chip, parts, {false, false, true, false, 0, false, false}, 70000, 70050);
   TEST_ASSERT_FALSE(chip.asleep());
   turn(chip, parts, 1, 70060);
   holdFor(chip, parts, kUntouched, 70070, 70200);
@@ -98,7 +118,7 @@ void test_the_knob_wakes_a_sleeping_meter_and_changes_nothing(void) {
 void test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_again(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 100);
   holdFor(chip, parts, kReadingButtonDown, 110, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
@@ -113,7 +133,7 @@ void test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_a
 
   // The knob still wakes it.
   holdFor(chip, parts, kUntouched, 82010, 83000);
-  holdFor(chip, parts, {false, false, false, true, 0, false}, 83010, 83050);
+  holdFor(chip, parts, {false, false, false, true, 0, false, false}, 83010, 83050);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 
@@ -133,7 +153,7 @@ void test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_a
 void test_the_settings_button_does_not_wake_a_sleeping_meter(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 61000);
   TEST_ASSERT_TRUE(chip.asleep());
   int shows = parts.shows;
@@ -156,7 +176,7 @@ void test_the_settings_button_does_not_wake_a_sleeping_meter(void) {
 void test_the_settings_button_kept_pressed_as_the_meter_sleeps_keeps_nothing_awake(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 100);
   holdFor(chip, parts, kSettingsButtonDown, 110, 59000);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
@@ -171,7 +191,7 @@ void test_the_settings_button_kept_pressed_as_the_meter_sleeps_keeps_nothing_awa
   holdFor(chip, parts, kUntouched, 82010, 83000);
   TEST_ASSERT_TRUE(chip.asleep());
 
-  holdFor(chip, parts, {false, false, false, true, 0, false}, 83010, 83050);
+  holdFor(chip, parts, {false, false, false, true, 0, false, false}, 83010, 83050);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 }
@@ -183,7 +203,7 @@ void test_the_settings_button_kept_pressed_as_the_meter_sleeps_keeps_nothing_awa
 void test_nothing_is_asked_of_the_run_while_the_meter_is_asleep(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   holdFor(chip, parts, kUntouched, 10, 100);
   holdFor(chip, parts, kReadingButtonDown, 110, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
@@ -201,13 +221,13 @@ void test_nothing_is_asked_of_the_run_while_the_meter_is_asleep(void) {
 // The simulator's page reports whole clicks of the knob and never its turning
 // contacts. A click closes both contacts in turn, so it wakes the meter if
 // either may. Here the knob is left between clicks, one contact closed, from
-// switching on: it is waited for 2 seconds, and 60 seconds on the meter sleeps
+// powering up: it is waited for 2 seconds, and 60 seconds on the meter sleeps
 // with that contact left out, asleep by 70 s. Then the knob is turned a click.
 void test_the_knob_turned_a_whole_click_wakes_the_meter_if_either_turning_contact_may(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
-  holdFor(chip, parts, {false, false, false, true, 0, false}, 10, 70000);
+  chip.powerUp(0);
+  holdFor(chip, parts, {false, false, false, true, 0, false, false}, 10, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
 
   turn(chip, parts, 1, 71000);
@@ -219,13 +239,13 @@ void test_the_knob_turned_a_whole_click_wakes_the_meter_if_either_turning_contac
 void test_the_knob_turned_a_whole_click_does_not_wake_the_meter_if_neither_contact_may(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
-  holdFor(chip, parts, {false, false, true, true, 0, false}, 10, 70000);
+  chip.powerUp(0);
+  holdFor(chip, parts, {false, false, true, true, 0, false, false}, 10, 70000);
   TEST_ASSERT_TRUE(chip.asleep());
 
   turn(chip, parts, 1, 71000);
   TEST_ASSERT_TRUE(chip.asleep());
-  holdFor(chip, parts, {false, true, false, false, 0, false}, 72000, 72050);
+  holdFor(chip, parts, {false, true, false, false, 0, false, false}, 72000, 72050);
   TEST_ASSERT_FALSE(chip.asleep());
 }
 
@@ -237,7 +257,7 @@ void test_with_every_control_closed_as_it_sleeps_nothing_wakes_it_until_10_secon
     void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   uint32_t slept = closeEveryControlUntilAsleep(chip, parts, 0);
   int shows = parts.shows;
 
@@ -260,7 +280,7 @@ void test_still_closed_after_10_seconds_it_sleeps_again_at_once_and_wakes_once_o
     void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(0);
+  chip.powerUp(0);
   uint32_t slept = closeEveryControlUntilAsleep(chip, parts, 0);
   int shows = parts.shows;
   int writes = parts.writes;
@@ -279,7 +299,7 @@ void test_still_closed_after_10_seconds_it_sleeps_again_at_once_and_wakes_once_o
 }
 
 // The millisecond count wraps round to zero after 49 days (at 4294967296),
-// which must not wake the meter early or leave it asleep. It is switched on 68
+// which must not wake the meter early or leave it asleep. It is powered up 68
 // seconds before the wrap (at 4294899296) with every control closed. Stuck
 // controls are waited for 2 seconds and it sleeps 60 seconds after the last
 // touch, so it sleeps a few seconds before the wrap and its 10 seconds end
@@ -287,7 +307,7 @@ void test_still_closed_after_10_seconds_it_sleeps_again_at_once_and_wakes_once_o
 void test_the_10_seconds_are_kept_when_the_millisecond_count_wraps(void) {
   FakeParts parts;
   Chip chip(parts);
-  chip.switchOn(4294899296u);
+  chip.powerUp(4294899296u);
   uint32_t slept = closeEveryControlUntilAsleep(chip, parts, 4294899296u);
   TEST_ASSERT_TRUE(slept > 4294899296u);  // it slept before the wrap
   TEST_ASSERT_TRUE(slept + 10000u < 4294899296u);  // and the 10 seconds end after it
@@ -297,6 +317,197 @@ void test_the_10_seconds_are_kept_when_the_millisecond_count_wraps(void) {
   TEST_ASSERT_TRUE(chip.asleep());
   holdFor(chip, parts, kAllButOneClosed, slept + 9010, slept + 11000);
   TEST_ASSERT_FALSE(chip.asleep());
+}
+
+// The power switch. A new meter is at f/8; it is turned a click, to f/9, at
+// 0.2 s and switched off at 0.3 s. It stores the change then, without waiting
+// its 3 seconds, and is off. The reading button, the knob and the settings
+// button then do nothing, pressed, kept pressed, turned or all closed at once:
+// nothing is shown, no reading is taken and nothing more is stored, well past
+// the 10 seconds after which a sleeping meter with every control closed looks
+// again.
+void test_switched_off_it_stores_what_has_changed_and_no_control_does_anything(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  turn(chip, parts, 1, 200);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL(0, parts.writes);
+  TEST_ASSERT_FALSE(chip.off());
+
+  holdFor(chip, parts, switchedOff(kUntouched), 300, 300);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  int shows = parts.shows;
+
+  holdFor(chip, parts, switchedOff(kReadingButtonDown), 1000, 1100);
+  holdFor(chip, parts, switchedOff(kUntouched), 1110, 1200);
+  holdFor(chip, parts, switchedOff(kKnobPushed), 1210, 1300);
+  parts.now = switchedOff(kUntouched);
+  parts.now.knobClicks = 3;
+  chip.step(1310);
+  holdFor(chip, parts, switchedOff(kSettingsButtonDown), 1320, 1400);
+  holdFor(chip, parts, switchedOff(kReadingButtonDown), 2000, 9000);
+  holdFor(chip, parts, switchedOff(kAllClosed), 9010, 30000);
+  holdFor(chip, parts, switchedOff(kUntouched), 30010, 31000);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+}
+
+// Switched on, the meter starts, and is told that the switch started it. Here
+// the reading button is pressed as the switch is moved, and no reading is
+// taken: only the switch can start a meter that is off. It shows the main
+// screen as it was stored, at f/9, with the knob on the set value, so the next
+// turn gives f/10.
+void test_switched_on_it_starts_and_is_told_that_the_switch_started_it(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerUp);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  turn(chip, parts, 1, 200);
+  holdFor(chip, parts, switchedOff(kUntouched), 300, 5000);
+  TEST_ASSERT_TRUE(chip.off());
+  int shows = parts.shows;
+
+  holdFor(chip, parts, kReadingButtonDown, 5010, 5100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_FALSE(chip.off());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerSwitch);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
+
+  holdFor(chip, parts, kUntouched, 5110, 5200);
+  turn(chip, parts, 1, 5300);
+  TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
+}
+
+// Switched off while it is asleep, the meter ends up off without lighting the
+// screen. Never touched, it is asleep by 61 s, and it is switched off at 70 s.
+// From then no control wakes it, where the reading button or the knob would
+// have woken a sleeping meter. Switched on, it lights the screen.
+void test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes_it(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_FALSE(chip.off());
+  int shows = parts.shows;
+
+  holdFor(chip, parts, switchedOff(kUntouched), 70000, 70100);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+
+  holdFor(chip, parts, switchedOff(kReadingButtonDown), 70110, 70500);
+  holdFor(chip, parts, switchedOff(kUntouched), 70510, 70600);
+  parts.now = switchedOff(kUntouched);
+  parts.now.knobClicks = 1;
+  chip.step(70610);
+  holdFor(chip, parts, switchedOff(kKnobPushed), 70620, 71000);
+  holdFor(chip, parts, switchedOff(kSettingsButtonDown), 71010, 71500);
+  holdFor(chip, parts, switchedOff(kUntouched), 71510, 90000);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+
+  holdFor(chip, parts, kUntouched, 90010, 90100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
+// Switching off does not wait for a reading, and the settings do not hold it
+// up. Sunny 16: EV 15 at ISO 100 and f/16 is 1/125. A second reading, of half
+// the light, is begun in the settings and is still being taken when the meter
+// is switched off. It is given up. Switched on, the meter is on the main
+// screen with the reading it had before.
+void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before(
+    void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  turn(chip, parts, 6, 200);
+  parts.lux = 1884.5f;
+  holdFor(chip, parts, kReadingButtonDown, 300, 400);
+  holdFor(chip, parts, kUntouched, 410, 500);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  pressSettingsButton(chip, parts, 600);
+  parts.lux = 942.25f;
+  parts.sensorBusy = true;
+  holdFor(chip, parts, kReadingButtonDown, 1000, 1100);
+  holdFor(chip, parts, kUntouched, 1110, 1200);
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topRight.c_str());
+
+  holdFor(chip, parts, switchedOff(kUntouched), 1210, 1210);
+  TEST_ASSERT_TRUE(chip.off());
+
+  parts.sensorBusy = false;
+  holdFor(chip, parts, switchedOff(kUntouched), 1220, 9000);
+  holdFor(chip, parts, kUntouched, 9010, 9500);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+}
+
+// Switched off and on again, the meter is as it was: the same camera, film and
+// settings. Camera 2 is chosen (two clicks put the knob on the camera), set to
+// f/11 (three thirds of a stop on from a new meter's f/8) with +1.0 of
+// compensation, loaded with CHS 100 II, the film after Acros II, and locked:
+// the lock is the third row of the settings. It is switched off 0.3 s after
+// the last of that, in the settings, before the 3 seconds are up after which
+// it would have stored by itself. Switched on, it is on the main screen. A
+// locked camera's knob rests on compensation.
+void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 100);
+  click(chip, parts, 200);
+  click(chip, parts, 500);
+  turn(chip, parts, 1, 800);
+  click(chip, parts, 900);
+  click(chip, parts, 1200);
+  turn(chip, parts, 3, 1500);
+  click(chip, parts, 1600);
+  turn(chip, parts, 3, 1900);
+  pressSettingsButton(chip, parts, 2000);
+  click(chip, parts, 2300);
+  turn(chip, parts, 1, 2600);
+  click(chip, parts, 2700);
+  pressSettingsButton(chip, parts, 3000);
+  turn(chip, parts, 2, 3300);
+  click(chip, parts, 3400);
+  TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[parts.shown.highlightedRow].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[parts.shown.highlightedRow].value.c_str());
+
+  holdFor(chip, parts, switchedOff(kUntouched), 3700, 20000);
+  TEST_ASSERT_TRUE(chip.off());
+
+  holdFor(chip, parts, kUntouched, 20010, 20200);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("2 CHS 100 II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/11", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("+1.0", parts.shown.middleRight.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+
+  pressSettingsButton(chip, parts, 20300);
+  TEST_ASSERT_EQUAL_STRING("Film", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("CHS 100 II", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[2].value.c_str());
 }
 
 int main(void) {
@@ -312,5 +523,10 @@ int main(void) {
   RUN_TEST(test_with_every_control_closed_as_it_sleeps_nothing_wakes_it_until_10_seconds_have_passed);
   RUN_TEST(test_still_closed_after_10_seconds_it_sleeps_again_at_once_and_wakes_once_one_is_let_go);
   RUN_TEST(test_the_10_seconds_are_kept_when_the_millisecond_count_wraps);
+  RUN_TEST(test_switched_off_it_stores_what_has_changed_and_no_control_does_anything);
+  RUN_TEST(test_switched_on_it_starts_and_is_told_that_the_switch_started_it);
+  RUN_TEST(test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes_it);
+  RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before);
+  RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
   return UNITY_END();
 }

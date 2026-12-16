@@ -14,6 +14,8 @@ How the claims were checked. Every claim about a pin comes from a document opene
 
 **Since this was written, D7 has gone to the settings button** ([issue 24](https://github.com/laoist/lightmeat/issues/24)). A sounder, if it is ever built, needs another pin, and everything below that gives it D7 is out of date.
 
+**And D9 has gone to the power switch** ([issue 25](https://github.com/laoist/lightmeat/issues/25)), so the meter now has one. D10 is kept for a possible battery warning. Everything below that calls D9 or D10 spare, or says there is no power switch, is out of date.
+
 **Everything else is turned down**: vibration, opening a shutter, a second sensor, a level, a lamp, a remote reading button, a battery gauge chip, flash metering.
 
 ## 1. What each free pin can do

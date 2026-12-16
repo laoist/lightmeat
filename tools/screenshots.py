@@ -123,6 +123,24 @@ def main():
         page.clock.fast_forward(61000)
         shot("13-asleep")
 
+        # The power switch. Asleep and off both leave the screen dark, so the
+        # page has to say which. Off, no control does anything.
+        page.uncheck("#real")
+        page.click("#power")
+        shot("14-switched-off")
+        page.click("#read")
+        page.wait_for_timeout(1000)
+        shot("15-switched-off-read-pressed")
+        page.click("#power")
+        shot("16-switched-on-again")
+
+        # A narrow phone, where the knob, the settings button and the reading
+        # button only just fit in their row: the switch has a row of its own.
+        page.set_viewport_size({"width": 320, "height": 900})
+        shot("17-narrow")
+        page.click("#power")
+        shot("18-narrow-switched-off")
+
         if "--docs" in sys.argv:
             # A new meter stopped down to f/16, after one reading in poor light:
             # a time of minutes, which the film's reciprocity correction has

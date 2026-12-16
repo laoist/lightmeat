@@ -12,18 +12,22 @@
 // order to sleep, which it keeps: the parts behind it are never told to sleep.
 // While the meter is asleep nothing is asked of the run. The controls and the
 // clock are watched as the chip would watch them, and when one that may wake
-// the meter is used, or the time asked for is up, the run is started again and
-// told what woke it (docs/adr/0004).
+// the meter is used, the power switch is moved, or the time asked for is up,
+// the run is started again and told what woke it (docs/adr/0004).
 class Chip final : private Parts {
  public:
   explicit Chip(Parts& parts) : parts_(parts), run_(*this) {}
   Chip(const Chip&) = delete;  // its run drives this one, not a copy
 
-  // The meter is switched on.
-  void switchOn(uint32_t nowMs);
+  // The battery is joined, or the board reset.
+  void powerUp(uint32_t nowMs);
   // One look at the controls, many times a second, asleep or awake.
   void step(uint32_t nowMs);
   bool asleep() const { return asleep_; }
+  // Switched off: asleep, with only the power switch able to wake it.
+  bool off() const { return asleep_ && order_.switchedOff; }
+  // What the run was last told had started it, as a real chip can be asked.
+  Woke woke() const { return woke_; }
 
  private:
   ControlStates controls() override { return parts_.controls(); }
@@ -38,6 +42,7 @@ class Chip final : private Parts {
   Parts& parts_;
   Run run_;
   bool asleep_ = false;
+  Woke woke_ = Woke::PowerUp;
   SleepOrder order_{};  // which controls may wake it from this sleep
   uint32_t nowMs_ = 0;  // the time of the look being taken
   uint32_t sleptMs_ = 0;

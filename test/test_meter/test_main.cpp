@@ -1020,6 +1020,13 @@ void test_a_sleeping_meter_is_said_to_be_asleep(void) {
   TEST_ASSERT_EQUAL_STRING("The meter is asleep.", asleepWords().c_str());
 }
 
+// A meter that is switched off has a dark screen too, and no control wakes
+// it, so it is said to be off and not asleep: someone who cannot see the
+// switch has to be told which. web/smoke.js looks for "switched off".
+void test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep(void) {
+  TEST_ASSERT_EQUAL_STRING("The meter is switched off.", offWords().c_str());
+}
+
 // Two screens are the same only when every piece and the highlight are.
 void test_two_screens_are_compared_as_wholes(void) {
   Meter meter = newMeter();
@@ -1094,6 +1101,7 @@ int main(void) {
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
   RUN_TEST(test_a_sleeping_meter_is_said_to_be_asleep);
+  RUN_TEST(test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep);
   RUN_TEST(test_two_screens_are_compared_as_wholes);
   return UNITY_END();
 }
