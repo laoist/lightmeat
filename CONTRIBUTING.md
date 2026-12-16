@@ -57,6 +57,9 @@ Other tools:
 - [`docs/brand.md`](docs/brand.md) says how the project looks and sounds. Its
   colours are written once, in `web/index.html`, and every picture is drawn by
   a script that reads them from there.
+- `python3 tools/draw_mark.py` prints the mark as the dots the meter shows in
+  its switch-on picture, and fails if `lib/display/mark_dots.h` has others.
+  With `--write` it writes that file.
 - `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
   the makers' tables in
   [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md),

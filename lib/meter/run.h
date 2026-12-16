@@ -70,7 +70,9 @@ class Run {
  public:
   explicit Run(Parts& parts) : parts_(parts) {}
 
-  // The meter has just woken, been switched on or been powered up.
+  // The meter has just woken, been switched on or been powered up. Switched on
+  // or powered up, it shows the switch-on picture for its first second, or
+  // until a control is used.
   void start(Woke woke, uint32_t nowMs);
   // One look at the controls. The board's loop does this many times a second.
   void step(uint32_t nowMs);
@@ -86,6 +88,7 @@ class Run {
   Meter meter_;
   Switch readingButton_, knobPush_, settingsButton_;
   bool settling_;  // just woken: nothing counts until every control is let go
+  bool picture_;   // the switch-on picture is showing
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
   bool unstored_;  // the meter has changed since it was last stored

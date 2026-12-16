@@ -226,6 +226,53 @@ void test_the_waiting_screens_fit(void) {
   TEST_ASSERT_TRUE(drawScreen(&display, waitingText(meter, false)));
 }
 
+// The switch-on picture: the mark in the top left corner, a dot in from the
+// edge as text is, the firmware's commit small at the right of the top line,
+// and the name large under the mark. The tests are built with the longest
+// commit there can be, "1234abc+".
+//
+// The mark is 37 dots tall (tools/draw_mark.py prints it). Its slab is 66.1
+// of its own units tall, from 15.9 down, and starts 11.4 from the left, so a
+// unit is 0.56 of a dot and the bone's centre, at 64 and 46, is 29.4 dots
+// across the mark and 16.9 down: in the dot 29 across and 16 down, counting
+// from 0. The bone is cut out of the lit slab as a ring, from 3.4 dots out
+// from its centre to 6.7: so that dot is lit, the dot 5 to its left is dark,
+// and the dot 10 to its left is lit again.
+void test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name(void) {
+  ScreenText text = switchOnText();
+  TEST_ASSERT_EQUAL_STRING("1234abc+", text.topRight.c_str());
+  TEST_ASSERT_TRUE(drawScreen(&display, text));
+  show("the switch-on picture");
+  TEST_ASSERT_TRUE(lit(1 + 29, 16));
+  TEST_ASSERT_FALSE(lit(1 + 24, 16));
+  TEST_ASSERT_TRUE(lit(1 + 19, 16));
+
+  // The name is under the mark, with two dark rows between: the large text's
+  // tallest letters start 39 dots down. So with the name there are lit dots
+  // from there down, and without it there are none from the mark down. The
+  // commit is at the right, clear of the mark, which is 44 dots wide.
+  auto litFromRow = [](int row) {
+    int count = 0;
+    for (int y = row; y < 64; y++) {
+      for (int x = 0; x < 128; x++) count += lit(x, y);
+    }
+    return count;
+  };
+  TEST_ASSERT_EQUAL(litFromRow(39), litFromRow(37));
+  TEST_ASSERT_GREATER_THAN(0, litFromRow(39));
+  text.large = "";
+  drawScreen(&display, text);
+  TEST_ASSERT_EQUAL(0, litFromRow(37));
+  for (int x = 1 + 44; x < 1 + 44 + 4; x++) TEST_ASSERT_EQUAL(0, litInColumn(x));
+  TEST_ASSERT_GREATER_THAN(0, litInColumn(127 - 1));
+
+  // A build that cannot tell its commit says so, and that fits too.
+  text = switchOnText();
+  text.topRight = "unknown";
+  TEST_ASSERT_TRUE(drawScreen(&display, text));
+  show("the switch-on picture, with no commit");
+}
+
 int main(void) {
   u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
   UNITY_BEGIN();
@@ -237,5 +284,6 @@ int main(void) {
   RUN_TEST(test_the_longest_top_line_of_a_list_fits);
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);
   RUN_TEST(test_the_waiting_screens_fit);
+  RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
   return UNITY_END();
 }

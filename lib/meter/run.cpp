@@ -6,6 +6,7 @@
 
 namespace {
 const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is waited for
+const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
 const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
 // When every control that can wake the meter is stuck closed as it sleeps.
@@ -28,7 +29,7 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // out settling.
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = nowMs;
-  reading_ = unstored_ = false;
+  reading_ = unstored_ = picture_ = false;
 
   ControlStates now = parts_.controls();
   // A meter that starts switched off is off at once, without lighting the
@@ -42,7 +43,11 @@ void Run::start(Woke woke, uint32_t nowMs) {
 
   // The reading button wakes the meter and takes a reading in the same press.
   if (woke == Woke::ReadingButton) return beginReading(nowMs);
-  parts_.show(screenText(meter_));
+  // Switched on, it shows the switch-on picture first. Joining the battery
+  // with the switch at on is switching on too. Waking never shows it: a woken
+  // meter shows its screen at once.
+  picture_ = woke == Woke::PowerSwitch || woke == Woke::PowerUp;
+  parts_.show(picture_ ? switchOnText() : screenText(meter_));
 }
 
 void Run::step(uint32_t nowMs) {
@@ -68,6 +73,13 @@ void Run::step(uint32_t nowMs) {
     unstored_ = true;
     parts_.show(screenText(meter_));
     return;
+  }
+  // The switch-on picture gives way to the main screen by the clock, whether
+  // or not the controls have settled: a button stuck closed does not keep it up.
+  if (picture_ && nowMs - wokeMs_ >= kPictureMs) {
+    picture_ = false;
+    lastTouchedMs_ = nowMs;  // the time it showed for does not count towards sleeping
+    parts_.show(screenText(meter_));
   }
   if (settling_) {
     // A control stuck closed (a button pressed in a bag, a knob left between
@@ -96,6 +108,7 @@ void Run::step(uint32_t nowMs) {
   if (now.knobClicks != 0 || clicked || settingsPressed) {
     lastTouchedMs_ = nowMs;
     unstored_ = true;
+    picture_ = false;  // a control that is used ends the switch-on picture, and acts
     parts_.show(screenText(meter_));
   }
   if (readingPressed) return beginReading(nowMs);
@@ -117,6 +130,7 @@ void Run::spendPresses(const ControlStates& now) {
 
 void Run::beginReading(uint32_t nowMs) {
   reading_ = true;
+  picture_ = false;  // a reading ends the switch-on picture too
   hasSensor_ = parts_.hasSensor();
   readingBeganMs_ = nowMs;
   restKnob(meter_);  // at the press, so a reading that fails does it too

@@ -73,7 +73,9 @@ bool displayReady = false;
 uint8_t noHardware(u8x8_t*, uint8_t, uint8_t, void*) { return 1; }
 }  // namespace
 
-// Powering up, as the board's setup() does. The page's power switch starts at on.
+// Powering up, as the board's setup() does. The page's power switch starts at
+// on, so each time the page loads the meter is switched on, and shows its
+// switch-on picture.
 int main() { chip.powerUp(0); }
 
 extern "C" {
@@ -86,6 +88,11 @@ EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
 // Answers 1 when the screen, or what is said in its place, has changed.
 EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks,
                                   int settingsButton, int switchedOff) {
+  // The meter's clock starts at the first look, as the board's starts when it
+  // is powered. The page's has been running since it began to load, which
+  // would have used up some of the switch-on picture's time, or all of it.
+  static uint32_t firstMs = nowMs;
+  nowMs -= firstMs;
   page.nowMs = nowMs;
   // The page's knob is never left between clicks, so its contacts are open.
   page.now = {readingButton != 0, knobPush != 0, false, false, knobClicks, settingsButton != 0,

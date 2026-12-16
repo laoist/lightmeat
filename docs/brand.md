@@ -12,8 +12,8 @@ A cut of meat, with a round bone where the meter has its tube: the meter's front
 
 - **Once on a surface.** The page's heading and tab, the README's title, the picture a shared link shows. It is not a pattern, a bullet or a decoration.
 - **At the size of a tab's icon** the bone is drawn larger and the line of fat is left out, so that it still reads.
-- **In one colour**, where there is only one, the bone is cut out of the slab.
-- **Not on the meter's screen**, and never inside a picture of it. The one exception, if it is built, is a picture shown once when the meter is switched on ([#21](https://github.com/laoist/lightmeat/issues/21)).
+- **In one colour**, where there is only one, the bone is cut out of the slab, and so is the line of fat.
+- **On the meter's screen in one place**: the switch-on picture, which shows for a second when the meter is switched on ([`spec-v1.md`](spec-v1.md), "Screen and controls"). There it is in one colour, 44 dots by 37, above the name. It is on no other screen of the meter, so it is never inside a picture of the meter in use.
 - **The emoji pair, 💡🥩, is for plain text**, where a drawing cannot go, such as the repo's description. Every system draws emoji differently, so it is not the mark.
 
 ## Colours
@@ -69,10 +69,11 @@ Every picture of the meter is drawn by a script from the project's own code and 
 
 Each stands on Bone, so that it sits the same on a light page and a dark one. Each has alt text that says what it shows.
 
+The mark's dots for the switch-on picture are drawn the same way. `python3 tools/draw_mark.py --write` makes `lib/display/mark_dots.h` from the shapes in `tools/brand.py`, the ones `mark.svg` is drawn from; without `--write` it prints the dots, and `tools/check.sh` fails if the file has others.
+
 `web/card.png` is also the repo's social preview. GitHub only lets the repo's owner set that, in the repo's settings.
 
 ## Decided for later
 
 - **The colour of the real reading button** is left for later, with the design of the case.
-- **A picture on the meter's own screen when it is switched on** is wanted in principle. It is a change to what the meter does, so it has its own issue: [#21](https://github.com/laoist/lightmeat/issues/21).
 - **The meter drawn on the simulator's page** will take the case's shape in the end, with the screen beside the controls. The case's shape is expected to change first, so the drawing stays as it is for now.

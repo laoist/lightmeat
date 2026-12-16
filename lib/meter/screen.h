@@ -34,6 +34,9 @@ struct ScreenText {
   // A list: the settings, or the films. Its rows take the place of everything
   // under the top line, and the main screen has none.
   Row rows[kRowCount];
+  // The project's mark (docs/brand.md), drawn in the top left corner. Only the
+  // switch-on picture has it, with the top right and large pieces and no others.
+  bool mark;
   Piece highlighted;
   int highlightedRow;  // which of the rows, when the highlight is on a row or its value
 };
@@ -46,6 +49,10 @@ ScreenText screenText(const Meter& meter);
 // What the screen shows while a reading is being taken, which can take seconds
 // in the dark, or when a reading is asked for and there is no sensor to take it.
 ScreenText waitingText(const Meter& meter, bool sensorFound);
+
+// The switch-on picture, shown when the meter is switched on: the mark, with
+// the firmware's commit small beside it and the meter's name large under them.
+ScreenText switchOnText();
 
 // A screen as one line of words, for someone who cannot see it: each piece
 // that says something, in reading order, with a comma after it. A row of a

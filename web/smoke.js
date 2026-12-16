@@ -17,7 +17,9 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   const screen = sim.cwrap('sim_screen', 'string', []);
   const dots = sim.cwrap('sim_dots', 'number', []);
 
-  let now = 0;
+  // The page's clock has been running for as long as the page took to load: 3
+  // seconds here. The meter's own starts at the first look.
+  let now = 3000;
   // Holds the controls in one state for `ms`, looked at every 10 ms as the page does.
   // The power switch is on unless `off` is 1.
   const run = (ms, read = 0, push = 0, clicks = 0, settings = 0, off = 0) => {
@@ -34,10 +36,33 @@ require(path.resolve(process.argv[2]))().then((sim) => {
     }
     return count;
   };
+  // Whether one dot is lit: `x` from the left and `y` from the top, from 0.
+  const litAt = (x, y) => (sim.HEAPU8[dots() + (y >> 3) * 128 + x] >> (y & 7)) & 1;
   const shows = (text, message) => assert.ok(screen().includes(text), `${message}: got "${screen()}"`);
 
-  run(100);
-  shows('1 Acros II, 100, f/8, --', 'a new meter');
+  // The commit the page was built from: the first 7 characters of its hash, as
+  // git itself gives it. A page built outside a git checkout says "unknown".
+  let commit = 'unknown';
+  try {
+    const git = { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
+    commit = execFileSync('git', ['rev-parse', 'HEAD'], git).slice(0, 7);
+  } catch (error) {
+    // not a git checkout, or no git
+  }
+
+  // Loading the page switches the meter on, so it shows the switch-on picture:
+  // the mark, the name and the commit, for a second from the first look, and
+  // then a new meter's main screen.
+  shows(`lightmeat, Firmware ${commit}`, 'a page just loaded, before the first look');
+  assert.ok(litDots() > 300, 'the switch-on picture is drawn');
+  // The mark is in the top left corner, a dot in from the edge, with its bone
+  // cut out as a ring: the bone's centre is the mark's dot 29 across and 16
+  // down, which is lit, and the dot 5 to its left is on the ring, and dark.
+  assert.ok(litAt(1 + 29, 16) && !litAt(1 + 24, 16), 'the mark is drawn, with its bone cut out');
+  run(900);
+  shows(`lightmeat, Firmware ${commit}`, 'the switch-on picture, 0.9 seconds on');
+  run(200);
+  shows('1 Acros II, 100, f/8, --', 'a new meter, once the picture is over');
   assert.ok(litDots() > 300, 'the screen is drawn');
 
   // Sunny 16: ISO 100 at f/16 in EV 15 is 1/125.
@@ -59,16 +84,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('Settings, Film Acros II (highlighted), Set aperture, Lock off',
         'the settings button opens the settings');
 
-  // The last row is one turn back from the first. It shows the commit the page
-  // was built from: the first 7 characters of its hash, as git itself gives
-  // it. A page built outside a git checkout says "unknown".
-  let commit = 'unknown';
-  try {
-    const git = { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
-    commit = execFileSync('git', ['rev-parse', 'HEAD'], git).slice(0, 7);
-  } catch (error) {
-    // not a git checkout, or no git
-  }
+  // The last row is one turn back from the first. It shows the commit too.
   run(10, 0, 0, -1);
   run(100);
   shows(`Firmware ${commit}`, 'the last row shows the commit the page was built from');
@@ -84,7 +100,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   const before = 'f/16, +1.3';
   run(10, 0, 0, 1);
   run(300);
-  shows(before, 'the knob wakes the meter and changes nothing');
+  shows(before, 'the knob wakes the meter, which shows its screen at once and changes nothing');
 
   run(61000);
   setScene(1);
@@ -96,7 +112,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
 
   // The power switch. Switched off, the screen is blank and the meter is said
   // to be off, not asleep. No control does anything then. Switched on, it
-  // shows what it showed before.
+  // shows the switch-on picture again, and then what it showed before.
   const lit = screen();
   run(100, 0, 0, 0, 0, 1);
   shows('switched off', 'the power switch turned off');
@@ -110,8 +126,10 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('switched off', 'no control wakes a meter that is switched off');
   assert.strictEqual(litDots(), 0, 'the screen is still blank');
   run(300);
-  assert.strictEqual(screen(), lit, 'switched on, the meter shows what it showed before');
+  shows('lightmeat', 'switched on, the meter shows the switch-on picture');
   assert.ok(litDots() > 300, 'the screen is drawn again');
+  run(1000);
+  assert.strictEqual(screen(), lit, 'and then what it showed before');
 
   console.log('simulator check passed');
 }).catch((error) => {

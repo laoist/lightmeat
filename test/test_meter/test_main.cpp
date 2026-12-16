@@ -1013,6 +1013,13 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
                            screenWords(screenText(meter)).c_str());
 }
 
+// The switch-on picture is given as what is written on it: the name, and then
+// the commit, which is said to be the firmware's as its row of the settings
+// says it. The tests are built with the commit "1234abc+".
+void test_the_switch_on_picture_is_given_as_the_name_and_the_firmwares_commit(void) {
+  TEST_ASSERT_EQUAL_STRING("lightmeat, Firmware 1234abc+, ", screenWords(switchOnText()).c_str());
+}
+
 // A sleeping meter's screen is dark, so there is nothing on it to say. The
 // sentence is the one the simulator's page has always given a screen reader,
 // which web/smoke.js looks for.
@@ -1059,6 +1066,12 @@ void test_two_screens_are_compared_as_wholes(void) {
   ScreenText open = screenText(meter);
   open.topRight = closed.topRight;  // the EV shows while it is open: not the difference meant
   TEST_ASSERT_FALSE(closed == open);
+
+  ScreenText picture = switchOnText();  // with the mark and without: only the mark differs
+  TEST_ASSERT_TRUE(picture == switchOnText());
+  ScreenText unmarked = picture;
+  unmarked.mark = false;
+  TEST_ASSERT_FALSE(picture == unmarked);
 }
 
 int main(void) {
@@ -1100,6 +1113,7 @@ int main(void) {
   RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
+  RUN_TEST(test_the_switch_on_picture_is_given_as_the_name_and_the_firmwares_commit);
   RUN_TEST(test_a_sleeping_meter_is_said_to_be_asleep);
   RUN_TEST(test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep);
   RUN_TEST(test_two_screens_are_compared_as_wholes);

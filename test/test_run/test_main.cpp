@@ -60,17 +60,19 @@ Run wake(FakeParts& parts, Woke woke, uint32_t ms) {
   return run;
 }
 
-// Powers the meter up at time 0, switched on, and lets the controls settle, to
-// time 100.
+// Powers the meter up a second before time 0, switched on, so that the
+// switch-on picture is over at 0 and the main screen shows, and leaves it
+// untouched to time 100. The second runs across the millisecond count's wrap.
 void powerUp(Run& run, FakeParts& parts) {
-  run.start(Woke::PowerUp, 0);
-  holdFor(run, parts, kUntouched, 10, 100);
+  const uint32_t aSecondBefore = 0u - 1000u;
+  run.start(Woke::PowerUp, aSecondBefore);
+  holdFor(run, parts, kUntouched, aSecondBefore + 10, 100);
 }
 
 }  // namespace
 
 // A new meter is at f/8, and the apertures go in thirds of a stop: f/9 is next.
-void test_powered_up_it_shows_the_main_screen_and_the_knob_changes_the_set_value(void) {
+void test_on_the_main_screen_the_knob_changes_the_set_value(void) {
   FakeParts parts;
   Run run(parts);
   powerUp(run, parts);
@@ -78,6 +80,157 @@ void test_powered_up_it_shows_the_main_screen_and_the_knob_changes_the_set_value
 
   turn(run, parts, 1, 200);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// The switch-on picture (docs/spec-v1.md, "Power and memory"): the mark, the
+// name, and the firmware's commit, which the tests are built with as
+// "1234abc+". It shows for a second from the switch being turned on, and then
+// the main screen does. Joining the battery with the switch at on counts as
+// switching on.
+void test_switched_on_it_shows_the_switch_on_picture_for_a_second_and_then_the_main_screen(void) {
+  for (Woke woke : {Woke::PowerSwitch, Woke::PowerUp}) {
+    FakeParts parts;
+    Run run(parts);
+    run.start(woke, 0);
+    TEST_ASSERT_TRUE(parts.shown.mark);
+    TEST_ASSERT_EQUAL_STRING("lightmeat", parts.shown.large.c_str());
+    TEST_ASSERT_EQUAL_STRING("1234abc+", parts.shown.topRight.c_str());
+    TEST_ASSERT_EQUAL_STRING("", parts.shown.topLeft.c_str());
+
+    holdFor(run, parts, kUntouched, 10, 990);
+    TEST_ASSERT_TRUE(parts.shown.mark);
+    run.step(1000);
+    TEST_ASSERT_FALSE(parts.shown.mark);
+    TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  }
+}
+
+// Waking never shows it. Woken by the knob, or by the timer with nothing stuck,
+// the meter shows its main screen at once; woken by the reading button, the
+// reading it is taking.
+void test_woken_from_sleep_it_never_shows_the_switch_on_picture(void) {
+  for (Woke woke : {Woke::OtherControl, Woke::Timer, Woke::ReadingButton}) {
+    FakeParts parts;
+    parts.sensorBusy = true;
+    Run run(parts);
+    run.start(woke, 0);
+    TEST_ASSERT_FALSE(parts.shown.mark);
+    TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING(woke == Woke::ReadingButton ? "..." : "--", parts.shown.large.c_str());
+  }
+}
+
+// The picture's second does not count towards sleeping: switched on at 0 and
+// left alone, the meter is awake until 61 s.
+void test_the_switch_on_pictures_time_does_not_count_towards_sleeping(void) {
+  FakeParts parts;
+  Run run(parts);
+  run.start(Woke::PowerSwitch, 0);
+  holdFor(run, parts, kUntouched, 10, 60990);
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 61000, 61010);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// A control used while the picture shows ends it and does what it does on the
+// main screen, so the picture never costs a turn or a press. A new meter is at
+// f/8, and f/9 is the next aperture. The turn is a touch like any other: made
+// at 0.3 s, the meter is awake until 60.3 s, and nothing happens at 1 s, when
+// the picture would have ended by itself.
+void test_a_turn_while_the_switch_on_picture_shows_ends_it_and_changes_the_set_value(void) {
+  FakeParts parts;
+  Run run(parts);
+  run.start(Woke::PowerSwitch, 0);
+  holdFor(run, parts, kUntouched, 10, 290);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  turn(run, parts, 1, 300);
+  TEST_ASSERT_FALSE(parts.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+
+  holdFor(run, parts, kUntouched, 310, 60290);
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 60300, 60310);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// A click of the knob and a press of the settings button do the same. The
+// click moves the knob on to the compensation, which then shows even at zero,
+// and the settings button opens the settings.
+void test_a_click_or_the_settings_button_while_the_switch_on_picture_shows_ends_it_and_acts(void) {
+  FakeParts parts;
+  Run run(parts);
+  run.start(Woke::PowerSwitch, 0);
+  holdFor(run, parts, kUntouched, 10, 290);
+  holdFor(run, parts, kKnobPushed, 300, 400);
+  TEST_ASSERT_FALSE(parts.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
+
+  FakeParts other;
+  Run second(other);
+  second.start(Woke::PowerSwitch, 0);
+  holdFor(second, other, kUntouched, 10, 290);
+  holdFor(second, other, kSettingsButtonDown, 300, 400);
+  TEST_ASSERT_FALSE(other.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("Settings", other.shown.topLeft.c_str());
+}
+
+// A press of the reading button while the picture shows ends it and takes the
+// reading: the picture never costs a reading. Sunny 16: 1884.5 lux on the
+// sensor is EV 15, and ISO 100 film at f/8, where a new meter is, wants 1/500.
+// The reading is over at 0.4 s and the meter left alone from then, so it is
+// awake until 60.4 s, and nothing happens at 1 s, when the picture would have
+// ended by itself.
+void test_the_reading_button_while_the_switch_on_picture_shows_ends_it_and_takes_the_reading(void) {
+  FakeParts parts;
+  parts.lux = 1884.5f;
+  parts.sensorBusy = true;
+  Run run(parts);
+  run.start(Woke::PowerSwitch, 0);
+  holdFor(run, parts, kUntouched, 10, 290);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  holdFor(run, parts, kReadingButtonDown, 300, 390);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_FALSE(parts.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+
+  parts.sensorBusy = false;
+  holdFor(run, parts, kUntouched, 400, 60390);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(run, parts, kUntouched, 60400, 60410);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// The rule for any start holds through the picture: a control pressed as the
+// meter is switched on does nothing until it is let go or 2 seconds have
+// passed, and a turn made meanwhile is dropped. Neither is a control being
+// used, so the picture shows for its whole second and gives way to the main
+// screen by the clock, while the press is still being waited for. A new meter
+// is at f/8. Let go at 1.5 s, the button's next press takes a reading.
+void test_a_control_pressed_as_the_meter_is_switched_on_does_not_end_the_switch_on_picture(void) {
+  ControlStates stuckAndTurned = kReadingButtonDown;
+  stuckAndTurned.knobClicks = 1;
+  FakeParts parts;
+  parts.now = kReadingButtonDown;
+  Run run(parts);
+  run.start(Woke::PowerSwitch, 0);
+  holdFor(run, parts, kReadingButtonDown, 10, 500);
+  holdFor(run, parts, stuckAndTurned, 510, 510);
+  holdFor(run, parts, kReadingButtonDown, 520, 990);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  holdFor(run, parts, kReadingButtonDown, 1000, 1500);
+  TEST_ASSERT_FALSE(parts.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+
+  holdFor(run, parts, kUntouched, 1510, 1600);
+  holdFor(run, parts, kReadingButtonDown, 1610, 1700);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 }
 
 // A click moves the knob on to the compensation, which then shows even at
@@ -861,7 +1014,8 @@ void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_o
 // meter stores what has changed and sleeps at once, without waiting the 3
 // seconds to store or the 60 to sleep: it is turned a click at 0.2 s, from f/8
 // to f/9, and switched off at 0.3 s. The order to sleep names no control and
-// no time, so only the switch wakes it. Switched on, it shows what it stored.
+// no time, so only the switch wakes it. Switched on, it shows what it stored,
+// once the switch-on picture's second is over.
 void test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it(
     void) {
   FakeParts parts;
@@ -879,8 +1033,9 @@ void test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_sw
   TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
 
   parts.now = kUntouched;
-  wake(parts, Woke::PowerSwitch, 5000);
+  Run switchedOn = wake(parts, Woke::PowerSwitch, 5000);
   TEST_ASSERT_FALSE(parts.asleep);
+  holdFor(switchedOn, parts, kUntouched, 5010, 6000);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
 }
 
@@ -908,7 +1063,14 @@ void test_started_while_switched_off_it_is_off_at_once_and_lights_nothing(void) 
 
 int main(void) {
   UNITY_BEGIN();
-  RUN_TEST(test_powered_up_it_shows_the_main_screen_and_the_knob_changes_the_set_value);
+  RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
+  RUN_TEST(test_switched_on_it_shows_the_switch_on_picture_for_a_second_and_then_the_main_screen);
+  RUN_TEST(test_woken_from_sleep_it_never_shows_the_switch_on_picture);
+  RUN_TEST(test_the_switch_on_pictures_time_does_not_count_towards_sleeping);
+  RUN_TEST(test_a_turn_while_the_switch_on_picture_shows_ends_it_and_changes_the_set_value);
+  RUN_TEST(test_a_click_or_the_settings_button_while_the_switch_on_picture_shows_ends_it_and_acts);
+  RUN_TEST(test_the_reading_button_while_the_switch_on_picture_shows_ends_it_and_takes_the_reading);
+  RUN_TEST(test_a_control_pressed_as_the_meter_is_switched_on_does_not_end_the_switch_on_picture);
   RUN_TEST(test_a_click_moves_the_knob_on_and_the_settings_button_opens_and_leaves_the_settings);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_in_the_settings_each_press_of_the_settings_button_goes_back_one_level);

@@ -58,6 +58,11 @@ def blend(one, other, share):
 # where the meter has its tube, and a line of fat. In a box 96 by 96.
 SLAB = "M12 30C14 20 24 15 36 16L66 20C80 22 90 32 90 46C90 66 72 82 48 82C26 82 8 62 12 30Z"
 FAT = "M24 34C22 50 30 64 44 70"
+FAT_WIDTH = 3
+# The bone: its centre, and the radius of its outside and of its hole. At the
+# size of a tab's icon it is drawn larger.
+BONE = (64, 46, 12, 6)
+BONE_SMALL = (62, 48, 15.5, 7)
 
 
 def ring(x, y, radius):
@@ -68,11 +73,12 @@ def ring(x, y, radius):
 def mark(slab, bone, small=False):
     """The mark's shapes, to go inside an <svg viewBox="0 0 96 96">. At the size
     of a tab's icon (`small`) the bone is drawn larger and the fat is left out."""
-    x, y, outer, inner = (62, 48, 15.5, 7) if small else (64, 46, 12, 6)
+    x, y, outer, inner = BONE_SMALL if small else BONE
     shapes = '<path fill="%s" d="%s"/><path fill-rule="evenodd" fill="%s" d="%s%s"/>' % (
         slab, SLAB, bone, ring(x, y, outer), ring(x, y, inner))
     if not small:
-        shapes += '<path d="%s" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % (FAT, bone)
+        shapes += '<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linecap="round"/>' % (
+            FAT, bone, FAT_WIDTH)
     return shapes
 
 

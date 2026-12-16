@@ -67,9 +67,9 @@ uint32_t closeEveryControlUntilAsleep(Chip& chip, FakeParts& parts, uint32_t fro
 
 }  // namespace
 
-// Powered up and never touched, the meter sleeps after 60 seconds: awake at
-// 59, asleep by 61. The reading button then wakes it and takes a reading in
-// the same press.
+// Powered up and never touched, the meter shows the switch-on picture for a
+// second and sleeps 60 seconds after that: awake at 59, asleep by 61. The
+// reading button then wakes it and takes a reading in the same press.
 void test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins(void) {
   FakeParts parts;
   Chip chip(parts);
@@ -360,9 +360,10 @@ void test_switched_off_it_stores_what_has_changed_and_no_control_does_anything(v
 
 // Switched on, the meter starts, and is told that the switch started it. Here
 // the reading button is pressed as the switch is moved, and no reading is
-// taken: only the switch can start a meter that is off. It shows the main
-// screen as it was stored, at f/9, with the knob on the set value, so the next
-// turn gives f/10.
+// taken: only the switch can start a meter that is off. It shows the switch-on
+// picture, for a second from the switch being moved at 5.01 s. Then it shows
+// the main screen as it was stored, at f/9, with the knob on the set value, so
+// the next turn gives f/10.
 void test_switched_on_it_starts_and_is_told_that_the_switch_started_it(void) {
   FakeParts parts;
   Chip chip(parts);
@@ -380,13 +381,45 @@ void test_switched_on_it_starts_and_is_told_that_the_switch_started_it(void) {
   TEST_ASSERT_TRUE(chip.woke() == Woke::PowerSwitch);
   TEST_ASSERT_EQUAL(shows + 1, parts.shows);
   TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  holdFor(chip, parts, kUntouched, 5110, 6000);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+  holdFor(chip, parts, kUntouched, 6010, 6100);
+  TEST_ASSERT_FALSE(parts.shown.mark);
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
 
-  holdFor(chip, parts, kUntouched, 5110, 5200);
-  turn(chip, parts, 1, 5300);
+  turn(chip, parts, 1, 6200);
   TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
+}
+
+// Switching off takes effect at once while the picture shows, as anywhere
+// else. Powered up at 0, the meter is switched off at 0.5 s, half way through
+// the picture's second, and nothing more is shown. Switched on at 5 s, it
+// shows the picture again for a whole second, and then the main screen.
+void test_switched_off_while_the_switch_on_picture_shows_it_is_off_at_once(void) {
+  FakeParts parts;
+  Chip chip(parts);
+  chip.powerUp(0);
+  holdFor(chip, parts, kUntouched, 10, 490);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+  int shows = parts.shows;
+
+  holdFor(chip, parts, switchedOff(kUntouched), 500, 500);
+  TEST_ASSERT_TRUE(chip.off());
+  holdFor(chip, parts, switchedOff(kUntouched), 510, 4990);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+
+  holdFor(chip, parts, kUntouched, 5000, 5990);
+  TEST_ASSERT_FALSE(chip.off());
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+  holdFor(chip, parts, kUntouched, 6000, 6000);
+  TEST_ASSERT_FALSE(parts.shown.mark);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 }
 
 // Switched off while it is asleep, the meter ends up off without lighting the
@@ -427,7 +460,8 @@ void test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes
 // up. Sunny 16: EV 15 at ISO 100 and f/16 is 1/125. A second reading, of half
 // the light, is begun in the settings and is still being taken when the meter
 // is switched off. It is given up. Switched on, the meter is on the main
-// screen with the reading it had before.
+// screen with the reading it had before, once the switch-on picture's second
+// is over.
 void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before(
     void) {
   FakeParts parts;
@@ -454,7 +488,7 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
 
   parts.sensorBusy = false;
   holdFor(chip, parts, switchedOff(kUntouched), 1220, 9000);
-  holdFor(chip, parts, kUntouched, 9010, 9500);
+  holdFor(chip, parts, kUntouched, 9010, 10100);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
@@ -467,8 +501,9 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
 // compensation, loaded with CHS 100 II, the film after Acros II, and locked:
 // the lock is the third row of the settings. It is switched off 0.3 s after
 // the last of that, in the settings, before the 3 seconds are up after which
-// it would have stored by itself. Switched on, it is on the main screen. A
-// locked camera's knob rests on compensation.
+// it would have stored by itself. Switched on, it is on the main screen once
+// the switch-on picture's second is over. A locked camera's knob rests on
+// compensation.
 void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(void) {
   FakeParts parts;
   Chip chip(parts);
@@ -495,7 +530,7 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
   holdFor(chip, parts, switchedOff(kUntouched), 3700, 20000);
   TEST_ASSERT_TRUE(chip.off());
 
-  holdFor(chip, parts, kUntouched, 20010, 20200);
+  holdFor(chip, parts, kUntouched, 20010, 21100);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL_STRING("2 CHS 100 II", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
@@ -503,7 +538,7 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
   TEST_ASSERT_EQUAL_STRING("+1.0", parts.shown.middleRight.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
 
-  pressSettingsButton(chip, parts, 20300);
+  pressSettingsButton(chip, parts, 21200);
   TEST_ASSERT_EQUAL_STRING("Film", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("CHS 100 II", parts.shown.rows[0].value.c_str());
   TEST_ASSERT_EQUAL_STRING("Lock", parts.shown.rows[2].name.c_str());
@@ -525,6 +560,7 @@ int main(void) {
   RUN_TEST(test_the_10_seconds_are_kept_when_the_millisecond_count_wraps);
   RUN_TEST(test_switched_off_it_stores_what_has_changed_and_no_control_does_anything);
   RUN_TEST(test_switched_on_it_starts_and_is_told_that_the_switch_started_it);
+  RUN_TEST(test_switched_off_while_the_switch_on_picture_shows_it_is_off_at_once);
   RUN_TEST(test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes_it);
   RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before);
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);

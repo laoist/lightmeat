@@ -49,20 +49,26 @@ def main():
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.clock.install()  # so the 60 seconds before sleep can be skipped
+        page.clock.install()  # so the switch-on picture's second and the 60 before sleep can be skipped
         page.goto("http://127.0.0.1:%d/" % server.server_port)
         page.wait_for_function("document.getElementById('spoken').textContent !== ''")
 
-        def shot(name):
-            page.wait_for_timeout(200)
-            page.screenshot(path=out / (name + ".png"), full_page=True)
+        def shot(name, wait=200):
+            page.wait_for_timeout(wait)
+            # The screen and its words first: they are what a short-lived screen is taken for.
             page.locator("#dots").screenshot(path=out / (name + "-screen.png"))
             print("%-22s %s" % (name, page.locator("#spoken").text_content()))
+            page.screenshot(path=out / (name + ".png"), full_page=True)
 
         def scene(ev):
             page.locator("#scene").evaluate(
                 "(slider, ev) => { slider.value = ev; slider.dispatchEvent(new Event('input')); }", ev)
 
+        # Loading the page switches the meter on, so the first thing it shows
+        # is the switch-on picture, for a second: it is taken at once. Every
+        # picture after this one is taken once that second is over.
+        shot("0-switched-on", wait=0)
+        page.clock.fast_forward(1000)
         shot("1-new")
 
         page.click("#read")
@@ -132,6 +138,8 @@ def main():
         page.wait_for_timeout(1000)
         shot("15-switched-off-read-pressed")
         page.click("#power")
+        page.wait_for_timeout(200)  # the meter starts, and shows the switch-on picture again
+        page.clock.fast_forward(1000)
         shot("16-switched-on-again")
 
         # A narrow phone, where the knob, the settings button and the reading
@@ -148,6 +156,7 @@ def main():
             page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
             page.goto("http://127.0.0.1:%d/" % server.server_port)
             page.wait_for_function("document.getElementById('spoken').textContent !== ''")
+            # The first turn ends the switch-on picture, and counts like the rest.
             for _ in range(6):
                 page.click("#right")
             scene(0.5)

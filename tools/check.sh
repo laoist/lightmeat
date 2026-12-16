@@ -16,6 +16,9 @@ fi
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check
 
+# The mark on the meter's screen: its dots are the ones tools/draw_mark.py makes from the mark's shapes.
+python3 tools/draw_mark.py > /dev/null
+
 # The fitted films: the table has the numbers tools/fit_films.py makes from the makers' tables.
 python3 tools/fit_films.py > /dev/null
 

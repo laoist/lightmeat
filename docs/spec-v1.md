@@ -126,7 +126,20 @@ Lock                off
 - While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line.
 - The settings button is the way back at every level, so leaving the settings from an open row takes two presses.
 
-The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it. A dark screen has no words, so in its place the page says "The meter is asleep." or "The meter is switched off." The second is also shown, beside the page's power switch, for as long as the meter is off, so that a dark screen is not taken for a meter that is asleep or broken.
+When the meter is switched on it first shows the **switch-on picture**, and nothing else:
+
+```
+(the mark)     1234abc
+lightmeat
+```
+
+- The mark is in the top left corner, 44 dots wide and 37 tall. The screen has one colour, so it is the mark's one-colour form: the slab is lit, and the bone and the line of fat are cut out of it ([`brand.md`](brand.md)). Its dots are made by `tools/draw_mark.py` from the shapes that `docs/mark.svg` is drawn from, and `tools/check.sh` fails if the firmware holds other dots.
+- The firmware's commit is at the right of the top line, small: the same text as the last row of the settings, "unknown" included.
+- The name, "lightmeat", is under the mark, large, where a result goes.
+
+The picture uses the two sizes of text and the places the main screen has, and nothing on it is highlighted. It is the one place the mark is on the meter's screen. When it shows, for how long, and what the controls do meanwhile are under "Power and memory".
+
+The simulator's page gives a screen reader the screen as one line of words: each piece that says something, in reading order, with a comma after it. A row of a list is one piece, its name and then its value. The row the knob is on is followed by "(highlighted)", or by "(open)" once a click has opened it. The switch-on picture is given as its name and then its commit, which is named as its row of the settings names it: "lightmeat, Firmware 1234abc,". A dark screen has no words, so in its place the page says "The meter is asleep." or "The meter is switched off." The second is also shown, beside the page's power switch, for as long as the meter is off, so that a dark screen is not taken for a meter that is asleep or broken.
 
 Changing which value is set starts from the result. When the last reading gave a result, the new set value is that result, moved to the nearest value that can be set: changing to setting the time gives the result's time, and changing to setting the aperture gives the result's aperture. So the exposure stays where it was and only what the photographer controls changes. A result longer than 60 s gives 60 s. With no reading, or when the result is "too dark" or "too long", the new set value is the camera's last value of that kind.
 
@@ -146,7 +159,12 @@ The settings are a first version, to be refined once they can be tried on the re
 - Switching off takes effect at once, wherever the meter is, in the middle of a reading or in the settings too. The meter stores what has changed, without waiting its 3 seconds, darkens the screen and sleeps. A reading that was being taken is given up, and the reading before it is kept.
 - Switched off, no button and no turn of the knob does anything, however it is used.
 - A meter switched off while it is asleep is woken by the switch, lights nothing, and is off from then on. So is a meter that is powered up or reset while switched off.
-- Switching on starts the meter as waking does: on the main screen, as it was, with the knob where it rests. The meter is told that the switch started it, as it is told when the reading button, another control or the timer did.
+- Switching on starts the meter as waking does: as it was, with the knob where it rests, and on the main screen once the switch-on picture has shown. The meter is told that the switch started it, as it is told when the reading button, another control or the timer did.
+- Switched on, the meter shows the switch-on picture first, for 1 second, and then the main screen. Joining the battery or resetting the board with the switch at on is switching on too, and so is loading the simulator's page. Waking from sleep never shows the picture: a woken meter shows its screen at once.
+- A control used while the picture shows ends it at once and does what it does on the main screen: the reading button takes a reading, a turn changes the value the knob rests on, a click moves the knob on, and the settings button opens the settings. So the picture never costs a press or a turn, and what a control does never depends on whether the picture's second was over.
+- The rule for the controls after waking holds after switching on: they do nothing until every one of them has been let go or 2 seconds have passed, a press still going on then does nothing, and a turn made in that time is dropped. None of that is a control being used, so a button pressed as the meter is switched on does not end the picture. The picture ends by the clock all the same, after its 1 second, while that press is still being waited for.
+- The picture's second does not count towards sleep: a meter switched on and left alone sleeps 60 seconds after the picture ends. A control used while it shows is a touch like any other, and the 60 seconds run from that.
+- Switching off while the picture shows takes effect at once, as anywhere else. Switched on again, the meter shows the picture again for its whole second.
 - Left switched on, it sleeps and wakes as above.
 - The battery charges whichever way the switch is, since the cell is always joined to the board.
 
@@ -235,8 +253,10 @@ None of these has been measured on real parts.
   - That D9 reads steadily while the switch's lever is between its two ends, and does not flicker the meter on or off.
   - That D9 draws nothing through a sleep in either position, with its pull-up on at 3V3 and off at GND.
   - That a board with nothing on D9 takes itself to be switched on, and stays so through a sleep.
+  - What a sleeping meter does when its switch is flicked off and on again quicker than the board starts. It is woken by the switch and finds itself switched on, so it takes itself to have been switched on and shows the switch-on picture. A glitch on D9 would do the same.
   - What the chip's short low pulse on D9 at power-up does. Espressif's data sheet has the chip drive that pin low for about 60 µs as it powers up (see [`docs/research/addons.md`](research/addons.md)), and with the switch at on the pin is joined straight to 3V3. A resistor in the wire to D9 would limit that; none is fitted.
 - **Firmware untried.** The firmware builds for the board but has not run on one. The sums, the settings, the drawing, the input timing, what each control does, and when and in what order the meter reads, stores, sleeps and wakes are tested on a computer and run in the simulator. Only the thin layer that carries those out on the board is not: the code that reads pins, talks to the screen and sensor, writes to flash and puts the chip to sleep. See [ADR 0004](adr/0004-the-meter-drives-its-parts-through-one-seam.md).
+- **Switch-on picture unseen.** The switch-on picture has been judged only as dots drawn on a computer. Whether the mark reads on the real screen, which is 0.96 inches across the corner, and whether a second is the right time for it, are to be judged on a built meter ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **D7 untried.** The settings button is on D7, the chip's serial receive pin. It is an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet and has not been tried on a board ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **Knob type.** The firmware assumes the common kind of knob, whose contacts pass through four states for each click felt. Some pass through two, and would then count one step for every two clicks until one number is changed.
 

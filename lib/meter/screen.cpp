@@ -16,6 +16,10 @@ static_assert(sizeof(LIGHTMEAT_COMMIT) <= sizeof("1234567+"),
               "the commit is at most 7 characters and a mark");
 
 namespace {
+// What the commit is called: its row of the settings, and how it is said for
+// the switch-on picture, which shows it with no name.
+const char* const kCommitName = "Firmware";
+
 std::string commitText() {
   std::string commit = LIGHTMEAT_COMMIT;
   return commit.empty() ? "unknown" : commit;
@@ -71,7 +75,7 @@ Row settingRow(const Meter& meter, Setting setting) {
     case Setting::Calibration:
       return {"Calibrate", stopsText(meter.calibrationStops)};
     case Setting::Commit:
-      return {"Firmware", commitText()};
+      return {kCommitName, commitText()};
   }
   return {};
 }
@@ -179,17 +183,28 @@ ScreenText waitingText(const Meter& meter, bool sensorFound) {
   return screen;
 }
 
+ScreenText switchOnText() {
+  ScreenText screen{};
+  screen.mark = true;
+  screen.topRight = commitText();
+  screen.large = "lightmeat";
+  return screen;
+}
+
 bool operator==(const ScreenText& one, const ScreenText& other) {
   for (int i = 0; i < kRowCount; i++) {
     if (one.rows[i].name != other.rows[i].name || one.rows[i].value != other.rows[i].value) {
       return false;
     }
   }
-  return pieces(one) == pieces(other) && one.highlighted == other.highlighted &&
-         one.highlightedRow == other.highlightedRow;
+  return pieces(one) == pieces(other) && one.mark == other.mark &&
+         one.highlighted == other.highlighted && one.highlightedRow == other.highlightedRow;
 }
 
 std::string screenWords(const ScreenText& screen) {
+  // The switch-on picture is said as its name and then its commit, which is
+  // named, since nothing on the screen says what it is. The mark has no words.
+  if (screen.mark) return screen.large + ", " + kCommitName + " " + screen.topRight + ", ";
   std::string words;
   for (const std::string& piece : pieces(screen)) {
     if (!piece.empty()) words += piece + ", ";

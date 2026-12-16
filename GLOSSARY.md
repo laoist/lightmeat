@@ -108,6 +108,14 @@ _Avoid_: Remainder, error, deviation
 What the meter shows in use: the selected camera, its film and settings, and the result of the last reading.
 _Avoid_: Home screen, default view, dashboard
 
+**Mark**:
+The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark.
+_Avoid_: Logo, icon, badge
+
+**Switch-on picture**:
+What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the commit the firmware was built from. It is never shown on waking.
+_Avoid_: Splash screen, boot screen, start-up screen
+
 **Settings**:
 The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, a custom film's numbers, the sleep setting, calibration and the commit the firmware was built from.
 _Avoid_: Menu, options, preferences, config

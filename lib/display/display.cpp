@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include "mark_dots.h"
+
 namespace {
 const int kScreenWidth = 128;
 
@@ -78,6 +80,16 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   u8g2_SetDrawColor(display, 1);
   Piece lit = text.highlighted;
 
+  // The mark goes in the top left corner, a dot in from the edge as text is.
+  // The screen code gives it only with the top right piece, which is beside
+  // it, and the large piece, which is under it: the mark is as tall as leaves
+  // the large text clear (tools/draw_mark.py).
+  int mark = 0;
+  if (text.mark) {
+    u8g2_DrawXBM(display, kMargin, 0, kMarkWidth, kMarkHeight, kMarkDots);
+    mark = kMarkWidth + 2 * kMargin;
+  }
+
   int topLeft = piece(display, kSmall, kTopLine, text.topLeft, false, lit == Piece::TopLeft);
   int topRight = piece(display, kSmall, kTopLine, text.topRight, true, lit == Piece::TopRight);
   int middleLeft =
@@ -89,7 +101,7 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   // small, one above the other, at the right. The knob is never on any of them.
   int large = piece(display, kLarge, kResultLine, text.large, false, false);
   int leftover = piece(display, kSmall, kLeftoverLine, text.leftover, true, false);
-  int mark = piece(display, kSmall, kResultLine, text.reciprocityMark, true, false);
+  int reciprocityMark = piece(display, kSmall, kResultLine, text.reciprocityMark, true, false);
 
   // A list's rows take the place of everything under the top line. The screen
   // code gives rows or the pieces above, never both.
@@ -100,6 +112,6 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
                    on && lit == Piece::RowValue);
   }
 
-  return fit(topLeft, topRight) && fit(middleLeft, middleRight) && fit(large, leftover) &&
-         fit(large, mark) && rowsFit;
+  return fit(mark, topRight) && fit(topLeft, topRight) && fit(middleLeft, middleRight) &&
+         fit(large, leftover) && fit(large, reciprocityMark) && rowsFit;
 }
