@@ -28,6 +28,10 @@ None of the meter's words are anywhere else. The line of words the simulator giv
 
 Names in code, tests and docs use the terms in `GLOSSARY.md`, and none of the words it lists under _Avoid_ in the sense it rules out. Many of those words are ordinary ones ("sensor", "lens", "top") that are right in other senses, which is why this is a review rule and not a search.
 
+## Tables line up
+
+A table of values in code is laid out in columns, by hand: each kind of value in a column of its own, numbers with their decimal points in line, and trailing comments starting in one column. A scale is laid out so that a row means something, as six thirds of a stop to a row make each row two stops. A new row takes the columns of the rows around it. `lib/exposure/scales.cpp` and the table in `lib/films/films.cpp` are the pattern.
+
 ## Docs match the change: the docs sweep
 
 Before a commit, each of these five is checked against the change, and whatever the change made untrue is updated in the same commit:

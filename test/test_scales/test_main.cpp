@@ -124,12 +124,12 @@ void test_a_stored_number_is_put_on_its_scale_or_given_its_fallback(void) {
     Scale scale;
     float zero, farBelow, farAbove;  // what 0, -1e30 and 1e30 become
   } const kinds[] = {
-      {Scale::RatedIso, 1.0f, 1.0f, 6400.0f},
-      {Scale::Compensation, 0.0f, -5.0f, 20.0f},
-      {Scale::Aperture, 1.0f, 1.0f, 1024.0f},
-      {Scale::ThresholdSeconds, 0.5f, 0.5f, 120.0f},
-      {Scale::Exponent, 1.0f, 1.0f, 2.0f},
-      {Scale::Calibration, 0.0f, -5.0f, 5.0f},
+      {Scale::RatedIso,         1.0f,  1.0f, 6400.0f},
+      {Scale::Compensation,     0.0f, -5.0f,   20.0f},
+      {Scale::Aperture,         1.0f,  1.0f, 1024.0f},
+      {Scale::ThresholdSeconds, 0.5f,  0.5f,  120.0f},
+      {Scale::Exponent,         1.0f,  1.0f,    2.0f},
+      {Scale::Calibration,      0.0f, -5.0f,    5.0f},
   };
   const float kFallback = 3.0f;
   for (const auto& kind : kinds) {

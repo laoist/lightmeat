@@ -122,7 +122,7 @@ if __name__ == "__main__":
         assert worst < 0.41, name  # Fomapan 400 is the loosest fit
         print(f"{name:12} {threshold:11g} {exponent:9.3f} {worst:19.2f} {too_soon:+29.2f}")
 
-        typed = re.search(r'\{"%s", [\d.]+f, \{([\d.]+)f, ([\d.]+)f\}\}' % re.escape(name), table)
+        typed = re.search(r'\{"%s", +[\d.]+f, \{ *([\d.]+)f, +([\d.]+)f\}\}' % re.escape(name), table)
         if not typed or (float(typed[1]), float(typed[2])) != (threshold, exponent):
             untyped.append(name)
     # After the whole table, so that a new film's numbers are printed to type in.

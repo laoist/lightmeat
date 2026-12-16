@@ -90,8 +90,9 @@ Films join the built-in list by pull request:
    to `tools/fit_films.py` and run it to get the threshold and exponent. It
    prints every fit, and then fails until the table in step 3 has its numbers.
 3. Add the film to the table in `lib/films/films.cpp`, in its alphabetical
-   place, with a comment giving the source and how far the fit is from the
-   maker's figures. If it is in the wrong place, a test says where it belongs.
+   place and in the table's columns, with a comment giving the source and how
+   far the fit is from the maker's figures. If it is in the wrong place, a test
+   says where it belongs.
 4. Add the maker's times to a test in `test/test_films/` and run the tests.
    They also check that the film's name fits the screen and the meter's
    memory; "Fomapan 400", at 11 characters, is as long as a name can be.
