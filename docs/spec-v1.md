@@ -111,7 +111,7 @@ Lock                off
 - The rows, in order: the film ("Film"), which value is set ("Set", aperture or time), the lock ("Lock", on or off), sleep ("Sleep", after 60s or never), calibration ("Calibrate") and the firmware's commit ("Firmware"). While the film loaded is a custom film, its box speed, threshold and exponent come after the lock, so a custom film is edited by loading it. A custom film starts at ISO 100 with no correction.
 - The film row opens the list of films, under the name "Film": each film with its box speed, starting at the film that is loaded. Turning moves through it and loads nothing. A click loads the film the highlight is on and goes back to the main screen. A hold leaves with the film as it was.
 - On a locked camera the row for which value is set does nothing. Unlock the camera first.
-- Calibration moves in tenths of a stop, from −5 to +5. While its row is open, the EV of the held reading shows beside its value, in place of the row's name, as "EV 15.3".
+- Calibration moves in tenths of a stop, from −5 to +5. While its row is open, the EV of the held reading shows at the right of the top line, as "EV 15.3".
 - The last row shows the commit the firmware was built from, as a short hash of 7 characters. A "+" after it says that files had changed since that commit, and a build that could not tell its commit says "unknown". The row cannot be opened. The simulator shows the commit its page was built from.
 - While a reading is being taken in the settings, "..." or "no sensor" shows at the right of the top line.
 - Holding the knob leaves the settings, from anywhere in them.

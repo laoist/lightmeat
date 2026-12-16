@@ -68,15 +68,8 @@ Row settingRow(const Meter& meter, Setting setting) {
       return {"Exponent", exponentText(film.reciprocity.exponent)};
     case Setting::Sleep:
       return {"Sleep", meter.sleeps ? "after " + secondsText(kSleepSeconds) : "never"};
-    case Setting::Calibration: {
-      // While the row is open the EV of the held reading takes the place of
-      // its name, beside the value, to be turned until it matches a reference.
-      // It is shown nowhere else.
-      bool showEv = meter.settingOpen && meter.setting == setting && meter.hasReading &&
-                    !readingTooDark(meter);
-      return {showEv ? "EV " + evText(readingEv(meter)) : "Calibrate",
-              stopsText(meter.calibrationStops)};
-    }
+    case Setting::Calibration:
+      return {"Calibrate", stopsText(meter.calibrationStops)};
     case Setting::Commit:
       return {"Firmware", commitText()};
   }
@@ -118,6 +111,13 @@ ScreenText settingsText(const Meter& meter) {
   for (int i = 0; i < kRowCount; i++) {
     screen.rows[i] =
         settingRow(meter, turnSetting(meter, meter.setting, i - screen.highlightedRow));
+  }
+  // While calibration is open the EV of the held reading shows at the right of
+  // the top line, to be turned until it matches a reference. It is shown
+  // nowhere else.
+  if (meter.settingOpen && meter.setting == Setting::Calibration && meter.hasReading &&
+      !readingTooDark(meter)) {
+    screen.topRight = "EV " + evText(readingEv(meter));
   }
   return screen;
 }

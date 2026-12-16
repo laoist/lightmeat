@@ -568,10 +568,10 @@ void test_the_sleep_row_flips_on_a_click(void) {
 }
 
 // Calibration moves in tenths of a stop, from -5 to +5. While its row is open
-// the EV of the held reading shows beside the value, in place of the row's
-// name, and moves with it, so it can be turned until the EV matches a
-// reference. That is the one place the EV is shown. 1884.5 lux is EV 15, so
-// with the calibration at -5 it is EV 10.
+// the EV of the held reading shows at the right of the top line, and moves
+// with the value, so it can be turned until the EV matches a reference. That
+// is the one place the EV is shown. The row keeps its name. 1884.5 lux is EV
+// 15, so with the calibration at -5 it is EV 10.
 void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void) {
   Meter meter = newMeter();
   takeReading(meter, 1884.5f);
@@ -582,19 +582,22 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
 
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::RowValue);
-  TEST_ASSERT_EQUAL_STRING("EV 15.0", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
   turn(meter, 3);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, meter.calibrationStops);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.3f, readingEv(meter));
-  assertRow("EV 15.3", "+0.3", highlightedRow(meter));
+  assertRow("Calibrate", "+0.3", highlightedRow(meter));
+  TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).topRight.c_str());
   turn(meter, -100);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, meter.calibrationStops);
-  assertRow("EV 10.0", "-5.0", highlightedRow(meter));
-  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());  // the EV is in its row only
+  assertRow("Calibrate", "-5.0", highlightedRow(meter));
+  TEST_ASSERT_EQUAL_STRING("EV 10.0", screenText(meter).topRight.c_str());
 
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
   assertRow("Calibrate", "-5.0", highlightedRow(meter));
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());  // only while it is open
   turn(meter, 1);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, meter.calibrationStops);
   TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
@@ -604,9 +607,9 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   hold(meter);
   turn(meter, -2);
   click(meter);
-  TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
   takeReading(meter, 0.01f);
-  TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
 }
 
 // The firmware knows the commit it was built from and shows it as the last
@@ -874,10 +877,12 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   TEST_ASSERT_EQUAL_STRING("no sensor", waitingText(meter, false).topRight.c_str());
 
   turn(meter, -2);
-  click(meter);  // calibration open, with the EV of the reading before in its row
+  // Calibration open: the EV of the reading before gives way while a new one is taken.
+  click(meter);
+  TEST_ASSERT_EQUAL_STRING("EV 10.0", screenText(meter).topRight.c_str());
   waiting = waitingText(meter, true);
   TEST_ASSERT_EQUAL_STRING("...", waiting.topRight.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 10.0", waiting.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", waiting.rows[1].name.c_str());
 }
 
 // The screen as one line of words, as a screen reader says it: each piece
@@ -935,10 +940,10 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
   click(meter);
   turn(meter, 3);
   TEST_ASSERT_EQUAL_STRING(
-      "Settings, Sleep after 60s, EV 15.3 +0.3 (open), Firmware 1234abc+, ",
+      "Settings, EV 15.3, Sleep after 60s, Calibrate +0.3 (open), Firmware 1234abc+, ",
       screenWords(screenText(meter)).c_str());
   TEST_ASSERT_EQUAL_STRING(
-      "Settings, ..., Sleep after 60s, EV 15.3 +0.3 (open), Firmware 1234abc+, ",
+      "Settings, ..., Sleep after 60s, Calibrate +0.3 (open), Firmware 1234abc+, ",
       screenWords(waitingText(meter, true)).c_str());
   click(meter);
 
@@ -986,7 +991,7 @@ void test_two_screens_are_compared_as_wholes(void) {
   ScreenText closed = screenText(meter);
   click(meter);
   ScreenText open = screenText(meter);
-  open.rows[1].name = closed.rows[1].name;  // the EV shows while it is open: not the difference meant
+  open.topRight = closed.topRight;  // the EV shows while it is open: not the difference meant
   TEST_ASSERT_FALSE(closed == open);
 }
 

@@ -174,17 +174,17 @@ void test_every_row_of_the_film_list_fits(void) {
 }
 
 // The top line of a list: its name at the left, and at the right a reading
-// being taken or the missing sensor. Under it, calibration open with the
-// longest EV there could be beside its value.
+// being taken, the missing sensor, or, with calibration open, the longest EV
+// there could be.
 void test_the_longest_top_line_of_a_list_fits(void) {
   ScreenText text{};
   text.topLeft = "Settings";
   text.rows[0] = {"Sleep", "after 60s"};
-  text.rows[1] = {"EV -12.3", "-5.0"};
+  text.rows[1] = {"Calibrate", "-5.0"};
   text.rows[2] = {"Firmware", "1234abc+"};
   text.highlighted = Piece::RowValue;
   text.highlightedRow = 1;
-  const char* const longest[] = {"no sensor", "..."};
+  const char* const longest[] = {"no sensor", "...", "EV -12.3"};
   for (const char* topRight : longest) {
     text.topRight = topRight;
     bool fits = drawScreen(&display, text);

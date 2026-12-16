@@ -233,7 +233,7 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
 // Calibrating needs readings, so a reading taken in the settings leaves them
 // as they were: here on calibration, with its row open. Calibration is two
 // rows back from the first row, past the commit, and a click opens it. Open,
-// it shows the EV of the held reading in place of its name. 1884.5 lux is EV
+// it shows the EV of the held reading at the right of the top line. 1884.5 lux is EV
 // 15, and three clicks of the knob on calibration are three tenths of a stop.
 //
 // The knob was on the camera when the settings were opened. The reading put it
@@ -258,12 +258,13 @@ void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void)
   holdFor(run, parts, kUntouched, 2810, 2900);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[0].name.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.topRight.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
   TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
 
   turn(run, parts, 3, 3000);
-  TEST_ASSERT_EQUAL_STRING("EV 15.3", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.3", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.rows[1].value.c_str());
 
   holdFor(run, parts, kKnobPushed, 3100, 3900);  // a hold: the main screen again
