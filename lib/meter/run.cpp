@@ -47,6 +47,24 @@ const int kMostDoublings = 18;
 // control that can wake it is stuck closed as it sleeps, and when a way of
 // waking it could not be armed (sleepBy).
 const uint32_t kLookAgainSeconds = 10;
+// How often the battery's voltage is read while the meter is awake, and how
+// long after it starts the first reading is.
+//
+// The pin sits behind two 1 MΩ resistors and a 100 nF capacitor, which is
+// what the chip's converter is read through: Espressif's figures for it are
+// "taken with an external 100 nF capacitor connected to the ADC" (ESP32-S3
+// data sheet v2.2, section 5.5). Each sample of the pin is taken from the
+// capacitor, which fills again through the resistors with a time constant of
+// 500 kΩ x 100 nF = 50 ms, so it is back within 1 % in a quarter of a second.
+// A second is four times that. The first waits as long because the chip
+// holds the pin low for 60 µs as it powers up (the same data sheet, Table
+// 2-2), which empties the capacitor, and a half-filled one would be taken
+// for a low battery that is not.
+//
+// A battery's voltage moves over minutes, so nothing is gained by reading
+// more often, and nothing is saved by reading less: the board is awake and
+// running its loop whether it reads or not.
+const uint32_t kBatteryEveryMs = 1000;
 
 // The settings button cannot wake the meter, so it does not count.
 bool everyWakingControlClosed(const ControlStates& now) {
@@ -84,7 +102,7 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
-  wokeMs_ = lastTouchedMs_ = nowMs;
+  wokeMs_ = lastTouchedMs_ = batteryReadMs_ = nowMs;
   reading_ = unstored_ = picture_ = lightBegun_ = false;
   storesFailed_ = 0;
 
@@ -212,6 +230,12 @@ void Run::step(uint32_t nowMs) {
     lightBegun_ = false;  // a reading being taken for that screen is given up when it is left
     if (readingPressed && !readingOnlyShown) return beginReading(nowMs);
   }
+  // The battery is read here, and never while the light is being read, so
+  // that nothing comes between the sensor's rest and its counts. For as long
+  // as a reading of the meter's own is being taken, step is over before this.
+  // One of the diagnostics screen's is waited out: at the look it comes in
+  // at, its counts have been taken, and the battery is read then if it is due.
+  if (!lightBegun_ && nowMs - batteryReadMs_ >= kBatteryEveryMs) readBattery(nowMs);
 
   // A meter cannot wait on a memory that does not store: one that never slept
   // would flatten its battery. It is stored as it sleeps, whatever wait a
@@ -226,6 +250,22 @@ void Run::step(uint32_t nowMs) {
                   nowMs - storeTriedMs_ >=
                       kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs && storeDue) store(nowMs);
+}
+
+// The battery's pin is sampled, one sample straight after another, and the
+// meter told the voltage they make, or that they make none. How many samples,
+// what voltage they make and what the meter makes of that are the battery's
+// to say (lib/meter/battery). The screen is shown again if it changes what
+// the screen says, whichever screen it is: this does not know which of them
+// say anything of the battery.
+void Run::readBattery(uint32_t nowMs) {
+  batteryReadMs_ = nowMs;
+  uint16_t samples[kBatterySamples];
+  for (uint16_t& sample : samples) sample = parts_.batteryPinMillivolts();
+  ScreenText before = screenText(meter_);
+  meter_.battery.see(batteryFromPin(samples));
+  ScreenText after = screenText(meter_);
+  if (!(after == before)) parts_.show(after);
 }
 
 // Each switch starts again from the state it is in, and one that is pressed

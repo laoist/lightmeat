@@ -26,7 +26,7 @@
 // can have a main of its own and call it.
 //
 // The tests use what the page uses and nothing inside the adapter: sim_scene,
-// sim_step, sim_dots and sim_screen.
+// sim_battery, sim_step, sim_dots and sim_screen.
 #define main loadThePage
 #include "../../web/sim.cpp"
 #undef main
@@ -88,14 +88,14 @@ int litDots() {
   return lit;
 }
 
-// Turns the knob until the highlight is on calibration's row of the settings,
-// by the screen's words, which say the row and then that it is highlighted:
-// "Calibrate not set (highlighted), ". It fails if the list comes round to
-// where it began without such a row.
-void turnToCalibrate() {
+// Turns the knob until the highlight is on the row of the settings with that
+// name, by the screen's words, which say the row and then that it is
+// highlighted: "Calibrate not set (highlighted), ". It fails if the list comes
+// round to where it began without such a row.
+void turnToRow(const char* name) {
   const std::string first = sim_screen();
   do {
-    const char* row = std::strstr(sim_screen(), "Calibrate");
+    const char* row = std::strstr(sim_screen(), name);
     // The row's words end at the comma after it.
     const char* mark = row ? std::strstr(row, "(highlighted)") : nullptr;
     if (mark && mark < std::strchr(row, ',')) return;
@@ -258,7 +258,7 @@ void test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off(void) {
 void test_each_block_the_meter_stores_is_kept_under_its_own_name(void) {
   holdFor(sim, kUntouched, 1100);
   pressSettingsButton(sim);
-  turnToCalibrate();
+  turnToRow("Calibrate");
   TEST_ASSERT_SHOWS("Calibrate not set");
   click(sim);
   turn(sim, 2);
@@ -274,8 +274,33 @@ void test_each_block_the_meter_stores_is_kept_under_its_own_name(void) {
   TEST_ASSERT_SHOWS("f/10,");
   holdFor(sim, kUntouched, kPressMs);
   pressSettingsButton(sim);
-  turnToCalibrate();
+  turnToRow("Calibrate");
   TEST_ASSERT_SHOWS("Calibrate +0.2");
+}
+
+// In the settings, on calibration's row, woken less than a second ago. The
+// page's battery is a cell not long off its charger until the page says
+// otherwise, 3.90 V, which the third page of the diagnostics screen shows
+// once the meter has been awake a second and has read it. The voltage the
+// page sets is what the meter next reads, within a second, from a pin that
+// has half of it: 3.42 V is a battery that is low, and 0.02 V, which the
+// page sets for a meter built without the three parts that bring the battery
+// to its pin, is no battery.
+void test_the_battery_the_page_sets_is_the_voltage_the_meter_reads(void) {
+  turnToRow("Diagnostics");
+  click(sim);
+  click(sim);
+  click(sim);
+  holdFor(sim, kUntouched, 1000);
+  TEST_ASSERT_SHOWS("Battery 3.90 V");
+
+  sim_battery(3420);
+  holdFor(sim, kUntouched, 1000);
+  TEST_ASSERT_SHOWS("Battery low 3.42 V");
+
+  sim_battery(20);
+  holdFor(sim, kUntouched, 1000);
+  TEST_ASSERT_SHOWS("No battery 0.02 V");
 }
 
 int main(void) {
@@ -291,5 +316,6 @@ int main(void) {
   RUN_TEST(test_a_button_kept_pressed_is_passed_on_as_pressed_at_every_look);
   RUN_TEST(test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off);
   RUN_TEST(test_each_block_the_meter_stores_is_kept_under_its_own_name);
+  RUN_TEST(test_the_battery_the_page_sets_is_the_voltage_the_meter_reads);
   return UNITY_END();
 }

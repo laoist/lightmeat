@@ -35,3 +35,7 @@ std::string luxText(float lux);
 
 // A count that goes either way, with its sign: "+3", "-2", and "0" for none.
 std::string countText(int count);
+
+// A voltage, from its millivolts, in volts to a hundredth: "3.87 V". The
+// thousandths are cut off and not rounded.
+std::string voltsText(unsigned millivolts);

@@ -10,8 +10,8 @@ Run it from the repo root:
                                          control's pin here is not its pin in
                                          src/main.cpp
 
-The pins are the ones in the "Wiring" table of docs/spec-v1.md. Three small
-pictures are clearer than one: with pins on both sides of the board, nineteen
+The pins are the ones in the "Wiring" table of docs/spec-v1.md. Four small
+pictures are clearer than one: with pins on both sides of the board, twenty-two
 wires in a single picture cross each other a dozen times.
 """
 
@@ -25,10 +25,11 @@ from licences import notice
 # laid out by hand for these pins: the corners of its wires are worked out for
 # them. So when a pin moves in the firmware it is moved here, the wires are
 # laid again, and --check fails until then. The screen and the sensor are on
-# the board's own I2C pins, D4 and D5, which the firmware does not name.
+# the board's own I2C pins, D4 and D5, which the firmware does not name. The
+# last is no control's: it is the pin the battery's voltage is read on.
 PINS = {"kReadingButton": "D0", "kKnobA": "D1", "kKnobB": "D3", "kKnobPush": "D8",
-        "kSettingsButton": "D7", "kPowerSwitch": "D9"}
-READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER = PINS.values()
+        "kSettingsButton": "D7", "kPowerSwitch": "D9", "kBattery": "D10"}
+READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER, BATTERY = PINS.values()
 
 # The project's colours (docs/brand.md). Every part is drawn in the case's
 # black on the page's ground, so that the wires are the only colour.
@@ -57,10 +58,11 @@ ORANGE = "#bc4c00"         # knob B
 GREEN = "#1a7f37"          # knob push switch
 TEAL = "#0b7285"           # settings button
 GREY = "#6e7781"           # power switch
+OLIVE = "#636c00"          # the pin the battery is read on
 
 # A wire is a line, which has to stand out 3 to 1 from the ground it runs
 # over; words have to stand out 4.5 to 1.
-for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN, TEAL, GREY):
+for wire_colour in (RED, BLACK, BLUE, AMBER, PINK, PURPLE, ORANGE, GREEN, TEAL, GREY, OLIVE):
     assert ratio(wire_colour, PANEL) >= 3, "a wire in %s is too faint on the panel" % wire_colour
 for words, ground in ((INK, PANEL), (SOFT, PANEL), (ON_PART, PCB), (DIM, PCB), (DIM, GLASS), (ON_PART, SOFT), (INK, EDGE)):
     assert ratio(words, ground) >= 4.5, "%s on %s is too faint to read" % (words, ground)
@@ -248,16 +250,37 @@ def battery(px, by):
     return {"-": (x, by + 30), "+": (x, by + 50)}
 
 
-W, H = 890, 1268
+def resistor(x, top, bottom, value):
+    """A resistor standing in a wire that runs down from `top` to `bottom`,
+    with its value under the wire's lower end."""
+    middle = (top + bottom) / 2
+    rect(x - 7, middle - 15, 14, 30, PANEL, INK, rx=3, width=2)
+    text(x, bottom + 22, value, 11, INK, "middle", 600, MONO)
+
+
+def capacitor(x, top, bottom, value):
+    """A capacitor in the same place: two plates across the wire, with a gap
+    between them."""
+    middle = (top + bottom) / 2
+    rect(x - 6, middle - 3.5, 12, 7, PANEL, rx=0)
+    for y in (middle - 3.5, middle + 3.5):
+        add('<path d="M %g,%g L %g,%g" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>'
+            % (x - 11, y, x + 11, y, INK))
+    text(x, bottom + 22, value, 11, INK, "middle", 600, MONO)
+
+
+W, H = 890, 1620
 add("<!-- %s -->" % notice("docs/wiring.svg"))
 add('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
     'role="img" aria-labelledby="wiring-title wiring-desc">' % (W, H, W, H))
 add('<title id="wiring-title">Wiring the lightmeat meter</title>')
-add('<desc id="wiring-desc">Three pictures of the XIAO ESP32-S3 board from above. The screen and '
+add('<desc id="wiring-desc">Four pictures of the XIAO ESP32-S3 board from above. The screen and '
     'the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins %s and '
     'GND. The knob joins %s, %s, %s and GND. The settings button joins %s and GND. The power '
     'switch joins %s by its middle leg, and 3V3 and GND by its two ends. The battery joins the '
-    'two pads under the board.</desc>' % (READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER))
+    'two pads under the board. So that the meter can read the battery, a 1 MΩ resistor joins the '
+    'BAT+ pad to %s, and a second 1 MΩ resistor and a 100 nF capacitor each join %s to GND.</desc>'
+    % (READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER, BATTERY, BATTERY))
 rect(0, 0, W, H, BG, rx=0)
 I2C = {"GND": BLACK, "3V3": RED, "D4": BLUE, "D5": AMBER}
 
@@ -337,28 +360,64 @@ settings_button(px, by)
 power_switch(px, by)
 battery(px, by)
 
-# ---- what joins what, in words, beside the third picture
-x, y = 470, 548
-text(x, y, "What joins what", 16, INK, weight=600)
-y += 12
-for heading, lines in (
+# ---- 4. the three parts the battery is read through
+px, py = 450, 516
+panel(px, py, "4 · Reading the battery", "Two resistors and a capacitor, in the wires.")
+bx, by = px + 130, py + 160
+gnd, d10 = right_pad(bx, by, "GND"), right_pad(bx, by, BATTERY)
+plus = (bx + 70, by + 50)
+# The capacitor and the resistor from the pin to GND stand between the pin's
+# wire and the ground wire, and the resistor from the BAT+ pad comes down to
+# the pin's wire beyond them, so that no two wires cross.
+c_x, low_x, high_x = px + 285, px + 335, px + 385
+wire([gnd, (low_x, gnd[1])], BLACK)
+wire([d10, (high_x, d10[1])], OLIVE)
+wire([(c_x, gnd[1]), (c_x, d10[1])], INK)
+wire([(low_x, gnd[1]), (low_x, d10[1])], INK)
+wire([(bx + BOARD_W, plus[1]), (high_x, plus[1]), (high_x, d10[1])], RED)
+for x, y, colour in ((c_x, gnd[1], BLACK), (low_x, gnd[1], BLACK),
+                     (c_x, d10[1], OLIVE), (low_x, d10[1], OLIVE), (high_x, d10[1], OLIVE)):
+    joint(x, y, colour)
+capacitor(c_x, gnd[1], d10[1], "100 nF")
+resistor(low_x, gnd[1], d10[1], "1 MΩ")
+resistor(high_x, plus[1], d10[1], "1 MΩ")
+board(bx, by, {"GND": BLACK, BATTERY: OLIVE}, battery=True)
+# The BAT+ pad is on the underside, drawn on top here as in the third picture:
+# the battery's own red wire is on it already. The wire is drawn over the
+# board as far as its edge, and then once more across the edge with no
+# ground under it, so that it is whole where the two pieces meet.
+edge = bx + BOARD_W
+wire([plus, (edge - 4, plus[1])], RED, on=PCB)
+add('<path d="M %g,%g L %g,%g" fill="none" stroke="%s" stroke-width="3"/>'
+    % (edge - 8, plus[1], edge + 4, plus[1], RED))
+circle(plus[0], plus[1], 5.5, RED, ON_PART, 1.5, ' stroke-dasharray="2.5,2"')
+
+# ---- what joins what, in words, under the pictures, in two columns
+text(20, 1030, "What joins what", 16, INK, weight=600)
+for x, column in ((20, (
     ("Screen", ["GND → GND", "3V3 → VCC", "D5  → SCL", "D4  → SDA"]),
     ("Light sensor", ["GND → GND", "3V3 → VIN", "D5  → SCL", "D4  → SDA"]),
     ("Reading button", ["%-3s → one leg" % READING, "GND → the other leg"]),
     ("Knob", ["%-3s → A" % KNOB_A, "%-3s → B" % KNOB_B, "GND → C",
               "%-3s → one leg of its switch" % KNOB_PUSH, "GND → the other leg"]),
+)), (450, (
     ("Settings button", ["%-3s → one leg" % SETTINGS, "GND → the other leg"]),
     ("Power switch", ["%-3s → the middle leg" % POWER, "3V3 → the end that is on", "GND → the end that is off"]),
     ("Battery", ["BAT− pad → black wire", "BAT+ pad → red wire"]),
-):
-    y += 22
-    text(x, y, heading, 13, INK, weight=600)
-    for line in lines:
-        y += 17
-        add('<text x="%g" y="%g" font-family="%s" font-size="12.5" fill="%s" xml:space="preserve">%s</text>'
-            % (x + 12, y, MONO, INK, line))
+    ("Reading the battery", ["BAT+ pad → 1 MΩ resistor → %s" % BATTERY,
+                             "%s → 1 MΩ resistor → GND" % BATTERY,
+                             "%s → 100 nF capacitor → GND" % BATTERY]),
+))):
+    y = 1042
+    for heading, lines in column:
+        y += 22
+        text(x, y, heading, 13, INK, weight=600)
+        for line in lines:
+            y += 17
+            add('<text x="%g" y="%g" font-family="%s" font-size="12.5" fill="%s" xml:space="preserve">%s</text>'
+                % (x + 12, y, MONO, INK, line))
 
-y = 1125
+y = 1440
 for i, line in enumerate([
     "Wire by the names printed on your parts, not by where the pins sit: sellers order the pins differently,",
     "and some screens swap VCC and GND.",
@@ -366,6 +425,7 @@ for i, line in enumerate([
     "The battery pads are under the board; the − pad is the one nearer the USB port.",
     "On a KY-040 knob module, CLK is A, DT is B, SW is the switch and GND is C.",
     "The power switch is read by the meter and does not cut the battery off. Slid towards its 3V3 leg, the meter is on.",
+    "The two resistors and the capacitor are soldered into the wires. The meter reads half the battery's voltage on %s." % BATTERY,
     "Dimmed pins are not used. Wires that cross are not joined, unless there is a dot where they meet.",
 ]):
     text(20, y + 19 * i, line, 12.5, SOFT)

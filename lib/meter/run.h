@@ -69,6 +69,18 @@ class Parts {
   // false if the sensor did not answer.
   virtual bool sensorWhiteCounts(uint16_t& counts) = 0;
 
+  // What the pin the battery is read on reads now, in millivolts: one sample
+  // of it. 0 is a sample that could not be taken, which is all the board's
+  // way of reading the pin can say of one, and what a pin at 0 V reads too.
+  // How many samples make a voltage, what the battery's voltage then is, and
+  // whether it is a battery that is low, or one at all, are the meter's to
+  // say (lib/meter/battery). A meter built without the parts that bring the
+  // battery to the pin still answers, with whatever its pin reads. When it is
+  // sampled is the meter's to say too: never before the meter has been awake
+  // a second, and in bursts at least a second apart, which the pin needs
+  // between them.
+  virtual uint16_t batteryPinMillivolts() = 0;
+
   virtual void show(const ScreenText& text) = 0;
 
   // The board's memory, which keeps blocks of bytes, each under a name of up
@@ -120,6 +132,7 @@ class Run {
   void setSensor();
   std::optional<Reading> takeFromSensor(uint32_t nowMs);
   void spendPresses(const ControlStates& now);
+  void readBattery(uint32_t nowMs);
   void store(uint32_t nowMs);
   void sleep(const ControlStates& now);
   void switchOff();
@@ -147,4 +160,5 @@ class Run {
   bool sensorSet_;  // the sensor took the sensitivity it was last set to
   bool resting_;    // and its rest there has begun
   uint32_t restBeganMs_;
+  uint32_t batteryReadMs_;  // when the battery was last read, or the meter started
 };

@@ -8,7 +8,7 @@ How to build one meter: what to buy, how to wire it, how to put the firmware on 
 
 ## Parts
 
-Prices are in US dollars, as listed on 2026-12-16, before postage. All of it comes to about $36.
+Prices are in US dollars, as listed on 2026-12-16, before postage. All of it comes to about $37.
 
 | Part | What to buy | Rough price | Where |
 |---|---|---|---|
@@ -20,21 +20,23 @@ Prices are in US dollars, as listed on 2026-12-16, before postage. All of it com
 | Reading button | 6 × 6 mm tactile switch, 7 mm tall or more | $3 for a pack | Any electronics shop |
 | Settings button | Another 6 × 6 mm tactile switch | From the same pack | |
 | Power switch | A small slide switch with three legs in a row, sold as "SPDT" or "1P2T" | About $1 | Any electronics shop |
+| Battery reading | Two 1 MΩ resistors of 1 %, with wire legs, and one 100 nF ceramic capacitor, with wire legs | About $1 for the three | Any electronics shop |
 | Screws | Six M2 self-tapping screws, 6 mm long | $2 | Any hardware shop |
 | Case | About 30 g of matte black PETG | $1 | |
 
 You also need thin stranded wire, a soldering iron, a USB-C cable that carries data, and a 3D printer.
 
-Four things to get right when buying:
+Five things to get right when buying:
 
 - **The screen.** Modules that look the same are sold with an SH1106 driver, which this firmware does not drive, and with six or seven pins (SPI), which it does not use. The order of the GND and VCC pins also differs between sellers: read the labels on the board you receive, not a picture. The lid holds the board by its four mounting holes, which the model expects 23.5 × 23.8 mm apart.
 - **The knob.** One pulse for each click felt. A knob with a click every half pulse counts one step for every two clicks; see "Knob type" in the [spec](spec-v1.md)'s known risks.
 - **The reading button.** The back face is 2.5 mm thick, so the common 5 mm switch, whose plunger stands 1.5 mm above its body, would end below the surface. A 7 mm one stands about 1 mm proud. [Adafruit 367](https://www.adafruit.com/product/367) is the 5 mm kind.
 - **The power switch.** It needs three legs, of which the middle one is joined to one end or the other as the lever slides. A switch with two legs will not do. It carries no current, so any rating is enough.
+- **The two resistors.** Of 1 %, which are often sold as "metal film", and not the commoner 5 %. The meter takes the battery's voltage to be twice what it finds between the two, and two of 5 % can put that out by 0.17 V, which is more than the meter's whole margin. The smallest kind with wire legs, a quarter or an eighth of a watt, is right. The capacitor is a small ceramic one, often marked "104", and any voltage rating will do.
 
 ## Wiring
 
-![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board](wiring.svg)
+![Wiring, in four pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board; and, to read the battery, a 1 MΩ resistor from the BAT+ pad to D10, with a second 1 MΩ resistor and a 100 nF capacitor from D10 to GND](wiring.svg)
 
 | Part | Its pin | Board pin |
 |---|---|---|
@@ -56,8 +58,20 @@ Four things to get right when buying:
 | Power switch | The other end | GND |
 | Battery | Negative (black) | The pad under the board nearest the USB port |
 | Battery | Positive (red) | The pad under the board away from the USB port |
+| Battery reading | First 1 MΩ resistor | Between the positive battery pad (BAT+) and D10 |
+| Battery reading | Second 1 MΩ resistor | Between D10 and GND |
+| Battery reading | 100 nF capacitor | Between D10 and GND |
 
-No resistors or other parts are needed: each button, and each contact of the knob, joins its pin to GND and the board's own pull-up resistors do the rest.
+The controls need no resistors or other parts: each button, and each contact of the knob, joins its pin to GND and the board's own pull-up resistors do the rest.
+
+The battery does need three: two resistors and a capacitor, so that the meter can read the battery's voltage and say when it is low. The board cannot read its own battery. The two resistors, one after the other from the BAT+ pad to GND, put half the battery's voltage on D10, where they meet, and the capacitor holds it steady there while the meter reads it. They are large resistors, so they take next to nothing from the battery: about two millionths of an amp. They are soldered into the wires, with no board of their own:
+
+1. Twist one leg of each resistor and one leg of the capacitor together, and solder them. This joint goes to D10, by a short wire.
+2. Twist the other leg of the capacitor to the other leg of one of the resistors, and solder them. This joint goes to GND, by a wire to any joint that is already on GND.
+3. The leg that is left, on the other resistor, goes to the BAT+ pad by a wire. Solder that wire to the pad before the battery is joined, or in the same joint as the battery's red wire: once the battery is on, the pad is live, and an iron that slips from it to the pad beside it shorts the cell.
+4. Cut the legs short, and cover the three parts and every bare leg with heat-shrink tube or tape, so that nothing can touch the board or the cell.
+
+What the meter then shows, and what it shows when one of the three is not joined, is under [Checking the wiring](#checking-the-wiring). A meter built without them works, and never knows that its battery is low. What its bare D10 then reads has not been seen ([Not yet checked](#not-yet-checked)): if its diagnostics screen says "Battery low", join D10 to GND with a wire. The pin then reads nothing, the screen says "Battery --", and the meter never says low.
 
 The power switch does not cut the battery off. The meter reads it, and switched off it sleeps until it is switched on, so the battery charges over USB whichever way the switch is. A switched-off meter still draws what a sleeping one does; why is in [ADR 0006](adr/0006-the-power-switch-is-read-by-the-firmware.md). Slid towards the leg on 3V3 the meter is on, and towards the leg on GND it is off. A board with nothing on D9 takes itself to be switched on, so a bare board can be tried, and a meter can be built without the switch.
 
@@ -100,7 +114,8 @@ Each control has a star after its name while it is closed and a dash while it is
 | Nothing, with the knob resting in a click | A dash after every name: `Read -`, `Settings -`, `Push - A - B -` | A star with nothing pressed is a pin joined to GND: a short, or a wire on the wrong leg. On A or B it can also be the knob resting between clicks |
 | Hold the reading button | `Read *`, for as long as it is held | Check its wires to D0 and GND. A star after another name is two wires swapped |
 | Push the knob in and let it go | The screen's second page, with "Counts" on its second line: a click of the knob turns the page | Check its wires to D8 and GND |
-| Push the knob in again, and hold it | The first page again, with `Push *` for as long as it is held | The same |
+| Push the knob in again and let it go, with the meter on its battery and USB unplugged | The third page, with `Battery` and a voltage on its second line: between 3.5 and 4.2 V, steady from one second to the next, and within 0.1 V of a multimeter held on the two battery pads | `Battery --`, or `No battery` with a voltage under 2 V, is a meter that cannot see its battery: check the resistor between the BAT+ pad and D10, and that D10 is not joined to GND. If both are sound, `Battery --` is a pin the board could not read: [report it](https://github.com/laoist/lightmeat/issues/6). A voltage well over 4.2 V is the second resistor not joined to GND. A steady voltage that is not the multimeter's is two resistors that are not alike. A voltage that wanders may be the capacitor not joined. `Battery low` on a cell that the multimeter has over 3.6 V is a meter that reads low: report that too. On a cell that is under 3.5 V it is right, and charging puts it right |
+| Push the knob in a third time, and hold it | The first page again, with `Push *` for as long as it is held | Check its wires to D8 and GND |
 | Turn the knob one click clockwise, slowly | A star after A and after B, one after the other, both gone again at the click, and the number at the right one more than it was | If the number goes down, swap the wires on D1 and D3. If only one of A and B ever has a star, check the other's wire, and the knob's middle leg to GND. If the number moves once for every two clicks, the knob is the kind with a click every half pulse; see [Parts](#parts) |
 | Point the tube at a lamp, then cover it | A number of lux and an EV at the top, both larger at the lamp, following within a second or two | "no sensor" means the board did not find the sensor: check its four wires, and that SDA and SCL are not swapped. The screen looks for the sensor again each second. A number that does not follow is a sensor facing the wrong way, or covered. "too dark" in the EV's place is right while it is covered. "too bright" or "unsteady" there, with "--" for the lux, is a sensor with more than 100 000 lux on it, or one that never counts the same twice. A lamp almost against the tube's end can be that bright: with the lamp held off, suspect the sensor or its wiring, and [report it](https://github.com/laoist/lightmeat/issues/6) |
 | Press the settings button | The settings again, on "Diagnostics" | It worked if it opened the settings. `Settings *` staying on the screen is a button that was closed already: stuck, or D7 joined to GND |
@@ -112,7 +127,7 @@ The last line says what woke the meter, which checks the pins that wake the boar
 Three things to know while checking:
 
 - **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes about two and a half seconds, and the light on the screen is the last one until the next is in.
-- **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, and a click turns back. The settings button is the way out, from either page.
+- **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, a second click to its third, which has the battery's voltage, and a third back to the first. The settings button is the way out, from any page.
 - **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
 
 More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen).
@@ -429,7 +444,7 @@ None of this has been seen on a board: not that an ordinary update keeps the set
 - **Hold a control down for 10 seconds.** The meter does not sleep with nothing armed to wake it. If the board will not arm the controls, the meter wakes by itself every 10 seconds instead, lights nothing, and looks for a control that is held: the reading button held that long wakes it, and it then says "Woken by timer" on its diagnostics screen. A control that is stuck closed wakes such a meter too, at every look, until it is let go. If the board will not arm the power switch, the meter looks for the switch every 10 seconds in the same way, so switching off, and switching on again, can each take that long, and a meter switched on so is asleep until a control wakes it. Neither is expected on a meter wired as above: [report it](https://github.com/laoist/lightmeat/issues/6).
 - **A meter that shows the switch-on picture every minute, untouched,** could arm nothing at all to wake it, and restarts where it would have slept. It works, and it is awake all the while, so its battery lasts no longer than a meter left on does, about ten hours by the [spec](spec-v1.md)'s estimate, and switched off it goes on restarting until it is flat. That is not expected either: [report it](https://github.com/laoist/lightmeat/issues/6).
 
-What is left is a flat battery, which charging puts right, and the board's Reset button, inside the case.
+What is left is a flat battery, which charging puts right, and the board's Reset button, inside the case. A battery that is getting low is said before it is flat, on the third page of the diagnostics screen: `Battery low`. The main screen does not say so yet.
 
 ## Not yet checked
 
@@ -439,6 +454,7 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **The wiring picture against a real board**, above all which battery pad is which. Seeed's page says the negative pad is "the side closest to the USB port".
 - **The settings button on D7.** D7 is the chip's serial receive pin: an input with a pull-up, so a switch to GND there should be harmless. That is from the data sheet, and has not been tried.
 - **The power switch on D9.** How the board reads the switch and wakes on it has not run on a board. What is to be tried is under "Power switch untried" in the [spec](spec-v1.md)'s known risks, and what a switched-off meter draws is under "Current when switched off".
+- **The battery's three parts.** Reading the battery through them is written from the makers' documents and has not run on a board. What is to be tried is in the [spec](spec-v1.md)'s known risks, under "The voltage at which the battery is low is from a data sheet", "How well the pin reads the battery", "A meter built without the battery's three parts" and "A low battery on charge", with what they add to a sleeping meter's current under "Current while asleep". The case has no place made for them either: they lie on their wires beside the board until the next case ([#27](https://github.com/laoist/lightmeat/issues/27)).
 - **A slot for the power switch.** The case has none. Where the switch goes is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **A hole for the settings button.** The lid has no hole or fence for it. Where it goes, and how it is told from the reading button by touch, is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **The case's sizes.** Three do not suit the parts above, going by the sellers' published sizes and the model's own numbers:
@@ -467,4 +483,5 @@ The known risks in the [spec](spec-v1.md), such as the low-light floor and batte
 - Seeed XIAO ESP32-S3, bootloader mode and battery pads: https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
 - Adafruit 4162 board size, as listed by Mouser: https://www.mouser.com/ProductDetail/485-4162
 - The power switch's price is the rough figure in [`research/power-switch.md`](research/power-switch.md), which saw one listing and only as a search snippet.
+- The resistors' and the capacitor's price is a rough figure for three common parts, and was not read from a listing.
 - Prices: the product pages linked in the parts table, read on 2026-12-16. The screen's price is from marketplace listings, which ranged from $4.50 to about $14 for one.

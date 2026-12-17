@@ -80,6 +80,13 @@ FASTEST_SPEED_OPEN = MAIN_SCREEN + [
 # which turns to that page and reads the light afresh for it.
 SENSOR_PAGE = MAIN_SCREEN + ["sensor 530", "settings", "to Diagnostics", "click", "click"]
 
+# The battery's page, which is the next: a third click. The battery's voltage
+# is given in millivolts first, and the meter then left for a little over the
+# second in which it next reads it.
+def battery_page(millivolts):
+    return MAIN_SCREEN + ["battery %d" % millivolts] + SENSOR_PAGE[1:] + ["click", "wait 1200"]
+
+
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
@@ -244,6 +251,19 @@ PICTURES = [
             ("row3", "Held at one sensitivity", "One click back from the rule: the sensor stays at gain 2 and 800 ms."),
             ("row1Value", "Counts", "Its counts there, whatever the light, for checking a built meter."),
             ("topRight", "The EV they make", "Still shown, from those counts."),
+        ]),
+    ]),
+    ("diagnostics-battery", "The battery's page of the diagnostics screen: a battery with most of its charge, one that is low, and a meter built without the parts that read it.", 2, [
+        (battery_page(3870), [
+            ("topLeft", "The light on the sensor", "As on the other pages, with its EV at the right."),
+            ("row1", "The battery", "A battery that is not low."),
+            ("row1Value", "Its voltage", "As the meter last read it, which it does about once a second."),
+        ]),
+        (battery_page(3420), [
+            ("row1", "A low battery", "It read under 3.50 V. It stays low until it reads 3.60 V, or the meter sleeps."),
+        ]),
+        (battery_page(20), [
+            ("row1", "No battery to read", "Under 2.00 V is no battery: the three parts that read it are not fitted. The meter then never says low."),
         ]),
     ]),
     ("diagnostics-store", "The diagnostics screen of a meter whose last store failed.", 3, [

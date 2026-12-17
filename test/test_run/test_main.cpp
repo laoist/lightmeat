@@ -1551,6 +1551,8 @@ void test_on_the_diagnostics_screen_no_control_changes_anything_of_the_meters(vo
 
   click(run);  // the sensor's page
   TEST_ASSERT_EQUAL_STRING("Counts", parts.shown.rows[0].name.c_str());
+  click(run);  // the battery's page
+  TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
   click(run);  // and the first again
   TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
   turn(run, 4);
@@ -1766,6 +1768,7 @@ void test_on_the_diagnostics_screen_a_click_turns_to_the_sensors_page_with_its_o
   holdFor(run, kUntouched, 1000 + kReadingMs);
   TEST_ASSERT_EQUAL(2, parts.whiteCountsTaken);
 
+  click(run);  // the battery's page
   click(run);  // the first page again
   TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
@@ -1954,17 +1957,18 @@ void test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_no
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
 }
 
-// The first page never shows a light read at a held sensitivity: not even one
-// that was still being taken as the page was turned back. Sunny 16 again:
-// 862.0 lux is EV 15, and held at gain 2 and 800 ms it is all the sensor
-// counts, which is too bright there (worked above). On the sensor's page
-// the knob is turned back to that, and clicked at once, while its counts are
-// still a second off. The held reading is given up as the page turns: the
-// sensor is set where the rule starts, the first page shows "..." and then,
-// 150 ms after the click counted, the light by the rule. It still shows that
-// when the held counts would have come in, 1060 ms after the turn, and the
-// white channel was not read again for it.
-void test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity(void) {
+// No page but the sensor's ever shows a light read at a held sensitivity: not
+// even one that was still being taken as the page was turned on. Sunny 16
+// again: 862.0 lux is EV 15, and held at gain 2 and 800 ms it is all the
+// sensor counts, which is too bright there (worked above). On the sensor's
+// page the knob is turned back to that, and clicked at once, while its counts
+// are still a second off. The held reading is given up as the page turns: the
+// sensor is set where the rule starts, the next page, which is the battery's,
+// shows "..." and then, 150 ms after the click counted, the light by the
+// rule. It still shows that when the held counts would have come in, 1060 ms
+// after the turn, and the white channel was not read again for it. The page
+// after that is the first, and its light is by the rule as well.
+void test_no_page_but_the_sensors_shows_a_light_read_at_a_held_sensitivity(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
@@ -1976,7 +1980,7 @@ void test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity(void) {
   TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
 
   holdFor(run, kKnobPushed, kPressCountsMs);
-  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities.back());
   holdFor(run, kUntouched, kReadingMs);
@@ -1984,6 +1988,14 @@ void test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity(void) {
   TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.topRight.c_str());
   holdFor(run, kUntouched, 900);
   TEST_ASSERT_EQUAL_STRING("862 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(whiteCountsTaken, parts.whiteCountsTaken);
+
+  holdFor(run, kKnobPushed, kPressCountsMs);
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  holdFor(run, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("862 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities.back());
   TEST_ASSERT_EQUAL(whiteCountsTaken, parts.whiteCountsTaken);
 }
 
@@ -3019,6 +3031,190 @@ void test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep(void) {
   }
 }
 
+// The battery's pin is sampled once a second while the meter is awake,
+// sixteen times one straight after another, and first a second after it
+// starts: not as it starts, so that nothing is added to a waking, and not
+// sooner, because the pin's capacitor may have been emptied as the board
+// powered up and takes a quarter of a second to fill again
+// (docs/spec-v1.md, "Wiring" and "Power and memory").
+//
+// While a reading is taken it is not sampled at all, so that nothing comes
+// between the sensor's rest and its counts: a reading in the dark still
+// takes its 2480 ms from the press counting, 30 ms in, and the pin is
+// sampled at the look after it is over, being due by then.
+void test_the_battery_is_read_each_second_from_a_second_after_starting_and_never_during_a_reading(
+    void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_EQUAL(0, parts.batterySamples);
+  holdFor(run, kUntouched, 990);
+  TEST_ASSERT_EQUAL(0, parts.batterySamples);
+  run.look();
+  TEST_ASSERT_EQUAL(16, parts.batterySamples);
+  holdFor(run, kUntouched, 990);
+  TEST_ASSERT_EQUAL(16, parts.batterySamples);
+  run.look();
+  TEST_ASSERT_EQUAL(32, parts.batterySamples);
+
+  parts.lux = 0.5f;
+  holdFor(run, kReadingButtonDown, kPressCountsMs);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  int samples = parts.batterySamples;
+  holdFor(run, kUntouched, kDarkReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+  run.look();
+  TEST_ASSERT_TRUE(parts.shown.large != "...");
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+  run.look();
+  TEST_ASSERT_EQUAL(samples + 16, parts.batterySamples);
+}
+
+// The diagnostics screen's own readings of the light are left alone as well:
+// the readings a meter is calibrated by are taken there. In the dark each
+// takes 2480 ms. The first begins as the screen opens, at the click of the
+// knob, which counts 30 ms into a press of 100 ms and is followed by 100 ms
+// let go: so the reading is 170 ms old when the screen is open, and still
+// being taken 2 seconds later, with the pin not sampled in all that time,
+// though it is due every second. It is sampled at the look that the reading
+// comes in at, once the sensor's counts have been taken, and not again in the
+// second before the next reading begins.
+void test_the_battery_is_not_read_while_the_diagnostics_screen_reads_the_light(void) {
+  FakeParts parts;
+  parts.lux = 0.5f;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  int samples = parts.batterySamples;
+
+  holdFor(run, kUntouched, 2000);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+  holdFor(run, kUntouched, kDarkReadingMs - 170 - 2000 - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("0.50 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(samples + 16, parts.batterySamples);
+  holdFor(run, kUntouched, 990);
+  TEST_ASSERT_EQUAL(samples + 16, parts.batterySamples);
+}
+
+// The battery's page of the diagnostics screen shows the battery's voltage,
+// as the meter last made it from the parts' pin, and what the meter makes of
+// it. The screen is shown again when that changes what it says, and only
+// then: with no sensor nothing else on that page changes, so each change of
+// the battery is one more showing, and the same voltage again is none.
+//
+// Each of these is read a second after the one before: a cell not long off
+// its charger, one that is low, the same cell a little recovered, which is
+// low still, the charger's 4.20 V, a pin with next to nothing on it, which is
+// no battery, and a pin that reads nothing at all, which the meter takes for
+// one that could not be read.
+//
+// Then a battery that is low, with one of the sixteen samples of its pin
+// not taken: there is no voltage that time, and the battery is low still.
+// The next time all sixteen are taken, and the voltage is back.
+void test_the_batterys_page_shows_what_the_parts_report_and_is_shown_again_when_that_changes(
+    void) {
+  FakeParts parts;
+  parts.sensor = false;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  click(run);
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.90 V", parts.shown.rows[0].value.c_str());
+
+  const struct {
+    uint16_t millivolts;
+    const char* name;
+    const char* value;
+  } kEach[] = {
+      {3420, "Battery low", "3.42 V"},
+      {3550, "Battery low", "3.55 V"},
+      {4200, "Battery",     "4.20 V"},
+      {20,   "No battery",  "0.02 V"},
+      {0,    "Battery",     "--"    },
+  };
+  for (const auto& each : kEach) {
+    int shows = parts.shows;
+    parts.batteryMillivolts = each.millivolts;
+    holdFor(run, kUntouched, 1000);
+    TEST_ASSERT_EQUAL_STRING(each.name, parts.shown.rows[0].name.c_str());
+    TEST_ASSERT_EQUAL_STRING(each.value, parts.shown.rows[0].value.c_str());
+    TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+    holdFor(run, kUntouched, 2000);  // read twice more, and the same
+    TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+  }
+
+  parts.batteryMillivolts = 3420;
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.42 V", parts.shown.rows[0].value.c_str());
+  parts.batteryMissed = 1;
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.rows[0].value.c_str());
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.42 V", parts.shown.rows[0].value.c_str());
+}
+
+// On the main screen a battery that goes low changes nothing: where the main
+// screen says so is not settled, so nothing is shown again, and the screen is
+// as it was. The battery is read all the same, five times in five seconds.
+void test_on_the_main_screen_a_battery_that_goes_low_changes_nothing(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  pressReadingButton(run);
+  const ScreenText before = parts.shown;
+  int shows = parts.shows;
+  int samples = parts.batterySamples;
+
+  parts.batteryMillivolts = 3300;
+  holdFor(run, kUntouched, 5000);
+  TEST_ASSERT_EQUAL(samples + 5 * 16, parts.batterySamples);
+  TEST_ASSERT_TRUE(parts.shown == before);
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+}
+
+// Whether the battery is low is worked out afresh at each waking, and nothing
+// of it is stored. A cell at 3.45 V is low, and at 3.55 V is low still, for as
+// long as the meter is awake. Woken again at 3.55 V it is not low: it has not
+// read under 3.50 V in this waking. The board's memory holds the settings and
+// nothing else, since no calibration was set.
+void test_whether_the_battery_is_low_is_worked_out_afresh_at_each_waking(void) {
+  FakeParts parts;
+  parts.batteryMillivolts = 3450;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  click(run);
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  parts.batteryMillivolts = 3550;
+  holdFor(run, kUntouched, 4000);  // long enough to be read again, and for the meter to be stored
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.55 V", parts.shown.rows[0].value.c_str());
+
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 1100);
+  openDiagnostics(run);
+  click(run);
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.55 V", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL(1, parts.memory.size());
+  TEST_ASSERT_EQUAL(1, parts.memory.count(kSettingsName));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
@@ -3081,7 +3277,7 @@ int main(void) {
   RUN_TEST(test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_and_shows_its_counts);
   RUN_TEST(test_on_the_sensors_page_a_turn_gives_up_the_reading_under_way_and_begins_one_as_chosen);
   RUN_TEST(test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_not_kept);
-  RUN_TEST(test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity);
+  RUN_TEST(test_no_page_but_the_sensors_shows_a_light_read_at_a_held_sensitivity);
   RUN_TEST(test_on_the_sensors_page_a_sensor_that_does_not_answer_for_its_white_counts_is_said_to_be_missing);
   RUN_TEST(test_on_the_diagnostics_screen_a_full_sensor_is_too_bright_and_a_changing_light_unsteady);
   RUN_TEST(test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows);
@@ -3108,6 +3304,11 @@ int main(void) {
   RUN_TEST(test_when_the_power_switch_cannot_be_armed_the_timer_is_armed_beside_the_controls);
   RUN_TEST(test_switched_off_when_the_power_switch_cannot_be_armed_the_timer_is_armed_in_its_place);
   RUN_TEST(test_whatever_cannot_be_armed_the_meter_sleeps_on_what_can_and_restarts_with_nothing);
+  RUN_TEST(test_the_battery_is_read_each_second_from_a_second_after_starting_and_never_during_a_reading);
+  RUN_TEST(test_the_battery_is_not_read_while_the_diagnostics_screen_reads_the_light);
+  RUN_TEST(test_the_batterys_page_shows_what_the_parts_report_and_is_shown_again_when_that_changes);
+  RUN_TEST(test_on_the_main_screen_a_battery_that_goes_low_changes_nothing);
+  RUN_TEST(test_whether_the_battery_is_low_is_worked_out_afresh_at_each_waking);
   RUN_TEST(test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep);
   return UNITY_END();
 }

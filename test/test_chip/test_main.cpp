@@ -825,6 +825,44 @@ void test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes(voi
   TEST_ASSERT_EQUAL_STRING("switch", parts.shown.rows[2].value.c_str());
 }
 
+// What the battery's pin reads reaches the meter through the chip, as the
+// parts behind it report it: a cell at 3.42 V is on the battery's page of the
+// diagnostics screen, and is low. The battery is read while the meter is
+// awake, and not while it is asleep or switched off: 60 seconds asleep and
+// 60 switched off add no sample of the pin. Woken with the cell at 3.55 V, it is not
+// low: that is worked out afresh at each waking.
+void test_the_battery_is_read_through_the_chip_and_not_while_it_sleeps_or_is_off(void) {
+  FakeParts parts;
+  parts.batteryMillivolts = 3420;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 1100);
+  openDiagnostics(chip);
+  click(chip);
+  click(chip);
+  TEST_ASSERT_EQUAL_STRING("Battery low", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.42 V", parts.shown.rows[0].value.c_str());
+
+  holdFor(chip, kUntouched, 301000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  int samples = parts.batterySamples;
+  holdFor(chip, kUntouched, 60000);
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+  holdFor(chip, switchedOff(kUntouched), 60000);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(samples, parts.batterySamples);
+
+  parts.batteryMillivolts = 3550;
+  holdFor(chip, kUntouched, 1100);  // switched on again
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL(samples + 16, parts.batterySamples);
+  openDiagnostics(chip);
+  click(chip);
+  click(chip);
+  TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("3.55 V", parts.shown.rows[0].value.c_str());
+}
+
 // The calibration is written only when it is set (docs/spec-v1.md,
 // "Calibration"), so that the wear of storing a camera's settings never
 // reaches it. A meter is calibrated to +0.3, which writes the calibration's
@@ -1064,6 +1102,7 @@ int main(void) {
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
   RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
   RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes);
+  RUN_TEST(test_the_battery_is_read_through_the_chip_and_not_while_it_sleeps_or_is_off);
   RUN_TEST(test_the_calibration_is_written_only_when_it_is_set);
   RUN_TEST(test_a_meter_whose_controls_cannot_be_armed_looks_every_10_seconds_for_one_that_is_held);
   RUN_TEST(test_a_meter_whose_power_switch_cannot_be_armed_finds_the_switch_within_10_seconds);

@@ -82,21 +82,37 @@ void Diagnostics::open() {
 }
 
 // The light on the screen was read for the page that showed, and perhaps at a
-// held sensitivity. Neither page may show the other's: the first has no white
-// counts with it, and must never show a light that was not read by the rule.
+// held sensitivity. No page may show another's: only the sensor's has white
+// counts with it, and the other two must never show a light that was not read
+// by the rule.
 void Diagnostics::click() {
-  page_ = page_ == Page::Controls ? Page::Sensor : Page::Controls;
+  switch (page_) {
+    case Page::Controls:
+      page_ = Page::Sensor;
+      break;
+    case Page::Sensor:
+      page_ = Page::Battery;
+      break;
+    case Page::Battery:
+      page_ = Page::Controls;
+      break;
+  }
   held_ = 0;
   figures_.reset();
 }
 
 void Diagnostics::turn(int clicks) {
-  if (page_ == Page::Controls) {
-    clicks_ = std::max(-kMostClicksCounted, std::min(kMostClicksCounted, clicks_ + clicks));
-    return;
+  switch (page_) {
+    case Page::Controls:
+      clicks_ = std::max(-kMostClicksCounted, std::min(kMostClicksCounted, clicks_ + clicks));
+      break;
+    case Page::Sensor:
+      held_ = around(held_, clicks, kWaysToRead);
+      figures_.reset();  // what is on the page was read another way
+      break;
+    case Page::Battery:
+      break;
   }
-  held_ = around(held_, clicks, kWaysToRead);
-  figures_.reset();  // what is on the page was read another way
 }
 
 bool Diagnostics::seeControls(const ControlStates& now) {
@@ -141,15 +157,21 @@ bool Diagnostics::seeNoSensor(uint32_t nowMs) {
   return changed;
 }
 
-// Each page has four lines and no name, to have room for them, in the places
-// a list has. The top one is the light, on both.
-ScreenText Diagnostics::text(float calibrationStops) const {
+// Each page has up to four lines and no name, to have room for them, in the
+// places a list has. The top one is the light, on each.
+ScreenText Diagnostics::text(float calibrationStops, const Battery& battery) const {
   ScreenText screen{};
   topLine(screen, calibrationStops);
-  if (page_ == Page::Controls) {
-    controlsPage(screen);
-  } else {
-    sensorPage(screen);
+  switch (page_) {
+    case Page::Controls:
+      controlsPage(screen);
+      break;
+    case Page::Sensor:
+      sensorPage(screen);
+      break;
+    case Page::Battery:
+      batteryPage(screen, battery);
+      break;
   }
   return screen;
 }
@@ -194,7 +216,7 @@ void Diagnostics::topLine(ScreenText& screen, float calibrationStops) const {
 // The first page: the two buttons, the knob, and what woke the meter. Nothing
 // on it is highlighted, since the knob is on nothing there.
 //
-// Both pages are full, so a meter whose last store failed says so in the last
+// The page is full, so a meter whose last store failed says so in the last
 // line's place: what woke a meter matters less than that it is forgetting
 // what it is set to, and a meter that stores shows the line it always had.
 void Diagnostics::controlsPage(ScreenText& screen) const {
@@ -234,4 +256,22 @@ void Diagnostics::sensorPage(ScreenText& screen) const {
                             : none};
   screen.highlighted = Piece::RowValue;
   screen.highlightedRow = 2;
+}
+
+// The battery's page: one line, the battery's voltage as the meter last read
+// it. The other two pages are full, and the voltage is there all the time,
+// where a store that failed is there only while it matters, so it has a page
+// and does not share a line.
+//
+// The line's name is what the meter makes of the voltage (lib/meter/battery),
+// which is the meter's to say and is only put into words here: a battery, one
+// that is low, or none on the pin at all. Nothing is highlighted, as on the
+// first page.
+void Diagnostics::batteryPage(ScreenText& screen, const Battery& battery) const {
+  std::optional<uint16_t> millivolts = battery.millivolts();
+  screen.rows[0] = {battery.low() ? "Battery low" : battery.missing() ? "No battery" : "Battery",
+                    millivolts          ? voltsText(*millivolts)
+                    : battery.awaited() ? kBeingTaken
+                                        : kNothingToShow};
+  screen.highlighted = Piece::MiddleLeft;
 }

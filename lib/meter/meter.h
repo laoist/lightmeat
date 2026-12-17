@@ -3,6 +3,7 @@
 #pragma once
 #include <optional>
 
+#include "battery.h"
 #include "camera.h"
 #include "controls.h"
 #include "diagnostics.h"
@@ -19,6 +20,7 @@
 // and changes one only through its operations. What the diagnostics screen
 // has been told of the parts is state too, and is all in
 // lib/meter/diagnostics: the meter only has one, and asks the parts nothing.
+// What it knows of its battery is in lib/meter/battery, in the same way.
 // Vocabulary follows GLOSSARY.md; behaviour follows docs/spec-v1.md.
 
 const int kCameraCount = 4;
@@ -56,6 +58,10 @@ struct Meter {
   // What its diagnostics screen has been told of the parts, with what woke the
   // meter this time. It is not stored.
   Diagnostics diagnostics;
+
+  // What it knows of its battery, and whether the battery is low
+  // (lib/meter/battery). It is not stored: it is afresh at each waking.
+  Battery battery;
 };
 
 Meter newMeter();

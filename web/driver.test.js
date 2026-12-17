@@ -32,6 +32,7 @@ function madeUpMeter(rows, { joins = true, on = 0, closes = false } = {}) {
       return on !== before ? 1 : 0;
     },
     sim_scene() {},
+    sim_battery() {},
     sim_screen: () =>
       'Settings, ' + rows.map((row, at) => row + (at === on ? ' (highlighted)' : '') + ', ').join(''),
     sim_dots: () => 0,
@@ -168,6 +169,20 @@ test('the scene is passed on, and the dots are the screen\'s 1024 bytes', () => 
   assert.ok(scene > 17 + 10, `a flooded sensor is a scene of EV ${scene}`);
   assert.strictEqual(meter.dots().length, 1024);
   assert.deepStrictEqual([meter.dots()[0], meter.dots()[1023]], [255, 1]);
+});
+
+test('the battery is passed on in millivolts, and a meter built without its parts as next to none', () => {
+  const sim = madeUpMeter(settingsRows);
+  const set = [];
+  const cwrap = sim.cwrap;
+  sim.cwrap = (name) => (name === 'sim_battery' ? (millivolts) => set.push(millivolts) : cwrap(name));
+  const meter = createDriver(sim, 0);
+  meter.battery(3.42);
+  meter.battery(4.2);
+  // 4.02 x 1000 is 4019.9999999999995 as a computer works it, and is passed on as 4020.
+  meter.battery(4.02);
+  meter.noBattery();
+  assert.deepStrictEqual(set, [3420, 4200, 4020, 20]);
 });
 
 test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told what happened', (t) => {

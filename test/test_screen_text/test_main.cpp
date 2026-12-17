@@ -120,6 +120,18 @@ void test_a_count_that_goes_either_way_is_written_with_its_sign(void) {
   TEST_ASSERT_EQUAL_STRING("+99", countText(99).c_str());
 }
 
+// The battery's voltage on the diagnostics screen, from its millivolts: in
+// volts to a hundredth, which is cut and not rounded, so that 3.499 V, which
+// is under the line a battery is low at, is never written as the line itself.
+void test_a_voltage_is_written_in_volts_to_a_hundredth_cut_short(void) {
+  TEST_ASSERT_EQUAL_STRING("3.87 V", voltsText(3870).c_str());
+  TEST_ASSERT_EQUAL_STRING("4.20 V", voltsText(4200).c_str());
+  TEST_ASSERT_EQUAL_STRING("3.49 V", voltsText(3499).c_str());
+  TEST_ASSERT_EQUAL_STRING("3.00 V", voltsText(3005).c_str());
+  TEST_ASSERT_EQUAL_STRING("0.02 V", voltsText(20).c_str());
+  TEST_ASSERT_EQUAL_STRING("0.00 V", voltsText(0).c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_time_of_minutes_is_written_as_minutes_and_seconds);
@@ -135,5 +147,6 @@ int main(void) {
   RUN_TEST(test_a_place_in_a_list_is_written_with_how_many_there_are);
   RUN_TEST(test_a_light_in_lux_is_written_to_suit_its_size);
   RUN_TEST(test_a_count_that_goes_either_way_is_written_with_its_sign);
+  RUN_TEST(test_a_voltage_is_written_in_volts_to_a_hundredth_cut_short);
   return UNITY_END();
 }

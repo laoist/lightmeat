@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The firmware: it stands the real reading button, knob, settings button,
-// power switch, sensor, screen and memory behind Parts, for the meter in lib/
-// to drive. Everything the meter does, including the order it wakes, reads,
+// power switch, sensor, battery, screen and memory behind Parts, for the meter
+// in lib/ to drive. Everything the meter does, including the order it wakes, reads,
 // stores and sleeps in, is in lib/ and tested there (docs/adr/0003,
 // docs/adr/0004). This file only reads pins and does what it is asked.
 //
@@ -35,6 +35,13 @@ const uint8_t kSettingsButton = D7;
 // it is off, as a closed control is, and at 3V3 it is on. It can wake the
 // board, at a level of its own (docs/adr/0006).
 const uint8_t kPowerSwitch = D9;
+// The pin the battery's voltage is read on. Two equal resistors, from the
+// BAT+ pad under the board to this pin and from this pin to GND, put half the
+// battery's voltage on it, and a capacitor from the pin to GND holds it there
+// while it is read (docs/spec-v1.md, "Wiring"). It is one of the pins of the
+// chip's first converter: GPIO 9, ADC1_CH8 (ESP32-S3 data sheet v2.2, Table
+// 2-8).
+const uint8_t kBattery = D10;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 Preferences memory;  // the board's flash, which keeps its contents with no battery
@@ -147,6 +154,25 @@ class Board final : public Parts {
   }
   bool sensorWhiteCounts(uint16_t& counts) override {
     return readSensor(kSensorWhiteCountsCommand, counts);
+  }
+
+  // The pin is sampled by the core's analogReadMilliVolts, which sets the pin
+  // up as the converter's the first time it is asked, at the widest of the
+  // converter's ranges, which is the one that reaches the 2.1 V a full
+  // battery puts on the pin, and puts the chip's own calibration to what it
+  // reads (the Arduino core for ESP32, 4.0.0: cores/esp32/esp32-hal-adc.c,
+  // where the range it starts with is ADC_11db).
+  //
+  // The core answers 0 whenever it could not sample: for a converter or a
+  // calibration it could not set up, and for a conversion that failed (the
+  // same file). It has no other way to say so, and the 0 is passed on as it
+  // is: what a 0 means, how many samples make a voltage and what the
+  // battery's voltage then is are the meter's to say (lib/meter/battery).
+  // The core's answer is a signed number and the pin's millivolts are not,
+  // so one under 0, which is no voltage the pin has, is passed on as 0 too.
+  uint16_t batteryPinMillivolts() override {
+    int32_t millivolts = analogReadMilliVolts(kBattery);
+    return millivolts > 0 ? millivolts : 0;
   }
 
   void show(const ScreenText& text) override {

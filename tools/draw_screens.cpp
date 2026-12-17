@@ -27,6 +27,8 @@
 //                 it begins is still being taken
 //   wait 1200     it is left alone for that many milliseconds
 //   memory fails  from here on the board's memory stores nothing, and says so
+//   battery 3420  the battery's voltage, in millivolts, as the meter next reads
+//                 it, which is within a second
 //   shot          print the screen
 //
 // A screen is printed as how many dots wide and tall it is, its rows of dots,
@@ -192,6 +194,8 @@ int main() {
       holdFor(*meter, kUntouched, std::stoul(value));
     } else if (line == "memory fails") {
       parts->storesToFail = kEveryStore;
+    } else if (what == "battery") {
+      parts->batteryMillivolts = static_cast<uint16_t>(std::stoul(value));
     } else if (what == "shot") {
       printScreen(parts->shown);
     } else {

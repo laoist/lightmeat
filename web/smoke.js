@@ -143,12 +143,32 @@ require(built)().then((sim) => {
   meter.wait(1200);
   shows('215 lux, EV 13.0, Counts 51255, White 65535, Held at x2 800ms (open)',
         'and its counts there are shown');
-  // A click turns back to the first page, which is read by the rule again
-  // and has kept its count of clicks. The settings button leaves, back to the
-  // list.
+  // A click turns to the third page, the battery's, which is read by the rule
+  // again. The page's battery is a cell with most of its charge until the
+  // page's slider is moved: 3.90 V. The meter reads it once a second, so a
+  // voltage the slider sets is on the screen within a second: 3.42 V is under
+  // the 3.50 V at which a battery is low, 3.55 V is not the 3.60 V at which a
+  // low one stops being so, and 4.20 V, the charger's limit, is. The box under
+  // the slider is a meter built without the three parts, whose pin reads
+  // next to nothing: no battery, and never a low one.
+  press(meter.click);
+  shows('215 lux, EV 13.0, Battery 3.90 V', 'a click turns to the battery\'s page');
+  const battery = (volts, text, message) => {
+    if (volts === null) meter.noBattery();
+    else meter.battery(volts);
+    meter.wait(1100);
+    shows(text, message);
+  };
+  battery(3.42, 'Battery low 3.42 V', 'a battery under 3.50 V is low');
+  battery(3.55, 'Battery low 3.55 V', 'and is low still at 3.55 V');
+  battery(4.2, 'Battery 4.20 V', 'a battery at the charger\'s voltage is not low');
+  battery(null, 'No battery 0.02 V', 'a meter built without the three parts has no battery to read');
+  battery(3.9, 'Battery 3.90 V', 'and a battery again when the slider is moved');
+  // A click turns round to the first page, which has kept its count of
+  // clicks. The settings button leaves, back to the list.
   press(meter.click);
   shows('215 lux, EV 13.0, Read - Settings -, Push - A - B - +2',
-        'a click turns back to the first page');
+        'a click turns round to the first page');
   meter.scene(15);
   press(meter.pressSettingsButton);
   shows('Diagnostics (highlighted)', 'the settings button leaves the diagnostics screen');

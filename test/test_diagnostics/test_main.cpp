@@ -257,7 +257,11 @@ void test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter(voi
   assertRow("By rule", "...", screenText(meter).rows[2]);
   TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
   assertRow("By rule", "...", screenText(meter).rows[2]);
-  click(meter);  // and back
+  click(meter);  // the battery's page, which has no last line
+  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(false));
+  assertRow("", "", screenText(meter).rows[2]);
+  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  click(meter);  // and round to the first
   assertRow("Woken by", "power-up", screenText(meter).rows[2]);
 }
 
@@ -296,16 +300,17 @@ void test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in(v
   TEST_ASSERT_TRUE(diagnostics.readingDue(701));
 }
 
-// The screen has two pages, and a click of the knob turns the page: to the
-// sensor's page, and back. It opens on the first. The second has the light on
-// its top line as the first does, and under it the sensor's counts, the
-// counts of its white channel, and how the sensor is being read.
+// The screen has three pages, and a click of the knob turns the page: to the
+// sensor's page, to the battery's, and round to the first. It opens on the
+// first. The second has the light on its top line as the first does, and
+// under it the sensor's counts, the counts of its white channel, and how the
+// sensor is being read. The third has the light and the battery's voltage.
 //
 // A click there changes no setting: the meter is still on the diagnostics
 // screen, and a new meter's camera is as it was, at f/8 and ISO 100 with the
-// knob on its set value. The settings button leaves from either page, one
+// knob on its set value. The settings button leaves from any page, one
 // level as everywhere, to the list of settings on the diagnostics' row.
-void test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either(void) {
+void test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_any(void) {
   Meter meter = newMeter();
   openDiagnostics(meter);
   TEST_ASSERT_EQUAL_STRING("Read -", screenText(meter).rows[0].name.c_str());
@@ -315,6 +320,11 @@ void test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from
   TEST_ASSERT_EQUAL_STRING("Counts", screenText(meter).rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("White", screenText(meter).rows[1].name.c_str());
   TEST_ASSERT_EQUAL_STRING("By rule", screenText(meter).rows[2].name.c_str());
+
+  click(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+  TEST_ASSERT_EQUAL_STRING("Battery", screenText(meter).rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).rows[2].name.c_str());
 
   click(meter);
   TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
@@ -498,12 +508,13 @@ void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_tur
   turn(meter, -3);  // three more back: gain 2 at 400, 200 and 100 ms
   TEST_ASSERT_TRUE(kTwo100 == heldAt(meter));
 
+  click(meter);  // past the battery's page
   click(meter);  // the first page: none of those turns was counted
   assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
 }
 
-// The choice is not kept. Turning the page back to the first goes back to
-// the rule, so the light on the first page is never one read at a held
+// The choice is not kept. Turning the page on from the sensor's goes back to
+// the rule, so the light on the other two pages is never one read at a held
 // sensitivity: what was read so is gone from the screen, and a reading by the
 // rule is due at once. Leaving the screen goes back to the rule too: opened
 // again, and turned to the sensor's page, it reads by the rule.
@@ -521,12 +532,13 @@ void test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_t
   diagnostics.seeLight({lightOf(0.2016f), 48, kTwo800, 96}, 5000);
   TEST_ASSERT_TRUE(kTwo800 == heldAt(meter));
 
-  click(meter);  // back to the first page
+  click(meter);  // on, to the battery's page
   TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
   TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
-  assertRow("Push - A - B -", "+2", screenText(meter).rows[1]);
   TEST_ASSERT_TRUE(diagnostics.readingDue(5100));
+  click(meter);  // and round to the first
+  assertRow("Push - A - B -", "+2", screenText(meter).rows[1]);
   click(meter);
   assertRow("By rule", "...", screenText(meter).rows[2]);
 
@@ -590,6 +602,100 @@ void test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures(void) {
   assertRow("Held at", "x2 800ms", screenText(meter).rows[2]);
 }
 
+// The third page is the battery's: under the light, one line with the
+// battery's voltage as the meter last read it, in volts to a hundredth. It is
+// what the meter knows of its battery (lib/meter/battery), which the screen is
+// handed and does not keep. Nothing on the page is highlighted: the knob is on
+// nothing there.
+//
+// The line's name says what the meter makes of the voltage. "Battery" is a
+// battery that is not low. "Battery low" is one that is: under 3.50 V, and
+// from then until it reads 3.60 V, so 3.59 V on the way up is low still.
+// 4.20 V is the charger's limit, which a battery being charged comes to, and
+// is simply not low. "No battery" is a reading under 2.00 V, which no cell that
+// runs the board has: the three parts are not fitted, and the figure is what
+// the pin read all the same.
+//
+// "..." stands for the voltage until the first reading, a second after
+// waking, and "--" when the pin could not be read, which leaves a low
+// battery low.
+void test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  click(meter);
+  click(meter);
+  ScreenText screen = screenText(meter);
+  assertRow("Battery", "...", screen.rows[0]);
+  assertRow("", "", screen.rows[1]);
+  assertRow("", "", screen.rows[2]);
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
+  TEST_ASSERT_EQUAL_STRING("", screen.middleLeft.c_str());
+
+  meter.diagnostics.seeLight(figuresOf(215.0f), 0);
+  meter.battery.see(3870);
+  assertRow("Battery", "3.87 V", screenText(meter).rows[0]);
+  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery 3.87 V, ",
+                           screenWords(screenText(meter)).c_str());
+
+  meter.battery.see(3420);
+  assertRow("Battery low", "3.42 V", screenText(meter).rows[0]);
+  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery low 3.42 V, ",
+                           screenWords(screenText(meter)).c_str());
+  meter.battery.see(3590);
+  assertRow("Battery low", "3.59 V", screenText(meter).rows[0]);
+  meter.battery.see(3600);
+  assertRow("Battery", "3.60 V", screenText(meter).rows[0]);
+  meter.battery.see(3500);  // at the line on the way down: not low
+  assertRow("Battery", "3.50 V", screenText(meter).rows[0]);
+  meter.battery.see(4200);
+  assertRow("Battery", "4.20 V", screenText(meter).rows[0]);
+
+  meter.battery.see(20);
+  assertRow("No battery", "0.02 V", screenText(meter).rows[0]);
+
+  meter.battery.see(std::nullopt);
+  assertRow("Battery", "--", screenText(meter).rows[0]);
+  meter.battery.see(3420);
+  meter.battery.see(std::nullopt);
+  assertRow("Battery low", "--", screenText(meter).rows[0]);
+}
+
+// The battery's page is the last, and a click there turns to the first again.
+// Its light is read by the meter's own rule, as the first page's is, with no
+// white counts. A turn of the knob does nothing there: it is not counted, as
+// a turn on the first page is, and holds the sensor at nothing, as one on the
+// sensor's page does.
+void test_the_batterys_page_is_after_the_sensors_and_a_turn_does_nothing_there(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  click(meter);
+  turn(meter, 3);  // on the sensor's page: held at gain 1/8 and 100 ms
+  TEST_ASSERT_TRUE(kEighth100 == heldAt(meter));
+  diagnostics.seeLight({lightOf(215.0f), 3200, kEighth100, 6400}, 5000);
+
+  click(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+  TEST_ASSERT_EQUAL_STRING("Battery", screenText(meter).rows[0].name.c_str());
+  // The light on the screen was read held, for the page before: it goes, and
+  // one by the rule is due at once.
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+  TEST_ASSERT_FALSE(diagnostics.wantsWhiteCounts());
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_TRUE(diagnostics.readingDue(5100));
+
+  diagnostics.seeLight(figuresOf(215.0f), 5200);
+  turn(meter, 2);
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+  TEST_ASSERT_EQUAL_STRING("215 lux", screenText(meter).topLeft.c_str());
+  assertRow("Battery", "...", screenText(meter).rows[0]);
+
+  click(meter);  // round to the first page, where that turn was not counted
+  assertRow("Read -", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_it_shows_each_control_open_or_closed);
@@ -598,12 +704,14 @@ int main(void) {
   RUN_TEST(test_it_says_what_woke_the_meter);
   RUN_TEST(test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter);
   RUN_TEST(test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in);
-  RUN_TEST(test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either);
+  RUN_TEST(test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_any);
   RUN_TEST(test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity_they_were_taken_at);
   RUN_TEST(test_the_sensors_page_shows_the_counts_and_makes_no_lux_of_a_full_sensor_or_an_unsteady_light);
   RUN_TEST(test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_turn);
   RUN_TEST(test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_the_screen_is_left);
   RUN_TEST(test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows);
   RUN_TEST(test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures);
+  RUN_TEST(test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low);
+  RUN_TEST(test_the_batterys_page_is_after_the_sensors_and_a_turn_does_nothing_there);
   return UNITY_END();
 }

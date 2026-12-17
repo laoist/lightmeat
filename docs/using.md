@@ -219,7 +219,7 @@ While the row is open, the EV of the held reading shows at the top right, and no
 
 ![The diagnostics screen, in daylight, with the reading button pressed. The light on the sensor, "530 lux": In lux, read again about once a second. The two buttons, "Read * Settings -": A star is a closed control and a dash an open one. The reading button is pressed. The knob, "Push - A - B - +3": Its push and its two turning contacts, A and B, all open. What woke the meter, "Woken by switch": Here the power switch: it was switched on. The EV it makes, "EV 14.3": With the calibration, and before any film or camera. Clicks turned, "+3": Three on, since the screen opened. Back takes away.](screens/diagnostics.svg)
 
-The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting. It has two pages, and a click of the knob turns the page. It opens on the first:
+The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting. It has three pages, and a click of the knob turns the page. It opens on the first:
 
 - **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about two and a half seconds, and the last one stays until the next is in. "..." stands there until the first is in, and "no sensor" when no sensor was found. Where a reading gave no light, the EV's place says why: "too dark" beside the lux, when the light is darker than the sensor reads reliably, and "too bright" or "unsteady" beside "--", since no lux is made of a light that kept changing, or of one over 100 000 lux, which is as far as the sensor's maker measured it.
 - **Each control**, with a star after its name while it is closed and a dash while it is open. "Read" is the reading button, "Settings" the settings button and "Push" the push of the knob. "A" and "B" are the knob's two turning contacts, which close one after the other as it is turned and are both open while it rests in a click.
@@ -240,9 +240,24 @@ The second page is the sensor's, for the checks that want its own figures. It ha
 
 On this page a turn of the knob chooses how the sensor is read. One click on from "By rule" holds the sensor at its least sensitive, gain 1/8 for 25 ms. Each click on is the next more sensitive, nine in all, and one more is the rule again. One click back from "By rule" is the most sensitive, gain 2 for 800 ms. Held, the sensor stays at that sensitivity whatever the light, and the counts are whatever it then gives. "..." stands for them until the first are in, which takes a little over a second at 800 ms. The lux and the EV are still worked out from them, and mean little when the counts are very few. Counts that make more than 100 000 lux show "--" and "too bright", as they do by the rule. At 65535 the sensor is full, which is ordinary at a sensitive setting in a lit room: the counts still show, no lux or EV is made of them, and the top line says "--" and "too bright", which there means too bright for that sensitivity. Turn to a less sensitive one.
 
-The choice changes nothing else and is not kept. A click back to the first page goes back to the rule, and so does leaving the screen. A reading taken with the reading button is always by the rule.
+The choice changes nothing else and is not kept. A click on to the next page goes back to the rule, and so does leaving the screen. A reading taken with the reading button is always by the rule.
 
-No control changes a setting on either page. The reading button takes no reading, a turn on the first page changes nothing but the count, and the result on the main screen is as it was when you leave. The settings button goes back to the settings from either page, as everywhere; it leaves as it is pressed, so its star shows only for a moment. The power switch is not shown, and still switches the meter off at once. The meter stays awake there for 5 minutes untouched, as with Calibrate open; a press or a click is a touch, and keeping a control pressed is not.
+![The battery's page of the diagnostics screen: a battery with most of its charge, one that is low, and a meter built without the parts that read it. The light on the sensor, "530 lux": As on the other pages, with its EV at the right. The battery, "Battery 3.87 V": A battery that is not low. Its voltage, "3.87 V": As the meter last read it, which it does about once a second. A low battery, "Battery low 3.42 V": It read under 3.50 V. It stays low until it reads 3.60 V, or the meter sleeps. No battery to read, "No battery 0.02 V": Under 2.00 V is no battery: the three parts that read it are not fitted. The meter then never says low.](screens/diagnostics-battery.svg)
+
+The third page is the battery's. It has the same light and EV at the top, and under them one line: the battery's voltage, as the meter last read it. It reads it about once a second, on every screen, and for the first second after waking "..." stands for it.
+
+- **"Battery"** and a voltage is a battery that is not low. A full one is 4.2 V.
+- **"Battery low"** is one that is: it has read under 3.50 V since the meter woke. It stays low until it reads 3.60 V, which a battery in use does not climb back to, so while the meter is awake only charging ends it. Each time the meter wakes it starts again, so a battery resting just over 3.50 V can be low late in one use and not at the start of the next. About a quarter of what the battery holds is then left, give or take, so charge it before going out. The figure can be a tenth of a volt out either way, which is why the meter says only "low" and never how much is left.
+- **"No battery"**, with a voltage under 2.00 V, is a meter that cannot see its battery: built without the three small parts that read it, or with one of them not joined. Such a meter works, and never says that its battery is low.
+- **"--"** in the voltage's place is a reading the board could not make, or a pin that reads nothing at all.
+
+While the battery charges, the meter reads the battery with the charger on it, which is a higher voltage than the battery has by itself. So a low battery stops being low a few minutes into a charge, and one unplugged after only those few minutes is low again at once. The meter does not know that it is charging, and shows nothing for it.
+
+**The main screen does not yet say that the battery is low**: where on it to say so is still being chosen. Until it is there, this page is the only place to look.
+
+A turn of the knob does nothing on this page, and a click turns back to the first.
+
+No control changes a setting on any page. The reading button takes no reading, a turn on the first page changes nothing but the count, and the result on the main screen is as it was when you leave. The settings button goes back to the settings from any page, as everywhere; it leaves as it is pressed, so its star shows only for a moment. The power switch is not shown, and still switches the meter off at once. The meter stays awake there for 5 minutes untouched, as with Calibrate open; a press or a click is a touch, and keeping a control pressed is not.
 
 What each control should show on a newly wired meter, and what to do when one does not, is in the build guide, under ["Checking the wiring"](build.md#checking-the-wiring).
 
@@ -256,7 +271,7 @@ Its first page is also where a meter is read against a reference, for [calibrati
 - **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes on the main screen, with everything set as it was and no result: the reading it slept with is gone.
 - **Switched off**, the screen is dark and no control does anything. Only the power switch starts it again. The battery charges whichever way the switch is.
 
-A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).
+A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. Whether the battery is getting low is on the third page of the [diagnostics screen](#the-diagnostics-screen). More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).
 
 ## Where the rules are
 

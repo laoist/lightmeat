@@ -563,6 +563,55 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 }
 
+// The battery's page of the diagnostics screen, with its one line at the
+// longest it can be: "Battery low" and a voltage under 10 V, such as "3.59 V",
+// which fill the line's 17 characters. The top line is at its longest too, as above. It
+// is drawn for each thing the line can say: a battery before it is read, one
+// that is not low, one that is, at 3.59 V, the most a low one reads, no
+// battery, at 1.99 V, the most that is none, and a pin that could not be
+// read, on a battery that was low. The most a voltage can be written as is
+// what 16 bits of millivolts hold, 65.53 V, which is no battery's and fits
+// all the same. Nothing is highlighted, so both edges are dark.
+void test_the_batterys_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
+  Meter meter = newMeter();
+  meter.calibrationStops = 5.0f;
+  openDiagnostics(meter);
+  click(meter);
+  click(meter);
+  meter.diagnostics.seeLight(figuresOf(100000.0f), 0);
+  ScreenText text = screenText(meter);
+  bool fits = drawScreen(&display, text);
+  show("the battery's page, before the battery is read");
+  TEST_ASSERT_EQUAL_STRING("...", text.rows[0].value.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+
+  const struct {
+    std::optional<uint16_t> millivolts;
+    const char* name;
+    const char* value;
+  } kEach[] = {
+      {3870,         "Battery",     "3.87 V" },
+      {3400,         "Battery low", "3.40 V" },
+      {3590,         "Battery low", "3.59 V" },
+      {std::nullopt, "Battery low", "--"     },
+      {1990,         "No battery",  "1.99 V" },
+      {65535,        "Battery",     "65.53 V"},
+  };
+  for (const auto& each : kEach) {
+    meter.battery.see(each.millivolts);
+    text = screenText(meter);
+    fits = drawScreen(&display, text);
+    show(each.name);
+    TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("EV 26.9", text.topRight.c_str());
+    TEST_ASSERT_EQUAL_STRING(each.name, text.rows[0].name.c_str());
+    TEST_ASSERT_EQUAL_STRING(each.value, text.rows[0].value.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+    TEST_ASSERT_EQUAL(0, litInColumn(0));
+    TEST_ASSERT_EQUAL(0, litInColumn(127));
+  }
+}
+
 // The switch-on picture: the mark in the top left corner, a dot in from the
 // edge as text is, the firmware's commit small at the right of the top line,
 // and the name large under the mark. The tests are built with the longest
@@ -654,6 +703,7 @@ int main(void) {
   RUN_TEST(test_the_list_of_custom_films_and_each_ones_numbers_fit);
   RUN_TEST(test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highlighted);
   RUN_TEST(test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest);
+  RUN_TEST(test_the_batterys_page_of_the_diagnostics_screen_fits_at_its_longest);
   RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
   RUN_TEST(test_the_longest_version_fits_its_row_and_the_switch_on_picture);
   return UNITY_END();

@@ -193,7 +193,7 @@ Emscripten's header, which is beside the tests. They test what the adapter
 does that nothing else does: it keeps what the meter stores, each block under
 its name, and gives it back, starts the meter's clock at the first look,
 passes each control on as itself, says whether the screen changed, and gives
-the screen as dots and as words. They call the adapter's four functions themselves, since those are
+the screen as dots and as words. They call the adapter's five functions themselves, since those are
 what they test, and nothing inside it; they hold, press and turn through the
 driver in `test/driver.h`, as every suite does. One meter serves the whole
 suite, as one serves a page, so those tests run in the order they are written
@@ -403,7 +403,7 @@ knows that the sensor did not answer.
 
 The diagnostics screen is one class, `Diagnostics`, in
 [`lib/meter/diagnostics.h`](lib/meter/diagnostics.h): what it has been told of
-the parts, its two pages and their words, what a turn and a click of the knob
+the parts, its three pages and their words, what a turn and a click of the knob
 do while it shows, when its next reading of the light is due, and how the
 sensor is read for it. The meter has one, `meter.diagnostics`, and nothing of
 it is stored. Three other modules touch it, each in one way:
@@ -416,7 +416,9 @@ it is stored. Three other modules touch it, each in one way:
 - **The settings open it and hand it the knob** (`lib/meter/settings.cpp`). It
   is a level of the settings, `Where::Diagnostics`, which the settings button
   leaves.
-- **The screen asks it for its text** (`lib/meter/screen.cpp`), in one line.
+- **The screen asks it for its text** (`lib/meter/screen.cpp`), in one line,
+  and hands it the meter's calibration and what the meter knows of its
+  battery.
 
 Two rules about it are kept where they are carried out, and not in the class.
 That the reading button takes no reading while it shows is in the run, which
@@ -438,9 +440,10 @@ To show one more part on it:
    none of this.
 2. Give `Diagnostics` a member for what was seen of it, and a function for
    the run to tell it through, beside `seeControls` and `seeLight`.
-3. Put its words on one of the screen's two pages: `controlsPage` or
-   `sensorPage`, in `lib/meter/diagnostics.cpp`. A line holds 17 characters of
-   the small text, and both are full, so something has to make room.
+3. Put its words on one of the screen's three pages: `controlsPage`,
+   `sensorPage` or `batteryPage`, in `lib/meter/diagnostics.cpp`. A line holds
+   17 characters of the small text. The first two pages are full, and the
+   battery's has two lines to spare.
 4. Have the run feed it, in `lib/meter/run.cpp`: one line, where the controls
    are fed or where a reading comes in.
 5. Add its tests to `test/test_diagnostics/`, at the class's own interface,
@@ -452,6 +455,18 @@ To show one more part on it:
 battery voltage was shown this way as a trial: nine places in eight files,
 five of them the seam, its three adapters and the stand-in chip, which any
 part new to the seam costs.
+
+The real battery is the one part that is not shown this way. Whether the
+battery is low is not only the diagnostics screen's to show: the meter itself
+has to know it, for the main screen. So it is the meter's own, the `battery`
+of a `Meter`, in [`lib/meter/battery.h`](lib/meter/battery.h), where the rule
+for "low" is, with the sums that make the battery's voltage of what its pin
+reads. The run samples the pin through `Parts` and tells the meter, and the
+diagnostics screen is handed the battery with its text and keeps nothing of
+it. The fake's battery is `batteryMillivolts`, and `batteryMissed` has its pin
+miss a sample. The simulator's page sets the voltage through the page's
+driver: `battery(3.42)`, in volts, and `noBattery()` for a meter built without
+the parts that read it.
 
 Then put right what says the screen in words: the spec, the glossary, the
 guide and its picture, and the build guide's table of what the screen should

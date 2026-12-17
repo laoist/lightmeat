@@ -4,18 +4,22 @@
 #include <cstdint>
 #include <optional>
 
+#include "battery.h"
 #include "controls.h"
 #include "sensor.h"
 
 // The diagnostics screen, for building and checking a meter: what the parts
 // report, and nothing a photograph is taken with. All of it is here: what it
-// has been told of the parts, its two pages and their words, and what the
+// has been told of the parts, its three pages and their words, and what the
 // knob does while it shows. The run (lib/meter/run) feeds it, the settings
 // (lib/meter/settings) open it from their last row and hand it the knob, and
 // the screen (lib/meter/screen) asks it for its text. So a new part to show
 // is a new thing the run feeds it and a new piece of its text, and nothing
-// else learns of the part. Vocabulary follows GLOSSARY.md; behaviour follows
-// docs/spec-v1.md, "Screen and controls".
+// else learns of the part. The battery is the one part it is not fed: whether
+// the battery is low is the meter's own to know (lib/meter/battery), so the
+// screen is handed that with its text, as it is the calibration. Vocabulary
+// follows GLOSSARY.md; behaviour follows docs/spec-v1.md, "Screen and
+// controls".
 //
 // Three things about it are kept elsewhere, each where its rule is. That it is
 // a level of the settings, which their button leaves, and that the meter
@@ -49,16 +53,17 @@ class Diagnostics {
   // setting, or anything a photograph's reading is taken with.
   //
   // A click turns the page: from the first, which has the controls, to the
-  // sensor's, which has the sensor's own figures, and back. The light on the
-  // screen is not the new page's, so it goes, and a reading for the page
-  // turned to is due at once, by the rule.
+  // sensor's, which has the sensor's own figures, then to the battery's, and
+  // round to the first. The light on the screen is not the new page's, so it
+  // goes, and a reading for the page turned to is due at once, by the rule.
   void click();
   // A turn on the first page is counted, and changes nothing else. On the
   // sensor's page it chooses how the sensor is read for this screen: by the
   // meter's own rule, where it starts, or held at one of the sensitivities a
   // reading can end at (kReadingSensitivities, in lib/sensor), a click on to
   // each in turn and round to the rule again. The light on the screen was read
-  // another way, so it goes, and a reading as chosen is due at once.
+  // another way, so it goes, and a reading as chosen is due at once. On the
+  // battery's page a turn does nothing.
   void turn(int clicks);
 
   // What the run feeds it.
@@ -100,17 +105,21 @@ class Diagnostics {
   bool seeNoSensor(uint32_t nowMs);
 
   // What the screen shows: the page it is on. The EV of its light has the
-  // meter's calibration in it, as an EV has everywhere.
-  ScreenText text(float calibrationStops) const;
+  // meter's calibration in it, as an EV has everywhere. The battery is the
+  // meter's too, as it last read it: the screen is handed it and keeps none
+  // of it, so the battery's page says what the meter itself goes by.
+  ScreenText text(float calibrationStops, const Battery& battery) const;
 
  private:
   enum class Page {
     Controls,  // the first: the light, each control, and what woke the meter or that a store failed
     Sensor,    // the light, and the sensor's own figures for it
+    Battery,   // the last: the light, and the battery's voltage
   };
   void topLine(ScreenText& screen, float calibrationStops) const;
   void controlsPage(ScreenText& screen) const;
   void sensorPage(ScreenText& screen) const;
+  void batteryPage(ScreenText& screen, const Battery& battery) const;
 
   Woke woke_ = Woke::PowerUp;
   bool storeFailed_ = false;  // the meter's last store failed

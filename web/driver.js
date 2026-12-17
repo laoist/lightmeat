@@ -22,6 +22,7 @@ function createDriver(sim, startMs) {
   const step = sim.cwrap('sim_step', 'number',
                          ['number', 'number', 'number', 'number', 'number', 'number']);
   const setScene = sim.cwrap('sim_scene', null, ['number']);
+  const setBattery = sim.cwrap('sim_battery', null, ['number']);
   // The screen as words: the line the page gives a screen reader.
   const words = sim.cwrap('sim_screen', 'string', []);
   const dotsStart = sim.cwrap('sim_dots', 'number', []);
@@ -88,6 +89,16 @@ function createDriver(sim, startMs) {
     // and those fill it at its least sensitive setting from about EV 33. This
     // is well past that, and setScene undoes it.
     flood() { setScene(40); },
+
+    // Sets the battery's voltage, in volts: what the meter next reads, within
+    // a second. What it makes of a voltage is the meter's own code's to say.
+    battery(volts) { setBattery(Math.round(volts * 1000)); },
+
+    // A meter built without the three parts that bring the battery to its
+    // pin. What a bare pin reads on a real board is not known: this one reads
+    // next to nothing, a hundredth of a volt, which the meter's own sums
+    // make a battery of 0.02 V. battery() undoes it.
+    noBattery() { setBattery(20); },
 
     // One press of a control, which is let go by itself. A click is a press
     // of the knob.

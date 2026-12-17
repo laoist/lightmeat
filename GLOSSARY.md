@@ -203,8 +203,12 @@ The second screen, opened with the settings button, for what is changed rarely. 
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
-The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on two pages that a click of the knob turns between. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter, or in that line's place that the meter's last store failed. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. No control changes a setting on either page, and the settings button leaves it.
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on three pages that a click of the knob turns through. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter, or in that line's place that the meter's last store failed. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. The third, the battery's page, has the same light and the battery's voltage, and says when the battery is low. No control changes a setting on any page, and the settings button leaves it.
 _Avoid_: Debug screen, test mode, service menu, self-test
+
+**Low battery**:
+What the meter says of its battery, and all it says: that it is low. The battery is low once its voltage reads under 3.50 V, and stays low until it reads 3.60 V or more, which takes charging it, or until the meter sleeps: it is worked out afresh at each waking. The meter gives no level and no percentage, since the voltage it can read does not tell one. Only the diagnostics screen shows the voltage as a figure. Reading the battery's voltage is not a reading, which is always of the light.
+_Avoid_: Battery level, state of charge, percentage, battery gauge, flat (a flat battery runs nothing; a low one still does)
 
 **Row**:
 One line of a list on the screen: a name at the left and its value, if it has one, at the right. The settings are rows, and so are the list of films, the list of custom films and a custom film's numbers.

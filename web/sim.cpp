@@ -2,13 +2,15 @@
 
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
 // the page standing in for the reading button, the knob, the settings button,
-// the power switch, the sensor, the screen and the board's memory. The meter in
-// lib/ drives it through Parts, as it drives the board in src/main.cpp. The
-// chip that sleeps and wakes is played by Chip in lib/, which is what the tests
-// use too.
+// the power switch, the sensor, the battery, the screen and the board's
+// memory. The meter in lib/ drives it through Parts, as it drives the board in
+// src/main.cpp. The chip that sleeps and wakes is played by Chip in lib/,
+// which is what the tests use too.
 #include <emscripten/emscripten.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <map>
 #include <string>
@@ -25,6 +27,9 @@ class Page final : public Parts {
  public:
   ControlStates now{};  // what the page last said the controls were doing
   float sceneEv = 15.0f;
+  // The battery's voltage, in millivolts, as the page last set it: a cell not
+  // long off its charger until it does.
+  uint16_t batteryMillivolts = 3900;
   ScreenText screen;    // as last shown
   bool changed = false;
 
@@ -46,6 +51,10 @@ class Page final : public Parts {
     counts = whiteCountsFor(sceneLux(), sensitivity_);
     return true;
   }
+
+  // The page's pin reads half the battery's voltage, as the board's does
+  // behind its two resistors, and the same each time it is sampled.
+  uint16_t batteryPinMillivolts() override { return batteryMillivolts / 2; }
 
   void show(const ScreenText& text) override {
     screen = text;
@@ -110,6 +119,14 @@ extern "C" {
 
 // Sets the scene in front of the sensor, as an EV.
 EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
+
+// Sets the battery's voltage, in millivolts: the meter's pin reads half of
+// it from then on. What a voltage means is the meter's to say
+// (lib/meter/battery). A number that 16 bits of millivolts do not hold is
+// taken as the nearest that they do.
+EMSCRIPTEN_KEEPALIVE void sim_battery(int millivolts) {
+  page.batteryMillivolts = static_cast<uint16_t>(std::min(std::max(millivolts, 0), UINT16_MAX));
+}
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Each is 1 while it is pressed, and the power switch is 1 while it is at off.

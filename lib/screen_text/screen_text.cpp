@@ -83,3 +83,9 @@ std::string luxText(float lux) {
 }
 
 std::string countText(int count) { return (count > 0 ? "+" : "") + std::to_string(count); }
+
+std::string voltsText(unsigned millivolts) {
+  char text[32];  // room for any unsigned, which is what the compiler counts
+  std::snprintf(text, sizeof text, "%u.%02u V", millivolts / 1000, millivolts % 1000 / 10);
+  return text;
+}

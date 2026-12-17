@@ -63,6 +63,14 @@ struct FakeParts final : Parts {
   // channel counts twice what its ordinary one does (whiteCountsFor, in
   // lib/sensor).
   int whiteCountsTaken = 0;
+  // The battery's voltage, in millivolts. The fake's pin reads half of it each
+  // time it is sampled, as the real one does behind its two resistors, so an
+  // even number here is the voltage the meter makes of it. A new fake's is a
+  // cell not long off its charger. 0 is a pin that reads nothing, which is
+  // also what the board answers for a sample it could not take.
+  uint16_t batteryMillivolts = 3900;
+  int batteryMissed = 0;   // the next so many samples of the pin are not taken, and answer 0
+  int batterySamples = 0;  // how many times the pin was sampled
   ScreenText shown;
   int shows = 0;
   // What the board's memory holds: each block under its name. A test may put
@@ -118,6 +126,15 @@ struct FakeParts final : Parts {
     whiteCountsTaken++;
     counts = unsteady ? 2 * unsteadyCounts() : whiteCountsFor(lux, sensitivities.back());
     return sensor && !whiteSilent;
+  }
+  uint16_t batteryPinMillivolts() override {
+    if (asleep) driverFailed("the battery's pin was sampled after it was sent to sleep");
+    batterySamples++;
+    if (batteryMissed > 0) {
+      batteryMissed--;
+      return 0;
+    }
+    return batteryMillivolts / 2;
   }
   void show(const ScreenText& text) override {
     shown = text;

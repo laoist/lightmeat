@@ -17,6 +17,7 @@ A blank record, to copy and fill in. The steps are in the build guide, under ["C
 | Meter (which one) | |
 | Firmware: the version or commit in the "Firmware" row | |
 | Sensor board | |
+| Battery: the voltage on the third page of the diagnostics screen, and a multimeter's on the two battery pads if one is to hand | |
 | Tube: its angle, bore and length, and how it was printed | |
 | Surface | |
 

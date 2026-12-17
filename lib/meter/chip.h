@@ -41,6 +41,7 @@ class Chip final : private Parts {
   bool setSensor(Sensitivity sensitivity) override { return parts_.setSensor(sensitivity); }
   bool sensorCounts(uint16_t& counts) override { return parts_.sensorCounts(counts); }
   bool sensorWhiteCounts(uint16_t& counts) override { return parts_.sensorWhiteCounts(counts); }
+  uint16_t batteryPinMillivolts() override { return parts_.batteryPinMillivolts(); }
   void show(const ScreenText& text) override { parts_.show(text); }
   size_t load(const char* name, void* bytes, size_t length) override {
     return parts_.load(name, bytes, length);

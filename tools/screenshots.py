@@ -116,6 +116,22 @@ def main():
         page.wait_for_timeout(600)
         page.click("#read")
         shot("6b-diagnostics-read-pressed", wait=50)  # while the page still presses the button
+
+        def battery(volts):
+            page.locator("#battery").evaluate(
+                "(slider, volts) => { slider.value = volts; slider.dispatchEvent(new Event('input')); }", volts)
+
+        click()  # its second page, the sensor's
+        click()  # and its third, the battery's
+        # The meter reads its battery between this screen's readings of the light, which in this
+        # dim scene take two and a half seconds each, with a second between: 4 seconds is one round.
+        shot("6c-diagnostics-battery", wait=4000)
+        battery(3.42)  # under the 3.50 V at which the meter says its battery is low
+        shot("6d-diagnostics-battery-low", wait=4000)
+        page.check("#noBattery")  # a meter built without the three parts that read the battery
+        shot("6e-diagnostics-no-battery", wait=4000)
+        page.uncheck("#noBattery")
+        battery(3.9)  # as it was
         press_settings()  # back to the settings, on the diagnostics' row
         turn_to("Calibrate", back=True)
         click()  # calibration, open: its value is highlighted, with the EV beside it
