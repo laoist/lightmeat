@@ -41,7 +41,7 @@ jobs:
           path: ~/.platformio
           key: platformio-${{ hashFiles('platformio.ini') }}
       - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
+        run: pip install platformio==6.2.0
       - name: Build the firmware for the board
         run: pio run -e xiao | tee build.log
       - name: Check that the firmware cannot start the board's radio

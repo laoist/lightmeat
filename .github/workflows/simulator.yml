@@ -41,12 +41,14 @@ jobs:
           fetch-depth: 2
           persist-credentials: false  # nothing here pushes, so the token is not left on disk
       - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984  # v16
+        with:
+          version: 7.0.5  # exact, as every version the build uses is
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.14'
       - name: Fetch the screen library
         run: |
-          pip install --upgrade platformio
+          pip install platformio==6.2.0
           pio pkg install -e native
       - name: Build the simulator
         run: web/build.sh _site

@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
+        run: pip install platformio==6.2.0
       - name: Run the hardware-free tests
         run: tools/check.sh
 

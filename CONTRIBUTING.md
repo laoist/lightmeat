@@ -202,6 +202,26 @@ Why films are a threshold and an exponent is in
 No time to do it yourself? Open an issue with the film and a link to its
 maker's figures.
 
+## Raising a version
+
+Every version the build uses is exact: the libraries and the board's platform
+in `platformio.ini`, including the libraries that others bring with them, and
+PlatformIO and Emscripten in the workflows. A build today and a build next year
+fetch the same things.
+
+That is on purpose. A reading passes through the sensor library, which turns
+the sensor's counts into lux, so a newer version of it could move every
+calibrated meter without a line of this repo changing.
+
+To raise one:
+
+1. Raise one version at a time, in a commit of its own, and say why in it.
+2. Run `tools/check.sh --all`.
+3. For the sensor library, or the board's platform, read what changed in it
+   first. If it touches how light is read, the calibration has to be checked
+   again on a built meter ([`docs/research/calibration.md`](docs/research/calibration.md)),
+   and the commit says so.
+
 ## A commit's title
 
 Every commit on `main` says in its title what kind of change it is: a kind, a
