@@ -25,7 +25,7 @@ export PLATFORMIO_SETTING_ENABLE_TELEMETRY=No
 
 # The shell scripts themselves, where shellcheck is installed (GitHub's runners have it).
 if command -v shellcheck > /dev/null; then
-  shellcheck tools/*.sh web/*.sh .githooks/*
+  shellcheck tools/*.sh web/*.sh case/*.sh case/trials/*.sh case/trials/*/*.sh .githooks/*
 fi
 
 # The rule for a commit's title, what a build is known by, and what is kept out of the board's

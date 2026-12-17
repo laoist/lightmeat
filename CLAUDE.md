@@ -22,6 +22,10 @@ Handing a ticket to an agent in a worktree, and landing its commit: `docs/agents
 
 The v1 scope, behaviour and build choices are in `docs/spec-v1.md`.
 
+## Case
+
+The case that builds, the bought parts' sizes and the layouts being tried: `case/README.md`.
+
 ## Commits
 
 A commit's title is a Conventional Commit with no scope, such as `feat: add a settings button`. The kinds, and how a release is made from them, are in `CONTRIBUTING.md`; `tools/title.py` is the rule.
