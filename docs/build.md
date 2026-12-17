@@ -172,15 +172,17 @@ Use the best of these that you have. They are ranked, best first.
 | | Reference | Trust it to | What to know |
 |---|---|---|---|
 | 1 | A hand-held meter known to be good, reading reflected light | 0.1 to 0.3 stop | It shows the EV in tenths. Use its mode for reflected light, not its white dome, which reads the light falling on the subject. A spot meter will do, since the surface is even. An old meter with a selenium or cadmium cell, or one never checked against anything, is not known to be good |
-| 2 | A camera's own meter | About a third of a stop | It shows thirds or halves of a stop, so it can be read only to a sixth of a stop either way. It reads through its lens, so it includes the light the lens loses |
-| 3 | A phone metering app | A stop either way | The last choice, and only when there is nothing else. Read the warning below first |
+| 2 | A lux meter and a card of known reflectance | About 0.2 stop, in light of 500 lux or more | The only reference that does not lean on another exposure meter: it tests the constant itself. In dim light a cheap lux meter is too coarse: about 0.26 stop out at 50 lux. So it is for calibrating, and for the stations in daylight, and not for the dim ones. The card must be matt and evenly lit, and that it reflects 18% or 90% is its maker's word |
+| 3 | A camera's own meter | About a third of a stop | It shows thirds or halves of a stop, so it can be read only to a sixth of a stop either way. It reads through its lens, so it includes the light the lens loses |
+| 4 | A phone metering app | A stop either way | The last choice, and only when there is nothing else. Read the warning below first |
 
-**A phone app is the weakest of the three, and may be badly out.** The research found one test of phone apps against a real meter, of two phones: one was two thirds of a stop under the meter, and the other two stops over. A second test, of apps that show lux, found errors of up to 113%, with no pattern to them: an app set right at one light level was not right at another. No app maker's figure for accuracy was found. A meter calibrated against an app is as far out as that phone is, and nothing in this guide can tell you how far that is. If an app is all there is, write "phone app" and the phone in the record, and calibrate again when a better reference can be borrowed. An app becomes usable once it has itself been set against a hand-held meter or a camera on the same surface.
+**A phone app is the weakest of the four, and may be badly out.** The research found one test of phone apps against a real meter, of two phones: one was two thirds of a stop under the meter, and the other two stops over. A second test, of apps that show lux, found errors of up to 113%, with no pattern to them: an app set right at one light level was not right at another. No app maker's figure for accuracy was found. A meter calibrated against an app is as far out as that phone is, and nothing in this guide can tell you how far that is. If an app is all there is, write "phone app" and the phone in the record, and calibrate again when a better reference can be borrowed. An app becomes usable once it has itself been set against a hand-held meter or a camera on the same surface.
 
 How to read each as an EV:
 
 - **A hand-held meter.** Set it to ISO 100 and read its EV.
 - **A camera.** Set it to ISO 100, never to auto-ISO, to its averaging or centre-weighted pattern, and to one aperture. Point it at the surface so that nothing else is in the frame; it need not be in focus. Read the time it gives. EV = log2(aperture² ÷ time). At f/8, 1 second is EV 6 and each halving of the time is one EV more: 1/2 s is EV 7, 1/30 s is EV 11 and 1/125 s is EV 13. A time a third of a stop shorter is a third of an EV more.
+- **A lux meter and a card.** Hold the lux meter flat against the card, facing the way the card faces, read the lux, and take it away before the meter reads the card. Off the grey side of a card that reflects 18%, EV = log2(lux) − 1.13. Off a white side that reflects 90%, EV = log2(lux) + 1.20. With 1000 lux on the card that is EV 8.8 off the grey and EV 11.2 off the white. The sum is for K = 12.5: a matt surface that reflects a share of the light on it has a luminance of that share × lux ÷ π, and 2^EV = 8 × luminance. A card maker's advice to add half a stop to a reading off the grey side is about what suits a subject, and has no place here.
 - **A phone app.** Set it to ISO 100 and read its EV. If it shows only an aperture and a time, use the camera's sum.
 
 ### The reference's constant
@@ -192,6 +194,7 @@ Look in the reference's manual for its constant, K. The correction is log2(the r
 | K = 12.5 | 0 | It is the meter's own constant. Sekonic states it for its L-308X |
 | K = 14 | 0.16 | log2(14 ÷ 12.5) = 0.16. Kenko states it for its KFM-1100 |
 | Another K | log2(K ÷ 12.5) | Positive when K is over 12.5, and negative when it is under |
+| Nothing: it is a lux meter and a card | 0 | Its EV is worked out with K = 12.5 in the sum, so there is nothing to allow for |
 | No constant | 0 | Nothing can be allowed for. Write "not stated" in the record. The meter then takes on the reference's constant, whatever it is, and the two that makers state are 0.16 stop apart |
 
 Most makers state none: of the seven hand-held meters the research read, only those two do. It read no camera maker's statement. A secondary source gives 12.5 for Canon and Nikon and 14 for Pentax, which is not confirmed, so write "not stated" unless the camera's own manual says.

@@ -191,7 +191,7 @@ The adjustment, in stops, that makes a particular meter agree with a reference w
 _Avoid_: Offset, trim, tuning
 
 **Reference**:
-The other meter that a meter is calibrated against and checked against: a hand-held meter known to be good, a camera's own meter or, last, a phone metering app, which the one test found was up to two stops out. The meter can be no better than it.
+The other meter that a meter is calibrated against and checked against: a hand-held meter known to be good, a lux meter with a card of known reflectance, a camera's own meter or, last, a phone metering app, which the one test found was up to two stops out. The meter can be no better than it.
 _Avoid_: Standard, master, ground truth
 
 **Station**:

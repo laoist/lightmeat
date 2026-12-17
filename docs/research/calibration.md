@@ -4,6 +4,8 @@
 
 Gathered on 2026-12-17 for the issue on calibration. It answers one question: how should the **meter** be calibrated, and how is its accuracy checked. It is research only. Nothing in the firmware, the spec or the build guide was changed.
 
+**One remedy here is not followed.** Section 8 says to turn calibration when a film test shows the meter leaning one way. The owner decided otherwise on 2026-12-17: such a lean goes into the rated ISO or compensation, and calibration stays at K = 12.5 ([`docs/spec-v1.md`](../spec-v1.md), "Calibration"). The lux meter with a card, ranked third here, is in the build guide as the second reference.
+
 **Nothing here has been built or measured.** No meter exists yet. Every figure about this meter is a sum, shown so that it can be checked by hand, or a maker's figure for a part.
 
 **Written when the meter read its sensor through Adafruit's library.** It no longer does ([#45](https://github.com/laoist/lightmeat/issues/45)): how a reading is taken is the project's own code, in `lib/sensor`, written from Vishay's data sheet and application note. What is said here of the library is what it did, and is why it went. What is said of the sensor holds. The meter now takes a count as 0.0042 lux, rests the sensor after each change as Vishay's flow chart has it, and calls fewer than 15 counts too dark, which behind the 30° tube is about EV 1.3 and not the 1.2 given below; where its sensitivity changes, and what is still to be checked on a sensor, are in [`docs/spec-v1.md`](../spec-v1.md), under "The light from the sensor" and the known risks.

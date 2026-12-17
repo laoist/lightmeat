@@ -197,7 +197,7 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 
 ![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
-The Calibrate row holds the meter's calibration: one figure, in tenths of a stop, which the meter adds to every EV. The meter is calibrated to K = 12.5, the usual constant for reflected light, against a reference: a hand-held meter known to be good, or failing that a camera's own meter. A phone app is the last choice, and the build guide says, under ["The reference"](build.md#the-reference), how far such apps were found to be out.
+The Calibrate row holds the meter's calibration: one figure, in tenths of a stop, which the meter adds to every EV. The meter is calibrated to K = 12.5, the usual constant for reflected light, against a reference: a hand-held meter known to be good, or failing that a lux meter with a grey card, or a camera's own meter. A phone app is the last choice, and the build guide says, under ["The reference"](build.md#the-reference), how far such apps were found to be out.
 
 The steps are in the build guide, under ["Calibration"](build.md#calibration), and how to find out whether a calibrated meter can be trusted is under ["Checking the meter"](build.md#checking-the-meter). The readings for both are taken on the [diagnostics screen](#the-diagnostics-screen), where a turn of the knob changes nothing. This row is opened only to set the figure.
 

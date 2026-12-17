@@ -24,7 +24,7 @@ A blank record, to copy and fill in. The steps are in the build guide, under ["C
 
 | | |
 |---|---|
-| Kind: a hand-held meter, a camera's own meter, or a phone app. Against a phone app a pass says only that the meter agrees with that phone | |
+| Kind: a hand-held meter, a lux meter and a card, a camera's own meter, or a phone app. Against a phone app a pass says only that the meter agrees with that phone | |
 | Make and model, and the mode it was in | |
 | Its calibration certificate, if it has one | |
 | The range its maker gives it | |
