@@ -182,7 +182,8 @@ void test_only_a_light_the_meter_stands_behind_gives_a_result(void) {
   TEST_ASSERT_TRUE(currentExposure(meter).has_value());
   TEST_ASSERT_EQUAL(500, currentExposure(meter)->shutterDenominator);
 
-  for (Reading none : {Reading::tooDark(), Reading::tooBright(), Reading::unsteady()}) {
+  for (Reading none :
+       {Reading::tooDark(), Reading::tooBright(), Reading::unsteady(), Reading::noAnswer()}) {
     takeReading(meter, lightOf(862.0f));
     takeReading(meter, none);
     TEST_ASSERT_TRUE(meter.reading->kind() == none.kind());
@@ -226,28 +227,48 @@ void test_the_main_screen_says_why_a_reading_gave_no_result(void) {
     TEST_ASSERT_EQUAL_STRING("", screen.leftover.c_str());
     TEST_ASSERT_EQUAL_STRING("", screen.resultMark.c_str());
   }
-  // The four of them, as the screen code words them. The fourth is said while
-  // a reading fails, and is tested with the waiting screens below.
+  // The four of them, as the screen code words them. The fourth is the next
+  // test's, and is said while a reading fails too: the waiting screens below.
   TEST_ASSERT_EQUAL_STRING("no sensor", noLightWords(Reading::Kind::NoAnswer));
   TEST_ASSERT_EQUAL_STRING("", noLightWords(Reading::Kind::Light));
 }
 
-// A sensor that gave no answer says nothing of the light, so the reading
-// before is kept (docs/spec-v1.md, "Reading"): a light and its result, a
-// reading that was too dark, or none at all.
-void test_a_sensor_that_gave_no_answer_leaves_the_reading_before(void) {
+// A sensor that gave no answer takes the reading before with it, as any
+// reading that gave no light does (docs/spec-v1.md, "Reading"): the screen
+// shows a result only from the last reading, so the result of the one before,
+// 1/125 with a leftover, is gone, and "no sensor" stands in its place with no
+// leftover and no mark. It takes the place of a reading that was too dark as
+// well, and on a new meter of none at all. A result with the reciprocity mark
+// loses the mark with it: HP5+ at ISO 400 and f/256 in EV 10 (26.9 lux) is
+// 38 s and "R" (worked with the marks' own tests, below).
+void test_a_sensor_that_gave_no_answer_takes_the_reading_before_with_it(void) {
   Meter meter = newMeter();
   takeReading(meter, Reading::noAnswer());
-  TEST_ASSERT_FALSE(meter.reading.has_value());
-  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).large.c_str());
 
-  takeReading(meter, lightOf(862.0f));
+  turn(meter, 6);  // f/16
+  takeReading(meter, lightOf(684.2f));
+  TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).leftover.c_str());
   takeReading(meter, Reading::noAnswer());
-  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("no sensor", screen.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.resultMark.c_str());
+  TEST_ASSERT_FALSE(currentExposure(meter).has_value());
 
   takeReading(meter, Reading::tooDark());
   takeReading(meter, Reading::noAnswer());
-  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).large.c_str());
+
+  load(meter, "HP5+");
+  turn(meter, 24);  // f/16 to f/256
+  takeReading(meter, lightOf(26.9f));
+  TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+  takeReading(meter, Reading::noAnswer());
+  TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 }
 
 // The settings button opens the settings from the main screen, on their first
@@ -376,8 +397,10 @@ void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_valu
       {Reading::tooDark(),   "too dark"  },
       {Reading::tooBright(), "too bright"},
       {Reading::unsteady(),  "unsteady"  },
+      {Reading::noAnswer(),  "no sensor" },
   };
   for (const auto& one : each) {
+    takeReading(meter, lightOf(862.0f));  // a result, which the next reading takes with it
     takeReading(meter, one.reading);
     TEST_ASSERT_EQUAL_STRING(one.words, screenText(meter).large.c_str());
     setTheAperture(meter);
@@ -1017,7 +1040,9 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   turnTo(meter, "Calibrate");
   click(meter);
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
-  for (Reading none : {Reading::tooDark(), Reading::tooBright(), Reading::unsteady()}) {
+  for (Reading none :
+       {Reading::tooDark(), Reading::tooBright(), Reading::unsteady(), Reading::noAnswer()}) {
+    takeReading(meter, lightOf(862.0f));  // an EV, which the next reading takes with it
     takeReading(meter, none);
     TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
   }
@@ -2039,7 +2064,7 @@ int main(void) {
   RUN_TEST(test_only_a_light_the_meter_stands_behind_gives_a_result);
   RUN_TEST(test_no_reading_yet_is_not_a_reading_that_was_too_dark);
   RUN_TEST(test_the_main_screen_says_why_a_reading_gave_no_result);
-  RUN_TEST(test_a_sensor_that_gave_no_answer_leaves_the_reading_before);
+  RUN_TEST(test_a_sensor_that_gave_no_answer_takes_the_reading_before_with_it);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to_the_main_screen);
   RUN_TEST(test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_value_is_set);

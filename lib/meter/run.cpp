@@ -15,7 +15,7 @@ static_assert(std::char_traits<char>::length(kSettingsName) <= kBlockNameLength 
 namespace {
 const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is waited for
 const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
-const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
+const uint32_t kNoSensorMs = 1500;  // how long a reading that fails takes, saying "no sensor"
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
 // A store that fails is tried again, and how soon is set by what a try may
 // cost. The board's memory is a log in flash, five pages of 126 entries, and a
@@ -129,7 +129,8 @@ void Run::step(uint32_t nowMs) {
     return switchOff();
   }
   if (reading_) {
-    // With no sensor the reading fails: it ends by the clock, with no result.
+    // With no sensor the reading fails: it ends by the clock, as no answer,
+    // which takes the reading before with it as any other does.
     if (hasSensor_) {
       std::optional<Reading> reading = takeFromSensor(nowMs);
       if (!reading) return;
@@ -145,13 +146,15 @@ void Run::step(uint32_t nowMs) {
       takeReading(meter_, *reading);
     } else if (nowMs - readingBeganMs_ < kNoSensorMs) {
       return;
+    } else {
+      takeReading(meter_, Reading::noAnswer());
     }
     reading_ = false;
     // A press that began before now does nothing more: a click of the knob
     // would move it off the set value again.
     spendPresses(now);
     lastTouchedMs_ = nowMs;  // the time it took does not count towards sleeping
-    unstored_ = true;
+    // The meter is as stored still: a reading is not stored.
     parts_.show(screenText(meter_));
     return;
   }

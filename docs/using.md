@@ -28,7 +28,7 @@ The meter reads everything inside its 30°, and weighs it all alike. Two things 
 - **Rated ISO**, top right. The ISO the roll is shot at. It starts at the film's box speed.
 - **Set value**, middle left. The aperture or the time you chose. The meter works out the other.
 - **Compensation**, middle right, in stops. Positive is more exposure: a 3-stop ND filter is +3.0. It shows only when it is not zero, or while the knob is on it.
-- **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, and follows at once when anything above it is changed.
+- **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, or until the meter sleeps or is switched off, and follows at once when anything above it is changed.
 - **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Negative means the setting gives too much: "-0.3" beside "1/125" says that 1/125 s gives a third of a stop more than is wanted. A leftover of a stop or more means the result has stopped at the end of its scale, or at [the camera's fastest speed](#a-cameras-fastest-speed), and could go no further. Nothing shows when nothing is owed.
 - **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time, by the figures the loaded film's maker publishes. The time shown is the one to use; do not correct it again. Where the film's maker says no correction is needed, the time is not lengthened and nothing shows here.
 - **Doubt mark**, "R?" in the reciprocity mark's place. The meter gives a time and cannot stand behind it: see [the doubt mark](#the-doubt-mark).
@@ -69,19 +69,21 @@ Films whose maker prints a formula with no end to it never show "R?": Ilford's, 
 
 ### When there is no result
 
-![The seven things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Too bright to read, "too bright": More light than the sensor can count. The light kept changing, "unsteady": Hold the meter still and press again. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
+![The seven things the main screen can say in place of a result. No reading in this waking, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Too bright to read, "too bright": More light than the sensor can count. The light kept changing, "unsteady": Hold the meter still and press again. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
 
 | The screen says | What it means | What to do |
 |---|---|---|
-| "--" | No reading has been taken yet | Press the reading button |
+| "--" | No reading has been taken since the meter woke or was switched on | Press the reading button |
 | "..." | A reading is being taken. In the dark it takes about two and a half seconds | Wait. The controls do nothing meanwhile |
-| "no sensor" | The sensor was not found. It shows for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
+| "no sensor" | The sensor was not found, or stopped answering part way. The controls do nothing for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
 | "too dark" | The scene is darker than the sensor can read reliably: under about EV 1.3 at ISO 100 | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference. A meter built with the [45° tube](build.md#the-tube) reads about a stop darker |
 | "too bright" | The sensor is full: there is more light on it than it can count, and nobody knows how much more. No scene is that bright. A lamp or the sun, straight down the tube, may be | Point the meter at the scene and not at the light |
 | "unsteady" | The light kept changing while it was read, and the last of it was no fair reading: the meter was moved from shadow to sky, or the light flashes | Hold the meter still and press again. It gives no average of a changing light |
 | "too long" | The corrected time is over 24 hours | Set a wider aperture, a higher rated ISO or less compensation |
 
-A reading ends as a result or as one of "too dark", "too bright", "unsteady" and "no sensor", and the meter never guesses between them. Only a result is kept. "Too dark", "too bright" and "unsteady" stay on the screen until the next reading, in place of the result before, and are not kept through a sleep: the meter wakes showing "--". "No sensor" leaves the result before as it was. While the screen says any of them, changing which value is set starts from the camera's own last value, since there is no result to start from, and the Calibrate row shows no EV.
+A reading ends as a result or as one of "too dark", "too bright", "unsteady" and "no sensor", and the meter never guesses between them. Each of the four stays on the screen until the next reading, in place of the result before: a result is never left on the screen after a reading that gave none. While the screen says any of them, changing which value is set starts from the camera's own last value, since there is no result to start from, and the Calibrate row shows no EV.
+
+**The screen shows a result only from a reading taken since the meter last woke or was switched on.** No reading is kept through a sleep or a switch-off, so a result on the screen is never one from before the meter last slept: it wakes, and starts, showing "--". The reading button wakes a sleeping meter and takes a reading in the same press, so a new result is one press away. If you read a spot up close and want the result for longer than the 60 seconds the meter stays awake untouched, set [Sleep](#the-settings) to "never" for that while.
 
 ## A locked camera
 
@@ -143,7 +145,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Fastest | The selected camera's fastest speed, from 1s to 1/8000. A result stops there, and so does a set time | Once for each camera whose shutter stops short of 1/8000 |
 | Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
-| Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
+| Sleep | "after 60s" or "never" | When the meter has to stay awake, as to keep a reading on its screen for more than a minute. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop, or "not set" on a meter that has none | Once, when the meter is built, and again if its tube is changed or an update of the firmware moves its readings |
 | Firmware | The firmware's version, such as "v0.3.0", if it was built at a release, and otherwise the commit it was built from. It cannot be opened | When reporting a problem |
 | Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
@@ -250,8 +252,8 @@ Its first page is also where a meter is read against a reference, for [calibrati
 
 ![The switch-on picture, which shows for a second when the meter is switched on. The mark: The project's own picture: a cut of meat. The meter's name, "lightmeat": Large, where a result goes. Firmware, "1234abc": The firmware's version, or the commit it was built from.](screens/switch-on.svg)
 
-- **Switched on**, the meter shows the switch-on picture for a second and then the main screen, as it was left. A control used during that second ends the picture and does what it does on the main screen.
-- **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes as it was, on the main screen.
+- **Switched on**, the meter shows the switch-on picture for a second and then the main screen, with everything set as it was left and no result: "--" shows until a reading is taken. A control used during that second ends the picture and does what it does on the main screen.
+- **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes on the main screen, with everything set as it was and no result: the reading it slept with is gone.
 - **Switched off**, the screen is dark and no control does anything. Only the power switch starts it again. The battery charges whichever way the switch is.
 
 A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).

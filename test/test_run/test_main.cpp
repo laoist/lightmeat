@@ -547,20 +547,24 @@ void test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts(void) 
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
 }
 
-// Only a light the meter stands behind is stored (docs/spec-v1.md, "Power
-// and memory"). A reading that ended any other way shows its words until the
-// meter sleeps, and the meter wakes with no reading: "--". Each takes the
-// place of a light that was held, sunny 16, so that light is not what wakes
-// either.
-void test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no_reading(void) {
+// A reading does not outlive a sleep, whatever became of it (docs/spec-v1.md,
+// "Reading" and "Power and memory"). Each of the five ways a reading ends
+// shows until the meter sleeps: a result, or the words that say why there is
+// none. The meter wakes from each with no reading: "--", and neither that
+// result nor those words. Each took the place of sunny 16's result, 1/500 at
+// a new meter's f/8, so that is not what wakes either. The light of the five
+// is two stops darker, 215.5 lux, which is EV 13 and wants 64 / 8192 = 1/128 s.
+void test_whatever_became_of_a_reading_the_meter_wakes_from_sleep_with_none(void) {
   const struct {
     float lux;
-    bool unsteady;
-    const char* words;
+    bool unsteady, sensor;
+    const char* shown;
   } each[] = {
-      {  0.05f,  false, "too dark"  },
-      {  1.0e9f, false, "too bright"},
-      {862.0f,   true,  "unsteady"  },
+      {215.5f,   false, true,  "1/125"     },
+      {  0.05f,  false, true,  "too dark"  },
+      {  1.0e9f, false, true,  "too bright"},
+      {862.0f,   true,  true,  "unsteady"  },
+      {862.0f,   false, false, "no sensor" },
   };
   for (const auto& one : each) {
     FakeParts parts;
@@ -571,21 +575,25 @@ void test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no
 
     parts.lux = one.lux;
     parts.unsteady = one.unsteady;
+    parts.sensor = one.sensor;
     pressReadingButton(run);
     holdFor(run, kUntouched, kDarkReadingMs);
-    TEST_ASSERT_EQUAL_STRING(one.words, parts.shown.large.c_str());
+    TEST_ASSERT_EQUAL_STRING(one.shown, parts.shown.large.c_str());
 
     holdFor(run, kUntouched, 61000);
-    TEST_ASSERT_TRUE_MESSAGE(parts.asleep, one.words);
+    TEST_ASSERT_TRUE_MESSAGE(parts.asleep, one.shown);
     run.start(Woke::OtherControl);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("--", parts.shown.large.c_str(), one.words);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("--", parts.shown.large.c_str(), one.shown);
   }
 }
 
 // A sensor that stops answering while a reading is taken, as when a wire comes
-// off, fails the reading as a missing one does: "no sensor" for a second and a
-// half from when it did not answer, and no result. The reading before is kept:
-// sunny 16 at f/16 and ISO 100 is 1/125.
+// off, fails the reading as a missing one does: "no sensor", and no result.
+// The reading is over a second and a half after the sensor did not answer.
+// It takes the reading before with it: sunny 16 at f/16 and ISO 100 was 1/125,
+// and that does not come back (docs/spec-v1.md, "Reading"). The words stay
+// where the result would be, whatever is turned, until the next reading:
+// with the wire back on, the same light at f/11, a stop wider, is 1/250.
 //
 // The second reading is of a dim light. Its press counts 30 ms in, and the
 // sensor's counts are first asked for 150 ms after that (test/driver.h), which
@@ -610,8 +618,20 @@ void test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor(
   holdFor(run, kUntouched, 1490);
   TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   run.look();
-  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL(1, static_cast<int>(parts.sensitivities.size()) - 1);  // set once for each reading
+
+  holdFor(run, kUntouched, 30000);
+  turn(run, -3);
+  TEST_ASSERT_EQUAL_STRING("f/11", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.leftover.c_str());
+
+  parts.sensor = true;
+  parts.lux = 862.0f;
+  pressReadingButton(run);
+  holdFor(run, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("1/250", parts.shown.large.c_str());
 }
 
 // A read from the sensor is a reading only if every step of it answered:
@@ -620,10 +640,10 @@ void test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor(
 // is no answer. This sensor is there all along, and takes the sensitivity it
 // is set to: it answers the write. The read of its counts is not answered,
 // though counts are handed over, as a bus that nobody checked would hand over
-// whatever it held. No reading is made of them: the meter says "no sensor"
-// for a second and a half, and keeps the reading before, 1/125 at f/16 in
-// sunny 16, though the counts were of a dim light that would have given a
-// time of seconds.
+// whatever it held. No reading is made of them: the meter says "no sensor",
+// and goes on saying it once the reading is over, a second and a half later.
+// The counts were of a dim light that would have given a time of seconds, and
+// the reading before was 1/125 at f/16 in sunny 16: neither shows.
 void test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives_no_reading(void) {
   FakeParts parts;
   RunDriver run(parts);
@@ -644,7 +664,7 @@ void test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives
   holdFor(run, kUntouched, 1490);
   TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   run.look();
-  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
 
   // The diagnostics screen's own readings are held to the same.
   openDiagnostics(run);
@@ -655,7 +675,8 @@ void test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives
 
 // A sensor that is there and does not take what it is set to is no better: it
 // would go on counting at the sensitivity it had, and its counts would be
-// read as if at another. The reading fails at the next look, as "no sensor".
+// read as if at another. The reading fails at the next look, as "no sensor",
+// which stays once it is over.
 void test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor(void) {
   FakeParts parts;
   parts.sensorDeaf = true;
@@ -669,7 +690,7 @@ void test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor(void) {
   holdFor(run, kUntouched, 1490);
   TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   run.look();
-  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
 }
 
 // While a reading is taken the controls are looked at and do nothing, and
@@ -808,7 +829,8 @@ void test_the_settings_button_does_nothing_while_a_reading_is_taken(void) {
 }
 
 // A reading that fails puts the knob back all the same: it was the press that
-// did it. With no sensor the reading is over after 1.5 seconds.
+// did it. With no sensor the reading is over after 1.5 seconds, and its words
+// stay.
 void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
   FakeParts parts;
   parts.sensor = false;
@@ -820,7 +842,7 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
 
   holdFor(run, kReadingButtonDown, 100);
   holdFor(run, kUntouched, 1500);
-  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   turn(run, 1);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
@@ -867,8 +889,14 @@ void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void)
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 }
 
-// With no sensor the reading fails: "no sensor" for 1.5 seconds, and no result.
-void test_without_a_sensor_it_says_so_for_a_second_and_a_half(void) {
+// With no sensor the reading fails: "no sensor" where the result would be,
+// from the press until the next reading (docs/spec-v1.md, "Reading"). The
+// reading is over a second and a half after it began, and until then the
+// controls do nothing, as while any reading is taken: a turn made 1.4 s in is
+// dropped, and one made after 1.5 s takes a new meter's f/8 to f/9, under the
+// same words. With a sensor there, the next press takes a reading, and sunny
+// 16 at f/9 is "1/500" and "+0.3" (worked beside the calibration's tests).
+void test_without_a_sensor_it_says_so_until_the_next_reading(void) {
   FakeParts parts;
   parts.sensor = false;
   RunDriver run(parts);
@@ -876,11 +904,24 @@ void test_without_a_sensor_it_says_so_for_a_second_and_a_half(void) {
   run.start(Woke::ReadingButton);
   TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
 
-  holdFor(run, kUntouched, 1490);
+  holdFor(run, kUntouched, 1400);
+  turn(run, 1);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  holdFor(run, kUntouched, 80);
   TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
-  run.look();
-  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  holdFor(run, kUntouched, 100);
+  turn(run, 1);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+
+  holdFor(run, kUntouched, 50000);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  parts.sensor = true;
+  pressReadingButton(run);
+  holdFor(run, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.leftover.c_str());
 }
 
 // Storing wears the board's memory a little, so it waits until the knob has
@@ -1027,8 +1068,9 @@ void test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed
 // EV 15 at ISO 100 and f/16 is 1/128. With +1.3 stops of compensation that is
 // 1/51, and the nearest shutter speed, 1/60, leaves a third of a stop owing.
 // It went to sleep with the knob on the compensation, and wakes with it on the
-// set value.
-void test_it_wakes_as_it_was_on_the_main_screen(void) {
+// set value, with every setting as it was and no result: the reading is not
+// kept through a sleep.
+void test_it_wakes_with_its_settings_as_they_were_on_the_main_screen_and_with_no_result(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
@@ -1052,8 +1094,8 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
   TEST_ASSERT_EQUAL_STRING("100", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("+1.3", parts.shown.middleRight.c_str());
-  TEST_ASSERT_EQUAL_STRING("1/60", parts.shown.large.c_str());
-  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.leftover.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
 }
 
@@ -2226,16 +2268,24 @@ void test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as
 }
 
 // A firmware reads the settings only if their block has its own layout
-// number, which is 6, and starts as new on a block with any other. The
+// number, which is 7, and starts as new on a block with any other. The
 // calibration is not in that block, so it is as it was. Here the memory of a
 // calibrated meter is given, under the settings' name, the block a firmware
-// of another layout leaves there: one to come, 7, whose block is as long as
-// this one's or longer, and the layout before this one, 5, whose block was 4
-// bytes longer. Each is a whole block of that firmware's own: this one's
-// bytes with that number, more bytes after them where it is longer, and the
-// check that is right for it, so that nothing is wrong with it but its
-// layout. Switched on, the meter has a new meter's f/8, and its calibration
-// is -0.7 still.
+// of another layout leaves there: one to come, 8, whose block is as long as
+// this one's or longer, and the two before this one, 6 and 5, whose blocks
+// were 4 and 8 bytes longer. Each is a whole block of that firmware's own:
+// this one's bytes with that number, more bytes after them where it is
+// longer, and the check that is right for it, so that nothing is wrong with
+// it but its layout. Layout 6 is tried at this one's length too, where only
+// the number tells the two apart.
+//
+// Layout 6 held the reading, which this one does not (docs/spec-v1.md,
+// "Reading"): whether one was held in its fourth byte, and its light, in lux,
+// in the four bytes before its check. Its longer block here is given both, as
+// a meter that was switched off showing sunny 16's result stored them.
+//
+// Switched on, the meter has a new meter's f/8 and no result, and its
+// calibration is -0.7 still.
 //
 // The check is the sum lib/meter/saved.cpp works out, which only the meter's
 // own code has. The test's copy of it (settingsCheckOf, above) is held to the
@@ -2245,8 +2295,10 @@ void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps
   struct Other {
     uint8_t layout;
     size_t longer;
+    bool holdsAReading;  // as layout 6 held one
   };
-  for (Other other : {Other{7, 0}, Other{7, 12}, Other{5, 4}}) {
+  for (Other other : {Other{8, 0, false}, Other{8, 12, false}, Other{6, 0, false},
+                      Other{6, 4, true}, Other{5, 8, false}}) {
     FakeParts parts;
     leaveACalibratedMeter(parts);
     const std::vector<uint8_t> calibration = parts.memory["calibration"];
@@ -2264,20 +2316,26 @@ void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps
     TEST_ASSERT_EQUAL(offsetof(Saved, check), settings.size() - 4);
     TEST_ASSERT_EQUAL_HEX16(stored, settingsCheckOf(settings));
 
-    TEST_ASSERT_EQUAL(6, settings[offsetof(Saved, layout)]);
+    TEST_ASSERT_EQUAL(7, settings[offsetof(Saved, layout)]);
     settings[offsetof(Saved, layout)] = other.layout;
     settings.resize(settings.size() + other.longer);
+    if (other.holdsAReading) {
+      const float sunny16 = 862.0f;
+      settings[3] = 1;
+      std::memcpy(&settings[settings.size() - 8], &sunny16, sizeof sunny16);
+    }
     putItsCheckRight(settings);
 
     RunDriver run = switchedOn(parts);
     TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
     TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
     TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
 
     // And it stays so: the new firmware stores its own settings, and the
     // calibration's block is not written.
     holdFor(run, switchedOff(kUntouched), kLookMs);
-    TEST_ASSERT_EQUAL(6, parts.memory["meter"][offsetof(Saved, layout)]);
+    TEST_ASSERT_EQUAL(7, parts.memory["meter"][offsetof(Saved, layout)]);
     TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
     TEST_ASSERT_TRUE(calibration == parts.memory["calibration"]);
   }
@@ -2339,77 +2397,6 @@ void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) 
     holdFor(run, kUntouched, 3000);
     TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
     TEST_ASSERT_EQUAL_STRING("+0.3", settingShown(run, "Calibrate").c_str());
-  }
-}
-
-// The held reading is in the settings' block, and the calibration is in its
-// own, so each goes its own way (docs/spec-v1.md, "Reading" and "Power and
-// memory"). Here a calibrated meter, at f/9 and -0.7, takes a reading in
-// sunny 16's light and is switched off. With -0.7 that light is EV 14.3, and
-// f/9, whose number is 8.98, wants 80.6 / 20171 = 1/250 s: "1/250", with
-// nothing left over. Switched on again it shows that.
-//
-// From what it stored, three ways the two blocks part:
-//
-// - The settings' block is another layout's, with its check right. The meter
-//   starts as new, and a new meter has no reading: "--" at f/8, and neither
-//   the old result nor "too dark". Its calibration is -0.7 still.
-// - The calibration's block is gone. The held reading is as it was, the same
-//   light, and its result now has nothing added: EV 15 at f/9 is "1/500" and
-//   "+0.3" (worked above). The row says "not set".
-// - The settings' block is this layout's, with its check right, and the light
-//   in it is one no reading could give: 0.01 lux, which is under the floor,
-//   as a firmware that stored a reading that was too dark left it. Only the
-//   reading is not believed. The meter wakes with none, "--", at the f/9 the
-//   same block holds, calibrated to -0.7.
-void test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither(void) {
-  FakeParts parts;
-  leaveACalibratedMeter(parts);
-  {
-    RunDriver run = switchedOn(parts);
-    TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
-    holdFor(run, switchedOff(kUntouched), kLookMs);
-    RunDriver again = switchedOn(parts);
-    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("1/250", parts.shown.large.c_str());
-    holdFor(again, switchedOff(kUntouched), kLookMs);
-  }
-  const std::map<std::string, std::vector<uint8_t>> stored = parts.memory;
-  TEST_ASSERT_EQUAL(1, stored.at("meter")[offsetof(Saved, hasReading)]);
-
-  {
-    FakeParts other;
-    other.memory = stored;
-    std::vector<uint8_t>& settings = other.memory["meter"];
-    settings[offsetof(Saved, layout)] = 7;
-    putItsCheckRight(settings);
-    RunDriver run = switchedOn(other);
-    TEST_ASSERT_EQUAL_STRING("f/8", other.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("--", other.shown.large.c_str());
-    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
-  }
-  {
-    FakeParts uncalibrated;
-    uncalibrated.memory = stored;
-    uncalibrated.memory.erase("calibration");
-    RunDriver run = switchedOn(uncalibrated);
-    TEST_ASSERT_EQUAL_STRING("f/9", uncalibrated.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("1/500", uncalibrated.shown.large.c_str());
-    TEST_ASSERT_EQUAL_STRING("+0.3", uncalibrated.shown.leftover.c_str());
-    TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
-  }
-  {
-    FakeParts tooDark;
-    tooDark.memory = stored;
-    std::vector<uint8_t>& settings = tooDark.memory["meter"];
-    const float underTheFloor = 0.01f;
-    std::memcpy(&settings[offsetof(Saved, lux)], &underTheFloor, sizeof underTheFloor);
-    putItsCheckRight(settings);
-    RunDriver run = switchedOn(tooDark);
-    TEST_ASSERT_EQUAL_STRING("f/9", tooDark.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("--", tooDark.shown.large.c_str());
-    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
-    TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
   }
 }
 
@@ -2990,7 +2977,7 @@ int main(void) {
   RUN_TEST(test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried);
   RUN_TEST(test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_has_been_tried);
   RUN_TEST(test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts);
-  RUN_TEST(test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no_reading);
+  RUN_TEST(test_whatever_became_of_a_reading_the_meter_wakes_from_sleep_with_none);
   RUN_TEST(test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor);
   RUN_TEST(test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives_no_reading);
   RUN_TEST(test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor);
@@ -3000,7 +2987,7 @@ int main(void) {
   RUN_TEST(test_the_settings_button_does_nothing_while_a_reading_is_taken);
   RUN_TEST(test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too);
   RUN_TEST(test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row);
-  RUN_TEST(test_without_a_sensor_it_says_so_for_a_second_and_a_half);
+  RUN_TEST(test_without_a_sensor_it_says_so_until_the_next_reading);
   RUN_TEST(test_a_change_is_stored_3_seconds_after_the_last_touch);
   RUN_TEST(test_it_sleeps_after_60_seconds_untouched);
   RUN_TEST(test_with_calibration_open_it_sleeps_after_5_minutes_untouched);
@@ -3009,7 +2996,7 @@ int main(void) {
   RUN_TEST(test_set_never_to_sleep_it_stays_awake_and_still_stores);
   RUN_TEST(test_the_time_a_reading_takes_does_not_count_towards_sleeping);
   RUN_TEST(test_it_is_stored_before_it_sleeps_and_not_written_when_nothing_has_changed);
-  RUN_TEST(test_it_wakes_as_it_was_on_the_main_screen);
+  RUN_TEST(test_it_wakes_with_its_settings_as_they_were_on_the_main_screen_and_with_no_result);
   RUN_TEST(test_it_wakes_with_the_knob_on_the_set_value);
   RUN_TEST(test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensation);
   RUN_TEST(test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press);
@@ -3042,7 +3029,6 @@ int main(void) {
   RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
   RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
   RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);
-  RUN_TEST(test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither);
   RUN_TEST(test_a_store_that_fails_is_tried_again_10_seconds_later);
   RUN_TEST(test_a_store_that_goes_on_failing_is_tried_after_10_seconds_then_20_then_40);
   RUN_TEST(test_the_wait_between_tries_stops_doubling_at_30_days);

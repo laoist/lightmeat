@@ -55,8 +55,12 @@ One measurement of scene brightness taken by the meter. It ends in one of five w
 _Avoid_: Sample, measurement
 
 **Held reading**:
-The light of the last reading, where that reading was a light the meter stands behind. It gives the result, can become a set value, and is stored. A reading that ended any other way is not held, and none has been until the first reading is taken, which is not the same as a reading that was too dark.
+The light of the last reading taken in this waking, where that reading was a light the meter stands behind. It gives the result and can become a set value. It is not stored, so it does not outlive the waking it was taken in. A reading that ended any other way is not held, and none is until the first reading of a waking is taken, which is not the same as a reading that was too dark.
 _Avoid_: Usable reading, last value, current lux
+
+**Waking**:
+One stretch of the meter being awake: from its being woken, switched on, powered up or restarted until it next sleeps or is switched off. The screen shows a result only from a reading taken in the waking it is in. A waking is the stretch, however it began. To wake, and waking from sleep, are one of the ways a waking begins, and the only one that never shows the switch-on picture.
+_Avoid_: Session, power cycle
 
 **Too dark**:
 What became of a reading whose light is under the floor: fewer than 15 counts at the sensor's most sensitive setting.
@@ -175,7 +179,7 @@ The exposure still owed once a result has been moved to the nearest setting on i
 _Avoid_: Remainder, error, deviation
 
 **Main screen**:
-What the meter shows in use: the selected camera, its film and settings, and the result of the last reading, or why that reading gave none.
+What the meter shows in use: the selected camera, its film and settings, and the result of the last reading of this waking, or why that reading gave none, or that none has been taken.
 _Avoid_: Home screen, default view, dashboard
 
 **Mark**:
@@ -183,7 +187,7 @@ The project's own picture: a cut of meat with a round bone in it and a line of f
 _Avoid_: Logo, icon, badge
 
 **Switch-on picture**:
-What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the firmware's version or, if it was not built at a release, the commit it was built from. It is never shown on waking.
+What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the firmware's version or, if it was not built at a release, the commit it was built from. It is never shown on waking from sleep.
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Armed**:
@@ -191,7 +195,7 @@ Of a way of waking a sleeping meter: the chip has been set to wake it that way. 
 _Avoid_: Enabled, set (a set value is something else)
 
 **Restart**:
-What the meter does in place of sleeping when no way of waking it can be armed: it starts again as the board's Reset button would start it, as it was last stored, and shows the switch-on picture. It is not waking, which never shows that picture.
+What the meter does in place of sleeping when no way of waking it can be armed: it starts again as the board's Reset button would start it, as it was last stored and with no reading, and shows the switch-on picture. It is not waking from sleep, which never shows that picture.
 _Avoid_: Reboot, crash
 
 **Settings**:

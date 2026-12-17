@@ -21,4 +21,6 @@ Only a light the meter stands behind is held, stored, or made a set value. A rea
 
 A sensor that gives no answer is one of the five, and still leaves the reading before as it was, as the spec has had it: it says nothing of the light.
 
+Two of these have changed since ([ADR 0011](0011-a-result-is-only-from-a-reading-taken-in-this-waking.md)). No reading is stored at all, a light the meter stands behind no more than any other, so the block's layout did change. And a sensor that gives no answer takes the reading before with it, as the other three do: "no sensor" stays where the result would be until the next reading.
+
 Where "too bright" begins is where the sensor is full, and not where Vishay's correction for bright light stops being fitted, which is far lower. The readings between are the formula's and are marked by nothing. That is in the spec's known risks, to be decided on a built meter.

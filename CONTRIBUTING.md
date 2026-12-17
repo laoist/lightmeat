@@ -239,8 +239,8 @@ shorter than its metered time, more light never gives a longer time, a click
 on and a click back returns to the same marking, more counts from the sensor
 are never less light, no full sensor is ever read as a light, and whatever
 bytes the board's memory hands back, the meter that wakes is one its controls
-could have made, with a calibration that is a figure of its scale or with
-none. Each goes through the whole range the meter can meet, in order and
+could have made, with no reading and with a calibration that is a figure of
+its scale or with none. Each goes through the whole range the meter can meet, in order and
 never by chance, so that a failure is the same on every run and names the
 value that failed: the film, the time, the counts, the byte.
 
@@ -369,8 +369,10 @@ knows that the sensor did not answer.
 - **Everything downstream is handed the type and asks it.** The run hands it
   to the meter (`takeReading`) and to the diagnostics screen (`seeLight`).
   The meter keeps it as `meter.reading`, which is none until a reading has
-  been taken. `heldLux` is the one place that says whether there is a held
-  reading: the EV, the result and what is stored all ask it. `noLightWords`,
+  been taken in this waking: it is not stored, so every run starts with none
+  ([ADR 0011](docs/adr/0011-a-result-is-only-from-a-reading-taken-in-this-waking.md)).
+  `heldLux` is the one place that says whether there is a held reading: the
+  EV and the result both ask it. `noLightWords`,
   in `lib/meter/screen`, is the one place the other four are put into words.
 - **Nothing that is handed one works it out again from a lux figure.** A lux
   of zero does not mean "no reading", and a small one does not mean "too
@@ -378,8 +380,8 @@ knows that the sensor did not answer.
   by the rule and by `Reading::light`. `test/test_readings` asks it too, of
   `SensorReading::lux`, which is kept for that test.
 - **A light is made in two places**: by the rule, and by `Reading::light`,
-  for a light that was stored and for a test's, which gives none where no
-  reading could have given that light.
+  for a test's, which gives none where no reading could have given that
+  light.
 - **A sixth way a reading can end** is a new `Kind`. The compiler then names
   each `switch` that has to say what it does with it: the words, the
   diagnostics screen's top line, and the sweep of the rule in

@@ -32,6 +32,29 @@ void closeEveryControlUntilAsleep(ChipDriver& chip) {
   TEST_ASSERT_TRUE(chip.asleep());
 }
 
+// Powers the meter up, leaves it until the switch-on picture's second is over
+// and takes a reading in sunny 16's light, 862.0 lux, which is EV 15
+// (test_exposure works the sum): a new meter's f/8 at ISO 100 wants 64 / 32768
+// = 1/512 s there, so it shows "1/500".
+void powerUpAndReadInSun(ChipDriver& chip) {
+  chip.powerUp();
+  holdFor(chip, kUntouched, 1100);
+  chip.parts.lux = 862.0f;
+  pressReadingButton(chip);
+  TEST_ASSERT_EQUAL_STRING("1/500", chip.parts.shown.large.c_str());
+}
+
+// The main screen says that no reading has been taken: "--" where the result
+// would be, with no leftover and no mark. `how` is the way the meter was woken
+// or started, for a failure to name.
+void assertNoResult(const FakeParts& parts, const char* how) {
+  TEST_ASSERT_FALSE_MESSAGE(parts.shown.mark, how);
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("1 Acros II", parts.shown.topLeft.c_str(), how);
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("--", parts.shown.large.c_str(), how);
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("", parts.shown.leftover.c_str(), how);
+  TEST_ASSERT_EQUAL_STRING_MESSAGE("", parts.shown.resultMark.c_str(), how);
+}
+
 }  // namespace
 
 // Powered up and never touched, the meter shows the switch-on picture for a
@@ -287,6 +310,194 @@ void test_the_10_seconds_are_kept_when_the_millisecond_count_wraps(void) {
   TEST_ASSERT_FALSE(chip.asleep());
 }
 
+// The screen shows a result only from a reading taken in this waking
+// (docs/spec-v1.md, "Reading"), so a reading does not outlive a sleep. A meter
+// showing 1/500 is left to sleep, and wakes showing "--", whichever way it is
+// woken without a reading being taken. The three tests here are the three
+// ways: a turn of the knob, its push, and the meter waking by itself.
+void test_woken_by_a_turn_of_the_knob_it_shows_no_result(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  holdFor(chip, closed({&ControlStates::knobA}), 60);  // the knob, mid-turn
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::OtherControl);
+  assertNoResult(parts, "the knob");
+}
+
+void test_woken_by_the_push_of_the_knob_it_shows_no_result(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  holdFor(chip, kKnobPushed, 100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::OtherControl);
+  assertNoResult(parts, "the knob's push");
+}
+
+// For the timer every control is closed until the meter sleeps. Closing them
+// presses the reading button, so a reading is taken then too, and its result
+// is the last thing shown before the sleep. One control is then let go, and
+// the meter wakes at its look 10 seconds on.
+void test_woken_by_the_timer_it_shows_no_result(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  closeEveryControlUntilAsleep(chip);
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+
+  holdFor(chip, kAllButOneClosed, 11000);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::Timer);
+  assertNoResult(parts, "the timer");
+}
+
+// The reading button wakes the meter and takes a reading in the same press,
+// and what the screen then shows is that reading and nothing of the one before
+// the sleep. The meter slept showing 1/500. Woken in a light two stops darker,
+// 215.5 lux, which is EV 13 and wants 64 / 8192 = 1/128 s at f/8, it shows
+// "..." from the press and then "1/125".
+//
+// It sleeps again, and its sensor is gone when the button next wakes it. That
+// reading fails, and a reading that fails takes the result before with it: the
+// screen says "no sensor" from the press, and still says so when the reading
+// is over, a second and a half later, and for as long as the meter is awake.
+// Neither 1/125 nor 1/500 comes back.
+void test_woken_by_the_reading_button_it_shows_that_reading_and_none_from_before(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  parts.lux = 215.5f;
+  holdFor(chip, kReadingButtonDown, 100);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::ReadingButton);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  parts.sensor = false;
+  holdFor(chip, kReadingButtonDown, 100);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::ReadingButton);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, 1300);  // the reading is still being taken
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, 300);  // and is over
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, 30000);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+}
+
+// A reading does not outlive a switch-off, the battery being pulled, or a
+// restart: each starts the meter with no result, on the main screen once the
+// switch-on picture's second is over. The three tests here are those three.
+// In the first the meter is switched off for 9 seconds and on again.
+void test_switched_off_and_on_again_it_shows_no_result(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, switchedOff(kUntouched), 9000);
+  TEST_ASSERT_TRUE(chip.off());
+
+  holdFor(chip, kUntouched, 1100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerSwitch);
+  assertNoResult(parts, "the power switch");
+}
+
+// Powered up again, as when the battery is joined or the board reset. The
+// knob is turned a click after the reading, to f/9, and the meter left for 5
+// seconds, so that it has stored what it stores: the change, 3 seconds on,
+// and no reading with it. At f/9, whose number is 8.98, EV 15 wants 80.6 /
+// 32768 = 1/406 s, and the nearest shutter speed is still 1/500.
+void test_powered_up_again_it_shows_no_result(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  turn(chip, 1);
+  holdFor(chip, kUntouched, 5000);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+
+  chip.powerUp();
+  TEST_ASSERT_TRUE(parts.shown.mark);
+  holdFor(chip, kUntouched, 1100);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerUp);
+  assertNoResult(parts, "power-up");
+}
+
+// A meter whose chip can arm no way of waking restarts in place of sleeping,
+// 60 seconds after its last touch.
+void test_restarted_it_shows_no_result(void) {
+  FakeParts parts;
+  parts.controlsArm = parts.timerArms = parts.switchArms = false;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, kUntouched, 59000);
+  TEST_ASSERT_EQUAL(0, parts.arms);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+
+  holdFor(chip, kUntouched, 1500);
+  TEST_ASSERT_EQUAL(2, parts.arms);  // it tried to sleep, and restarted
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(parts.shown.mark);
+  holdFor(chip, kUntouched, 1100);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerUp);
+  assertNoResult(parts, "a restart");
+}
+
+// A reading is not stored, so taking one writes nothing to the board's memory
+// (docs/spec-v1.md, "Power and memory"). A new meter that has stored nothing
+// takes a reading and is left for 5 seconds, past the 3 after which a change
+// is stored: nothing has changed, and nothing is written. It is turned a
+// click, to f/9, which is stored once, 3 seconds on, and where the same light
+// still shows 1/500 (80.6 / 32768 = 1/406 s). After that nothing is
+// written through a reading and the sleep after it, a wake by the reading
+// button with its reading and the sleep after that, and a reading with the
+// meter switched off straight after it.
+void test_a_reading_writes_nothing_to_the_boards_memory(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  powerUpAndReadInSun(chip);
+  holdFor(chip, kUntouched, 5000);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+
+  turn(chip, 1);
+  holdFor(chip, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+
+  pressReadingButton(chip);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(1, parts.writes);
+
+  pressReadingButton(chip);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(1, parts.writes);
+
+  pressReadingButton(chip);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  holdFor(chip, switchedOff(kUntouched), 100);
+  TEST_ASSERT_TRUE(chip.off());
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL(0, parts.failedWrites);
+}
+
 // The power switch. A new meter is at f/8; it is turned a click, to f/9, and
 // switched off at the next look. It stores the change then, without waiting
 // its 3 seconds, and is off. The reading button, the knob and the settings
@@ -428,9 +639,9 @@ void test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes
 // up. Sunny 16: EV 15 at ISO 100 and f/16 is 1/125. A second reading, of half
 // the light, is begun in the settings and is still being taken when the meter
 // is switched off. It is given up. Switched on, the meter is on the main
-// screen with the reading it had before, once the switch-on picture's second
-// is over.
-void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before(
+// screen once the switch-on picture's second is over, at f/16 still and with
+// no result: neither the reading it gave up nor the one before it.
+void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_starts_with_no_reading(
     void) {
   FakeParts parts;
   ChipDriver chip(parts);
@@ -456,7 +667,7 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 }
 
 // Switched off and on again, the meter is as it was: the same camera, film and
@@ -521,7 +732,8 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
 //
 // Left alone after the reading, it is asleep 61.7 s later. The knob wakes it
 // and changes nothing. It is switched off for 9 seconds and then on, and the
-// switch-on picture's second is over 1.1 s after that.
+// switch-on picture's second is over 1.1 s after that. The reading is not
+// kept through either, so the screen shows "--" until the next one.
 void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off(
     void) {
   FakeParts parts;
@@ -554,7 +766,7 @@ void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_sw
   TEST_ASSERT_FALSE(chip.asleep());
   holdFor(chip, kUntouched, 150);
   TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);  // still locked
 
   holdFor(chip, switchedOff(kUntouched), 9000);
@@ -562,7 +774,7 @@ void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_sw
   holdFor(chip, kUntouched, 1100);
   TEST_ASSERT_FALSE(chip.asleep());
   TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 
   // And a reading taken after all that is still worked out for f/300.
   pressReadingButton(chip);
@@ -616,16 +828,16 @@ void test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes(voi
 // The calibration is written only when it is set (docs/spec-v1.md,
 // "Calibration"), so that the wear of storing a camera's settings never
 // reaches it. A meter is calibrated to +0.3, which writes the calibration's
-// block once. Then the settings' block is written five times, and the
+// block once. Then the settings' block is written four times, and the
 // calibration's not at all:
 //
 // - Three changes to a camera, each left for its 3 seconds: its aperture, its
 //   film and its lock.
 // - A sleep, which has nothing new to store. The knob wakes it, and a reading
-//   is taken, which is stored 3 seconds on: the fourth. It sleeps again.
+//   is taken, which is not stored. It sleeps again, with nothing written.
 // - The knob wakes it. It is turned a click, which on a locked camera is a
 //   third of a stop of compensation, and switched off at the next look, which
-//   stores that: the fifth. It is switched on.
+//   stores that: the fourth. It is switched on.
 //
 // Set to another figure, a click on, the calibration is written once more. A
 // meter that was never calibrated goes through the same with no block of a
@@ -657,7 +869,7 @@ void test_the_calibration_is_written_only_when_it_is_set(void) {
     pressReadingButton(chip);
     holdFor(chip, kUntouched, 61000);
     TEST_ASSERT_TRUE(chip.asleep());
-    TEST_ASSERT_EQUAL(before + 4, parts.writesTo["meter"]);
+    TEST_ASSERT_EQUAL(before + 3, parts.writesTo["meter"]);
 
     turn(chip, 1);
     holdFor(chip, kUntouched, kPressMs);
@@ -666,7 +878,7 @@ void test_the_calibration_is_written_only_when_it_is_set(void) {
     TEST_ASSERT_TRUE(chip.off());
     holdFor(chip, kUntouched, 1100);
     TEST_ASSERT_FALSE(chip.asleep());
-    TEST_ASSERT_EQUAL(before + 5, parts.writesTo["meter"]);
+    TEST_ASSERT_EQUAL(before + 4, parts.writesTo["meter"]);
 
     TEST_ASSERT_EQUAL(set, parts.writesTo["calibration"]);
     TEST_ASSERT_EQUAL(set, parts.memory.count("calibration"));
@@ -836,11 +1048,19 @@ int main(void) {
   RUN_TEST(test_with_every_control_closed_as_it_sleeps_nothing_wakes_it_until_10_seconds_have_passed);
   RUN_TEST(test_still_closed_after_10_seconds_it_sleeps_again_at_once_and_wakes_once_one_is_let_go);
   RUN_TEST(test_the_10_seconds_are_kept_when_the_millisecond_count_wraps);
+  RUN_TEST(test_woken_by_a_turn_of_the_knob_it_shows_no_result);
+  RUN_TEST(test_woken_by_the_push_of_the_knob_it_shows_no_result);
+  RUN_TEST(test_woken_by_the_timer_it_shows_no_result);
+  RUN_TEST(test_woken_by_the_reading_button_it_shows_that_reading_and_none_from_before);
+  RUN_TEST(test_switched_off_and_on_again_it_shows_no_result);
+  RUN_TEST(test_powered_up_again_it_shows_no_result);
+  RUN_TEST(test_restarted_it_shows_no_result);
+  RUN_TEST(test_a_reading_writes_nothing_to_the_boards_memory);
   RUN_TEST(test_switched_off_it_stores_what_has_changed_and_no_control_does_anything);
   RUN_TEST(test_switched_on_it_starts_and_is_told_that_the_switch_started_it);
   RUN_TEST(test_switched_off_while_the_switch_on_picture_shows_it_is_off_at_once);
   RUN_TEST(test_switched_off_while_asleep_it_never_shows_anything_and_no_control_wakes_it);
-  RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before);
+  RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_starts_with_no_reading);
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
   RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
   RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes);

@@ -136,10 +136,10 @@ PICTURES = [
     ]),
     ("messages", "The seven things the main screen can say in place of a result.", 2, [
         (MAIN_SCREEN,
-         [("large", "No reading yet", "Press the reading button.")]),
+         [("large", "No reading in this waking", "Press the reading button.")]),
         (MAIN_SCREEN + ["hold read"],
          [("large", "A reading is being taken", "Wait. In the dark it takes about 2.5 seconds.")]),
-        (MAIN_SCREEN + ["sensor none", "hold read"],  # it says so for a second and a half
+        (MAIN_SCREEN + ["sensor none", "read"],  # it says so until the next reading
          [("large", "No sensor was found", "Check the sensor's wiring.")]),
         (MAIN_SCREEN + ["sensor 0.01", "read"],
          [("large", "Too dark to read", "The scene is darker than the sensor can read.")]),

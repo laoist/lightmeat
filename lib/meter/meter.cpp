@@ -55,9 +55,7 @@ void click(Meter& meter) {
 void restKnob(Meter& meter) {
   meter.field = knobMayBeOn(meter, Field::SetValue) ? Field::SetValue : Field::Compensation;
 }
-void takeReading(Meter& meter, Reading reading) {
-  if (reading.kind() != Reading::Kind::NoAnswer) meter.reading = reading;
-}
+void takeReading(Meter& meter, Reading reading) { meter.reading = reading; }
 
 const Film& loadedFilm(const Meter& meter) {
   return filmOf(selected(meter).film(), meter.customFilms);

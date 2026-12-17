@@ -13,7 +13,6 @@
 
 #include "saved.h"
 #include "scales.h"
-#include "lights.h"
 #include "sweep.h"
 
 // What is stored, swept: whatever bytes the board's memory hands back, the
@@ -44,10 +43,9 @@ namespace {
 //   are on their scales. It has no table and its figures do not end.
 // - Its calibration, if it has one, is on its scale, and one of the four
 //   cameras is selected.
-// - What it holds of a reading is none, or a light the meter stands behind:
-//   "only a light the meter stands behind ... is stored" (docs/spec-v1.md,
-//   "Reading"). That light is one a reading could have given, from the floor
-//   to the most (lights.h).
+// - It holds no reading: "the screen shows a result only from a reading
+//   taken in this waking" (docs/spec-v1.md, "Reading"), so none is stored
+//   and no bytes give a woken meter one.
 // - It is on the main screen, with the knob where it rests: on the set value,
 //   or on compensation when the selected camera is locked.
 std::string whatTheKnobCouldNotReach(const Meter& meter) {
@@ -98,13 +96,7 @@ std::string whatTheKnobCouldNotReach(const Meter& meter) {
   if (meter.calibrationStops && !isMarking(kCalibrations, *meter.calibrationStops)) {
     return formatted("the calibration is %.9g", *meter.calibrationStops);
   }
-  if (meter.reading) {
-    std::optional<float> lux = meter.reading->lux();
-    if (!lux) return "it holds a reading that is not a light";
-    if (!(*lux >= kFloorLux && *lux <= brightestLux())) {
-      return formatted("the held reading is %.9g lux", *lux);
-    }
-  }
+  if (meter.reading) return "it holds a reading";
   if (meter.settings.where() != Where::MainScreen) return "it is not on the main screen";
   bool locked = meter.cameras[meter.selectedCamera].locked();
   if (meter.field != (locked ? Field::Compensation : Field::SetValue)) {
@@ -141,7 +133,6 @@ Meter usedMeter() {
   meter.sleeps = false;
   meter.selectedCamera = 2;
   restKnob(meter);
-  takeReading(meter, lightOf(26.9f));
   return meter;
 }
 
@@ -149,7 +140,6 @@ Meter usedMeter() {
 const int kBlockBytes = sizeof(Saved);
 const int kLayoutAt = offsetof(Saved, layout);
 const int kCheckAt = offsetof(Saved, check);
-const int kLightAt = offsetof(Saved, lux);
 uint8_t& byteAt(Saved& saved, int at) { return reinterpret_cast<uint8_t*>(&saved)[at]; }
 
 // The block's check, as lib/meter/saved.cpp works it out, so that a changed
@@ -338,45 +328,6 @@ void test_a_block_of_any_wrong_length_gives_a_new_meter(void) {
   }
 }
 
-// A held reading is a light the meter stands behind, and the most a reading
-// gives is 2.1e8 lux: a count short of full at the least gain and the shortest
-// time. This sweep found restoreMeter keeping any stored light that was a
-// number and not less than none: the used meter's block with the top byte of
-// its light changed to 0x4D woke holding 4.5e8 lux, and with it at 0x7E,
-// 1.43e38 lux, for which the exposure sum has no number: the metered time was
-// 0 s, shown as a result of "1s" with nothing left over. restoreMeter now
-// wakes with no reading.
-//
-// Restated twice since. The most was all the counts, and a full sensor is no
-// longer a light, so it is a count short of them. And there is a least: a
-// stored light under the floor is one the meter now calls too dark and does
-// not store, so it wakes with no reading too. The used meter's block with the
-// top byte of its light changed to 0x00 held 2.0e-38 lux, and woke showing
-// "too dark".
-void test_a_stored_reading_is_a_light_a_reading_could_have_given(void) {
-  const float brightest = brightestLux();
-  const Saved good = saveMeter(usedMeter());
-  for (int at = kLightAt; at < kLightAt + static_cast<int>(sizeof good.lux); at++) {
-    for (int value = 0; value < 256; value++) {
-      Saved changed = good;
-      byteAt(changed, at) = static_cast<uint8_t>(value);
-      Meter meter = restoredWithItsCheck(changed);
-      if (!meter.reading) continue;
-      std::optional<float> lux = meter.reading->lux();
-      if (!lux) {
-        SWEEP_FAIL("byte %d changed to 0x%02X, with its check: it holds a reading that is not a "
-                   "light",
-                   at, value);
-      }
-      if (!(*lux >= kFloorLux && *lux <= brightest)) {
-        SWEEP_FAIL("byte %d changed to 0x%02X, with its check: the held reading is %.9g lux, and "
-                   "a reading gives from %.9g to %.9g lux",
-                   at, value, *lux, kFloorLux, brightest);
-      }
-    }
-  }
-}
-
 // The calibration's block. The sweep's footing first: the scale the knob
 // stops at is the spec's, 101 figures from -5 to +5, each the tenth it is
 // written as. The sweep's copy of the check is the meter's, for every figure
@@ -501,7 +452,6 @@ void sweepWhatIsStored(void) {
   RUN_TEST(test_every_number_of_a_block_made_an_odd_one_gives_a_meter_the_knob_could_have_reached);
   RUN_TEST(test_a_block_of_any_one_byte_gives_a_meter_the_knob_could_have_reached);
   RUN_TEST(test_a_block_of_any_wrong_length_gives_a_new_meter);
-  RUN_TEST(test_a_stored_reading_is_a_light_a_reading_could_have_given);
   RUN_TEST(test_every_figure_of_the_calibrations_scale_comes_back_from_its_block_as_itself);
   RUN_TEST(test_every_byte_of_a_calibration_block_changed_in_turn_gives_a_figure_of_the_scale_or_none);
   RUN_TEST(test_every_figure_a_calibration_block_can_hold_is_one_of_the_scale_or_none);

@@ -44,10 +44,10 @@ struct Meter {
   bool sleeps;  // false: it stays awake
 
   // What became of the last reading (lib/sensor), and none until one has been
-  // taken. It is the held reading where it is a light the meter stands
-  // behind: only that gives a result, becomes a set value or is stored. Any
-  // other says why there is no result. It is never a sensor's no answer,
-  // which leaves the reading before.
+  // taken in this waking: it is not stored, so a meter wakes and starts with
+  // none (docs/spec-v1.md, "Reading"). It is the held reading where it is a
+  // light the meter stands behind: only that gives a result or becomes a set
+  // value. Any other says why there is no result.
   std::optional<Reading> reading;
 
   Field field;        // what the knob is on, on the main screen
@@ -71,8 +71,8 @@ void click(Meter& meter);
 // with takeReading.
 void restKnob(Meter& meter);
 // A reading is over, and what became of it takes the place of the one before:
-// a light, or why there is none. But for a sensor that gave no answer, which
-// says nothing of the light: the reading before is kept.
+// a light, or why there is none. A sensor that gave no answer does too, so
+// that no result is shown but the last reading's.
 void takeReading(Meter& meter, Reading reading);
 
 // Steps round a list that joins up at its ends: where `clicks` on from

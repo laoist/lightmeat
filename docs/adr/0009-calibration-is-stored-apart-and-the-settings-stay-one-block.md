@@ -23,6 +23,8 @@ The seam's two calls for the memory now take a name, and `store` answers whether
 
 The settings' block lost a field, so its layout number went from 5 to 6, and settings stored before are not read. No meter had been built.
 
+It has since lost the reading as well, which is no longer stored ([ADR 0011](0011-a-result-is-only-from-a-reading-taken-in-this-waking.md)), and its number went from 6 to 7. It was the first change of layout with the calibration apart: the block is 200 bytes where it was 204, still 9 entries a store, and the calibration's block was not touched. A reading now stores nothing, so once the settings' block is stored it is written again only when something the meter is set to has changed.
+
 Settings are still not carried across a change of layout. With the calibration safe, what such a change costs is a minute at the knob.
 
 A setting off its scale is moved onto it and a calibration off its scale is none. The two blocks are trusted differently on purpose.

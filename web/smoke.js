@@ -160,10 +160,11 @@ require(built)().then((sim) => {
   shows('asleep', 'left alone for 61 seconds');
   assert.strictEqual(litDots(), 0, 'the screen is blank while asleep');
 
-  const before = 'f/16, +1.3';
+  // The reading it slept with is not kept: "--" stands where the result was.
   meter.turn(1);
   meter.wait(310);
-  shows(before, 'the knob wakes the meter, which shows its screen at once and changes nothing');
+  shows('f/16, +1.3, --,',
+        'the knob wakes the meter, which shows its screen at once, with no result, and changes nothing');
 
   // A dark scene, which takes the meter about two and a half seconds to read,
   // as it goes through the sensor's sensitivities: EV 1.5, since under about
@@ -209,8 +210,8 @@ require(built)().then((sim) => {
 
   // The power switch. Switched off, the screen is blank and the meter is said
   // to be off, not asleep. No control does anything then. Switched on, it
-  // shows the switch-on picture again, and then what it showed before.
-  const lit = screen();
+  // shows the switch-on picture again, and then its main screen with the
+  // settings it had and no result: the reading is not kept.
   meter.flipPowerSwitch();
   meter.wait(100);
   shows('switched off', 'the power switch turned off');
@@ -228,7 +229,7 @@ require(built)().then((sim) => {
   shows('lightmeat', 'switched on, the meter shows the switch-on picture');
   assert.ok(litDots() > 300, 'the screen is drawn again');
   meter.wait(1000);
-  assert.strictEqual(screen(), lit, 'and then what it showed before');
+  shows('f/16, +1.3, --,', 'and then its settings as they were, with no result');
 
   console.log('simulator check passed');
 }).catch((error) => {

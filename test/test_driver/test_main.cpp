@@ -167,9 +167,10 @@ void test_a_meter_run_on_fake_parts_is_driven_by_name_too(void) {
 // takes a reading and leaves time for it to show: sunny 16 is 862.0 lux on
 // the sensor, EV 15 (2^15 / 38.01, the sum test_exposure works), where ISO 100
 // film at a new meter's f/8 wants 1/500.
-// With no sensor the reading is over after the 1.5 seconds of "no sensor", and
-// there is no result: it begins during the 0.1 s the button is pressed for, so
-// it still says so 1.3 s after that and no longer does 0.3 s later.
+// With no sensor the reading is over after 1.5 seconds, and the controls do
+// nothing until then: it begins during the 0.1 s the button is pressed for, so
+// a turn 1.3 s after that is dropped and one 0.3 s later takes f/8 to f/9. It
+// says "no sensor" all the while, and after.
 void test_a_press_lasts_long_enough_to_count_and_a_reading_ends_by_the_drivers_clock(void) {
   FakeParts parts;
   RunDriver run(parts);
@@ -193,9 +194,12 @@ void test_a_press_lasts_long_enough_to_count_and_a_reading_ends_by_the_drivers_c
   holdFor(other, kReadingButtonDown, 100);
   TEST_ASSERT_EQUAL_STRING("no sensor", sensorless.shown.large.c_str());
   holdFor(other, kUntouched, 1300);
-  TEST_ASSERT_EQUAL_STRING("no sensor", sensorless.shown.large.c_str());
+  turn(other, 1);
+  TEST_ASSERT_EQUAL_STRING("f/8", sensorless.shown.middleLeft.c_str());
   holdFor(other, kUntouched, 300);
-  TEST_ASSERT_EQUAL_STRING("--", sensorless.shown.large.c_str());
+  turn(other, 1);
+  TEST_ASSERT_EQUAL_STRING("f/9", sensorless.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("no sensor", sensorless.shown.large.c_str());
   TEST_ASSERT_EQUAL(0, sensorless.readingsBegun);
 }
 

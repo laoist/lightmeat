@@ -843,8 +843,8 @@ void test_only_a_light_has_a_lux_and_no_answer_is_none_of_the_other_four(void) {
   assertIs(Reading::Kind::NoAnswer, SensorReading().reading().kind());
 }
 
-// A light that did not come straight from the rule, as one that was stored, is
-// a reading only where the rule could have given it: from the floor's 0.063 lx
+// A light that did not come straight from the rule, as a test's own, is a
+// reading only where the rule could have given it: from the floor's 0.063 lx
 // (15 x 0.0042) to the 212 649 133 lx that a count short of full makes at the
 // least sensitive setting (worked above). Anything else is no reading at all:
 // 0.0588 lx is 14 counts. A full sensor there would be 65 535 x 2.1504 =

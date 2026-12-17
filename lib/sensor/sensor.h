@@ -72,7 +72,7 @@ class Reading {
   static Reading unsteady() { return Reading(Kind::Unsteady); }
   static Reading noAnswer() { return Reading(Kind::NoAnswer); }
   // A light of that many lux, for what did not come straight from the rule:
-  // a light that was stored, and a test's. There is one only where a reading
+  // a test's, since no light is stored. There is one only where a reading
   // by the rule could have given it: no less than the floor, and no more than
   // a count short of full makes at the least sensitive setting. Anything else,
   // and what is no number at all, is no reading.
