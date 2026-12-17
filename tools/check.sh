@@ -60,6 +60,8 @@ python3 tools/draw_screens.py --check
 if [ "$1" = "--all" ]; then
   pio run -e xiao > "$log" 2>&1 || { grep -E "error|FAILED" "$log"; echo "check: the board build failed"; exit 1; }
   grep -E "Flash:|SUCCESS" "$log"
+  # The board has a radio the meter does not use: the firmware links nothing that could start it.
+  python3 tools/radio.py
   if command -v em++ > /dev/null; then
     site=$(mktemp -d)
     web/build.sh "$site" > /dev/null

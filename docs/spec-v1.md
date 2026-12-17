@@ -11,7 +11,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 ## Out of scope for v1
 
 - Incident and spot metering
-- Any phone, WiFi or Bluetooth link
+- Any phone, WiFi or Bluetooth link. The board has a radio for both, and it is never started: the firmware links none of the code that starts it, and `tools/check.sh --all` fails if a build ever does
 - Per-camera shutter or aperture scales. A camera has its fastest speed and nothing more: no list of the speeds it has, no slowest speed, and no widest or smallest aperture
 - A countdown timer for the exposure
 - Solargraphy and anything longer than 24 hours
