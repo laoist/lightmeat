@@ -20,7 +20,7 @@ the version rise, so a checkout that has only one commit cannot tell: a
 workflow that builds what the meter shows asks for two (fetch-depth: 2). And a
 commit that is not on the checkout's main or origin/main is no release, as a
 pull request that raises the version is none until it is merged, unless it has
-the release's tag on it, which is how the Release workflow checks it out.
+the release's tag on it, as a checkout of the tag alone has.
 
   python3 tools/commit.py       prints it. web/build.sh gives it to the
                                 simulator's build.
@@ -180,7 +180,7 @@ def test():
         git(work, "checkout", "--quiet", "main")
         git(work, "merge", "--quiet", "--ff-only", "release-please--branches--main")
         assert shown(work) == "v0.11.0", shown(work)
-        # The Release workflow builds from the release's tag, with no main beside it. The tag says it.
+        # A checkout of the release's tag alone has no main beside it. The tag says it.
         git(work, "tag", "v0.11.0")
         tagged = fetched("tagged", "+refs/tags/v0.11.0:refs/tags/v0.11.0")
         assert shown(tagged) == "v0.11.0", shown(tagged)

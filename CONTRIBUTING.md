@@ -332,11 +332,11 @@ the commits' titles, in the Release workflow:
    number. Its change list is there to read first.
 3. **The workflow runs again, for the merge.** release-please tags the merged
    commit, as `v0.3.0`, and writes the release on GitHub with the change list.
-   The firmware is then built from the tag, as the Tests workflow builds it,
-   and its `firmware.bin` is attached to the release. The run's summary says
-   so.
+   The firmware is then built from that commit, as the Tests workflow builds
+   it, and its `firmware.bin` is attached to the release. The run's summary
+   says so.
 
-A meter built from that commit shows "v0.3.0" in the last row of its settings
+A meter built from that commit shows "v0.3.0" in the "Firmware" row of its settings
 and on its switch-on picture, where any other build shows its commit. A build
 knows it is at a release because its commit is the one on `main` that raised
 the version in `version.txt` (`tools/commit.py`). So `version.txt`,
@@ -360,10 +360,16 @@ Things to know:
   that, GitHub would start those workflows and then hold each run for the
   owner's approval, every time release-please updated the pull request, since
   it is opened with the token GitHub gives the workflow.
-- **The three jobs of the Release workflow are kept apart.** The one that
+- **The jobs of the Release workflow are kept apart.** The one that
   builds the firmware fetches a compiler and libraries from outside, so it
   can only read. release-please, and the attaching of the file, each run in a
   job of their own that can write and builds nothing.
+- **The firmware workflow builds the commit its run is for, and cannot be
+  told to build another.** So before it builds for a release, a job checks
+  that the release's tag is on that commit. It is, unless an earlier run
+  failed and a later one made the release. Then the run stops with nothing
+  attached: download `lightmeat-firmware` from the Tests run for the tag's
+  commit, and attach its `firmware.bin` with `gh release upload`.
 - **If the build or the attaching fails**, the release is already made. Run
   the failed jobs again from the run's page, and the file is attached then.
 - **0.1.0 was made by hand**, on the commit that began releases: its entry in

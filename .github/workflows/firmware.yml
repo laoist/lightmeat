@@ -4,13 +4,11 @@ name: Firmware
 # start by itself: the Tests workflow calls it for every push and pull request,
 # and the Release workflow for a release, so that a released firmware is built
 # as a tested one is.
+#
+# It builds the commit the calling workflow runs for, and takes nothing that
+# could name another: no caller can point it at other code.
 on:
   workflow_call:
-    inputs:
-      ref:
-        description: The branch or tag to build. Left out, it is the commit the calling workflow runs for.
-        type: string
-        default: ''
 
 # The build fetches a compiler and libraries from outside and runs them, so it
 # can read the repository and do nothing else.
@@ -29,7 +27,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
           # The commit before as well: tools/commit.py tells a release by what its commit changed.
           fetch-depth: 2
           persist-credentials: false  # nothing here pushes, so the token is not left on disk
