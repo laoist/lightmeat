@@ -28,6 +28,6 @@ Every commit carries its own docs. Before committing, run the docs sweep in `COD
 
 ## Check
 
-`tools/check.sh` is the one check, and what the workflows run. Run it before every commit; `--all` adds the board and the simulator.
+`tools/check.sh` is the one check, and what the workflows run. Run it before every commit. `--sanitized` adds the tests again under the sanitizers, and `--all` adds that, the board and the simulator.
 
 `tools/screenshots.py` saves pictures of the simulator page. Look at them before pushing a change to the page or to what the screen shows.
