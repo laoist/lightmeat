@@ -28,6 +28,17 @@ commit="$(python3 tools/commit.py)"
 em++ -std=gnu++17 -O2 "-DLIGHTMEAT_COMMIT=\"$commit\"" $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \
   -sMODULARIZE=1 -sEXPORT_NAME=createSim -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPU8 \
   -o "$out/sim.js"
+# Only the fonts the meter uses may be in sim.wasm. Every font the screen library has is compiled
+# above, 14 MB of them, and the linker drops what nothing uses. Were they in, the file would hold fonts
+# whose terms THIRD-PARTY-NOTICES.md does not give, and be seven times this limit.
+if [ "$(wc -c < "$out/sim.wasm")" -gt 2097152 ]; then
+  echo "build: sim.wasm is over 2 MB, so it holds fonts of the screen library's that the meter does not use"
+  exit 1
+fi
 # The page, the driver it works the meter through, and the picture a shared
 # link to it shows. web/smoke.js fails if the driver is not there.
 cp web/index.html web/driver.js web/card.png "$out/"
+# What the page is given out with, and its closing words link to: the licence, and the notices of what
+# the simulator is built from. As .txt, which every browser shows.
+cp LICENSE "$out/licence.txt"
+cp THIRD-PARTY-NOTICES.md "$out/third-party-notices.txt"

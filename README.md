@@ -80,7 +80,9 @@ parts.
 
 The firmware has numbered releases. Each is on the
 [releases page](https://github.com/laoist/lightmeat/releases) with the
-`firmware.bin` built from it, and [`CHANGELOG.md`](CHANGELOG.md) says what
+`firmware.bin` built from it, its licence, the
+[notices](THIRD-PARTY-NOTICES.md) of what it is built from and the source of
+the Arduino core that is in it, and [`CHANGELOG.md`](CHANGELOG.md) says what
 changed in each. That file is the program alone, as `pio run` builds it, so a
 board is still flashed from the repo, as above. A meter built at a release
 shows its version, such as "v0.3.0", in the last row of its settings.
@@ -167,6 +169,18 @@ it cannot hold one, in [`REUSE.toml`](REUSE.toml). Which licence a file takes
 by where it is, and the check that keeps every file to it, are in
 [`CONTRIBUTING.md`](CONTRIBUTING.md#licences). [`LICENSES/`](LICENSES) has the
 three texts again, each under the name the files state.
+
+A built firmware and the simulator also hold other people's work: the screen
+library and its two fonts, the Arduino core, Espressif's libraries for the
+chip, and the compilers' own libraries.
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) lists each with its
+version, its licence and its notice, and goes with every release and with the
+simulator's page. Every part of the firmware is built from source that is
+published, and the notices say where each part's is. The Arduino core is
+under the GNU Lesser General Public License, which asks for its source to be
+offered with the firmware, so each release has it attached beside
+`firmware.bin`. How each part was read is in
+[`docs/research/third-party.md`](docs/research/third-party.md).
 
 The name "lightmeat", and any mark that goes with it, are not licensed. They
 may be used to say where this work came from, and not as the name or the mark

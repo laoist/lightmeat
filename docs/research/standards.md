@@ -199,7 +199,7 @@ The project's licences are: the GNU General Public License, version 3 or later, 
 - **The shoe's sizes were read off drawings by eye**, twice. Some figures on the drawing for the electrical contact could not be placed and are not used.
 - **The open hardware association.** Its pages were read through a tool. One page, as the tool returned it, says certification "lasts one year" and is renewed; that was not confirmed and should be checked on applying. Its page on names and marks returned nothing.
 - **DIN SPEC 3105** was read as its authors' published source, not DIN's PDF, and its list of what each kind of hardware must document was not read. The repo was not assessed against it line by line.
-- **The licences of everything in the built firmware.** Two libraries' licences were read. The board maker's ready-built libraries were not.
+- **The licences of everything in the built firmware.** Two libraries' licences were read here, and the board maker's ready-built libraries were not. [`third-party.md`](third-party.md) reads them all.
 - **Words in quotation marks from sources marked (t)** are as a tool returned them and were not checked against the page by eye.
 
 ## Sources

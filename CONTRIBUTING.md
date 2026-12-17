@@ -62,6 +62,11 @@ Other tools:
 - `tools/workflows.py` checks that the workflows are safe against a pull
   request from outside: what it looks for is at the top of the file, and
   `tools/check.sh` runs it.
+- `tools/notices.py` checks that
+  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), the list of other
+  people's work in the built firmware and the simulator, is still about what
+  they are built from: see [Raising a version](#raising-a-version).
+  `tools/check.sh` runs it.
 - `web/build.sh` builds the simulator into `_site/`. It needs Emscripten,
   Python 3, and the screen library fetched by `pio pkg install -e native`.
 - `tools/screenshots.py` saves pictures of the simulator page in a few states,
@@ -374,6 +379,26 @@ To raise one:
    has changed, a reading has to be checked again on a built meter
    ([`docs/research/calibration.md`](docs/research/calibration.md)), and the
    commit says so.
+4. Look at [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) again. A raised
+   library, platform or Emscripten brings other code into the firmware or the
+   simulator, and maybe other terms. `tools/notices.py` fails until the
+   notices name the new version. Change that line only once the part has been
+   read again at that version: what the firmware links of it now, what its
+   licence is, and what notice it asks for.
+   [`docs/research/third-party.md`](docs/research/third-party.md) says how
+   each part was read. The same goes for a font: each of the screen library's
+   fonts has terms of its own, and the check fails on one the notices do not
+   give.
+5. For the Arduino core, change the source a release attaches too. The
+   Release workflow has the commit the core is at and the hash of its source,
+   as `CORE_COMMIT` and `CORE_SHA256`, and the notices name the same two. The
+   commit is the one in `cores/esp32/core_version.h` of the core as
+   PlatformIO installs it, written whole. Fetch
+   `https://codeload.github.com/espressif/arduino-esp32/tar.gz/` followed by
+   that commit, see that every file of `cores/` and of the libraries used is
+   the same in it as in the installed core, and take the file's hash with
+   `shasum -a 256`. The check fails while the workflow, the notices and the
+   core that was compiled do not agree.
 
 ## A change that moves a reading
 
@@ -547,8 +572,12 @@ the commits' titles, in the Release workflow:
 3. **The workflow runs again, for the merge.** release-please tags the merged
    commit, as `v0.3.0`, and writes the release on GitHub with the change list.
    The firmware is then built from that commit, as the Tests workflow builds
-   it, and its `firmware.bin` is attached to the release. The run's summary
-   says so.
+   it, and its `firmware.bin` is attached to the release, with `LICENSE` and
+   [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md): a built firmware is
+   given out with its licence and with the notices of what it is built from.
+   The source of the Arduino core that is in the firmware is attached beside
+   them, about 81 MB: the core's licence, the LGPL, asks for its source to be
+   offered from the place the firmware is. The run's summary says so.
 
 A meter built from that commit shows "v0.3.0" in the "Firmware" row of its settings
 and on its switch-on picture, where any other build shows its commit. A build
@@ -576,14 +605,20 @@ Things to know:
   it is opened with the token GitHub gives the workflow.
 - **The jobs of the Release workflow are kept apart.** The one that
   builds the firmware fetches a compiler and libraries from outside, so it
-  can only read. release-please, and the attaching of the file, each run in a
-  job of their own that can write and builds nothing.
+  can only read. The one that fetches the Arduino core's source has no token
+  at all, fetches one fixed commit, and refuses a file whose hash is not the
+  one written in the workflow. release-please, and the attaching of the
+  files, each run in a job of their own that can write, builds nothing and
+  fetches nothing from outside.
 - **The firmware workflow builds the commit its run is for, and cannot be
   told to build another.** So before it builds for a release, a job checks
   that the release's tag is on that commit. It is, unless an earlier run
   failed and a later one made the release. Then the run stops with nothing
   attached: download `lightmeat-firmware` from the Tests run for the tag's
-  commit, and attach its `firmware.bin` with `gh release upload`.
+  commit, and attach its `firmware.bin`, `LICENSE` and
+  `THIRD-PARTY-NOTICES.md` with `gh release upload`, and with them the
+  Arduino core's source, fetched and checked as the workflow's `core-source`
+  job does it.
 - **If the build or the attaching fails**, the release is already made. Run
   the failed jobs again from the run's page, and the file is attached then.
 - **0.1.0 was made by hand**, on the commit that began releases: its entry in
@@ -624,6 +659,17 @@ Where the edges are, and why:
   words a pull request starts from.
 - **A place the table does not name has no licence.** The check refuses a file
   there until its place is given one, here and in `tools/licences.py`.
+- **Other people's work is under none of the three.** A built firmware and the
+  simulator hold the screen library and its fonts, the Arduino core,
+  Espressif's libraries and the compilers' own. None of it is kept in the
+  repo: the build fetches it.
+  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) lists each part with its
+  own licence and its notice, and goes with every release and with the
+  simulator's page. It is a document of the project, so its own words are
+  under CC BY-SA as any Markdown file at the root is, and what it quotes stays
+  its holders'. Their licences' texts are in that file and not in `LICENSES/`:
+  that folder holds the licences the repo's own files state, and the REUSE
+  tool counts one there that no file states as a fault.
 
 <!-- REUSE-IgnoreStart -->
 
@@ -674,6 +720,18 @@ The form is the [REUSE specification](https://reuse.software/spec-3.3/)'s.
 states no licence, states one that is not its place's, or is in a place the
 table above does not name. `tools/check.sh` runs it, so the hook and the
 workflows do.
+
+`python3 tools/notices.py` fails if `THIRD-PARTY-NOTICES.md` is not for the
+versions the build pins or for the fonts the code names, or if the source of
+the Arduino core that a release attaches is not the one the notices name.
+With `built`, after a board build, it also fails if the firmware links a
+library the notices do not name, or if the core that was compiled is not at
+the commit whose source a release attaches: `tools/check.sh --all` and the
+Firmware workflow run that, so a release's firmware cannot go out with
+notices, or with a source, that are not about it. That is also what keeps
+Espressif's radio coexistence library out: it has no published source,
+`tools/unlink.py` takes it out of the board's link, and the check fails if a
+firmware links it again.
 
 The REUSE specification's own tool reads the same lines, with `reuse lint`.
 The Tests workflow installs it, at an exact version, and `tools/check.sh` runs

@@ -27,9 +27,11 @@ if command -v shellcheck > /dev/null; then
   shellcheck tools/*.sh web/*.sh .githooks/*
 fi
 
-# The rule for a commit's title, and what a build is known by: each script's own test of its cases.
+# The rule for a commit's title, what a build is known by, and what is kept out of the board's
+# link: each script's own test of its cases.
 python3 tools/title.py test > /dev/null
 python3 tools/commit.py test > /dev/null
+python3 tools/unlink.py test > /dev/null
 
 # The workflows: safe against anything a pull request from outside could try (tools/workflows.py).
 python3 tools/workflows.py test > /dev/null
@@ -53,6 +55,11 @@ fi
 if command -v node > /dev/null; then
   driver=$(node web/driver.test.js 2>&1) || { echo "$driver"; echo "check: the simulator's driver failed its test (which needs node 20.4 or newer)"; exit 1; }
 fi
+
+# What the firmware and the simulator are built from that is not ours: the notices are for the
+# versions pinned and the fonts used (tools/notices.py).
+python3 tools/notices.py test > /dev/null
+python3 tools/notices.py
 
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check
@@ -127,6 +134,8 @@ if [ -n "$all" ]; then
   grep -E "Flash:|SUCCESS" "$log"
   # The board has a radio the meter does not use: the firmware links nothing that could start it.
   python3 tools/radio.py
+  # And the notices name every library it links, and no other.
+  python3 tools/notices.py built
   if command -v em++ > /dev/null; then
     site=$(mktemp -d)
     web/build.sh "$site" > /dev/null

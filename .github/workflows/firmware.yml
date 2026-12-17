@@ -45,8 +45,14 @@ jobs:
         run: pio run -e xiao | tee build.log
       - name: Check that the firmware cannot start the board's radio
         run: python3 tools/radio.py
+      - name: Check that the notices name everything the firmware links
+        run: python3 tools/notices.py built
       - name: Report the firmware's size
         run: python3 tools/summary.py firmware build.log
+      # A built firmware is given out with its licence and with the notices of what it is built
+      # from (THIRD-PARTY-NOTICES.md). They go beside it, so that what is kept is one flat folder.
+      - name: Put the licence and the notices beside the firmware
+        run: cp LICENSE THIRD-PARTY-NOTICES.md .pio/build/xiao/
       - name: Keep the built firmware with the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -55,6 +61,8 @@ jobs:
             .pio/build/xiao/bootloader.bin
             .pio/build/xiao/partitions.bin
             .pio/build/xiao/firmware.bin
+            .pio/build/xiao/LICENSE
+            .pio/build/xiao/THIRD-PARTY-NOTICES.md
           if-no-files-found: error
       - name: Say where the firmware is
         run: echo "The built firmware is attached to this run as \`lightmeat-firmware\`. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"
