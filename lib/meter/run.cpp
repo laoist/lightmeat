@@ -63,7 +63,16 @@ void Run::step(uint32_t nowMs) {
     // With no sensor the reading fails: it ends by the clock, with no result.
     float lux;
     if (hasSensor_) {
-      if (!parts_.readingReady(lux)) return;
+      Taking taking = takeFromSensor(nowMs, lux);
+      if (taking == Taking::UnderWay) return;
+      if (taking == Taking::NoAnswer) {
+        // A sensor that stops answering part way fails the reading as a
+        // missing one does, and says so for as long, from here.
+        hasSensor_ = false;
+        readingBeganMs_ = nowMs;
+        parts_.show(waitingText(meter_, false));
+        return;
+      }
       takeReading(meter_, lux);
     } else if (nowMs - readingBeganMs_ < kNoSensorMs) {
       return;
@@ -113,8 +122,8 @@ void Run::step(uint32_t nowMs) {
   // closed or open, whatever their presses did or did not do. The reading
   // button is only shown there: its press is a touch, as any press is, and
   // takes no reading. That holds for a press seen in the same look as the one
-  // that leaves the screen, or opens it: on the board, two controls pressed
-  // while the sensor is busy are first seen together.
+  // that leaves the screen, or opens it: two controls pressed together can be
+  // first seen together.
   bool diagnosing = meter_.settings.where() == Where::Diagnostics;
   bool readingOnlyShown = readingPressed && (wasDiagnosing || diagnosing);
   bool touched = now.knobClicks != 0 || clicked || settingsPressed || readingOnlyShown;
@@ -126,7 +135,6 @@ void Run::step(uint32_t nowMs) {
   }
   if (touched || changed) parts_.show(screenText(meter_));
   if (diagnosing) {
-    // After the screen is shown: the board's sensor may not answer for seconds.
     readForDiagnostics(nowMs);
   } else {
     lightBegun_ = false;  // a reading being taken for that screen is given up when it is left
@@ -151,8 +159,48 @@ void Run::beginReading(uint32_t nowMs) {
   hasSensor_ = parts_.hasSensor();
   readingBeganMs_ = nowMs;
   restKnob(meter_);  // at the press, so a reading that fails does it too
-  parts_.show(waitingText(meter_, hasSensor_));  // first: the board's sensor may not answer for seconds
-  if (hasSensor_) parts_.beginReading();
+  parts_.show(waitingText(meter_, hasSensor_));
+  if (hasSensor_) beginSensorReading();
+}
+
+// Taking the light from the sensor, by its maker's rule (lib/sensor): the
+// sensor is set to a sensitivity, rested, and its counts taken, and so on
+// until the rule has the light. beginSensorReading starts it, and
+// takeFromSensor is asked at every look until it is over, when it gives the
+// light, or the sensor does not answer. Nothing waits: a look that finds the
+// sensor still resting is over at once.
+void Run::beginSensorReading() {
+  sensorReading_ = SensorReading();
+  setSensor();
+}
+
+// Sets the sensor to what the rule now asks for. Its rest is counted from the
+// look after this one, which is the first time known to be after the sensor
+// was set: setting it takes the board a moment, and so does drawing a screen
+// in the same look.
+void Run::setSensor() {
+  sensorSet_ = parts_.setSensor(sensorReading_.sensitivity());
+  resting_ = false;
+}
+
+Run::Taking Run::takeFromSensor(uint32_t nowMs, float& lux) {
+  // A sensor that did not take its sensitivity is still counting at another,
+  // or not at all, so its counts would mean nothing.
+  if (!sensorSet_) return Taking::NoAnswer;
+  if (!resting_) {
+    resting_ = true;
+    restBeganMs_ = nowMs;
+    return Taking::UnderWay;
+  }
+  if (nowMs - restBeganMs_ < restMs(sensorReading_.sensitivity().time)) return Taking::UnderWay;
+  uint16_t counts;
+  if (!parts_.sensorCounts(counts)) return Taking::NoAnswer;
+  if (sensorReading_.take(counts)) {
+    lux = sensorReading_.lux();
+    return Taking::Over;
+  }
+  setSensor();
+  return Taking::UnderWay;
 }
 
 // The diagnostics screen's own readings of the light, one after another for as
@@ -160,16 +208,21 @@ void Run::beginReading(uint32_t nowMs) {
 // the one before came in. They are told to the meter for that screen alone, so
 // the held reading stays as it was, and the controls go on being looked at
 // and shown while one is taken. The time is counted from a reading coming in,
-// and not from its beginning, because the board's sensor answers only when it
-// has the light, and nothing else happens meanwhile: so there is always a
-// second between two readings in which the controls are seen.
+// and not from its beginning, so that there is a second between one reading
+// and the next however long each takes. A sensor that stops answering while
+// it is read is said to be missing, and is looked for again a second later.
 void Run::readForDiagnostics(uint32_t nowMs) {
   if (lightBegun_) {
     float lux;
-    if (!parts_.readingReady(lux)) return;
+    Taking taking = takeFromSensor(nowMs, lux);
+    if (taking == Taking::UnderWay) return;
     lightBegun_ = false;
     lightMs_ = nowMs;
-    seeLight(meter_, lux);
+    if (taking == Taking::Over) {
+      seeLight(meter_, lux);
+    } else {
+      seeNoSensor(meter_);
+    }
     parts_.show(screenText(meter_));
     return;
   }
@@ -177,7 +230,7 @@ void Run::readForDiagnostics(uint32_t nowMs) {
   if (!first && nowMs - lightMs_ < kDiagnosticsReadingMs) return;
   lightMs_ = nowMs;  // with no sensor, when it was last looked for
   if (parts_.hasSensor()) {
-    parts_.beginReading();
+    beginSensorReading();
     lightBegun_ = true;
   } else if (seeNoSensor(meter_)) {
     parts_.show(screenText(meter_));

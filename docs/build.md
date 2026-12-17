@@ -99,7 +99,7 @@ Each control has a star after its name while it is closed and a dash while it is
 | Hold the reading button | `Read *`, for as long as it is held | Check its wires to D0 and GND. A star after another name is two wires swapped |
 | Hold the knob pushed in | `Push *` | Check its wires to D8 and GND |
 | Turn the knob one click clockwise, slowly | A star after A and after B, one after the other, both gone again at the click, and the number at the right one more than it was | If the number goes down, swap the wires on D1 and D3. If only one of A and B ever has a star, check the other's wire, and the knob's middle leg to GND. If the number moves once for every two clicks, the knob is the kind with a click every half pulse; see [Parts](#parts) |
-| Point the tube at a lamp, then cover it | A number of lux and an EV at the top, both larger at the lamp, following within a second or two | "no sensor" means the board did not find the sensor: check its four wires, and that SDA and SCL are not swapped, then switch off and on. A number that does not follow is a sensor facing the wrong way, or covered |
+| Point the tube at a lamp, then cover it | A number of lux and an EV at the top, both larger at the lamp, following within a second or two | "no sensor" means the board did not find the sensor: check its four wires, and that SDA and SCL are not swapped. The screen looks for the sensor again each second. A number that does not follow is a sensor facing the wrong way, or covered |
 | Press the settings button | The settings again, on "Diagnostics" | It worked if it opened the settings. `Settings *` staying on the screen is a button that was closed already: stuck, or D7 joined to GND |
 | Slide the power switch to off, and back | The screen dark at once, and then the switch-on picture | Check the wire to D9, and which end is on 3V3. With nothing on D9 the meter is always on |
 
@@ -107,7 +107,7 @@ The last line says what woke the meter, which checks the pins that wake the boar
 
 Three things to know while checking:
 
-- **Hold each control for a second or two.** While the sensor is taking a reading the board sees nothing else, and the screen reads about once a second. In the dark a reading takes about 4 seconds, so check the controls in room light.
+- **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes about two and a half seconds, and the light on the screen is the last one until the next is in.
 - **No control does anything else on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. The settings button is the way out.
 - **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
 
@@ -127,7 +127,7 @@ More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen)
 The tube sets the metering angle, and the meter's is 30°.
 
 - **The 30° tube** has a 6 mm bore and is about 11.2 mm long. The length is measured from the tube's mouth to the sensor's sensitive part, not to the face of the sensor board, and the bore is centred on that part, which is 0.45 mm from the middle of the sensor's package.
-- **A 45° tube is the second.** It has the same 6 mm bore and is about 7.2 mm long. It is for pinhole cameras, which see far more than either angle, and for dim light: it passes about a stop more light, so with it the meter reads down to about EV 0.1, where the 30° tube stops at about EV 1.2.
+- **A 45° tube is the second.** It has the same 6 mm bore and is about 7.2 mm long. It is for pinhole cameras, which see far more than either angle, and for dim light: it passes about a stop more light, so with it the meter reads down to about EV 0.1, where the 30° tube stops at about EV 1.3.
 - **Calibrate again after swapping tubes.** The meter has no setting for its tube, and its sum is for the 30° one. With the 45° tube fitted it reads about 1.1 stops high until that is done.
 
 The model does not draw the 30° tube yet. `tube.stl` is still the first model's 45° tube, and a case that holds the longer tube is for [issue 27](https://github.com/laoist/lightmeat/issues/27).

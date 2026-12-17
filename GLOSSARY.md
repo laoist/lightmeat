@@ -52,6 +52,26 @@ _Avoid_: Hot shoe mount, cold shoe adapter, bracket
 One measurement of scene brightness taken by the meter.
 _Avoid_: Sample, measurement
 
+**Counts**:
+The number the sensor gives for the light on it, from 0 to 65 535. What it means in lux depends on the sensitivity it was taken at. A reading may take counts at several sensitivities before it has the light.
+_Avoid_: Raw value, ALS, sample
+
+**Gain**:
+How much the sensor amplifies what it collects: 1/8, 1/4, 1 or 2.
+_Avoid_: Amplification, range
+
+**Integration time**:
+How long the sensor collects light for one set of counts: 25, 50, 100, 200, 400 or 800 ms.
+_Avoid_: Exposure time (that is the camera's), sample time
+
+**Sensitivity**:
+The sensor's gain and its integration time together: what the meter sets before it takes counts. Not a film's sensitivity, which is its box speed.
+_Avoid_: Range, mode, configuration
+
+**Rest**:
+The time the meter leaves the sensor alone after setting its sensitivity, before its counts are those of the new sensitivity.
+_Avoid_: Delay, wait, settle time
+
 **EV**:
 The single brightness figure a reading produces, before rated ISO, aperture or compensation are applied. The figure compared against a reference during calibration.
 _Avoid_: Light value, LV, brightness

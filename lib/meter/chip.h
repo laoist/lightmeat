@@ -32,8 +32,8 @@ class Chip final : private Parts {
  private:
   ControlStates controls() override { return parts_.controls(); }
   bool hasSensor() override { return parts_.hasSensor(); }
-  void beginReading() override { parts_.beginReading(); }
-  bool readingReady(float& lux) override { return parts_.readingReady(lux); }
+  bool setSensor(Sensitivity sensitivity) override { return parts_.setSensor(sensitivity); }
+  bool sensorCounts(uint16_t& counts) override { return parts_.sensorCounts(counts); }
   void show(const ScreenText& text) override { parts_.show(text); }
   size_t load(void* bytes, size_t length) override { return parts_.load(bytes, length); }
   void store(const void* bytes, size_t length) override { parts_.store(bytes, length); }

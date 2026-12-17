@@ -445,25 +445,17 @@ void test_a_sunny_scene_through_the_metering_angle_reads_ev_15(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, evFromLux(862.0f, 0.0f));
 }
 
-// The least light the meter reads is 0.06 lux on the sensor (below). Through the
-// metering angle that is a scene of EV log2(0.06 x 38.01) = log2(2.281) = 1.19.
-void test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_2(void) {
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 1.19f, evFromLux(0.06f, 0.0f));
+// The least light the meter reads is 15 of the sensor's counts at its most
+// sensitive setting, which is 15 x 0.0042 = 0.063 lux on the sensor
+// (test_sensor). Through the metering angle that is a scene of EV
+// log2(0.063 x 38.01) = log2(2.395) = 1.26.
+void test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_3(void) {
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 1.26f, evFromLux(0.063f, 0.0f));
 }
 
 void test_calibration_shifts_the_ev_by_its_stops(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.5f, evFromLux(862.0f, 0.5f));
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(862.0f, -1.0f));
-}
-
-// Vishay's datasheet (rev 1.8) gives the sensor a dark offset of 3 counts at its
-// most sensitive setting, 0.0042 lux a count. Under about 15 counts (0.06 lux)
-// that offset is more than a third of a stop of the reading.
-void test_light_under_the_sensors_floor_is_too_dark(void) {
-  TEST_ASSERT_TRUE(tooDark(0.0f));
-  TEST_ASSERT_TRUE(tooDark(0.05f));
-  TEST_ASSERT_FALSE(tooDark(0.07f));
-  TEST_ASSERT_FALSE(tooDark(862.0f));
 }
 
 int main(void) {
@@ -502,8 +494,7 @@ int main(void) {
   RUN_TEST(test_a_pinhole_aperture_gets_shutter_speeds_like_any_other);
   RUN_TEST(test_one_lux_through_the_metering_angle_reads_ev_5_25);
   RUN_TEST(test_a_sunny_scene_through_the_metering_angle_reads_ev_15);
-  RUN_TEST(test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_2);
+  RUN_TEST(test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_3);
   RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
-  RUN_TEST(test_light_under_the_sensors_floor_is_too_dark);
   return UNITY_END();
 }

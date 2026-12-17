@@ -11,7 +11,6 @@
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
 
-#include <Adafruit_VEML7700.h>
 #include <U8g2lib.h>
 
 #include "display.h"
@@ -36,9 +35,18 @@ const uint8_t kSettingsButton = D7;
 const uint8_t kPowerSwitch = D9;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
-Adafruit_VEML7700 sensor;
-bool sensorFound = false;
 Preferences memory;  // the board's flash, which keeps its contents with no battery
+
+// The sensor is spoken to directly, with no library between: a command code,
+// and a 16-bit word with its low byte first. What is sent to it, and what its
+// counts mean, are in lib/sensor. Answers whether the sensor took it.
+bool writeSensor(const SensorWrite& write) {
+  Wire.beginTransmission(kSensorAddress);
+  Wire.write(write.command);
+  Wire.write(lowByte(write.word));
+  Wire.write(highByte(write.word));
+  return Wire.endTransmission() == 0;
+}
 
 Knob knob;
 volatile int turned = 0;  // clicks of the knob not yet acted on
@@ -90,13 +98,26 @@ class Board final : public Parts {
     return now;
   }
 
-  bool hasSensor() override { return sensorFound; }
-  // The sensor library steps the sensor's sensitivity itself and answers only
-  // when it has the light, which takes a few seconds in the dark.
-  void beginReading() override { lux_ = sensor.readLux(VEML_LUX_AUTO); }
-  bool readingReady(float& lux) override {
-    lux = lux_;
-    return true;
+  // There is a sensor if something answers at its address, asked each time.
+  bool hasSensor() override {
+    Wire.beginTransmission(kSensorAddress);
+    return Wire.endTransmission() == 0;
+  }
+  bool setSensor(Sensitivity sensitivity) override {
+    bool taken = true;
+    for (const SensorWrite& write : writesToSet(sensitivity)) taken &= writeSensor(write);
+    return taken;
+  }
+  // The sensor is read in the same exchange as it is asked, with no stop
+  // between: two bytes, the low one first. Fewer is no answer.
+  bool sensorCounts(uint16_t& counts) override {
+    Wire.beginTransmission(kSensorAddress);
+    Wire.write(kSensorCountsCommand);
+    Wire.endTransmission(false);
+    bool answered = Wire.requestFrom(kSensorAddress, static_cast<uint8_t>(2)) == 2;
+    uint8_t low = Wire.read();
+    counts = word(Wire.read(), low);
+    return answered;
   }
 
   void show(const ScreenText& text) override {
@@ -116,7 +137,7 @@ class Board final : public Parts {
     detachInterrupt(digitalPinToInterrupt(kKnobA));
     detachInterrupt(digitalPinToInterrupt(kKnobB));
     oled.setPowerSave(1);
-    if (sensorFound) sensor.enable(false);
+    writeSensor(kSensorShutDown);
 
     // A control wakes the board by joining its pin to GND.
     uint64_t wakers = 0;
@@ -149,9 +170,6 @@ class Board final : public Parts {
     esp_sleep_enable_ext0_wakeup(powerSwitch, order.switchedOff ? HIGH : LOW);
     esp_deep_sleep_start();
   }
-
- private:
-  float lux_ = 0;
 };
 
 Board board;
@@ -171,7 +189,6 @@ void setup() {
 
   Wire.begin();
   oled.begin();
-  sensorFound = sensor.begin();
   memory.begin("lightmeat");
 
   attachInterrupt(digitalPinToInterrupt(kKnobA), onKnobTurn, CHANGE);

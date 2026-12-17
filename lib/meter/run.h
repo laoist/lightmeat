@@ -6,6 +6,7 @@
 #include "input.h"
 #include "meter.h"
 #include "screen.h"
+#include "sensor.h"
 
 // Runs the meter: the order of waking, taking a reading, storing and sleeping,
 // and what each control does meanwhile. It is the one piece of lib/ that calls
@@ -32,10 +33,13 @@ class Parts {
   virtual ControlStates controls() = 0;
 
   virtual bool hasSensor() = 0;
-  // A reading may take seconds. It is ready when readingReady answers true and
-  // gives the light on the sensor.
-  virtual void beginReading() = 0;
-  virtual bool readingReady(float& lux) = 0;
+  // The sensor's gain and integration time are set, which starts its counting
+  // afresh, and its counts are read as they then stand. What to set, how long
+  // to rest the sensor before its counts are those of the new sensitivity, and
+  // what light they make, are the meter's to say (lib/sensor). Each answers
+  // false if the sensor did not answer, and sensorCounts then gives nothing.
+  virtual bool setSensor(Sensitivity sensitivity) = 0;
+  virtual bool sensorCounts(uint16_t& counts) = 0;
 
   virtual void show(const ScreenText& text) = 0;
 
@@ -67,6 +71,15 @@ class Run {
  private:
   void beginReading(uint32_t nowMs);
   void readForDiagnostics(uint32_t nowMs);
+  // What a look finds of the light being taken from the sensor.
+  enum class Taking {
+    UnderWay,  // the sensor is resting, or has been set to another sensitivity
+    Over,      // the meter has the light
+    NoAnswer,  // the sensor did not answer
+  };
+  void beginSensorReading();
+  void setSensor();
+  Taking takeFromSensor(uint32_t nowMs, float& lux);
   void spendPresses(const ControlStates& now);
   void store();
   void sleep(const ControlStates& now);
@@ -85,4 +98,10 @@ class Run {
   uint32_t readingBeganMs_;
   bool lightBegun_;   // a reading for the diagnostics screen is in progress
   uint32_t lightMs_;  // when the last of them came in, or found no sensor
+  // The light being taken from the sensor: for a reading, or for the
+  // diagnostics screen. Only one is ever under way.
+  SensorReading sensorReading_;
+  bool sensorSet_;  // the sensor took the sensitivity it was last set to
+  bool resting_;    // and its rest there has begun
+  uint32_t restBeganMs_;
 };

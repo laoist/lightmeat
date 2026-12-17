@@ -1034,7 +1034,8 @@ void test_the_diagnostics_screen_counts_the_knobs_clicks_from_when_it_was_opened
 // edge between two ways of writing it, so the light here is 215 lux, which is
 // EV 13.0 as well: 215 x 38.01 = 8172, and 2^13 = 8192. With three tenths of
 // a stop of calibration it is EV 13.3. The meter calls anything
-// under 0.06 lux too dark.
+// under 0.063 lux too dark, which is 15 of the sensor's counts at its most
+// sensitive setting (test_sensor).
 //
 // These readings are the screen's own. The held reading stays as it was: here
 // there is none, before and after, and the main screen still shows "--".

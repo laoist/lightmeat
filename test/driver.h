@@ -34,9 +34,17 @@ inline void driverFailed(const std::string& why);
 struct FakeParts final : Parts {
   ControlStates now{};  // as the controls are held; clicks wait until looked at
   bool sensor = true;
-  bool sensorBusy = false;
+  bool sensorDeaf = false;  // it is there, and does not take what it is set to
+  // The light on the sensor, which the fake sensor counts as an ideal one
+  // would (countsFor, in lib/sensor). A new fake's is sunny 16: 862.0 lux is
+  // EV 15 behind the 30 degree tube (test_exposure works the sum), and a
+  // reading of it is over at the first sensitivity.
+  float lux = 862.0f;
+  std::vector<Sensitivity> sensitivities;  // each one the sensor was set to, in order
+  // How many of those were where a reading starts, gain 1/8 and 100 ms
+  // (Vishay's application note, document 84323, page 20). In a steady light
+  // that is once a reading.
   int readingsBegun = 0;
-  float lux = 0;
   ScreenText shown;
   int shows = 0;
   std::vector<uint8_t> memory;
@@ -50,10 +58,20 @@ struct FakeParts final : Parts {
     return looked;
   }
   bool hasSensor() override { return sensor; }
-  void beginReading() override { readingsBegun++; }
-  bool readingReady(float& out) override {
-    out = lux;
-    return !sensorBusy;
+  bool setSensor(Sensitivity sensitivity) override {
+    if (!sensor || sensorDeaf) return false;
+    sensitivities.push_back(sensitivity);
+    if (sensitivity == Sensitivity{Gain::Eighth, IntegrationTime::Ms100}) readingsBegun++;
+    return true;
+  }
+  // A sensor that has gone since it was set does not answer.
+  bool sensorCounts(uint16_t& counts) override {
+    if (sensitivities.empty()) {
+      driverFailed("the sensor's counts were taken before it was set");
+      return false;
+    }
+    counts = countsFor(lux, sensitivities.back());
+    return sensor;
   }
   void show(const ScreenText& text) override {
     shown = text;
@@ -102,6 +120,25 @@ inline const ControlStates kAllClosed = closed(
 
 const uint32_t kLookMs = 10;    // the controls are looked at this often, as the board's loop does
 const uint32_t kPressMs = 100;  // how long a press lasts, and how long after it nothing is touched
+
+// How long a reading takes on the fake parts, from the look that begins it to
+// the look that has it, by the times in Vishay's application note (document
+// 84323, pages 3, 4 and 15; test_sensor works them): the sensor is rested for
+// 2.5 ms and 1.3 integration times after each change, which is 132.5 ms at
+// 100 ms and, with the clock's own millisecond, 134. The rest is counted from
+// the look after the sensor is set, 10 ms on, and the first look 134 ms after
+// that is 140 ms after it. So counts are taken 150 ms after the sensor is set.
+//
+// In ordinary light, 54 to 5400 lux or so, the first counts are the reading.
+const uint32_t kReadingMs = 150;
+// In the dark, under 0.84 lux, the sensor is set seven times: four gains at
+// 100 ms, and then 200, 400 and 800 ms, whose rests of 262.5, 522.5 and
+// 1042.5 ms are seen at 270, 530 and 1050.
+// 4 x 150 + (10 + 270) + (10 + 530) + (10 + 1050) = 2480.
+const uint32_t kDarkReadingMs = 2480;
+// A press of a button counts at the third look at it: it has to have stayed
+// pressed for 20 ms (lib/input). So a reading begins 30 ms into a press.
+const uint32_t kPressCountsMs = 30;
 
 // A meter run on the fake parts, and its clock. What is run is a Run or a
 // Chip: RunDriver and ChipDriver, below. A test keeps the parts, to set the

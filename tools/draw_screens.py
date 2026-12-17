@@ -75,7 +75,7 @@ FASTEST_SPEED_OPEN = MAIN_SCREEN + [
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
-# EV 3.0 and 0.1 is EV 1.9. Under 0.06 lux, which is EV 1.2, the meter says
+# EV 3.0 and 0.1 is EV 1.9. Under 0.063 lux, which is EV 1.3, the meter says
 # "too dark".
 #
 # Each picture: its file's name, what it is in a sentence, how many times
@@ -127,16 +127,16 @@ PICTURES = [
     ("messages", "The five things the main screen can say in place of a result.", 2, [
         (MAIN_SCREEN,
          [("large", "No reading yet", "Press the reading button.")]),
-        (MAIN_SCREEN + ["sensor busy", "read"],
-         [("large", "A reading is being taken", "Wait. In the dark it takes about 4 seconds.")]),
-        (MAIN_SCREEN + ["sensor none", "read"],
+        (MAIN_SCREEN + ["hold read"],
+         [("large", "A reading is being taken", "Wait. In the dark it takes about 2.5 seconds.")]),
+        (MAIN_SCREEN + ["sensor none", "hold read"],  # it says so for a second and a half
          [("large", "No sensor was found", "Check the sensor's wiring.")]),
         (MAIN_SCREEN + ["sensor 0.01", "read"],
          [("large", "Too dark to read", "The scene is darker than the sensor can read.")]),
         # f/512 by night: 19 hours as metered, which Acros II's half a stop makes
         # 27. f/256 does not get there: behind the 30 degree tube the darkest scene
-        # the meter reads is about EV 1.2, which at f/256 is 8 hours as metered and 11
-        # with the half stop.
+        # the meter reads is about EV 1.3, which at f/256 is 7.6 hours as metered and
+        # 10.7 with the half stop.
         (MAIN_SCREEN + ["turn 36", "sensor 0.1", "read"],
          [("large", "Over 24 hours", "The time is longer than the meter gives.")]),
     ]),

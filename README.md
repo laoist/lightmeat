@@ -118,8 +118,9 @@ a film holds [its maker's figures as points](docs/adr/0007-a-film-holds-its-make
 why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-way.md),
 why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md),
 how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md),
-why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md)
-and why [the power switch does not cut the battery off](docs/adr/0006-the-power-switch-is-read-by-the-firmware.md).
+why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md),
+why [the power switch does not cut the battery off](docs/adr/0006-the-power-switch-is-read-by-the-firmware.md)
+and why [the meter takes its reading by its own rule](docs/adr/0008-the-meter-takes-its-reading-by-its-own-rule.md), with no sensor library.
 
 ## Contributing
 

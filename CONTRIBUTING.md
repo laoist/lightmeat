@@ -223,22 +223,25 @@ maker's figures.
 ## Raising a version
 
 Every version the build uses is exact: the libraries and the board's platform
-in `platformio.ini`, including the libraries that others bring with them, and
-PlatformIO and Emscripten in the workflows. A build today and a build next year
-fetch the same things.
+in `platformio.ini`, and PlatformIO and Emscripten in the workflows. A library
+that brings others with it has those named there too, so that they are exact
+as well; none does today. A build today and a build next year fetch the same
+things.
 
-That is on purpose. A reading passes through the sensor library, which turns
-the sensor's counts into lux, so a newer version of it could move every
-calibrated meter without a line of this repo changing.
+That is on purpose: a newer library or platform could change what a built
+meter does without a line of this repo changing. How a reading is taken is not
+among what they can change. That is the project's own code, in `lib/sensor`,
+written from the sensor maker's papers, and no sensor library is used.
 
 To raise one:
 
 1. Raise one version at a time, in a commit of its own, and say why in it.
 2. Run `tools/check.sh --all`.
-3. For the sensor library, or the board's platform, read what changed in it
-   first. If it touches how light is read, the calibration has to be checked
-   again on a built meter ([`docs/research/calibration.md`](docs/research/calibration.md)),
-   and the commit says so.
+3. For the board's platform, read what changed in it first. It carries the
+   code that speaks to the sensor and the screen over their two wires. If that
+   has changed, a reading has to be checked again on a built meter
+   ([`docs/research/calibration.md`](docs/research/calibration.md)), and the
+   commit says so.
 
 ## A commit's title
 

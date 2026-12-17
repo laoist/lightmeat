@@ -5,6 +5,7 @@
 
 #include "scales.h"
 #include "screen_text.h"
+#include "sensor.h"
 
 // What the firmware's build is known by: a short text that the build gives
 // (tools/commit.py). For most builds it is the commit, as a short hash, which

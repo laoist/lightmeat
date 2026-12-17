@@ -60,14 +60,14 @@ Films whose maker prints a formula with no end to it never show "R?": Ilford's, 
 
 ### When there is no result
 
-![The five things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 4 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
+![The five things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
 
 | The screen says | What it means | What to do |
 |---|---|---|
 | "--" | No reading has been taken yet | Press the reading button |
-| "..." | A reading is being taken. In the dark it takes about 4 seconds | Wait. The controls do nothing meanwhile |
+| "..." | A reading is being taken. In the dark it takes about two and a half seconds | Wait. The controls do nothing meanwhile |
 | "no sensor" | The sensor was not found. It shows for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
-| "too dark" | The scene is darker than the sensor can read reliably: under about EV 1.2 at ISO 100 | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference. A meter built with the [45° tube](build.md#the-tube) reads about a stop darker |
+| "too dark" | The scene is darker than the sensor can read reliably: under about EV 1.3 at ISO 100 | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference. A meter built with the [45° tube](build.md#the-tube) reads about a stop darker |
 | "too long" | The corrected time is over 24 hours | Set a wider aperture, a higher rated ISO or less compensation |
 
 ## A locked camera
@@ -196,7 +196,7 @@ While the row is open, the EV of the held reading shows at the top right, and no
 
 The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting.
 
-- **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about 4 seconds, and the last one stays until the next is in. "..." stands there until the first is in, "no sensor" when no sensor was found, and "too dark" in the EV's place when the light is darker than the sensor reads reliably.
+- **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about two and a half seconds, and the last one stays until the next is in. "..." stands there until the first is in, "no sensor" when no sensor was found, and "too dark" in the EV's place when the light is darker than the sensor reads reliably.
 - **Each control**, with a star after its name while it is closed and a dash while it is open. "Read" is the reading button, "Settings" the settings button and "Push" the push of the knob. "A" and "B" are the knob's two turning contacts, which close one after the other as it is turned and are both open while it rests in a click.
 - **The clicks turned**, at the right of the knob's line, since the screen opened. A click on adds one and a click back takes one away, as far as 99 either way.
 - **What woke the meter**, at the bottom: "power-up" when the battery was joined or the board reset, "switch" for the power switch, "Read" for the reading button, "knob" for the knob, and "timer" when the meter woke by itself, which it does after every control was held closed as it slept.

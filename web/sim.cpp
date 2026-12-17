@@ -14,12 +14,12 @@
 #include "chip.h"
 #include "display.h"
 #include "exposure.h"
+#include "sensor.h"
 
 namespace {
 
 class Page final : public Parts {
  public:
-  uint32_t nowMs = 0;
   ControlStates now{};  // what the page last said the controls were doing
   float sceneEv = 15.0f;
   ScreenText screen;    // as last shown
@@ -28,15 +28,18 @@ class Page final : public Parts {
   ControlStates controls() override { return now; }
 
   bool hasSensor() override { return true; }
-  // The real sensor steps through its sensitivities, which takes longer the
-  // darker it is. These times are a rough stand-in for that.
-  void beginReading() override {
-    readingDoneMs_ = nowMs + (sceneEv < 2.0f ? 4000 : sceneEv < 6.0f ? 1500 : 400);
+  // The page's sensor is a stand-in for the real one's counts, so the meter
+  // takes the light here as it does on the board: by the sensor maker's rule,
+  // a sensitivity at a time, each rested by the meter's clock (lib/sensor).
+  bool setSensor(Sensitivity sensitivity) override {
+    sensitivity_ = sensitivity;
+    return true;
   }
-  bool readingReady(float& lux) override {
-    // The light an ideal sensor and tube would see for that scene.
-    lux = std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f));
-    return nowMs >= readingDoneMs_;
+  bool sensorCounts(uint16_t& counts) override {
+    // The light an ideal tube would put on the sensor for that scene, as an
+    // ideal sensor would count it.
+    counts = countsFor(std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)), sensitivity_);
+    return true;
   }
 
   void show(const ScreenText& text) override {
@@ -58,7 +61,7 @@ class Page final : public Parts {
   void sleep(const SleepOrder&) override {}
 
  private:
-  uint32_t readingDoneMs_ = 0;
+  Sensitivity sensitivity_{};    // as the sensor was last set
   std::vector<uint8_t> stored_;  // what the board's memory holds
 };
 
@@ -93,7 +96,6 @@ EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPus
   // would have used up some of the switch-on picture's time, or all of it.
   static uint32_t firstMs = nowMs;
   nowMs -= firstMs;
-  page.nowMs = nowMs;
   // Each by its name, so that no two can be swapped unseen. The page's knob
   // is never left between clicks, so its turning contacts stay open.
   page.now = ControlStates{};

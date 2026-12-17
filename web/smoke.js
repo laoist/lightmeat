@@ -75,7 +75,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   setScene(15);
   run(10, 0, 0, 6);
   run(150, 1);
-  shows('...', 'while the sensor is busy');
+  shows('...', 'while the reading is taken');
   run(600);
   shows('f/16, 1/125', 'after a reading');
 
@@ -136,14 +136,15 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(300);
   shows(before, 'the knob wakes the meter, which shows its screen at once and changes nothing');
 
-  // A dark scene, which takes the sensor about 4 seconds: EV 1.5, since under
-  // about EV 1.2 the meter says "too dark" and gives no result.
+  // A dark scene, which takes the meter about two and a half seconds to read,
+  // as it goes through the sensor's sensitivities: EV 1.5, since under about
+  // EV 1.3 the meter says "too dark" and gives no result.
   run(61000);
   setScene(1.5);
   run(150, 1);
-  run(1000);
+  run(2000);
   shows('...', 'the reading button wakes the meter and starts a reading');
-  run(4000);
+  run(1000);
   assert.ok(!screen().includes('...') && !screen().includes('--') && !screen().includes('too dark'),
             `a result after the reading: got "${screen()}"`);
 

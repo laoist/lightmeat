@@ -69,7 +69,6 @@ void test_switched_on_it_shows_the_switch_on_picture_for_a_second_and_then_the_m
 void test_woken_from_sleep_it_never_shows_the_switch_on_picture(void) {
   for (Woke woke : {Woke::OtherControl, Woke::Timer, Woke::ReadingButton}) {
     FakeParts parts;
-    parts.sensorBusy = true;
     RunDriver run(parts);
     run.start(woke);
     TEST_ASSERT_FALSE(parts.shown.mark);
@@ -139,13 +138,14 @@ void test_a_click_or_the_settings_button_while_the_switch_on_picture_shows_ends_
 // sensor is EV 15 behind the 30 degree tube, since 2^15 / 38.01 = 862.0
 // (test_exposure works the sum), and ISO 100 film at f/8, where a new meter
 // is, wants 1/500.
-// The reading is over 0.4 s after switching on and the meter left alone from
-// then, so it is awake for 60 seconds more, and nothing happens at 1 s, when
-// the picture would have ended by itself.
+// The press counts 30 ms after it begins and the reading takes 150 ms from
+// then (test/driver.h), so it is over 80 ms after the 100 ms press, which is
+// 0.47 s after switching on. The meter is left alone from then, so it is awake
+// for 60 seconds more, and nothing happens at 1 s, when the picture would have
+// ended by itself.
 void test_the_reading_button_while_the_switch_on_picture_shows_ends_it_and_takes_the_reading(void) {
   FakeParts parts;
   parts.lux = 862.0f;
-  parts.sensorBusy = true;
   RunDriver run(parts);
   run.start(Woke::PowerSwitch);
   holdFor(run, kUntouched, 290);
@@ -156,8 +156,9 @@ void test_the_reading_button_while_the_switch_on_picture_shows_ends_it_and_takes
   TEST_ASSERT_FALSE(parts.shown.mark);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
 
-  parts.sensorBusy = false;
-  holdFor(run, kUntouched, 60000);
+  holdFor(run, kUntouched, kPressCountsMs + kReadingMs - 100);
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  holdFor(run, kUntouched, 59990);
   TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
   TEST_ASSERT_FALSE(parts.asleep);
   holdFor(run, kUntouched, 20);
@@ -310,11 +311,9 @@ void test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_bac
   TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
 
   parts.lux = 862.0f;
-  parts.sensorBusy = true;
-  pressReadingButton(run);
+  holdFor(run, kReadingButtonDown, 100);
   TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topRight.c_str());
-  parts.sensorBusy = false;
   holdFor(run, kUntouched, 100);
   TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
@@ -390,8 +389,16 @@ void test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click(v
 }
 
 // Sunny 16: 862.0 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
-// 1/125. Until the sensor has it, the result shows "...".
-void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(void) {
+// 1/125. Until the meter has the light, the result shows "...".
+//
+// The meter takes the light by the sensor maker's rule (lib/sensor, and
+// test_sensor for its figures): it sets the sensor to gain 1/8 and 100 ms,
+// rests it, and takes its counts, which in this light are the reading. The
+// press counts at its third look, 30 ms in, and the sensor is set at that
+// look. Its rest is 2.5 ms and 1.3 integration times, 132.5 ms, which is 134
+// by the meter's clock, and is counted from the look after: so the counts are
+// not taken 140 ms after the sensor is set, and are taken at 150.
+void test_the_reading_button_takes_a_reading_which_shows_dots_until_the_sensor_has_rested(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
@@ -399,26 +406,134 @@ void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(
   TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 
   parts.lux = 862.0f;
-  parts.sensorBusy = true;
-  holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kUntouched, 2600);
-  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  holdFor(run, kReadingButtonDown, 20);
+  TEST_ASSERT_EQUAL(0, parts.sensitivities.size());
+  run.look();
+  TEST_ASSERT_EQUAL(1, parts.sensitivities.size());
+  TEST_ASSERT_TRUE(parts.sensitivities[0] == (Sensitivity{Gain::Eighth, IntegrationTime::Ms100}));
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+
+  holdFor(run, kUntouched, 140);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
 
-  parts.sensorBusy = false;
   run.look();
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(1, parts.sensitivities.size());
 }
 
-// The board waits on its sensor and counts the knob's clicks meanwhile. A click
-// of the push is missed then, so the turns are dropped too.
+// In the dark the rule goes through seven sensitivities before it has the
+// light: the four gains at 100 ms, and then 200, 400 and 800 ms at gain 2.
+// Each is rested before its counts are taken, the longer times for longer:
+// 150 ms from one being set to the next for each of the first four, then 280,
+// 540 and 1060 (test/driver.h works them), which is 2480 ms, about two and a
+// half seconds. The result shows "..." all the while.
+//
+// 0.5 lux is under the 0.84 lux that 100 counts at gain 2 and 400 ms come to,
+// so it is read at 800 ms. It is not too dark, so there is a result.
+void test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+
+  parts.lux = 0.5f;
+  holdFor(run, kReadingButtonDown, 30);
+  holdFor(run, kUntouched, 2470);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(7, parts.sensitivities.size());
+
+  run.look();
+  const Sensitivity kSeven[] = {
+      {Gain::Eighth,  IntegrationTime::Ms100},
+      {Gain::Quarter, IntegrationTime::Ms100},
+      {Gain::One,     IntegrationTime::Ms100},
+      {Gain::Two,     IntegrationTime::Ms100},
+      {Gain::Two,     IntegrationTime::Ms200},
+      {Gain::Two,     IntegrationTime::Ms400},
+      {Gain::Two,     IntegrationTime::Ms800},
+  };
+  TEST_ASSERT_EQUAL(7, parts.sensitivities.size());
+  for (int nth = 0; nth < 7; nth++) TEST_ASSERT_TRUE(parts.sensitivities[nth] == kSeven[nth]);
+  const std::string result = parts.shown.large;
+  TEST_ASSERT_TRUE(result != "..." && result != "--" && result != "too dark");
+}
+
+// Fewer than 15 counts at the most sensitive setting are too dark to read
+// (test_sensor): 0.05 lux is 0.05 / 0.0042 = 12 of them. The meter says so
+// once it has been through the seven sensitivities, and not before.
+void test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+
+  parts.lux = 0.05f;
+  holdFor(run, kReadingButtonDown, kPressCountsMs);
+  holdFor(run, kUntouched, kDarkReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("too dark", parts.shown.large.c_str());
+}
+
+// A sensor that stops answering while a reading is taken, as when a wire comes
+// off, fails the reading as a missing one does: "no sensor" for a second and a
+// half from when it did not answer, and no result. The reading before is kept:
+// sunny 16 at f/16 and ISO 100 is 1/125.
+//
+// The second reading is of a dim light. Its press counts 30 ms in, and the
+// sensor's counts are first asked for 150 ms after that (test/driver.h), which
+// is 80 ms after the 100 ms the button is held for. The sensor is gone by then.
+void test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  parts.lux = 0.5f;
+  holdFor(run, kReadingButtonDown, 100);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  parts.sensor = false;
+  holdFor(run, kUntouched, kPressCountsMs + kReadingMs - 100 - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+
+  holdFor(run, kUntouched, 1490);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(1, static_cast<int>(parts.sensitivities.size()) - 1);  // set once for each reading
+}
+
+// A sensor that is there and does not take what it is set to is no better: it
+// would go on counting at the sensitivity it had, and its counts would be
+// read as if at another. The reading fails at the next look, as "no sensor".
+void test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor(void) {
+  FakeParts parts;
+  parts.sensorDeaf = true;
+  RunDriver run(parts);
+  powerUp(run);
+
+  holdFor(run, kReadingButtonDown, kPressCountsMs);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  holdFor(run, kUntouched, 1490);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+}
+
+// While a reading is taken the controls are looked at and do nothing, and
+// turns made then are dropped, not kept for later. The reading here is a slow
+// one, in a dim light of 0.5 lux: it is over 2480 ms after the press counts,
+// which is 30 ms after it begins.
 void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.lux = 862.0f;
-  parts.sensorBusy = true;
+  parts.lux = 0.5f;
   holdFor(run, kReadingButtonDown, 100);
 
   turn(run, 3);
@@ -428,11 +543,14 @@ void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_a
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
 
-  // Two more clicks, not looked at until the sensor is done.
+  // Two more clicks, handed over at the look that ends the reading: 1210 ms
+  // have gone since the press began.
+  holdFor(run, kUntouched, kPressCountsMs + kDarkReadingMs - 1210 - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   parts.now = kUntouched;
   parts.now.knobClicks = 2;
-  parts.sensorBusy = false;
   run.look();
+  TEST_ASSERT_TRUE(parts.shown.large != "...");
   TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 
@@ -453,12 +571,11 @@ void test_a_reading_puts_the_knob_back_on_the_set_value(void) {
   click(run);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
 
-  parts.sensorBusy = true;
   holdFor(run, kReadingButtonDown, 100);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
-  parts.sensorBusy = false;
   holdFor(run, kUntouched, 100);
+  TEST_ASSERT_TRUE(parts.shown.large != "...");
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
 
   turn(run, 1);
@@ -469,28 +586,30 @@ void test_a_reading_puts_the_knob_back_on_the_set_value(void) {
 // A push of the knob that began before a reading was over does nothing once
 // it is: a click then would move the knob off the set value again. On the
 // compensation the screen would show "0.0", and the highlight would be there.
+//
+// A reading in this light takes 150 ms from the press that begins it counting,
+// which is 30 ms after that press begins (test/driver.h).
 void test_a_push_of_the_knob_that_began_before_a_reading_was_over_does_nothing(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
 
-  // Pushed before the reading button, and both let go while the reading is taken.
-  parts.sensorBusy = true;
+  // Pushed before the reading button, and both let go while the reading is
+  // taken: 120 ms after the reading button's press counts.
   holdFor(run, kKnobPushed, 60);
   holdFor(run, kBothPressed, 150);
-  holdFor(run, kUntouched, 100);
-  parts.sensorBusy = false;
-  holdFor(run, kUntouched, 500);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(run, kUntouched, 600);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
   TEST_ASSERT_EQUAL_STRING("", parts.shown.middleRight.c_str());
 
   // Pushed while the reading is taken, and let go after it.
-  parts.sensorBusy = true;
   holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kKnobPushed, 100);
-  parts.sensorBusy = false;
-  holdFor(run, kKnobPushed, 100);
+  holdFor(run, kKnobPushed, 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(run, kKnobPushed, 190);
+  TEST_ASSERT_TRUE(parts.shown.large != "...");
   holdFor(run, kUntouched, 100);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
@@ -517,22 +636,21 @@ void test_the_settings_button_does_nothing_while_a_reading_is_taken(void) {
   RunDriver run(parts);
   powerUp(run);
 
-  // Pressed and let go while the reading is taken.
-  parts.sensorBusy = true;
+  // Pressed and let go while the reading is taken: it is over 180 ms after the
+  // reading button's press begins (test/driver.h), and the settings button is
+  // let go at 150.
   holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kSettingsButtonDown, 200);
-  holdFor(run, kUntouched, 100);
-  parts.sensorBusy = false;
-  holdFor(run, kUntouched, 400);
+  holdFor(run, kSettingsButtonDown, 50);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(run, kUntouched, 500);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
 
   // Pressed while the reading is taken, and kept pressed until long after it.
-  parts.sensorBusy = true;
   holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kSettingsButtonDown, 100);
-  parts.sensorBusy = false;
-  holdFor(run, kSettingsButtonDown, 3700);
+  holdFor(run, kSettingsButtonDown, 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(run, kSettingsButtonDown, 3790);
   holdFor(run, kUntouched, 100);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
@@ -723,16 +841,19 @@ void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
 
-// A reading in the dark takes seconds. They do not count towards sleeping.
+// A reading in the dark takes about two and a half seconds. They do not count
+// towards sleeping. In 0.5 lux the reading is over 2480 ms after the press
+// counts, which is 30 ms after it begins (test/driver.h).
 void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.sensorBusy = true;
+  parts.lux = 0.5f;
   holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kUntouched, 4690);
-  parts.sensorBusy = false;
+  holdFor(run, kUntouched, kPressCountsMs + kDarkReadingMs - 100 - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   run.look();
+  TEST_ASSERT_TRUE(parts.shown.large != "...");
 
   holdFor(run, kUntouched, 59990);
   TEST_ASSERT_FALSE(parts.asleep);
@@ -766,9 +887,8 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
   powerUp(run);
   turn(run, 6);
   parts.lux = 862.0f;
-  holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kKnobPushed, 100);
-  holdFor(run, kUntouched, 100);
+  pressReadingButton(run);
+  click(run);
   turn(run, 4);
   ScreenText before = parts.shown;
   TEST_ASSERT_EQUAL_STRING("+1.3", before.middleRight.c_str());
@@ -850,22 +970,21 @@ void test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensati
   TEST_ASSERT_EQUAL_STRING("+0.7", parts.shown.middleRight.c_str());
 }
 
-// The press that woke it does nothing more, however long it lasts. Here the
-// reading is a slow one, as in the dark: the sensor has it 3 seconds after the
-// wake, and the button is kept pressed for 2 seconds more.
+// The press that woke it does nothing more, however long it lasts. The sensor
+// is set as the meter wakes, and the meter has the light 150 ms later
+// (test/driver.h). The button is kept pressed for 5 seconds.
 void test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press(void) {
   FakeParts parts;
   parts.lux = 862.0f;
-  parts.sensorBusy = true;
   parts.now = kReadingButtonDown;
   RunDriver run(parts);
   run.start(Woke::ReadingButton);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
 
-  holdFor(run, kReadingButtonDown, 3000);
-  parts.sensorBusy = false;
-  holdFor(run, kReadingButtonDown, 2000);
+  holdFor(run, kReadingButtonDown, kReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  holdFor(run, kReadingButtonDown, 5000);
   holdFor(run, kUntouched, 100);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());  // f/8: two stops from f/16's 1/125
@@ -1246,8 +1365,7 @@ void test_on_the_diagnostics_screen_the_settings_button_is_shown_and_leaves(void
 // The reading button pressed in the same moment as the settings button, on
 // the diagnostics screen, is still only shown: the settings button leaves, and
 // no reading of the meter's own is taken, though the screen is gone by the
-// time the press is acted on. On the board the two need only be pressed while
-// the sensor is busy to be seen in the same look. Nor is one taken when the
+// time the press is acted on. Nor is one taken when the
 // reading button is pressed in the same moment as the push of the knob that
 // opens the screen. The screen's own first reading is the only one begun each
 // time, and the main screen still shows "--".
@@ -1266,7 +1384,6 @@ void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened
   TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 
-  parts.sensorBusy = true;
   holdFor(run, closed({&ControlStates::readingButton, &ControlStates::knobPush}), 100);
   TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
@@ -1285,21 +1402,31 @@ void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened
 // in. The last light stays on the screen until the next arrives, and nothing
 // says that a reading is under way.
 //
-// 215 lux is EV 13, a quarter of the 862.0 lux that is EV 15, and 26.9 lux
-// is EV 10. A reading in the dark takes about 4 seconds: the light before it
-// stays until it is in, the controls are shown all the while, and the next
-// begins a second after it came in. 0.03 lux is too dark.
+// 215 lux is EV 13, a quarter of the 862.0 lux that is EV 15, and is read at
+// the first sensitivity, 150 ms after the sensor is set (test/driver.h). The
+// screen opens as the push of the knob counts, 30 ms in.
+//
+// 26.9 lux is EV 10. It is 50 counts at gain 1/8 and 100 at gain 1/4, by the
+// 0.5376 and 0.2688 lux a count of those gains, and 100 counts are too few:
+// so it is read at the third sensitivity, gain 1, 450 ms after the first is
+// set. The light before it stays until it is in.
+//
+// 0.03 lux is 7 counts at the most sensitive setting, which is too dark, and
+// takes the 2480 ms of a reading in the dark. The controls are shown all the
+// while, and the next reading begins a second after it came in.
 void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_reading(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
   parts.lux = 215.0f;
-  parts.sensorBusy = true;
-  openDiagnostics(run);
+  pressSettingsButton(run);
+  turnTo(run, "Diagnostics");
+  holdFor(run, kKnobPushed, kPressCountsMs);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
-  parts.sensorBusy = false;
+  holdFor(run, kUntouched, kReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   run.look();
   TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
@@ -1309,21 +1436,21 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   run.look();  // a second after it came in
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  holdFor(run, kUntouched, 3 * kReadingMs - 10);
   TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   run.look();
   TEST_ASSERT_EQUAL_STRING("26.9 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
 
   parts.lux = 0.03f;
-  parts.sensorBusy = true;
   holdFor(run, kUntouched, 1000);
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
-  holdFor(run, kReadingButtonDown, 3990);
+  holdFor(run, kReadingButtonDown, kDarkReadingMs - 10);
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("26.9 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
-  parts.sensorBusy = false;
   run.look();
   TEST_ASSERT_EQUAL_STRING("0.03 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("too dark", parts.shown.topRight.c_str());
@@ -1337,9 +1464,15 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
 // words the meter has for it, for as long as it shows and not for the second
 // and a half a reading of the meter's own says it. No reading is begun. The
 // parts are asked again each second whether there is a sensor, so one that
-// turns up is read. The board itself answers as it found things when it
-// started, so there a sensor joined later shows once the meter is switched
-// off and on.
+// turns up is read: its reading begins within a second and is in 150 ms
+// later.
+//
+// One that stops answering while it is being read is said to be missing too.
+// The light is made dim, so that two seconds on one of the screen's readings is
+// certainly under way: any reading of the light before is over within 150 ms,
+// the next begins a second after that, and in the dark it takes two and a half
+// seconds. The sensor is taken away then, and its counts are next asked for
+// within the longest rest, about a second.
 void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows(void) {
   FakeParts parts;
   parts.sensor = false;
@@ -1356,8 +1489,16 @@ void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_s
 
   parts.sensor = true;
   parts.lux = 215.0f;
-  holdFor(run, kUntouched, 1010);
+  holdFor(run, kUntouched, 1000 + kReadingMs);
   TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
+
+  parts.lux = 0.5f;
+  holdFor(run, kUntouched, 2000);
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
+  parts.sensor = false;
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
 }
 
 // Leaving the diagnostics screen stops its readings: none is begun for the 5
@@ -1366,6 +1507,12 @@ void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_s
 // The reading button then takes a reading of the meter's own, as ever: at f/8
 // and ISO 100, 215 lux, which is EV 13, wants 1/125. Opened again, the
 // screen starts afresh, with a first reading of its own.
+//
+// The screen's first reading is in 150 ms after the push that opened it
+// counts, and that press and its letting go last 170 ms more. The second
+// begins a second after the first came in, 980 ms on, and would be in 150 ms
+// after that. The settings button's press counts 30 ms after it begins, so
+// pressed a second on it leaves with the second reading 50 ms old.
 void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading(void) {
   FakeParts parts;
   RunDriver run(parts);
@@ -1373,12 +1520,10 @@ void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_
   parts.lux = 215.0f;
   openDiagnostics(run);
   TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
-  parts.sensorBusy = true;
   holdFor(run, kUntouched, 1000);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
 
   pressSettingsButton(run);
-  parts.sensorBusy = false;
   holdFor(run, kUntouched, 5000);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
@@ -1390,8 +1535,9 @@ void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
 
-  parts.sensorBusy = true;
-  openDiagnostics(run);
+  pressSettingsButton(run);
+  turnTo(run, "Diagnostics");
+  holdFor(run, kKnobPushed, 100);
   TEST_ASSERT_EQUAL(4, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
 }
@@ -1399,9 +1545,9 @@ void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_
 // The diagnostics screen keeps the meter awake for 5 minutes untouched, as
 // calibration does: 300 seconds from the last touch, which is first a turn of
 // the knob. The screen's own readings come in all the while and are no touch:
-// each begins a second after the one before came in, which here takes one
-// look, so they are 1.01 seconds apart and about 297 are begun in the 300
-// seconds.
+// each begins a second after the one before came in, which here takes 0.15 s
+// (test/driver.h), so they are 1.15 seconds apart and about 261 are begun in
+// the 300 seconds.
 //
 // A touch there is what it is everywhere: a press as it begins, and a click
 // of the knob. The reading button's press is one, though it takes no reading.
@@ -1419,7 +1565,7 @@ void test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched(void) {
   turn(run, 1);
   holdFor(run, kUntouched, 299990);
   TEST_ASSERT_FALSE(parts.asleep);
-  TEST_ASSERT_INT_WITHIN(2, 297, parts.readingsBegun);
+  TEST_ASSERT_INT_WITHIN(2, 261, parts.readingsBegun);
   holdFor(run, kUntouched, 20);
   TEST_ASSERT_TRUE(parts.asleep);
 
@@ -1470,15 +1616,17 @@ void test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter(void)
 }
 
 // Switched off while the diagnostics screen shows, the meter is off at once,
-// as it is anywhere: in the middle of one of the screen's readings too. The
-// order to sleep names no control, so only the switch wakes it.
+// as it is anywhere: in the middle of one of the screen's readings too, which
+// in this dim light takes about two and a half seconds. The order to sleep
+// names no control, so only the switch wakes it.
 void test_switched_off_on_the_diagnostics_screen_it_is_off_at_once(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.sensorBusy = true;
+  parts.lux = 0.5f;
   openDiagnostics(run);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
 
   holdFor(run, switchedOff(kReadingButtonDown), 10);
   TEST_ASSERT_TRUE(parts.asleep);
@@ -1503,7 +1651,11 @@ int main(void) {
   RUN_TEST(test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_back_one_level);
   RUN_TEST(test_a_long_press_of_the_knob_is_one_click_on_the_main_screen_and_in_the_settings);
   RUN_TEST(test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click);
-  RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready);
+  RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_the_sensor_has_rested);
+  RUN_TEST(test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds);
+  RUN_TEST(test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried);
+  RUN_TEST(test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor);
+  RUN_TEST(test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor);
   RUN_TEST(test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped);
   RUN_TEST(test_a_reading_puts_the_knob_back_on_the_set_value);
   RUN_TEST(test_a_push_of_the_knob_that_began_before_a_reading_was_over_does_nothing);

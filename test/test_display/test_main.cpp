@@ -355,8 +355,8 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
 // The top line says each thing it can. Its longest is the most lux that is
 // written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
 // EV 5.25, so with the most calibration, +5, it is EV 30.2. The least light
-// that is not too dark, 0.06 lux, is 2^-4.06 lux, which with the least
-// calibration, -5, is EV -3.8.
+// that is not too dark is 0.063 lux (test_sensor): 0.07 lux is 2^-3.84 lux,
+// which with the least calibration, -5, is EV -3.6. 0.05 lux is too dark.
 //
 // Nothing on it is highlighted, so no column is lit from the top of a row to
 // its bottom, as the edges are beside a highlighted row.
@@ -393,10 +393,10 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 
   meter.calibrationStops = -5.0f;
-  seeLight(meter, 0.06f);
+  seeLight(meter, 0.07f);
   text = screenText(meter);
-  TEST_ASSERT_EQUAL_STRING("0.06 lux", text.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV -3.8", text.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("0.07 lux", text.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV -3.6", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
 
   seeLight(meter, 0.05f);

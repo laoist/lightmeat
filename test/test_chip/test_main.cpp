@@ -441,8 +441,7 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
 
   pressSettingsButton(chip);
   parts.lux = 431.0f;
-  parts.sensorBusy = true;
-  pressReadingButton(chip);
+  holdFor(chip, kReadingButtonDown, 100);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topRight.c_str());
@@ -450,7 +449,6 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
   holdFor(chip, switchedOff(kUntouched), 10);
   TEST_ASSERT_TRUE(chip.off());
 
-  parts.sensorBusy = false;
   holdFor(chip, switchedOff(kUntouched), 8000);
   holdFor(chip, kUntouched, 1100);
   TEST_ASSERT_FALSE(chip.asleep());

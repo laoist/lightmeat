@@ -122,11 +122,3 @@ Exposure expose(float ev, const Camera& camera) {
 float evFromLux(float lux, float calibrationStops) {
   return std::log2(lux) + 5.25f + calibrationStops;
 }
-
-// The limit is on the light at the sensor, so the darkest scene that is read
-// follows the tube: about EV 1.2 behind the 30 degree one.
-// shortcut: the floor comes from the datasheet's typical dark offset (3 counts at
-// 0.0042 lux a count), not from a measurement; measure it on the real sensor.
-bool tooDark(float lux) {
-  return lux < 0.06f;
-}

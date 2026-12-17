@@ -1,6 +1,7 @@
 #include "meter.h"
 
 #include "scales.h"
+#include "sensor.h"
 
 namespace {
 CameraSlot& selected(Meter& meter) { return meter.cameras[meter.selectedCamera]; }
