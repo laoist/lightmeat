@@ -215,6 +215,43 @@ pio test -e sanitized -v     # those tests alone; without -v the report is not s
 - **Only the tests are built so.** The firmware and the simulator are built
   as they were.
 
+### The sweeps
+
+Most tests take a chosen case: a maker's row, a film's step, a reading at a
+named light. The sweeps, in [`test/test_sweep/`](test/test_sweep), test what
+must hold everywhere instead, since a fault between the chosen cases is a
+wrong exposure at some light nobody picked. A film's corrected time is never
+shorter than its metered time, more light never gives a longer time, a click
+on and a click back returns to the same marking, more counts from the sensor
+are never less light, and whatever bytes the board's memory hands back, the
+meter that wakes is one its controls could have made. Each goes through the
+whole range the meter can meet, in order and never by chance, so that a
+failure is the same on every run and names the value that failed: the film,
+the time, the counts, the byte.
+
+- **Nothing is named that the code can list.** Every built-in film is swept
+  as `lib/films` has it, and a scale's markings are found by clicking along
+  it, so a new film or a new marking is swept without a line being added. A
+  new scale is a list of its markings in `sweep.h` there and a row of the
+  table in `scales.cpp`: the compiler warns of a scale that a number can be
+  put on and that is not swept, and the check refuses a warning. A new value
+  that is kept while the meter sleeps is a line of what `saved.cpp` holds a
+  woken meter to.
+- **A sweep that fails has found something, and is not loosened to pass.**
+  Find the least case that fails, and work out which is wrong, the code or
+  the property as it is worded: the spec and the ADRs say what is meant.
+  Either way the change says so, with that case, for the finding to be
+  decided. A property that was worded wrongly is restated as what is true,
+  with the case and the reason in its comment, as a float's last digit is
+  allowed for in a film's correction. A fault in the code is fixed, or its
+  test stays in, marked as ignored with the finding in its message, until
+  it is.
+- **A new sweep is seen to fail**, as any test is: put a fault into the sum
+  it guards, in a scratch copy, and see the sweep name it.
+
+They are one suite, with a file for each part of the meter they sweep, so
+that they are built once. They take about two seconds.
+
 ### Adding a row to the settings
 
 A row of the settings is written once, in
@@ -296,7 +333,8 @@ To give a camera a new value:
    see them fail first.
 5. If it is kept while the meter sleeps, it is a field of `SavedCamera` in
    `lib/meter/saved.h` and a line each way in `lib/meter/saved.cpp`, and the
-   layout number changes.
+   layout number changes. What it may be when the meter wakes is a line of
+   [the sweep](#the-sweeps) of what is stored.
 6. If the user changes it in the settings, it has a row, as above, which calls
    the operation.
 
@@ -389,7 +427,9 @@ Films join the built-in list by pull request:
    the longest time it says needs no correction, and the film's row in the
    list of where each film's figures start and end. Run the tests. They also
    check that the film's name fits the screen and the meter's memory;
-   "Fomapan 400", at 11 characters, is as long as a name can be.
+   "Fomapan 400", at 11 characters, is as long as a name can be. [The
+   sweeps](#the-sweeps) take the new film in without being told, and hold
+   its correction to what any film's must do.
 5. The list of films shows how many films it has, so three things say the
    number and change with it: the count of built-in films in `README.md`, the
    places a test in `test/test_meter/` expects ("1/42" and the like), and the
