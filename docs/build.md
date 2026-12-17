@@ -78,6 +78,39 @@ A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press t
 
 A bare board shows nothing. Once the screen and the reading button are wired, a press shows "no sensor" until the sensor is wired too. What the screen shows from then on, and what each control does, is in [Using a lightmeat](using.md).
 
+## Checking the wiring
+
+With everything soldered and still loose on the bench, the first thing to open is the diagnostics screen. It says what each part is reporting, so a wire on the wrong pin shows there before it shows as a meter that behaves oddly.
+
+1. Switch the meter on. It shows the switch-on picture for a second and then the main screen.
+2. Press the settings button, which opens the settings.
+3. Turn the knob one click back, from the first row to the last, "Diagnostics".
+4. Click the knob.
+
+![The diagnostics screen: the light in lux and as an EV at the top, then the reading button and the settings button, then the knob's push, its contacts A and B and the clicks turned, and at the bottom what woke the meter](screens/diagnostics.svg)
+
+Each control has a star after its name while it is closed and a dash while it is open. Getting there is itself a check: it takes the screen, the settings button, a turn and a click. If the screen stays dark, look at the power switch and at the screen's four wires. If a control does nothing on the way, check its wires in the table above.
+
+| Do this | The screen should show | If it does not |
+|---|---|---|
+| Nothing, with the knob resting in a click | A dash after every name: `Read -`, `Settings -`, `Push - A - B -` | A star with nothing pressed is a pin joined to GND: a short, or a wire on the wrong leg. On A or B it can also be the knob resting between clicks |
+| Hold the reading button | `Read *`, for as long as it is held | Check its wires to D0 and GND. A star after another name is two wires swapped |
+| Hold the knob pushed in | `Push *` | Check its wires to D8 and GND |
+| Turn the knob one click clockwise, slowly | A star after A and after B, one after the other, both gone again at the click, and the number at the right one more than it was | If the number goes down, swap the wires on D1 and D3. If only one of A and B ever has a star, check the other's wire, and the knob's middle leg to GND. If the number moves once for every two clicks, the knob is the kind with a click every half pulse; see [Parts](#parts) |
+| Point the tube at a lamp, then cover it | A number of lux and an EV at the top, both larger at the lamp, following within a second or two | "no sensor" means the board did not find the sensor: check its four wires, and that SDA and SCL are not swapped, then switch off and on. A number that does not follow is a sensor facing the wrong way, or covered |
+| Press the settings button | The settings again, on "Diagnostics" | It worked if it opened the settings. `Settings *` staying on the screen is a button that was closed already: stuck, or D7 joined to GND |
+| Slide the power switch to off, and back | The screen dark at once, and then the switch-on picture | Check the wire to D9, and which end is on 3V3. With nothing on D9 the meter is always on |
+
+The last line says what woke the meter, which checks the pins that wake the board. Leave the meter on the main screen for 60 seconds, until it sleeps, wake it with the reading button and open the screen again: it should say "Woken by Read". Woken with the knob it says "knob", switched on "switch", and after the battery was joined or Reset was pressed "power-up". If it says something else, [report it](https://github.com/laoist/lightmeat/issues/6): how the board tells what woke it has not run on one yet.
+
+Three things to know while checking:
+
+- **Hold each control for a second or two.** While the sensor is taking a reading the board sees nothing else, and the screen reads about once a second. In the dark a reading takes about 4 seconds, so check the controls in room light.
+- **No control does anything else on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. The settings button is the way out.
+- **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
+
+More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen).
+
 ## Printing the case
 
 1. Install a development snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots). `case/build.sh` uses the Manifold backend, which the 2021.01 release does not have.
@@ -89,7 +122,7 @@ A bare board shows nothing. Once the screen and the reading button are wired, a 
 
 ## Putting it together
 
-Solder the wiring with every part loose on the bench, wires about 60 mm long so the lid can fold open beside the tray, and check that the meter works before anything goes in the case.
+Solder the wiring with every part loose on the bench, wires about 60 mm long so the lid can fold open beside the tray, and [check the wiring](#checking-the-wiring) before anything goes in the case.
 
 1. If the shoe foot is wanted, fit it first, while the tray is empty: hold it under the bottom edge and drive two screws through the bottom wall from inside. The driver has to come in at a slant over the opposite wall, and the screws cannot be reached at all once the case is closed.
 2. Press the tube into the hole in the front face from outside, until its flange meets the face.
@@ -108,7 +141,7 @@ Each meter needs calibration once. It is stored on the meter and survives a flat
 
 1. On a phone, open a metering app that shows the EV at ISO 100. If it shows only an aperture and a time, set it to ISO 100 and use EV = log2(aperture² ÷ time): f/8 at 1/125 s is EV 13, and each stop more light is one EV more.
 2. Find an evenly lit, plain wall, larger than both the meter and the phone can see, and stand so that no shadow of yours falls on it.
-3. Press the settings button to open the settings. Turn the knob back two clicks, so that "Calibrate" is highlighted, and click it to open that row: its value is then highlighted.
+3. Press the settings button to open the settings. Turn the knob back three clicks, so that "Calibrate" is highlighted, and click it to open that row: its value is then highlighted.
 4. Point the front face of the meter at the wall and press the reading button. "EV" and a figure appear at the top right of the screen.
 5. Point the phone at the same part of the wall from the same place and read its EV.
 6. Turn the knob until the meter's EV agrees with the phone's. Each click is a tenth of a stop, and the figure follows as you turn; there is no need to take another reading.

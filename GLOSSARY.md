@@ -125,8 +125,12 @@ What the meter shows for a second when it is switched on, before the main screen
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration and the commit the firmware was built from.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration, the commit the firmware was built from and the way to the diagnostics screen.
 _Avoid_: Menu, options, preferences, config
+
+**Diagnostics screen**:
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting: the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. No control does anything else there, and the settings button leaves it.
+_Avoid_: Debug screen, test mode, service menu, self-test
 
 **Row**:
 One line of a list on the screen: a name at the left and its value, if it has one, at the right. The settings are rows, and so are the list of films, the list of custom films and a custom film's numbers.

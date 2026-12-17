@@ -1,5 +1,7 @@
 #include "settings.h"
 
+#include <algorithm>
+
 #include "meter.h"
 #include "scales.h"
 #include "screen.h"
@@ -127,6 +129,14 @@ void turnCalibration(Meter& meter, int clicks) {
 // The commit the firmware was built from.
 std::string commitValue(const Meter&) { return commitText(); }
 
+// The diagnostics. Their row has no value either: it leads to the diagnostics
+// screen, which starts afresh each time: nothing seen of the controls, no
+// click counted and its light still to be read.
+Where toDiagnostics(Meter& meter) {
+  meter.diagnostics = {};
+  return Where::Diagnostics;
+}
+
 // The rows, in their order: five that belong to the selected camera, and then
 // those that belong to the meter. The list of settings is this table: it has
 // as many rows, in this order.
@@ -141,6 +151,7 @@ const SettingRow kSettingRows[] = {
     {"Sleep",        sleepValue,       flipSleep,        notTurned      },
     {"Calibrate",    calibrationValue, opens,            turnCalibration},
     {kCommitName,    commitValue,      onlyShows,        notTurned      },
+    {"Diagnostics",  noValue,          toDiagnostics,    notTurned      },
 };
 const int kSettingCount = sizeof kSettingRows / sizeof kSettingRows[0];
 static_assert(kSettingCount >= kRowCount, "the list of settings fills the screen's rows");
@@ -178,8 +189,9 @@ Where oneLevelBack(Where where) {
       return Where::CustomFilmList;  // on the custom film whose numbers they were
     case Where::CustomFilmList:
     case Where::FilmList:  // without loading a film
+    case Where::Diagnostics:
     case Where::OpenRow:
-      return Where::SettingsList;  // on the row that was open, or that led to the list
+      return Where::SettingsList;  // on the row that was open, or that led there
     case Where::SettingsList:
     case Where::MainScreen:
       break;
@@ -208,6 +220,12 @@ void turnInSettings(Meter& meter, int clicks) {
     case Where::CustomFilmNumbers:
       turnCustomNumber(meter, settings.customFilm_, settings.customNumber_, clicks);
       break;
+    case Where::Diagnostics: {
+      // The knob is only shown there: a turn is counted, and changes nothing else.
+      int& counted = meter.diagnostics.clicks;
+      counted = std::max(-kMostClicksCounted, std::min(kMostClicksCounted, counted + clicks));
+      break;
+    }
   }
 }
 
@@ -249,6 +267,8 @@ void clickInSettings(Meter& meter) {
       settings.customNumber_ = static_cast<CustomNumber>(
           around(static_cast<int>(settings.customNumber_), 1, kCustomNumberCount));
       break;
+    case Where::Diagnostics:
+      break;  // the knob is only shown there: the settings button is the way back
   }
 }
 
@@ -272,4 +292,9 @@ bool calibrating(const Meter& meter) {
   // The open row is calibration when a turn of it is a turn of the calibration.
   return meter.settings.where() == Where::OpenRow &&
          kSettingRows[meter.settings.row()].turn == turnCalibration;
+}
+
+unsigned secondsBeforeSleep(const Meter& meter) {
+  bool beingChecked = calibrating(meter) || meter.settings.where() == Where::Diagnostics;
+  return beingChecked ? kCheckingSleepSeconds : kSleepSeconds;
 }

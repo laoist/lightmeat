@@ -90,6 +90,34 @@ void test_a_place_in_a_list_is_written_with_how_many_there_are(void) {
   TEST_ASSERT_EQUAL_STRING("100/100", placeText(100, 100).c_str());
 }
 
+// The light on the sensor, in lux, for the diagnostics screen (docs/spec-v1.md,
+// "Screen and controls"): to a hundredth under 10, to a tenth under 100 and
+// whole from there, so that it has three figures or so from moonlight to
+// sunlight. It is rounded first, so one that rounds up moves to the next way
+// of writing it. It is never written longer than six digits, and a light less
+// than none is none.
+void test_a_light_in_lux_is_written_to_suit_its_size(void) {
+  TEST_ASSERT_EQUAL_STRING("0.03", luxText(0.034f).c_str());
+  TEST_ASSERT_EQUAL_STRING("5.25", luxText(5.25f).c_str());
+  TEST_ASSERT_EQUAL_STRING("10.0", luxText(9.996f).c_str());
+  TEST_ASSERT_EQUAL_STRING("58.9", luxText(58.9f).c_str());
+  TEST_ASSERT_EQUAL_STRING("100", luxText(99.96f).c_str());
+  TEST_ASSERT_EQUAL_STRING("1884", luxText(1884.4f).c_str());
+  TEST_ASSERT_EQUAL_STRING("120000", luxText(120000.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("999999", luxText(2000000.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("0.00", luxText(0.0f).c_str());
+  TEST_ASSERT_EQUAL_STRING("0.00", luxText(-1.0f).c_str());
+}
+
+// The knob's clicks on the diagnostics screen: more with its sign, less with
+// its sign, and none as a bare 0.
+void test_a_count_that_goes_either_way_is_written_with_its_sign(void) {
+  TEST_ASSERT_EQUAL_STRING("+3", countText(3).c_str());
+  TEST_ASSERT_EQUAL_STRING("-2", countText(-2).c_str());
+  TEST_ASSERT_EQUAL_STRING("0", countText(0).c_str());
+  TEST_ASSERT_EQUAL_STRING("+99", countText(99).c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_time_of_minutes_is_written_as_minutes_and_seconds);
@@ -103,5 +131,7 @@ int main(void) {
   RUN_TEST(test_an_exponent_is_written_to_two_places);
   RUN_TEST(test_a_calibration_and_an_ev_are_written_to_a_tenth);
   RUN_TEST(test_a_place_in_a_list_is_written_with_how_many_there_are);
+  RUN_TEST(test_a_light_in_lux_is_written_to_suit_its_size);
+  RUN_TEST(test_a_count_that_goes_either_way_is_written_with_its_sign);
   return UNITY_END();
 }

@@ -571,6 +571,47 @@ void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_sw
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
 }
 
+// The diagnostics screen says what woke the meter, each time it has woken
+// (docs/spec-v1.md, "Screen and controls"). Powered up, it says so. Left on
+// that screen the meter sleeps after 5 minutes and not 1: it is awake 299
+// seconds after the screen was opened and asleep by 301. It wakes on the main
+// screen, as from any sleep, and the screen then says which control woke it:
+// the reading button, and after the next sleep the knob. Switched off and on,
+// it says the switch.
+void test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes(void) {
+  FakeParts parts;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 1100);
+  openDiagnostics(chip);
+  TEST_ASSERT_EQUAL_STRING("Woken by", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("power-up", parts.shown.rows[2].value.c_str());
+
+  holdFor(chip, kUntouched, 299000);
+  TEST_ASSERT_FALSE(chip.asleep());
+  holdFor(chip, kUntouched, 2000);
+  TEST_ASSERT_TRUE(chip.asleep());
+
+  pressReadingButton(chip);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  openDiagnostics(chip);
+  TEST_ASSERT_EQUAL_STRING("Read", parts.shown.rows[2].value.c_str());
+
+  holdFor(chip, kUntouched, 301000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  turn(chip, 1);
+  holdFor(chip, kUntouched, 100);
+  openDiagnostics(chip);
+  TEST_ASSERT_EQUAL_STRING("knob", parts.shown.rows[2].value.c_str());
+
+  holdFor(chip, switchedOff(kUntouched), 100);
+  TEST_ASSERT_TRUE(chip.off());
+  holdFor(chip, kUntouched, 1100);
+  openDiagnostics(chip);
+  TEST_ASSERT_EQUAL_STRING("switch", parts.shown.rows[2].value.c_str());
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
@@ -591,5 +632,6 @@ int main(void) {
   RUN_TEST(test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_reading_before);
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
   RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
+  RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes);
   return UNITY_END();
 }

@@ -1091,6 +1091,399 @@ void test_started_while_switched_off_it_is_off_at_once_and_lights_nothing(void) 
   }
 }
 
+// The diagnostics screen (docs/spec-v1.md, "Screen and controls"), which a
+// click on the last row of the settings opens. It shows each control as it is
+// at each look, closed with "*" after its name and open with "-", and not as
+// presses: so the push of the knob that opens the screen, which is still
+// going as it opens, shows as closed until it is let go, and a control shows
+// closed from the first look that finds it so, with no wait for it to settle.
+//
+// The knob's turning contacts are shown apart from its clicks. Left between
+// clicks it has a contact closed and no click counted; a whole click, on or
+// back, is counted when it is done.
+void test_on_the_diagnostics_screen_each_control_shows_as_it_is(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  pressSettingsButton(run);
+  turnTo(run, "Diagnostics");
+  holdFor(run, kKnobPushed, 100);
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Settings -", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Push * A - B -", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("0", parts.shown.rows[1].value.c_str());
+  run.parts.now = kUntouched;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
+
+  run.parts.now = kReadingButtonDown;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
+  run.parts.now = kUntouched;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+
+  run.parts.now = closed({&ControlStates::knobA});
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Push - A * B -", parts.shown.rows[1].name.c_str());
+  run.parts.now = closed({&ControlStates::knobA, &ControlStates::knobB});
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Push - A * B *", parts.shown.rows[1].name.c_str());
+  run.parts.now = closed({&ControlStates::knobB});
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Push - A - B *", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("0", parts.shown.rows[1].value.c_str());
+  turn(run, 1);  // back at rest, with the click done
+  TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("+1", parts.shown.rows[1].value.c_str());
+  turn(run, -3);
+  TEST_ASSERT_EQUAL_STRING("-2", parts.shown.rows[1].value.c_str());
+}
+
+// A control that is shown there does nothing else. The reading button takes
+// no reading of the meter's own: the held reading stays, the knob is not put
+// back where it rests, and the screen stays. A click of the knob moves
+// nothing, and a turn changes nothing. And nothing is written to the board's
+// memory, since nothing has changed.
+//
+// Sunny 16 again: 1884.5 lux is EV 15, and ISO 100 at f/16 wants 1/125. The
+// light is then a quarter of that, 471.1 lux, which is EV 13 and would want
+// 1/30. Two clicks put the knob on the camera, where the top left is
+// highlighted; a reading would put it back on the set value. Each press of the
+// settings button on the way out goes back one level: to the list, still on
+// the diagnostics' row, and to the main screen.
+void test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_shown(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  parts.lux = 1884.5f;
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  click(run);
+  click(run);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
+  holdFor(run, kUntouched, 3000);  // long enough to be stored
+  int writes = parts.writes;
+
+  openDiagnostics(run);
+  parts.lux = 471.1f;
+  pressReadingButton(run);
+  holdFor(run, kUntouched, 1100);  // long enough for the screen's own reading
+  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
+  turn(run, 4);
+  TEST_ASSERT_EQUAL_STRING("+4", parts.shown.rows[1].value.c_str());
+  holdFor(run, kUntouched, 3100);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(run).name.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
+}
+
+// The settings button is shown there too, and it also leaves, as its press
+// begins, like every press: so it is seen closed at the first look that finds
+// it so, and only for the moment before its press counts. It goes back one
+// level, to the list of settings on the diagnostics' row.
+//
+// A press of it that began before the screen opened has been spent, so it
+// leaves nothing: the button shows as closed for as long as it is kept
+// pressed. Here it is pressed on the main screen, which opens the settings on
+// their first row, and kept pressed while the knob is turned back, a click at
+// a look, until the highlight is on the diagnostics' row, and then pushed. The
+// driver's turnTo lets every button go, so the turning is done here. Let go
+// and pressed again, the button leaves.
+void test_on_the_diagnostics_screen_the_settings_button_is_shown_and_leaves(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  run.parts.now = kSettingsButtonDown;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Settings *", parts.shown.rows[0].value.c_str());
+  holdFor(run, kSettingsButtonDown, kPressMs);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(run).name.c_str());
+  holdFor(run, kUntouched, 100);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II", parts.shown.topLeft.c_str());
+
+  holdFor(run, kSettingsButtonDown, 100);
+  ControlStates heldAndTurned = kSettingsButtonDown;
+  heldAndTurned.knobClicks = -1;
+  for (int rows = 0; highlightedRow(run).name != "Diagnostics" && rows < settingCount(); rows++) {
+    holdFor(run, heldAndTurned, kLookMs);
+  }
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(run).name.c_str());
+  holdFor(run, closed({&ControlStates::settingsButton, &ControlStates::knobPush}), 100);
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Settings *", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Push * A - B -", parts.shown.rows[1].name.c_str());
+  holdFor(run, kSettingsButtonDown, 3000);
+  TEST_ASSERT_EQUAL_STRING("Settings *", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
+  holdFor(run, kUntouched, 100);
+  TEST_ASSERT_EQUAL_STRING("Settings -", parts.shown.rows[0].value.c_str());
+
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+}
+
+// The reading button pressed in the same moment as the settings button, on
+// the diagnostics screen, is still only shown: the settings button leaves, and
+// no reading of the meter's own is taken, though the screen is gone by the
+// time the press is acted on. On the board the two need only be pressed while
+// the sensor is busy to be seen in the same look. Nor is one taken when the
+// reading button is pressed in the same moment as the push of the knob that
+// opens the screen. The screen's own first reading is the only one begun each
+// time, and the main screen still shows "--".
+void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened_takes_no_reading(
+    void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 471.1f;
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+
+  holdFor(run, closed({&ControlStates::readingButton, &ControlStates::settingsButton}), 100);
+  holdFor(run, kUntouched, 100);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+
+  parts.sensorBusy = true;
+  holdFor(run, closed({&ControlStates::readingButton, &ControlStates::knobPush}), 100);
+  TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  holdFor(run, kUntouched, 100);
+
+  pressSettingsButton(run);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+}
+
+// While the diagnostics screen shows, the light is read again and again. The
+// first reading begins as the screen opens, with "..." in the light's place
+// until it is in. Each one after it begins a second after the one before came
+// in. The last light stays on the screen until the next arrives, and nothing
+// says that a reading is under way.
+//
+// 471.1 lux is EV 13, a quarter of the 1884.5 lux that is EV 15, and 58.9 lux
+// is EV 10. A reading in the dark takes about 4 seconds: the light before it
+// stays until it is in, the controls are shown all the while, and the next
+// begins a second after it came in. 0.03 lux is too dark.
+void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_reading(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 471.1f;
+  parts.sensorBusy = true;
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  parts.sensorBusy = false;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
+
+  parts.lux = 58.9f;
+  holdFor(run, kUntouched, 990);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  run.look();  // a second after it came in
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("58.9 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
+
+  parts.lux = 0.03f;
+  parts.sensorBusy = true;
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL(3, parts.readingsBegun);
+  holdFor(run, kReadingButtonDown, 3990);
+  TEST_ASSERT_EQUAL(3, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("58.9 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
+  parts.sensorBusy = false;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("0.03 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too dark", parts.shown.topRight.c_str());
+  holdFor(run, kUntouched, 990);
+  TEST_ASSERT_EQUAL(3, parts.readingsBegun);
+  run.look();
+  TEST_ASSERT_EQUAL(4, parts.readingsBegun);
+}
+
+// With no sensor the diagnostics screen says so where the light goes, in the
+// words the meter has for it, for as long as it shows and not for the second
+// and a half a reading of the meter's own says it. No reading is begun. The
+// parts are asked again each second whether there is a sensor, so one that
+// turns up is read. The board itself answers as it found things when it
+// started, so there a sensor joined later shows once the meter is switched
+// off and on.
+void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows(void) {
+  FakeParts parts;
+  parts.sensor = false;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  int shows = parts.shows;
+  holdFor(run, kUntouched, 5000);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  TEST_ASSERT_EQUAL(shows, parts.shows);  // nothing changed, so nothing was shown again
+
+  parts.sensor = true;
+  parts.lux = 471.1f;
+  holdFor(run, kUntouched, 1010);
+  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+}
+
+// Leaving the diagnostics screen stops its readings: none is begun for the 5
+// seconds after, and one that was being taken for it is given up. The held
+// reading is as it was, which here is none: the main screen still shows "--".
+// The reading button then takes a reading of the meter's own, as ever: at f/8
+// and ISO 100, 471.1 lux, which is EV 13, wants 1/125. Opened again, the
+// screen starts afresh, with a first reading of its own.
+void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 471.1f;
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  parts.sensorBusy = true;
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+
+  pressSettingsButton(run);
+  parts.sensorBusy = false;
+  holdFor(run, kUntouched, 5000);
+  TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL(3, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  parts.sensorBusy = true;
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL(4, parts.readingsBegun);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+}
+
+// The diagnostics screen keeps the meter awake for 5 minutes untouched, as
+// calibration does: 300 seconds from the last touch, which is first a turn of
+// the knob. The screen's own readings come in all the while and are no touch:
+// each begins a second after the one before came in, which here takes one
+// look, so they are 1.01 seconds apart and about 297 are begun in the 300
+// seconds.
+//
+// A touch there is what it is everywhere: a press as it begins, and a click
+// of the knob. The reading button's press is one, though it takes no reading.
+// Woken again and on the screen for 200 seconds, the meter would sleep 100
+// seconds later. The reading button is pressed then, and kept pressed: 200
+// seconds on it is still awake. Keeping it pressed is no touch, and neither is
+// a turning contact that closes with no click, as one does 200 seconds into
+// the press: the meter is awake 299 seconds after the press began and asleep
+// by 301. Both are closed as it sleeps, so neither may wake it.
+void test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 299990);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_INT_WITHIN(2, 297, parts.readingsBegun);
+  holdFor(run, kUntouched, 20);
+  TEST_ASSERT_TRUE(parts.asleep);
+
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 100);
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 200000);
+  holdFor(run, kReadingButtonDown, 200000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  const ControlStates pressedAndBetweenClicks =
+      closed({&ControlStates::readingButton, &ControlStates::knobA});
+  holdFor(run, pressedAndBetweenClicks, 99000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Push - A * B -", parts.shown.rows[1].name.c_str());
+  holdFor(run, pressedAndBetweenClicks, 2000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.order.readingButton);
+  TEST_ASSERT_FALSE(parts.order.knobA);
+  TEST_ASSERT_TRUE(parts.order.knobPush);
+  TEST_ASSERT_TRUE(parts.order.knobB);
+}
+
+// The run is told what woke the meter as it starts, and the diagnostics screen
+// says it on its last line: the battery being joined, the power switch, the
+// reading button, the knob or the timer. Each meter is left for 1.1 seconds
+// first: the switch-on picture's second, or the reading its waking took.
+void test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter(void) {
+  const struct {
+    Woke woke;
+    const char* words;
+  } causes[] = {
+      {Woke::PowerUp,       "power-up"},
+      {Woke::PowerSwitch,   "switch"  },
+      {Woke::ReadingButton, "Read"    },
+      {Woke::OtherControl,  "knob"    },
+      {Woke::Timer,         "timer"   },
+  };
+  for (const auto& cause : causes) {
+    FakeParts parts;
+    RunDriver run(parts);
+    run.start(cause.woke);
+    holdFor(run, kUntouched, 1100);
+    openDiagnostics(run);
+    TEST_ASSERT_EQUAL_STRING("Woken by", parts.shown.rows[2].name.c_str());
+    TEST_ASSERT_EQUAL_STRING(cause.words, parts.shown.rows[2].value.c_str());
+  }
+}
+
+// Switched off while the diagnostics screen shows, the meter is off at once,
+// as it is anywhere: in the middle of one of the screen's readings too. The
+// order to sleep names no control, so only the switch wakes it.
+void test_switched_off_on_the_diagnostics_screen_it_is_off_at_once(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.sensorBusy = true;
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+
+  holdFor(run, switchedOff(kReadingButtonDown), 10);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                    parts.order.knobB);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
@@ -1135,5 +1528,15 @@ int main(void) {
   RUN_TEST(test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_once);
   RUN_TEST(test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it);
   RUN_TEST(test_started_while_switched_off_it_is_off_at_once_and_lights_nothing);
+  RUN_TEST(test_on_the_diagnostics_screen_each_control_shows_as_it_is);
+  RUN_TEST(test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_shown);
+  RUN_TEST(test_on_the_diagnostics_screen_the_settings_button_is_shown_and_leaves);
+  RUN_TEST(test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened_takes_no_reading);
+  RUN_TEST(test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_reading);
+  RUN_TEST(test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows);
+  RUN_TEST(test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading);
+  RUN_TEST(test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched);
+  RUN_TEST(test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter);
+  RUN_TEST(test_switched_off_on_the_diagnostics_screen_it_is_off_at_once);
   return UNITY_END();
 }

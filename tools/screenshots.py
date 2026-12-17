@@ -101,13 +101,18 @@ def main():
         # opens the row it is on or flips it.
         press_settings()
         shot("5-settings")
-        turn("#left", 1)  # back from the first row to the last, which is the commit
+        turn("#left", 1)  # back from the first row to the last, the diagnostics, under the commit
         shot("6-settings-last-rows")
-        turn("#left", 1)
+        click()  # the diagnostics screen, which reads the scene itself
+        page.wait_for_timeout(600)
+        page.click("#read")
+        shot("6b-diagnostics-read-pressed", wait=50)  # while the page still presses the button
+        press_settings()  # back to the settings, on the diagnostics' row
+        turn("#left", 2)
         click()  # calibration, open: its value is highlighted, with the EV beside it
         shot("7-settings-row-open")
         click()
-        turn("#right", 2)
+        turn("#right", 3)
         click()  # the film row opens the list of films
         shot("8-film-list")
         turn("#right", 9)  # Fomapan 400, the longest name

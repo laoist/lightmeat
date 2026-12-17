@@ -27,3 +27,9 @@ std::string evText(float ev);
 
 // How far through a list: a place, counted from 1, and how many there are. "12/42".
 std::string placeText(int place, int count);
+
+// A light in lux, as a bare number of six digits at most: "0.03", "58.9", "1884".
+std::string luxText(float lux);
+
+// A count that goes either way, with its sign: "+3", "-2", and "0" for none.
+std::string countText(int count);

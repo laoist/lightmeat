@@ -84,10 +84,37 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('Settings, Film Acros II (highlighted), Set aperture, Lock off',
         'the settings button opens the settings');
 
-  // The last row is one turn back from the first. It shows the commit too.
+  // The last row is one turn back from the first. The row before it shows the commit too.
   run(10, 0, 0, -1);
   run(100);
-  shows(`Firmware ${commit}`, 'the last row shows the commit the page was built from');
+  shows(`Firmware ${commit}`, 'the row before the last shows the commit the page was built from');
+
+  // The last row leads to the diagnostics screen, which reads the scene itself
+  // and shows each control as it is. The scene is EV 15. The reading button
+  // shows as closed while it is pressed, and takes no reading; a turn is
+  // counted, and changes nothing. With the scene's slider moved to EV 13 the
+  // screen follows within its second or so: EV 15 is 1884.5 lux at the sensor,
+  // so EV 13, a quarter of the light, is 471 lux. The settings button leaves,
+  // back to the list.
+  shows('Diagnostics (highlighted)', 'the last row leads to the diagnostics screen');
+  run(150, 0, 1);
+  run(600);
+  shows('lux, EV 15.0, Read - Settings -, Push - A - B - 0, Woken by power-up',
+        'the diagnostics screen, once its first reading is in');
+  run(100, 1);
+  shows('Read * Settings -', 'the reading button, pressed, shows as closed');
+  run(100);
+  shows('Read - Settings -', 'and as open once it is let go');
+  run(10, 0, 0, 2);
+  run(100);
+  shows('Push - A - B - +2', 'a turn of the knob is counted');
+  setScene(13);
+  run(3000);
+  shows('471 lux, EV 13.0', 'the light follows the scene');
+  setScene(15);
+  run(150, 0, 0, 0, 1);
+  run(200);
+  shows('Diagnostics (highlighted)', 'the settings button leaves the diagnostics screen');
 
   run(150, 0, 0, 0, 1);
   run(200);

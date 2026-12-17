@@ -59,3 +59,24 @@ std::string evText(float ev) { return formatted("%.1f", ev); }
 std::string placeText(int place, int count) {
   return std::to_string(place) + "/" + std::to_string(count);
 }
+
+// Rounded first, as a time is, so a light that rounds up moves to the next way
+// of writing it.
+std::string luxText(float lux) {
+  const float kMostLux = 999999.0f;  // six digits, which is all a light is given room for
+  if (!(lux > 0.0f)) lux = 0.0f;     // and one that is not a number
+  if (lux > kMostLux) lux = kMostLux;
+  char text[16];
+  long hundredths = std::lround(lux * 100.0f);
+  long tenths = std::lround(lux * 10.0f);
+  if (hundredths < 1000) {
+    std::snprintf(text, sizeof text, "%ld.%02ld", hundredths / 100, hundredths % 100);
+  } else if (tenths < 1000) {
+    std::snprintf(text, sizeof text, "%ld.%ld", tenths / 10, tenths % 10);
+  } else {
+    std::snprintf(text, sizeof text, "%ld", std::lround(lux));
+  }
+  return text;
+}
+
+std::string countText(int count) { return (count > 0 ? "+" : "") + std::to_string(count); }

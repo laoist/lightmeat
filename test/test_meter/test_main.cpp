@@ -328,9 +328,9 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 }
 
 // The rows in order: the film, which value is set, the lock, the camera's
-// fastest speed, its aperture, the custom films, sleep, calibration and
-// the firmware's commit (docs/spec-v1.md, "Screen and controls"). The list
-// joins at its ends. The rows are the same whatever film is loaded: a custom
+// fastest speed, its aperture, the custom films, sleep, calibration, the
+// firmware's commit and the diagnostics (docs/spec-v1.md, "Screen and
+// controls"). The list joins at its ends. The rows are the same whatever film is loaded: a custom
 // film's numbers are not among them, even while one is loaded.
 //
 // This is the one test that says what order the rows are in, and it counts its
@@ -339,8 +339,9 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 // which rows show beside one another on a screen.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
-  const char* const rows[] = {"Film",         "Set",   "Lock",      "Fastest",  "Aperture",
-                              "Custom films", "Sleep", "Calibrate", "Firmware", "Film"};
+  const char* const rows[] = {"Film",     "Set",          "Lock",  "Fastest",
+                              "Aperture", "Custom films", "Sleep", "Calibrate",
+                              "Firmware", "Diagnostics",  "Film"};
   const char* const loaded[] = {"Acros II", "Custom 1"};
   for (const char* film : loaded) {
     load(meter, film);
@@ -351,8 +352,8 @@ void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(
       turn(meter, 1);
     }
     turn(meter, -2);  // back the other way, past the first row to the last
-    TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
-    turn(meter, 5);  // five on from the last of nine rows is the fifth
+    TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+    turn(meter, 5);  // five on from the last of ten rows is the fifth
     TEST_ASSERT_EQUAL_STRING("Aperture", highlightedRow(meter).name.c_str());
     pressSettingsButton(meter);
   }
@@ -371,11 +372,11 @@ void test_the_highlighted_row_shows_with_its_neighbours(void) {
   TEST_ASSERT_EQUAL_STRING("Fastest", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(1, screen.highlightedRow);
 
-  turnTo(meter, "Firmware");  // the last row
+  turnTo(meter, "Diagnostics");  // the last row
   screen = screenText(meter);
-  TEST_ASSERT_EQUAL_STRING("Sleep", screen.rows[0].name.c_str());
-  TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[1].name.c_str());
-  TEST_ASSERT_EQUAL_STRING("Firmware", screen.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Calibrate", screen.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Firmware", screen.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", screen.rows[2].name.c_str());
   TEST_ASSERT_EQUAL(2, screen.highlightedRow);
 }
 
@@ -926,21 +927,170 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
 }
 
-// The firmware knows the commit it was built from and shows it as the last
-// row. The tests are built with a stand-in for it (platformio.ini). The row
-// cannot be opened. The turns are counted, since that it is the last row, one
-// back from the first and one before it, is what is tested.
-void test_the_last_row_shows_the_commit(void) {
+// The firmware knows the commit it was built from and shows it in the row
+// before the last. The tests are built with a stand-in for it
+// (platformio.ini). The row cannot be opened. The turns are counted, since
+// that it is the row before the last, two back from the first, is what is
+// tested.
+void test_the_row_before_the_last_shows_the_commit(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);
-  turn(meter, -1);  // back from the first row to the last
+  turn(meter, -2);  // back from the first row, past the last
   assertRow("Firmware", "1234abc+", highlightedRow(meter));
-  TEST_ASSERT_EQUAL(2, screenText(meter).highlightedRow);
+  TEST_ASSERT_EQUAL(1, screenText(meter).highlightedRow);
 
   click(meter);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-  turn(meter, 1);  // not open, so the turn moves on, round to the first row
-  TEST_ASSERT_EQUAL_STRING("Film", highlightedRow(meter).name.c_str());
+  turn(meter, 1);  // not open, so the turn moves on, to the last row
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+}
+
+// The diagnostics screen (docs/spec-v1.md, "Screen and controls") has four
+// lines and nothing highlighted. Under the light, each control has its name
+// and after it "-" while it is open and "*" while it is closed: the
+// reading button and the settings button on one line, and on the next the
+// knob's push, its two turning contacts and the clicks it has been turned.
+// The last line says what woke the meter. As it opens nothing has been seen:
+// every control is open and no click is counted.
+//
+// The meter is told how the controls are, and is told again only what has
+// changed: the same states a second time change nothing on the screen.
+void test_the_diagnostics_screen_shows_each_control_open_or_closed(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  ScreenText screen = screenText(meter);
+  assertRow("Read -", "Settings -", screen.rows[0]);
+  assertRow("Push - A - B -", "0", screen.rows[1]);
+  assertRow("Woken by", "power-up", screen.rows[2]);
+  // Nothing is highlighted: the highlight is on a piece that says nothing.
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
+  TEST_ASSERT_EQUAL_STRING("", screen.middleLeft.c_str());
+
+  TEST_ASSERT_TRUE(seeControls(meter, closed({&ControlStates::readingButton})));
+  assertRow("Read *", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_FALSE(seeControls(meter, closed({&ControlStates::readingButton})));
+
+  TEST_ASSERT_TRUE(seeControls(meter, closed({&ControlStates::settingsButton})));
+  assertRow("Read -", "Settings *", screenText(meter).rows[0]);
+  TEST_ASSERT_TRUE(seeControls(meter, closed({&ControlStates::knobPush})));
+  assertRow("Read -", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push * A - B -", "0", screenText(meter).rows[1]);
+  // A knob left between clicks has a turning contact closed, and no click.
+  TEST_ASSERT_TRUE(seeControls(meter, closed({&ControlStates::knobA})));
+  assertRow("Push - A * B -", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_TRUE(seeControls(meter, closed({&ControlStates::knobB})));
+  assertRow("Push - A - B *", "0", screenText(meter).rows[1]);
+
+  TEST_ASSERT_TRUE(seeControls(meter, kAllClosed));
+  assertRow("Read *", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push * A * B *", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_TRUE(seeControls(meter, kUntouched));
+  TEST_ASSERT_EQUAL_STRING("..., Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+                           screenWords(screenText(meter)).c_str());
+}
+
+// A turn of the knob changes nothing there, and is counted: clicks on add and
+// clicks back take away, so the count says which way the knob goes. It stops
+// at 99 either way, which is as much as its place on the screen holds. Each
+// time the screen is opened the count starts from none, and the controls from
+// open, until the meter is told otherwise. A new meter is at f/8.
+void test_the_diagnostics_screen_counts_the_knobs_clicks_from_when_it_was_opened(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  turn(meter, 3);
+  TEST_ASSERT_EQUAL_STRING("+3", screenText(meter).rows[1].value.c_str());
+  turn(meter, -5);
+  TEST_ASSERT_EQUAL_STRING("-2", screenText(meter).rows[1].value.c_str());
+  turn(meter, 2);
+  TEST_ASSERT_EQUAL_STRING("0", screenText(meter).rows[1].value.c_str());
+  turn(meter, 250);
+  TEST_ASSERT_EQUAL_STRING("+99", screenText(meter).rows[1].value.c_str());
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("+98", screenText(meter).rows[1].value.c_str());
+  turn(meter, -250);
+  TEST_ASSERT_EQUAL_STRING("-99", screenText(meter).rows[1].value.c_str());
+
+  seeControls(meter, kAllClosed);
+  pressSettingsButton(meter);
+  click(meter);  // the same row, so the screen again
+  assertRow("Read -", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+}
+
+// The top line is the light on the sensor: in lux at the left, and at the
+// right the EV it makes, with the calibration in it as everywhere and no film,
+// rated ISO or compensation. Until the first of the screen's own readings is
+// in, "..." stands there, as it does for any reading being taken, and with no
+// sensor "no sensor" does. A light too dark to read reliably has its lux, and
+// "too dark" where the EV would be.
+//
+// 1884.5 lux is EV 15, so a quarter of it, 471.1 lux, is EV 13, and with
+// three tenths of a stop of calibration EV 13.3. The meter calls anything
+// under 0.06 lux too dark.
+//
+// These readings are the screen's own. The held reading stays as it was: here
+// there is none, before and after, and the main screen still shows "--".
+void test_the_diagnostics_screen_shows_the_light_in_lux_and_the_ev_it_makes(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+
+  seeLight(meter, 471.1f);
+  TEST_ASSERT_EQUAL_STRING("471 lux", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 13.0", screenText(meter).topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "471 lux, EV 13.0, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+      screenWords(screenText(meter)).c_str());
+
+  meter.calibrationStops = 0.3f;
+  TEST_ASSERT_EQUAL_STRING("EV 13.3", screenText(meter).topRight.c_str());
+
+  seeLight(meter, 0.03f);
+  TEST_ASSERT_EQUAL_STRING("0.03 lux", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).topRight.c_str());
+
+  TEST_ASSERT_TRUE(seeNoSensor(meter));
+  TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  TEST_ASSERT_FALSE(seeNoSensor(meter));  // told again, nothing on the screen changes
+
+  TEST_ASSERT_FALSE(meter.hasReading);
+  pressSettingsButton(meter);
+  click(meter);  // opened again, its light is still to be read
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).large.c_str());
+}
+
+// The last line says what woke the meter, as the run was told when it started
+// (docs/spec-v1.md, "Power and memory"): the battery being joined or the board
+// reset, the power switch, the reading button, the knob, which is the only
+// other control that can, or the timer, when every control was closed as the
+// meter slept. The reading button goes by the name it has two lines above.
+void test_the_diagnostics_screen_says_what_woke_the_meter(void) {
+  const struct {
+    Woke woke;
+    const char* words;
+  } causes[] = {
+      {Woke::PowerUp,       "power-up"},
+      {Woke::PowerSwitch,   "switch"  },
+      {Woke::ReadingButton, "Read"    },
+      {Woke::OtherControl,  "knob"    },
+      {Woke::Timer,         "timer"   },
+  };
+  for (const auto& cause : causes) {
+    Meter meter = newMeter();
+    meter.woke = cause.woke;
+    openDiagnostics(meter);
+    assertRow("Woken by", cause.words, screenText(meter).rows[2]);
+  }
 }
 
 // A locked camera: the knob never rests on the set value. Locking it with the
@@ -1813,7 +1963,11 @@ int main(void) {
   RUN_TEST(test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time);
   RUN_TEST(test_the_sleep_row_flips_on_a_click);
   RUN_TEST(test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open);
-  RUN_TEST(test_the_last_row_shows_the_commit);
+  RUN_TEST(test_the_row_before_the_last_shows_the_commit);
+  RUN_TEST(test_the_diagnostics_screen_shows_each_control_open_or_closed);
+  RUN_TEST(test_the_diagnostics_screen_counts_the_knobs_clicks_from_when_it_was_opened);
+  RUN_TEST(test_the_diagnostics_screen_shows_the_light_in_lux_and_the_ev_it_makes);
+  RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter);
   RUN_TEST(test_with_a_camera_locked_clicks_on_the_main_screen_never_reach_the_set_value);
   RUN_TEST(test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation);
   RUN_TEST(test_with_a_camera_locked_the_row_for_which_value_is_set_does_nothing);

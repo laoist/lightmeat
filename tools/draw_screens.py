@@ -174,6 +174,21 @@ PICTURES = [
             ("row2Value", "Calibration, open", "Only the value is highlighted. Turning the knob changes it."),
         ]),
     ]),
+    ("diagnostics", "The diagnostics screen, in daylight, with the reading button pressed.", 3, [
+        (MAIN_SCREEN + [
+            "sensor 1160",                           # daylight
+            "settings", "to Diagnostics", "click",   # the screen, which takes its own readings
+            "turn 3",                                # counted, and nothing else
+            "hold read",                             # shown, and nothing else
+        ], [
+            ("topLeft", "The light on the sensor", "In lux, read again about once a second."),
+            ("row1", "The two buttons", "A star is a closed control and a dash an open one. The reading button is pressed."),
+            ("row2", "The knob", "Its push and its two turning contacts, A and B, all open."),
+            ("row3", "What woke the meter", "Here the power switch: it was switched on."),
+            ("topRight", "The EV it makes", "With the calibration, and before any film or camera."),
+            ("row2Value", "Clicks turned", "Three on, since the screen opened. Back takes away."),
+        ]),
+    ]),
     ("switch-on", "The switch-on picture, which shows for a second when the meter is switched on.", 3, [
         ([], [
             ("mark", "The mark", "The project's own picture: a cut of meat."),

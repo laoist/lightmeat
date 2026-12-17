@@ -20,6 +20,7 @@ enum class Where {
   FilmList,           // the list of films, which the film row leads to
   CustomFilmList,     // the list of custom films, which their row leads to
   CustomFilmNumbers,  // one custom film's three numbers
+  Diagnostics,        // the diagnostics screen, which the last row leads to
 };
 
 // A custom film's numbers, in the order a click goes through them.
@@ -57,7 +58,9 @@ class Settings {
 // A turn and a click of the knob anywhere but on the main screen. In the list
 // of settings a turn moves the highlight, through the rows and round to the
 // first again, and a click does what the row the knob is on says. In a list of
-// films a turn only moves through it: no film is loaded until a click.
+// films a turn only moves through it: no film is loaded until a click. On the
+// diagnostics screen the knob is only shown: a turn is counted for that screen
+// and changes nothing else, and a click does nothing.
 void turnInSettings(Meter& meter, int clicks);
 void clickInSettings(Meter& meter);
 
@@ -65,7 +68,8 @@ void clickInSettings(Meter& meter);
 // their first row. In them it goes back one level: from an open row to the
 // list, from the list of films to the settings without loading a film, from a
 // custom film's numbers to the list of custom films and from that to the
-// settings, and from the settings to the main screen.
+// settings, from the diagnostics screen to the settings, and from the settings
+// to the main screen.
 void pressSettingsButton(Meter& meter);
 
 // The rows of the settings, in their order: how many there are, and each one
@@ -80,3 +84,9 @@ Row settingRow(const Meter& meter, int row);
 // it. The EV of the held reading shows then, and the meter waits longer before
 // it sleeps.
 bool calibrating(const Meter& meter);
+
+// How long the meter waits, untouched, before it sleeps, where it is now:
+// longer where it is being checked against something else, which is with
+// calibration open and on the diagnostics screen. Whether it sleeps at all is
+// the meter's own setting.
+unsigned secondsBeforeSleep(const Meter& meter);

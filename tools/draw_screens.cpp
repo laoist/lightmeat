@@ -20,6 +20,7 @@
 //                 "sensor none" is a meter with no sensor, and "sensor busy" one
 //                 whose sensor has not answered yet
 //   read          the reading button is pressed
+//   hold read     the reading button is pressed, and kept pressed
 //   shot          print the screen
 //
 // A screen is printed as how many dots wide and tall it is, its rows of dots,
@@ -191,6 +192,8 @@ int main() {
       if (parts->sensor && !parts->sensorBusy) parts->lux = std::stof(value);
     } else if (what == "read") {
       pressReadingButton(*meter);
+    } else if (line == "hold read") {
+      holdFor(*meter, kReadingButtonDown, kPressMs);
     } else if (what == "shot") {
       printScreen(parts->shown);
     } else {

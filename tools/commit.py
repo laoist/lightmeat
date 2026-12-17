@@ -1,4 +1,4 @@
-"""The commit a build is made from, which the meter shows as the last row of its
+"""The commit a build is made from, which the meter shows in a row of its
 settings.
 
 It is a short hash of 7 characters, with a + after it when files that git tracks

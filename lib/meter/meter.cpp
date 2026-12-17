@@ -65,6 +65,28 @@ void takeReading(Meter& meter, float lux) {
   meter.lux = lux;
 }
 
+bool seeControls(Meter& meter, const ControlStates& now) {
+  ControlStates& seen = meter.diagnostics.controls;
+  // The five the screen shows. Whole clicks reach it as turns, and the power
+  // switch is at on for as long as anything shows.
+  bool changed = now.readingButton != seen.readingButton ||
+                 now.settingsButton != seen.settingsButton || now.knobPush != seen.knobPush ||
+                 now.knobA != seen.knobA || now.knobB != seen.knobB;
+  seen = now;
+  return changed;
+}
+
+void seeLight(Meter& meter, float lux) {
+  meter.diagnostics.light = Light::Known;
+  meter.diagnostics.lux = lux;
+}
+
+bool seeNoSensor(Meter& meter) {
+  bool changed = meter.diagnostics.light != Light::NoSensor;
+  meter.diagnostics.light = Light::NoSensor;
+  return changed;
+}
+
 const Film& loadedFilm(const Meter& meter) {
   return filmOf(meter.cameras[meter.selectedCamera].film, meter.customFilms);
 }

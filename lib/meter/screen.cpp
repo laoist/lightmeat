@@ -21,6 +21,17 @@ std::string commitText() {
 }
 
 namespace {
+// What stands for a reading: while one is being taken, when there is no sensor
+// to take it, and when the light is too dark to read reliably. The main
+// screen, the lists and the diagnostics screen all say them.
+const char* const kBeingTaken = "...";
+const char* const kNoSensor = "no sensor";
+const char* const kTooDark = "too dark";
+
+// An EV, as it is shown wherever it is: with calibration open, and on the
+// diagnostics screen.
+std::string evPiece(float ev) { return "EV " + evText(ev); }
+
 // The set value: an aperture, or a time. A set time of a second or less is a
 // marking on the shutter scale, and a longer one is whole seconds.
 std::string setValueText(const Camera& camera) {
@@ -121,11 +132,77 @@ ScreenText settingsText(const Meter& meter) {
   showRows(screen, on == 0, on == settingCount() - 1,
            [&](int rowsOn) { return settingRow(meter, on + rowsOn); });
   // While calibration is open the EV of the held reading shows at the right of
-  // the top line, to be turned until it matches a reference. It is shown
-  // nowhere else.
+  // the top line, to be turned until it matches a reference. The held
+  // reading's EV is shown nowhere else.
   if (calibrating(meter) && meter.hasReading && !readingTooDark(meter)) {
-    screen.topRight = "EV " + evText(readingEv(meter));
+    screen.topRight = evPiece(readingEv(meter));
   }
+  return screen;
+}
+
+// A control on the diagnostics screen: its name, and after it a star while it
+// is closed and a dash while it is open.
+std::string controlText(const std::string& name, bool closed) {
+  return name + (closed ? " *" : " -");
+}
+
+// The reading button's name there, which is also how it is named as what woke
+// the meter.
+const char* const kReadingButtonName = "Read";
+
+// What woke the meter. The knob is every control but the reading button that
+// can wake it: its push, and its turning contacts.
+const char* wokeText(Woke woke) {
+  switch (woke) {
+    case Woke::PowerUp:
+      break;
+    case Woke::PowerSwitch:
+      return "switch";
+    case Woke::ReadingButton:
+      return kReadingButtonName;
+    case Woke::OtherControl:
+      return "knob";
+    case Woke::Timer:
+      return "timer";
+  }
+  return "power-up";
+}
+
+// The diagnostics screen, for building and checking a meter: what the parts
+// say, as the meter was last told (lib/meter/meter.h). It has four lines and
+// no name, to have room for them: the light, the two buttons, the knob, and
+// what woke the meter. It uses the places a list has, and nothing on it is
+// highlighted, since the knob is on nothing there.
+ScreenText diagnosticsText(const Meter& meter) {
+  const Diagnostics& seen = meter.diagnostics;
+  ScreenText screen{};
+  // The light on the sensor, and the EV it makes: with the calibration, and
+  // before the film, the rated ISO or compensation come into it.
+  switch (seen.light) {
+    case Light::Awaited:
+      screen.topLeft = kBeingTaken;
+      break;
+    case Light::NoSensor:
+      screen.topLeft = kNoSensor;
+      break;
+    case Light::Known:
+      screen.topLeft = luxText(seen.lux) + " lux";
+      screen.topRight =
+          tooDark(seen.lux) ? kTooDark : evPiece(evFromLux(seen.lux, meter.calibrationStops));
+      break;
+  }
+  const ControlStates& controls = seen.controls;
+  screen.rows[0] = {controlText(kReadingButtonName, controls.readingButton),
+                    controlText("Settings", controls.settingsButton)};
+  // The knob: its push, its two turning contacts, and the clicks it has been
+  // turned since the screen opened.
+  screen.rows[1] = {controlText("Push", controls.knobPush) + " " +
+                        controlText("A", controls.knobA) + " " + controlText("B", controls.knobB),
+                    countText(seen.clicks)};
+  screen.rows[2] = {"Woken by", wokeText(meter.woke)};
+  // A screen cannot say that nothing is highlighted, so the highlight is on a
+  // piece that says nothing.
+  screen.highlighted = Piece::MiddleLeft;
   return screen;
 }
 
@@ -150,6 +227,8 @@ ScreenText screenText(const Meter& meter) {
       return customFilmListText(meter);
     case Where::CustomFilmNumbers:
       return customFilmText(meter);
+    case Where::Diagnostics:
+      return diagnosticsText(meter);
   }
   const Camera& camera = meter.cameras[meter.selectedCamera].camera;
   ScreenText screen{};
@@ -166,7 +245,7 @@ ScreenText screenText(const Meter& meter) {
   if (!meter.hasReading) {
     screen.large = kNothingToShow;
   } else if (readingTooDark(meter)) {
-    screen.large = "too dark";
+    screen.large = kTooDark;
   } else {
     fillInResult(screen, camera, currentExposure(meter));
   }
@@ -194,7 +273,7 @@ ScreenText waitingText(const Meter& meter, bool sensorFound) {
   // top line.
   std::string& waiting =
       meter.settings.where() == Where::MainScreen ? screen.large : screen.topRight;
-  waiting = sensorFound ? "..." : "no sensor";
+  waiting = sensorFound ? kBeingTaken : kNoSensor;
   screen.leftover = screen.reciprocityMark = "";
   return screen;
 }

@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "controls.h"
 #include "input.h"
 #include "meter.h"
 #include "screen.h"
@@ -11,25 +12,8 @@
 // out: it drives the real parts itself, through Parts, so that the order is
 // written once and tested (docs/adr/0004). The board and the simulator's page
 // each supply their own Parts, and the tests and the tool that draws the
-// guide's pictures share a fake (test/driver.h).
-
-// The controls as they are at one moment.
-struct ControlStates {
-  bool readingButton;  // pressed
-  bool knobPush;       // pressed
-  bool knobA, knobB;   // the knob's turning contacts: closed while it is between clicks
-  int knobClicks;      // whole clicks turned since the last look
-  // Pressed. Kept apart from the four above: it is the one button that cannot
-  // wake the meter.
-  bool settingsButton;
-  // The power switch is at off. It is not a press: it stays where it is put.
-  bool switchedOff;
-};
-
-// What woke the meter. PowerUp is the battery being joined, or the board
-// reset. PowerSwitch is the power switch being moved: to on, which starts a
-// meter that was switched off, or to off as the meter slept.
-enum class Woke { PowerUp, ReadingButton, OtherControl, Timer, PowerSwitch };
+// guide's pictures share a fake (test/driver.h). The controls' states and
+// what woke the meter, which cross that seam, are in lib/meter/controls.h.
 
 // Which controls may wake the meter from this sleep. The settings button never
 // does, so it is not here.
@@ -76,10 +60,13 @@ class Run {
   // until a control is used.
   void start(Woke woke, uint32_t nowMs);
   // One look at the controls. The board's loop does this many times a second.
+  // While the diagnostics screen shows, the meter is told how the controls
+  // are at each look and the light is read again and again for that screen.
   void step(uint32_t nowMs);
 
  private:
   void beginReading(uint32_t nowMs);
+  void readForDiagnostics(uint32_t nowMs);
   void spendPresses(const ControlStates& now);
   void store();
   void sleep(const ControlStates& now);
@@ -96,4 +83,6 @@ class Run {
   bool reading_;    // a reading is in progress
   bool hasSensor_;  // and there is a sensor taking it
   uint32_t readingBeganMs_;
+  bool lightBegun_;   // a reading for the diagnostics screen is in progress
+  uint32_t lightMs_;  // when the last of them came in, or found no sensor
 };

@@ -257,3 +257,12 @@ void flipTheLock(AMeter& meter) {
   click(meter);
   pressSettingsButton(meter);
 }
+
+// Opens the diagnostics screen from the main screen: a click on its row of the
+// settings, which is the last.
+template <class AMeter>
+void openDiagnostics(AMeter& meter) {
+  pressSettingsButton(meter);
+  turnTo(meter, "Diagnostics");
+  click(meter);
+}

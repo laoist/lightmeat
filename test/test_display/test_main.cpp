@@ -346,6 +346,70 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
   }
 }
 
+// The diagnostics screen, with each of its four lines at the longest it can
+// be (docs/spec-v1.md, "Screen and controls"). Every control is closed, and
+// the knob has been turned back as many clicks as are counted, 99. The last
+// line says each of the five things that can have woken the meter.
+//
+// The top line says each thing it can. Its longest is the most lux that is
+// written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
+// EV 4.12, so with the most calibration, +5, it is EV 29.1. The least light
+// that is not too dark, 0.06 lux, is 2^-4.06 lux, which with the least
+// calibration, -5, is EV -4.9.
+//
+// Nothing on it is highlighted, so no column is lit from the top of a row to
+// its bottom, as the edges are beside a highlighted row.
+void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highlighted(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  ControlStates everyControl = kAllClosed;
+  everyControl.settingsButton = true;
+  seeControls(meter, everyControl);
+  turn(meter, -250);
+  ScreenText text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Read *", text.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Settings *", text.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("Push * A * B *", text.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("-99", text.rows[1].value.c_str());
+
+  for (Woke woke : {Woke::PowerUp, Woke::PowerSwitch, Woke::ReadingButton, Woke::OtherControl,
+                    Woke::Timer}) {
+    meter.woke = woke;
+    text = screenText(meter);
+    TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+  }
+  show("the diagnostics screen, before its first reading");
+  TEST_ASSERT_EQUAL(0, litInColumn(0));
+  TEST_ASSERT_EQUAL(0, litInColumn(127));
+
+  meter.calibrationStops = 5.0f;
+  seeLight(meter, 999999.0f);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 29.1", text.topRight.c_str());
+  bool fits = drawScreen(&display, text);
+  show("the diagnostics screen, at its longest");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+
+  meter.calibrationStops = -5.0f;
+  seeLight(meter, 0.06f);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("0.06 lux", text.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV -4.9", text.topRight.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+
+  seeLight(meter, 0.05f);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("too dark", text.topRight.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+
+  seeNoSensor(meter);
+  text = screenText(meter);
+  fits = drawScreen(&display, text);
+  show("the diagnostics screen, with no sensor");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+}
+
 // The switch-on picture: the mark in the top left corner, a dot in from the
 // edge as text is, the firmware's commit small at the right of the top line,
 // and the name large under the mark. The tests are built with the longest
@@ -407,6 +471,7 @@ int main(void) {
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);
   RUN_TEST(test_the_waiting_screens_fit);
   RUN_TEST(test_the_list_of_custom_films_and_each_ones_numbers_fit);
+  RUN_TEST(test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highlighted);
   RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
   return UNITY_END();
 }

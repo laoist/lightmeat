@@ -101,7 +101,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 
 - Turning moves the highlight from row to row. The list joins at its ends.
 - A click opens the row the highlight is on. Only its value is highlighted then, turning changes it, and a click closes it. A row with only two values flips on the click, without opening. The Film and Custom films rows open lists of their own, which have their own sections below.
-- The settings button goes back one level at each press: from an open row, or from either of those lists, to the settings, and from the settings to the main screen. A custom film's numbers are one level further in.
+- The settings button goes back one level at each press: from an open row, from either of those lists or from the diagnostics screen to the settings, and from the settings to the main screen. A custom film's numbers are one level further in.
 
 | Row | What it is for | When to touch it |
 |---|---|---|
@@ -114,6 +114,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
 | Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
+| Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
 
 Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
 
@@ -144,6 +145,21 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 ![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The commit the firmware was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
 While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
+
+### The diagnostics screen
+
+![The diagnostics screen, in daylight, with the reading button pressed. The light on the sensor, "1160 lux": In lux, read again about once a second. The two buttons, "Read * Settings -": A star is a closed control and a dash an open one. The reading button is pressed. The knob, "Push - A - B - +3": Its push and its two turning contacts, A and B, all open. What woke the meter, "Woken by switch": Here the power switch: it was switched on. The EV it makes, "EV 14.3": With the calibration, and before any film or camera. Clicks turned, "+3": Three on, since the screen opened. Back takes away.](screens/diagnostics.svg)
+
+The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting.
+
+- **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about 4 seconds, and the last one stays until the next is in. "..." stands there until the first is in, "no sensor" when no sensor was found, and "too dark" in the EV's place when the light is darker than the sensor reads reliably.
+- **Each control**, with a star after its name while it is closed and a dash while it is open. "Read" is the reading button, "Settings" the settings button and "Push" the push of the knob. "A" and "B" are the knob's two turning contacts, which close one after the other as it is turned and are both open while it rests in a click.
+- **The clicks turned**, at the right of the knob's line, since the screen opened. A click on adds one and a click back takes one away, as far as 99 either way.
+- **What woke the meter**, at the bottom: "power-up" when the battery was joined or the board reset, "switch" for the power switch, "Read" for the reading button, "knob" for the knob, and "timer" when the meter woke by itself, which it does after every control was held closed as it slept.
+
+No control does anything else there. The reading button takes no reading, a click does nothing, a turn changes nothing but the count, and the result on the main screen is as it was when you leave. The settings button goes back to the settings, as everywhere; it leaves as it is pressed, so its star shows only for a moment. The power switch is not shown, and still switches the meter off at once. The meter stays awake there for 5 minutes untouched, as with Calibrate open; a press or a click is a touch, and keeping a control pressed is not.
+
+What each control should show on a newly wired meter, and what to do when one does not, is in the build guide, under ["Checking the wiring"](build.md#checking-the-wiring).
 
 ## Switching on, asleep and switched off
 

@@ -9,6 +9,8 @@ const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is wai
 const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
 const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
+// How long after one of the diagnostics screen's readings comes in the next begins.
+const uint32_t kDiagnosticsReadingMs = 1000;
 // When every control that can wake the meter is stuck closed as it sleeps.
 const uint32_t kLookAgainSeconds = 10;
 
@@ -25,11 +27,12 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   Saved stored;
   meter_ = restoreMeter(&stored, parts_.load(&stored, sizeof stored));
+  meter_.woke = woke;  // which its diagnostics screen says
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = nowMs;
-  reading_ = unstored_ = picture_ = false;
+  reading_ = unstored_ = picture_ = lightBegun_ = false;
 
   ControlStates now = parts_.controls();
   // A meter that starts switched off is off at once, without lighting the
@@ -101,21 +104,37 @@ void Run::step(uint32_t nowMs) {
   bool clicked = knobPush_.update(now.knobPush, nowMs);
   bool readingPressed = readingButton_.update(now.readingButton, nowMs);
   bool settingsPressed = settingsButton_.update(now.settingsButton, nowMs);
+  bool wasDiagnosing = meter_.settings.where() == Where::Diagnostics;
   if (now.knobClicks != 0) turn(meter_, now.knobClicks);
   if (clicked) click(meter_);
   if (settingsPressed) pressSettingsButton(meter_);
 
-  if (now.knobClicks != 0 || clicked || settingsPressed) {
+  // On the diagnostics screen the controls are shown as this look found them,
+  // closed or open, whatever their presses did or did not do. The reading
+  // button is only shown there: its press is a touch, as any press is, and
+  // takes no reading. That holds for a press seen in the same look as the one
+  // that leaves the screen, or opens it: on the board, two controls pressed
+  // while the sensor is busy are first seen together.
+  bool diagnosing = meter_.settings.where() == Where::Diagnostics;
+  bool readingOnlyShown = readingPressed && (wasDiagnosing || diagnosing);
+  bool touched = now.knobClicks != 0 || clicked || settingsPressed || readingOnlyShown;
+  bool changed = diagnosing && seeControls(meter_, now);
+  if (touched) {
     lastTouchedMs_ = nowMs;
     unstored_ = true;
     picture_ = false;  // a control that is used ends the switch-on picture, and acts
-    parts_.show(screenText(meter_));
   }
-  if (readingPressed) return beginReading(nowMs);
+  if (touched || changed) parts_.show(screenText(meter_));
+  if (diagnosing) {
+    // After the screen is shown: the board's sensor may not answer for seconds.
+    readForDiagnostics(nowMs);
+  } else {
+    lightBegun_ = false;  // a reading being taken for that screen is given up when it is left
+    if (readingPressed && !readingOnlyShown) return beginReading(nowMs);
+  }
 
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
-  uint32_t sleepSeconds = calibrating(meter_) ? kCalibrationSleepSeconds : kSleepSeconds;
-  if (meter_.sleeps && nowMs - lastTouchedMs_ >= sleepSeconds * 1000u) sleep(now);
+  if (meter_.sleeps && nowMs - lastTouchedMs_ >= secondsBeforeSleep(meter_) * 1000u) sleep(now);
 }
 
 // Each switch starts again from the state it is in, and one that is pressed
@@ -134,6 +153,35 @@ void Run::beginReading(uint32_t nowMs) {
   restKnob(meter_);  // at the press, so a reading that fails does it too
   parts_.show(waitingText(meter_, hasSensor_));  // first: the board's sensor may not answer for seconds
   if (hasSensor_) parts_.beginReading();
+}
+
+// The diagnostics screen's own readings of the light, one after another for as
+// long as it shows: the first as it opens, and each one after a second after
+// the one before came in. They are told to the meter for that screen alone, so
+// the held reading stays as it was, and the controls go on being looked at
+// and shown while one is taken. The time is counted from a reading coming in,
+// and not from its beginning, because the board's sensor answers only when it
+// has the light, and nothing else happens meanwhile: so there is always a
+// second between two readings in which the controls are seen.
+void Run::readForDiagnostics(uint32_t nowMs) {
+  if (lightBegun_) {
+    float lux;
+    if (!parts_.readingReady(lux)) return;
+    lightBegun_ = false;
+    lightMs_ = nowMs;
+    seeLight(meter_, lux);
+    parts_.show(screenText(meter_));
+    return;
+  }
+  bool first = meter_.diagnostics.light == Light::Awaited;
+  if (!first && nowMs - lightMs_ < kDiagnosticsReadingMs) return;
+  lightMs_ = nowMs;  // with no sensor, when it was last looked for
+  if (parts_.hasSensor()) {
+    parts_.beginReading();
+    lightBegun_ = true;
+  } else if (seeNoSensor(meter_)) {
+    parts_.show(screenText(meter_));
+  }
 }
 
 // The board's memory wears a little with each write, so write only what has changed.

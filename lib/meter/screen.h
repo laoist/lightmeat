@@ -35,7 +35,8 @@ struct ScreenText {
   std::string reciprocityMark;  // small, beside the large piece
   // A list: the settings, the films, the custom films, or one custom film's
   // numbers. Its rows take the place of everything under the top line, and
-  // the main screen has none.
+  // the main screen has none. The diagnostics screen is no list, and puts its
+  // three lines under the top one in the same places.
   Row rows[kRowCount];
   // The project's mark (docs/brand.md), drawn in the top left corner. Only the
   // switch-on picture has it, with the top right and large pieces and no others.

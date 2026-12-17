@@ -154,9 +154,10 @@ field of `Meter`, and if it is kept while the meter sleeps it joins the stored
 block in `lib/meter/saved`, whose layout number then changes.
 
 The same file holds where the meter is in its settings: the main screen, the
-list, an open row, the list of films, the list of custom films or a custom
-film's numbers. The screen, the run and the tests ask it (`where()`,
-`calibrating`); none of them works it out.
+list, an open row, the list of films, the list of custom films, a custom
+film's numbers or the diagnostics screen. The screen, the run and the tests
+ask it (`where()`, `calibrating`, `secondsBeforeSleep`); none of them works it
+out.
 
 ## Adding a film
 
