@@ -6,14 +6,18 @@
 #include "scales.h"
 #include "screen_text.h"
 
-// The commit the firmware was built from, as a short hash. Each build gives
-// its own (tools/commit.py), and one that gives none says so.
+// What the firmware's build is known by: a short text that the build gives
+// (tools/commit.py). For most builds it is the commit, as a short hash, which
+// it is named for. A build made at a release gives its version instead, as
+// "v0.3.0". The meter shows whichever it is given, and a build that gives
+// none says so.
 #ifndef LIGHTMEAT_COMMIT
 #define LIGHTMEAT_COMMIT ""
 #endif
-// The tests draw the row with a stand-in of this length, so no build may give more.
-static_assert(sizeof(LIGHTMEAT_COMMIT) <= sizeof("1234567+"),
-              "the commit is at most 7 characters and a mark");
+// The row has room for 9 characters and no more, and a test draws that many
+// (test_display), so no build may give more.
+static_assert(sizeof(LIGHTMEAT_COMMIT) <= sizeof("v99.99.99"),
+              "the commit or the version is at most 9 characters");
 
 std::string commitText() {
   std::string commit = LIGHTMEAT_COMMIT;
@@ -301,8 +305,9 @@ std::string rowWords(const Row& row) {
 }
 
 std::string screenWords(const ScreenText& screen) {
-  // The switch-on picture is said as its name and then its commit, which is
-  // named, since nothing on the screen says what it is. The mark has no words.
+  // The switch-on picture is said as its name and then its commit or version,
+  // which is named, since nothing on the screen says what it is. The mark has
+  // no words.
   if (screen.mark) return screen.large + ", " + kCommitName + " " + screen.topRight + ", ";
   std::string words;
   for (const std::string& piece : pieces(screen)) {

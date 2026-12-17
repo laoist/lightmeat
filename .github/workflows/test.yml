@@ -39,33 +39,4 @@ jobs:
 
   board:
     name: Firmware build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false  # nothing here pushes, so the token is not left on disk
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.14'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.platformio
-          key: platformio-${{ hashFiles('platformio.ini') }}
-      - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
-      - name: Build the firmware for the board
-        run: pio run -e xiao | tee build.log
-      - name: Report the firmware's size
-        run: python3 tools/summary.py firmware build.log
-      - name: Keep the built firmware with the run
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: lightmeat-firmware
-          path: |
-            .pio/build/xiao/bootloader.bin
-            .pio/build/xiao/partitions.bin
-            .pio/build/xiao/firmware.bin
-          if-no-files-found: error
-      - name: Say where the firmware is
-        run: echo "The built firmware is attached to this run as \`lightmeat-firmware\`. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"
+    uses: ./.github/workflows/firmware.yml  # the Release workflow builds with it too

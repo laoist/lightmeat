@@ -1,0 +1,39 @@
+name: Title
+
+# Checks that a pull request's title is in the form CONTRIBUTING.md gives. A
+# pull request is squashed into one commit when it is merged, and its title
+# becomes that commit's, which is what the change list is gathered from.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]  # edited: the title can change with no new commit
+
+permissions:
+  contents: read
+
+# A newer run for the same pull request replaces the one before it.
+concurrency:
+  group: title-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  title:
+    name: Pull request title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The branch the pull request is for, not the pull request: the rule that
+      # judges a title is main's own, and none of the pull request's code runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          persist-credentials: false  # nothing here pushes, so the token is not left on disk
+      # The title is text that anyone can write, so it reaches the script as a
+      # variable and never as part of the line the shell reads.
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/title.py pull-request "$TITLE"

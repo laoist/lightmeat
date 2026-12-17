@@ -13,6 +13,14 @@ if command -v shellcheck > /dev/null; then
   shellcheck tools/*.sh web/*.sh .githooks/*
 fi
 
+# The rule for a commit's title, and what a build is known by: each script's own test of its cases.
+python3 tools/title.py test > /dev/null
+python3 tools/commit.py test > /dev/null
+
+# The workflows: safe against anything a pull request from outside could try (tools/workflows.py).
+python3 tools/workflows.py test > /dev/null
+python3 tools/workflows.py
+
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check
 

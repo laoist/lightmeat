@@ -69,6 +69,13 @@ calibration step by step.
 is in the [build guide](docs/build.md). The firmware has not yet run on real
 parts.
 
+The firmware has numbered releases. Each is on the
+[releases page](https://github.com/laoist/lightmeat/releases) with the
+`firmware.bin` built from it, and [`CHANGELOG.md`](CHANGELOG.md) says what
+changed in each. That file is the program alone, as `pio run` builds it, so a
+board is still flashed from the repo, as above. A meter built at a release
+shows its version, such as "v0.3.0", in the last row of its settings.
+
 ![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board](docs/wiring.svg)
 
 The same wiring is a table in [`docs/spec-v1.md`](docs/spec-v1.md), under

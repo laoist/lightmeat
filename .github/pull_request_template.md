@@ -1,3 +1,5 @@
+<!-- This pull request's title becomes the title of its one commit on main, so it is written as CONTRIBUTING.md says: a kind and a sentence, as in "feat: add a film". -->
+
 ## What and why
 
 <!-- What this changes and why. If it closes an issue, say "Closes #12". -->

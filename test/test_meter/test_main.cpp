@@ -329,7 +329,7 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 
 // The rows in order: the film, which value is set, the lock, the camera's
 // fastest speed, its aperture, the custom films, sleep, calibration, the
-// firmware's commit and the diagnostics (docs/spec-v1.md, "Screen and
+// firmware's version or commit and the diagnostics (docs/spec-v1.md, "Screen and
 // controls"). The list joins at its ends. The rows are the same whatever film is loaded: a custom
 // film's numbers are not among them, even while one is loaded.
 //
@@ -927,11 +927,11 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
 }
 
-// The firmware knows the commit it was built from and shows it in the row
-// before the last. The tests are built with a stand-in for it
-// (platformio.ini). The row cannot be opened. The turns are counted, since
-// that it is the row before the last, two back from the first, is what is
-// tested.
+// The firmware knows the commit it was built from, or its version if it was
+// built at a release, and shows it in the row before the last. The tests are
+// built with a stand-in for a commit (platformio.ini). The row cannot be
+// opened. The turns are counted, since that it is the row before the last,
+// two back from the first, is what is tested.
 void test_the_row_before_the_last_shows_the_commit(void) {
   Meter meter = newMeter();
   pressSettingsButton(meter);

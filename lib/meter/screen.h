@@ -55,7 +55,8 @@ ScreenText screenText(const Meter& meter);
 ScreenText waitingText(const Meter& meter, bool sensorFound);
 
 // The switch-on picture, shown when the meter is switched on: the mark, with
-// the firmware's commit small beside it and the meter's name large under them.
+// the firmware's commit or version small beside it and the meter's name large
+// under them.
 ScreenText switchOnText();
 
 // Words that a row of the settings shares with the rest of the screen. The
@@ -64,10 +65,12 @@ ScreenText switchOnText();
 // What stands where there is nothing to show: a result before the first
 // reading, and a camera's aperture in the settings while its time is set.
 constexpr const char* kNothingToShow = "--";
-// What the commit is called: its row of the settings, and how it is said for
-// the switch-on picture, which shows it with no name.
+// What the commit or version is called: its row of the settings, and how it is
+// said for the switch-on picture, which shows it with no name.
 constexpr const char* kCommitName = "Firmware";
-// The commit the firmware was built from, as a short hash, or "unknown".
+// What the firmware's build is known by: the commit it was built from, as a
+// short hash, or its version if the build gave that in the commit's place, or
+// "unknown".
 std::string commitText();
 
 // A row in words: its name, and then its value if it has one.

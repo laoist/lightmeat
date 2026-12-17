@@ -8,6 +8,7 @@
 // shows.
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 require(path.resolve(process.argv[2]))().then((sim) => {
@@ -40,8 +41,11 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   const litAt = (x, y) => (sim.HEAPU8[dots() + (y >> 3) * 128 + x] >> (y & 7)) & 1;
   const shows = (text, message) => assert.ok(screen().includes(text), `${message}: got "${screen()}"`);
 
-  // The commit the page was built from: the first 7 characters of its hash, as
-  // git itself gives it. A page built outside a git checkout says "unknown".
+  // What the page was built to show: the commit it was built from, the first
+  // 7 characters of its hash as git itself gives it, or, if that commit is a
+  // release, its version, as version.txt holds it. Which of the two it is to
+  // be is for tools/commit.py to say, and that has its own test: here either
+  // is right. A page built outside a git checkout says "unknown".
   let commit = 'unknown';
   try {
     const git = { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
@@ -49,18 +53,20 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   } catch (error) {
     // not a git checkout, or no git
   }
+  const version = `v${fs.readFileSync(path.join(__dirname, '../version.txt'), 'utf8').trim()}`;
 
   // Loading the page switches the meter on, so it shows the switch-on picture:
-  // the mark, the name and the commit, for a second from the first look, and
-  // then a new meter's main screen.
-  shows(`lightmeat, Firmware ${commit}`, 'a page just loaded, before the first look');
+  // the mark, the name and the commit or the version, for a second from the
+  // first look, and then a new meter's main screen.
+  const built = [commit, version].find((text) => screen().includes(`lightmeat, Firmware ${text}`));
+  assert.ok(built, `a page just loaded shows its commit or its version: got "${screen()}"`);
   assert.ok(litDots() > 300, 'the switch-on picture is drawn');
   // The mark is in the top left corner, a dot in from the edge, with its bone
   // cut out as a ring: the bone's centre is the mark's dot 29 across and 16
   // down, which is lit, and the dot 5 to its left is on the ring, and dark.
   assert.ok(litAt(1 + 29, 16) && !litAt(1 + 24, 16), 'the mark is drawn, with its bone cut out');
   run(900);
-  shows(`lightmeat, Firmware ${commit}`, 'the switch-on picture, 0.9 seconds on');
+  shows(`lightmeat, Firmware ${built}`, 'the switch-on picture, 0.9 seconds on');
   run(200);
   shows('1 Acros II, 100, f/8, --', 'a new meter, once the picture is over');
   assert.ok(litDots() > 300, 'the screen is drawn');
@@ -84,10 +90,10 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('Settings, Film Acros II (highlighted), Set aperture, Lock off',
         'the settings button opens the settings');
 
-  // The last row is one turn back from the first. The row before it shows the commit too.
+  // The last row is one turn back from the first. The row before it shows the same.
   run(10, 0, 0, -1);
   run(100);
-  shows(`Firmware ${commit}`, 'the row before the last shows the commit the page was built from');
+  shows(`Firmware ${built}`,'the row before the last shows the commit or the version the page was built from');
 
   // The last row leads to the diagnostics screen, which reads the scene itself
   // and shows each control as it is. The scene is EV 15. The reading button

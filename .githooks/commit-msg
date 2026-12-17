@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses a commit whose title is not in the form CONTRIBUTING.md gives: a kind,
+# a colon, a space and a sentence. git hands this the file that holds the
+# message, and the title is its first line once git has taken out the comments
+# and the blank lines above it, as it does before it makes the commit. Turn it
+# on once per clone, with the check that runs before every commit:
+#   git config core.hooksPath .githooks
+#
+# git does not run this for a commit that "git revert" makes. It does for
+# "git revert --no-commit" and then "git commit".
+exec python3 tools/title.py commit "$(git stripspace --strip-comments < "$1" | head -n 1)"

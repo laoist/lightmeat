@@ -457,6 +457,33 @@ void test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_na
   show("the switch-on picture, with no commit");
 }
 
+// A build made at a release shows its version where any other shows its
+// commit (tools/commit.py), and the longest version there is room for,
+// "v99.99.99", is a character longer than the longest commit, "1234abc+".
+//
+// The small text is 7 dots a character, a piece keeps a dot clear at each
+// side, and two pieces that share a line keep 4 dots between them. So in its
+// row of the settings "Firmware" takes 8 x 7 + 2 = 58 dots and the version
+// 9 x 7 + 2 = 65: with the gap, 127 of the screen's 128. One character more
+// is 134, which does not fit. Beside the mark, which takes 44 + 2 dots, the
+// version has room to spare.
+void test_the_longest_version_fits_its_row_and_the_switch_on_picture(void) {
+  ScreenText text{};
+  text.topLeft = "Settings";
+  text.rows[2] = {"Firmware", "v99.99.99"};
+  text.highlighted = Piece::Row;
+  text.highlightedRow = 2;
+  TEST_ASSERT_TRUE(drawScreen(&display, text));
+  show("the longest version, in its row");
+  text.rows[2].value = "v100.99.99";
+  TEST_ASSERT_FALSE(drawScreen(&display, text));
+
+  text = switchOnText();
+  text.topRight = "v99.99.99";
+  TEST_ASSERT_TRUE(drawScreen(&display, text));
+  show("the switch-on picture, at a release");
+}
+
 int main(void) {
   u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
   UNITY_BEGIN();
@@ -473,5 +500,6 @@ int main(void) {
   RUN_TEST(test_the_list_of_custom_films_and_each_ones_numbers_fit);
   RUN_TEST(test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highlighted);
   RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
+  RUN_TEST(test_the_longest_version_fits_its_row_and_the_switch_on_picture);
   return UNITY_END();
 }

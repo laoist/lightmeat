@@ -126,7 +126,7 @@ void turnCalibration(Meter& meter, int clicks) {
   meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
 }
 
-// The commit the firmware was built from.
+// The commit the firmware was built from, or its version.
 std::string commitValue(const Meter&) { return commitText(); }
 
 // The diagnostics. Their row has no value either: it leads to the diagnostics

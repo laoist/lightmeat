@@ -19,7 +19,8 @@ for dir in lib/*/; do
   includes="$includes -I$dir"
   sources="$sources $dir*.cpp"
 done
-# The page's meter shows the commit the page was built from.
+# The page's meter shows the commit the page was built from, or its version if
+# that commit is a release.
 commit="$(python3 tools/commit.py)"
 # shellcheck disable=SC2086  # the lists are meant to split into separate words
 em++ -std=gnu++17 -O2 "-DLIGHTMEAT_COMMIT=\"$commit\"" $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \

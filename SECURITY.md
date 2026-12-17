@@ -21,4 +21,5 @@ in the simulator page and the workflows.
 
 ## Which version
 
-Only the latest commit on `main` is supported. There are no releases yet.
+Only the latest commit on `main` is supported. A fix goes there and into the
+next release; an earlier release is not changed.

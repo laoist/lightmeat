@@ -7,6 +7,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Its pull request's title is in the form the Title workflow asks for: "ci: ...",
+    # with no scope. Left to itself Dependabot copies the titles it finds, and may add one.
+    commit-message:
+      prefix: ci
     # One pull request for all of them, not one each.
     groups:
       actions:

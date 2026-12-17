@@ -1,0 +1,15 @@
+{
+  "bootstrap-sha": "0888b268e7bc9c490bd591bcf91b6db2520c76224b5e620bfe7049c2956f9718",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "changelog-sections": [
+    { "type": "feat", "section": "New" },
+    { "type": "fix", "section": "Fixed" },
+    { "type": "perf", "section": "Faster" }
+  ],
+  "packages": {
+    ".": {}
+  }
+}

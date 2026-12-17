@@ -16,6 +16,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 The v1 scope, behaviour and build choices are in `docs/spec-v1.md`.
 
+## Commits
+
+A commit's title is a Conventional Commit with no scope, such as `feat: add a settings button`. The kinds, and how a release is made from them, are in `CONTRIBUTING.md`; `tools/title.py` is the rule.
+
 ## Docs sweep
 
 Every commit carries its own docs. Before committing, run the docs sweep in `CODING_STANDARDS.md`; the report of the work names each of its five items as updated or still true.

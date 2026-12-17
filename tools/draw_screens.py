@@ -169,7 +169,7 @@ PICTURES = [
             "turn 3",                             # three tenths of a stop
         ], [
             ("row1", "Sleep", "Whether the meter sleeps when left alone."),
-            ("row3", "Firmware", "The commit the firmware was built from."),
+            ("row3", "Firmware", "The firmware's version, or the commit it was built from."),
             ("topRight", "EV of the held reading", "It follows as the knob is turned."),
             ("row2Value", "Calibration, open", "Only the value is highlighted. Turning the knob changes it."),
         ]),
@@ -193,7 +193,7 @@ PICTURES = [
         ([], [
             ("mark", "The mark", "The project's own picture: a cut of meat."),
             ("large", "The meter's name", "Large, where a result goes."),
-            ("topRight", "Firmware", "The commit the firmware was built from."),
+            ("topRight", "Firmware", "The firmware's version, or the commit it was built from."),
         ]),
     ]),
 ]

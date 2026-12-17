@@ -40,7 +40,8 @@ the project's own code. It is the same check the workflows run.
 [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
 installed, builds the simulator and checks it behaves.
 
-To have the check run before every commit, turn on the hook once per clone:
+To have the check run before every commit, and a commit refused whose title
+is not in [the form](#a-commits-title), turn on the hooks once per clone:
 
 ```sh
 git config core.hooksPath .githooks
@@ -48,6 +49,9 @@ git config core.hooksPath .githooks
 
 Other tools:
 
+- `tools/workflows.py` checks that the workflows are safe against a pull
+  request from outside: what it looks for is at the top of the file, and
+  `tools/check.sh` runs it.
 - `web/build.sh` builds the simulator into `_site/`. It needs Emscripten,
   Python 3, and the screen library fetched by `pio pkg install -e native`.
 - `tools/screenshots.py` saves pictures of the simulator page in a few states,
@@ -198,13 +202,134 @@ Why films are a threshold and an exponent is in
 No time to do it yourself? Open an issue with the film and a link to its
 maker's figures.
 
+## A commit's title
+
+Every commit on `main` says in its title what kind of change it is: a kind, a
+colon, a space and a sentence. This is
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), with
+no scope. The releases and their change list are made from these titles.
+
+```
+feat: add a settings button, and retire holding the knob
+fix: keep a gap between the page's controls on a narrow phone
+docs: say in the build guide what to do when the meter will not wake
+```
+
+Those are three of the project's own commits, from before it wrote them this
+way: the first was "Add a settings button, and retire holding the knob".
+
+| Kind | For | In the change list |
+|---|---|---|
+| `feat` | Something the meter, the simulator or the case could not do before | Under "New" |
+| `fix` | Something that was wrong and is now right | Under "Fixed" |
+| `perf` | The same thing done faster, or on less battery or memory | Under "Faster" |
+| `docs` | Words and pictures only | No |
+| `test` | Tests only | No |
+| `refactor` | Code rearranged, doing what it did before | No |
+| `build` | How the project is built, checked and released: PlatformIO, the tools, the hooks | No |
+| `ci` | The workflows on GitHub | No |
+| `chore` | Anything else that nobody using or building a meter would notice | No |
+
+- **The kind is chosen by what the change does**, not by the files it touches:
+  a `feat` or a `fix` carries its tests and its docs in the same commit. A
+  change that is of more than one kind is a `feat` or a `fix` before it is
+  any other.
+- **The sentence starts in lower case**, as it reads after the kind and as a
+  line of the change list. A name keeps its capital: "fix: give Acros II its
+  box speed". Nothing checks this.
+- **A `!` before the colon** marks a change that breaks something for a meter
+  already in use, such as one after which it starts as new because what it
+  stored has a new layout: `feat!: store a camera's fastest speed`. The change
+  list puts it first.
+- **Only the form is checked.** `tools/title.py` is the one copy of the rule,
+  and says what is wrong with a title it refuses. The `commit-msg` hook runs
+  it on a commit's title, and the Title workflow on a pull request's.
+- **A revert** does not keep the title git writes for it, `Revert "..."`,
+  which has no kind. Say what kind of change the revert is:
+  `fix: revert "add a settings button"`. git does not ask the hook about a
+  commit that `git revert` makes, so the hook cannot refuse that one: revert
+  with `git revert --no-commit` and then commit, which it does ask about.
+- **A commit that git is to squash into another** (`git commit --fixup`, whose
+  title starts with `fixup!`, `squash!` or `amend!`) is let through by the
+  hook, to be squashed before it reaches `main`. As a pull request's title it
+  is refused.
+- **A merge commit is refused.** The history of `main` is one line, so bring a
+  branch up to date by rebasing it.
+
 ## Pull requests
 
 - One change to a pull request, with what it does and why.
+- Its title is in [the form above](#a-commits-title). Pull requests are
+  squashed into one commit when they are merged, and that commit takes the
+  pull request's title, so the commits inside one do not need tidying. The
+  Title workflow checks the title.
 - `tools/check.sh` passes. The same check runs on the pull request, with the
   firmware build and the simulator.
-- Pull requests are squashed into one commit when they are merged, so the
-  commits inside one do not need tidying.
+
+### What a pull request can and cannot do
+
+A pull request from a fork runs the Tests, Simulator and Title workflows, once
+the owner has approved the run, with a token that can only read and with no
+secrets. The Title workflow judges the title with `main`'s copy of the rule,
+not the pull request's. A pull request cannot start the Release workflow, which
+starts on a push to `main` and on nothing else; it cannot publish the
+simulator's page, which only a run on `main` does; and it cannot write to the
+repository. `tools/workflows.py` keeps the workflows so, and `tools/check.sh`
+runs it.
+
+## Making a release
+
+A release is a commit on `main` with a number, its version, such as 0.3.0, a
+list of what changed since the release before and the firmware built from it.
+[release-please](https://github.com/googleapis/release-please) makes it from
+the commits' titles, in the Release workflow:
+
+1. **Commits land on `main`.** After each one the workflow gathers the `feat`,
+   `fix` and `perf` commits since the last release and opens a pull request
+   for the next, "chore: release 0.3.0", or brings the one it has open up to
+   date. The pull request changes `version.txt`,
+   `.release-please-manifest.json` and `CHANGELOG.md`, and nothing else. With
+   nothing to list, it opens none.
+2. **The owner merges that pull request**, when what is on `main` is worth a
+   number. Its change list is there to read first.
+3. **The workflow runs again, for the merge.** release-please tags the merged
+   commit, as `v0.3.0`, and writes the release on GitHub with the change list.
+   The firmware is then built from the tag, as the Tests workflow builds it,
+   and its `firmware.bin` is attached to the release. The run's summary says
+   so.
+
+A meter built from that commit shows "v0.3.0" in the last row of its settings
+and on its switch-on picture, where any other build shows its commit. A build
+knows it is at a release because its commit is the one on `main` that raised
+the version in `version.txt` (`tools/commit.py`). So `version.txt`,
+`.release-please-manifest.json` and `CHANGELOG.md` are changed by the release
+pull request and by nothing else.
+
+Things to know:
+
+- **The numbers stay under 1.0.0** until a meter has been built from the repo
+  and measured. Until then a `feat` raises the middle number, a `fix` or a
+  `perf` the last, and a `!` the middle one too. A commit with a line
+  `Release-As: 1.0.0` in its message is how another number is asked for.
+- **One setting has to be on**, and only the owner can turn it on: "Allow
+  GitHub Actions to create and approve pull requests", under the repo's
+  Settings, Actions, General. Without it release-please cannot open its pull
+  request.
+- **The release pull request has no checks on it.** release-please opens it
+  with the token GitHub gives the workflow, and GitHub starts no workflow for
+  what is done with that token, so Tests, Simulator and Title do not run on
+  it. It changes only the version and the change list, and every commit it
+  lists was checked when it landed. Running them would mean keeping an access
+  token as a secret.
+- **The three jobs of the Release workflow are kept apart.** The one that
+  builds the firmware fetches a compiler and libraries from outside, so it
+  can only read. release-please, and the attaching of the file, each run in a
+  job of their own that can write and builds nothing.
+- **If the build or the attaching fails**, the release is already made. Run
+  the failed jobs again from the run's page, and the file is attached then.
+- **0.1.0 was made by hand**, on the commit that began releases: its entry in
+  `CHANGELOG.md` says what the firmware did then, and its tag and its release
+  on GitHub were made by hand. release-please gathers from there on.
 
 By contributing you agree that your work is released under the project's
 [licences](README.md#licence).

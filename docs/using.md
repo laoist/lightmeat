@@ -113,7 +113,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
 | Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
-| Firmware | The commit the firmware was built from. It cannot be opened | When reporting a problem |
+| Firmware | The firmware's version, such as "v0.3.0", if it was built at a release, and otherwise the commit it was built from. It cannot be opened | When reporting a problem |
 | Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
 
 Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
@@ -142,7 +142,7 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 
 ### Calibration
 
-![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The commit the firmware was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
+![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
 While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
 
@@ -163,7 +163,7 @@ What each control should show on a newly wired meter, and what to do when one do
 
 ## Switching on, asleep and switched off
 
-![The switch-on picture, which shows for a second when the meter is switched on. The mark: The project's own picture: a cut of meat. The meter's name, "lightmeat": Large, where a result goes. Firmware, "1234abc": The commit the firmware was built from.](screens/switch-on.svg)
+![The switch-on picture, which shows for a second when the meter is switched on. The mark: The project's own picture: a cut of meat. The meter's name, "lightmeat": Large, where a result goes. Firmware, "1234abc": The firmware's version, or the commit it was built from.](screens/switch-on.svg)
 
 - **Switched on**, the meter shows the switch-on picture for a second and then the main screen, as it was left. A control used during that second ends the picture and does what it does on the main screen.
 - **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes as it was, on the main screen.

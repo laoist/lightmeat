@@ -121,11 +121,11 @@ The project's own picture: a cut of meat with a round bone in it and a line of f
 _Avoid_: Logo, icon, badge
 
 **Switch-on picture**:
-What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the commit the firmware was built from. It is never shown on waking.
+What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the firmware's version or, if it was not built at a release, the commit it was built from. It is never shown on waking.
 _Avoid_: Splash screen, boot screen, start-up screen
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration, the commit the firmware was built from and the way to the diagnostics screen.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration, the firmware's version or commit and the way to the diagnostics screen.
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
@@ -147,6 +147,10 @@ _Avoid_: R flag, correction warning, asterisk
 **Simulator**:
 The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the power switch, the sensor and the screen.
 _Avoid_: Emulator, demo, mock-up
+
+**Release**:
+A commit on `main` that has a number, its version, such as 0.3.0. It is the commit that raised the version in `version.txt`, tagged `v0.3.0`, with what changed since the release before and the firmware built from it. A firmware built at a release shows its version, as "v0.3.0", where any other shows its commit.
+_Avoid_: Build, version
 
 **Calibration**:
 The one-time adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface.
