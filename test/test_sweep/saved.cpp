@@ -274,21 +274,14 @@ void test_a_block_of_any_wrong_length_gives_a_new_meter(void) {
   }
 }
 
-// FINDING, left for the owner to decide (issue #65). A held reading is a light
-// the sensor gave, and the most its sums give is 2.1e8 lux: all its counts at
-// the least gain and the shortest time. restoreMeter keeps any stored light
-// that is a number and not less than none. So a block can wake the meter
-// holding a reading that no sensor gave: the used meter's block with the top
-// byte of its light changed to 0x4D holds 4.5e8 lux. And from about 1e35 lux
-// the exposure sum has no number for the light: with that byte at 0x7E the
-// block holds 1.43e38 lux, the metered time is 0 s, and the screen shows a
-// result of "1s" with nothing left over. Take the first line away to see it
-// fail.
+// A held reading is a light the sensor gave, and the most its sums give is
+// 2.1e8 lux: all its counts at the least gain and the shortest time. This sweep
+// found restoreMeter keeping any stored light that was a number and not less
+// than none: the used meter's block with the top byte of its light changed to
+// 0x4D woke holding 4.5e8 lux, and with it at 0x7E, 1.43e38 lux, for which the
+// exposure sum has no number: the metered time was 0 s, shown as a result of
+// "1s" with nothing left over. restoreMeter now wakes with no reading.
 void test_a_stored_reading_is_a_light_the_sensor_could_have_given(void) {
-  TEST_IGNORE_MESSAGE("FINDING (#65): restoreMeter keeps a stored light the sensor could not have "
-                      "given. A block with the top byte of its light changed to 0x4D wakes holding "
-                      "4.5e8 lux, where the sensor gives 2.1e8 at most. At 0x7E it holds 1.43e38 "
-                      "lux, and the result from that is a metered time of 0 s, shown as 1s.");
   const float brightest = brightestLux();
   const Saved good = saveMeter(usedMeter());
   for (int at = kLightAt; at < kLightAt + static_cast<int>(sizeof good.lux); at++) {

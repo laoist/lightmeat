@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "scales.h"
+#include "sensor.h"
 
 namespace {
 const uint8_t kLayout = 5;
@@ -88,7 +89,12 @@ Meter restoreMeter(const void* bytes, size_t length) {
     film.reciprocity.exponent = onScale(Scale::Exponent, from.exponent, film.reciprocity.exponent);
   }
   meter.calibrationStops = onScale(Scale::Calibration, saved.calibrationStops, 0.0f);
-  if (saved.hasReading && std::isfinite(saved.lux) && saved.lux >= 0.0f) {
+  // A held reading is a light the sensor gave. The most its sums give is all
+  // its counts at the least gain and the shortest time, so more than that, as
+  // less than none or no number at all, was never read: the meter wakes with
+  // no reading. A light far past it has no exposure the sums can work out.
+  const float mostLux = luxFor(UINT16_MAX, {Gain::Eighth, IntegrationTime::Ms25});
+  if (saved.hasReading && saved.lux >= 0.0f && saved.lux <= mostLux) {
     meter.hasReading = true;
     meter.lux = saved.lux;
   }
