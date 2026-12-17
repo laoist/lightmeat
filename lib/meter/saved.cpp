@@ -30,14 +30,15 @@ Saved saveMeter(const Meter& meter) {
   for (int i = 0; i < kCameraCount; i++) {
     const CameraSlot& slot = meter.cameras[i];
     SavedCamera& to = saved.cameras[i];
-    to.setsTime = slot.camera.set == Set::Time;
-    to.locked = slot.locked;
-    storeFilm(slot.film, to.film);
-    to.fNumber = slot.camera.fNumber;
-    to.seconds = slot.camera.seconds;
-    to.fastestSeconds = slot.camera.fastestSeconds;
-    to.ratedIso = slot.camera.ratedIso;
-    to.compensationStops = slot.camera.compensationStops;
+    const Camera& camera = slot.values();
+    to.setsTime = camera.set == Set::Time;
+    to.locked = slot.locked();
+    storeFilm(slot.film(), to.film);
+    to.fNumber = camera.fNumber;
+    to.seconds = camera.seconds;
+    to.fastestSeconds = camera.fastestSeconds;
+    to.ratedIso = camera.ratedIso;
+    to.compensationStops = camera.compensationStops;
   }
   for (int i = 0; i < kCustomFilmCount; i++) {
     const Film& film = meter.customFilms[i];
@@ -62,22 +63,21 @@ Meter restoreMeter(const void* bytes, size_t length) {
   if (saved.selectedCamera < kCameraCount) meter.selectedCamera = saved.selectedCamera;
   meter.sleeps = saved.sleeps;
   for (int i = 0; i < kCameraCount; i++) {
+    // A camera's numbers are handed over as they were stored. The camera puts
+    // each on its scale and keeps its own rules with them (lib/meter/camera).
     const SavedCamera& from = saved.cameras[i];
-    CameraSlot& slot = meter.cameras[i];
-    Camera& camera = slot.camera;
-    // A film this firmware does not know is as if the first film had just
-    // been loaded: the camera keeps that film and its box speed from newMeter.
-    bool filmKnown = filmNamed(from.film, slot.film);
-    camera.set = from.setsTime ? Set::Time : Set::Aperture;
-    slot.locked = from.locked;
-    camera.fNumber = onScale(Scale::Aperture, from.fNumber, camera.fNumber);
-    camera.fastestSeconds =
-        onScale(Scale::FastestSeconds, from.fastestSeconds, camera.fastestSeconds);
-    // The set time is put on its scale, and then within the camera's fastest speed.
-    camera.seconds = stepSetSeconds(onScale(Scale::SetSeconds, from.seconds, camera.seconds), 0,
-                                    camera.fastestSeconds);
-    if (filmKnown) camera.ratedIso = onScale(Scale::RatedIso, from.ratedIso, camera.ratedIso);
-    camera.compensationStops = onScale(Scale::Compensation, from.compensationStops, 0.0f);
+    Camera stored{};
+    stored.set = from.setsTime ? Set::Time : Set::Aperture;
+    stored.fNumber = from.fNumber;
+    stored.seconds = from.seconds;
+    stored.fastestSeconds = from.fastestSeconds;
+    stored.ratedIso = from.ratedIso;
+    stored.compensationStops = from.compensationStops;
+    // A film this firmware does not know is no film to hand over.
+    LoadedFilm named;
+    std::optional<LoadedFilm> film;
+    if (filmNamed(from.film, named)) film = named;
+    meter.cameras[i] = CameraSlot::restored(stored, from.locked, film);
   }
   for (int i = 0; i < kCustomFilmCount; i++) {
     const SavedFilm& from = saved.customFilms[i];

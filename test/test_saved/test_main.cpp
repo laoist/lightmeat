@@ -72,6 +72,23 @@ Meter savedAndRestored(const Meter& meter) {
   return restoreMeter(&saved, sizeof saved);
 }
 
+// The meter a block gives once its check is right for what a test has put in
+// it. Only the meter's own code knows how the check is worked out, so the
+// right one is found by trying each: with a wrong check the meter starts as
+// new. So the block has to hold something a new meter does not, and the test
+// fails if it does not.
+Meter restoredWithItsCheck(Saved saved) {
+  const Saved asNew = saveMeter(newMeter());
+  for (int check = 0; check <= 0xFFFF; check++) {
+    saved.check = static_cast<uint16_t>(check);
+    Meter restored = restoreMeter(&saved, sizeof saved);
+    Saved again = saveMeter(restored);
+    if (std::memcmp(&again, &asNew, sizeof again) != 0) return restored;
+  }
+  TEST_FAIL_MESSAGE("no check made the block one the meter reads");
+  return newMeter();
+}
+
 // The whole screen: every piece and the highlight. A failure says what the
 // second meter shows.
 void assertSameScreen(const Meter& expected, const Meter& actual) {
@@ -107,10 +124,10 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   }
   // And the settings that have no place on the main screen.
   after.selectedCamera = 2;
-  TEST_ASSERT_TRUE(after.cameras[2].camera.set == Set::Time);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, after.cameras[0].camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, after.cameras[1].camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, after.cameras[2].camera.fastestSeconds);
+  TEST_ASSERT_TRUE(after.cameras[2].values().set == Set::Time);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, after.cameras[0].values().fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, after.cameras[1].values().fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, after.cameras[2].values().fastestSeconds);
   TEST_ASSERT_EQUAL_FLOAT(400.0f, loadedFilm(after).boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(4.0f, loadedFilm(after).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(after).reciprocity.exponent);
@@ -138,56 +155,57 @@ void test_a_block_that_cannot_be_trusted_gives_a_new_meter(void) {
 
 // A block can pass its check and still hold values the knob could never have
 // set, if it was written by a faulty or older build. None may reach the sums.
+// No meter can be given such values to store, so they are put into the block
+// a new meter stores, and its check is then made right.
 void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
-  Meter meter = newMeter();
-  meter.selectedCamera = 9;
-  meter.cameras[0].camera.fNumber = 99999.0f;
-  meter.cameras[0].camera.seconds = -1.0f;
-  meter.cameras[0].camera.ratedIso = 0.0f;
-  meter.cameras[0].camera.compensationStops = NAN;
+  Saved saved = saveMeter(newMeter());
+  saved.selectedCamera = 9;
+  saved.cameras[0].fNumber = 99999.0f;
+  saved.cameras[0].seconds = -1.0f;
+  saved.cameras[0].ratedIso = 0.0f;
+  saved.cameras[0].compensationStops = NAN;
   // An aperture is a marking of the scale below f/32, and from there up any
   // whole number. Nothing on the meter makes f/5.7, so it goes to the nearest
   // marking, f/5.6. An aperture that is not a number gets a new meter's, f/8.
   // An exact aperture, f/300, is kept, and not moved to the nearest marking,
   // f/287.
-  meter.cameras[1].camera.fNumber = 5.7f;
-  meter.cameras[2].camera.fNumber = NAN;
-  meter.cameras[3].camera.fNumber = 300.0f;
+  saved.cameras[1].fNumber = 5.7f;
+  saved.cameras[2].fNumber = NAN;
+  saved.cameras[3].fNumber = 300.0f;
   // A fastest speed is one of the shutter speeds, 1/8000 to 1 s. One that is
   // zero or less, or not a number, gets a new meter's, which is 1/8000. One
   // off the slow end of the scale goes to that end, 1 s, and a set time
   // longer than that is left alone.
-  meter.cameras[0].camera.fastestSeconds = 0.0f;
-  meter.cameras[1].camera.fastestSeconds = 1e9f;
-  meter.cameras[1].camera.seconds = 4.0f;
-  meter.cameras[2].camera.fastestSeconds = NAN;
+  saved.cameras[0].fastestSeconds = 0.0f;
+  saved.cameras[1].fastestSeconds = 1e9f;
+  saved.cameras[1].seconds = 4.0f;
+  saved.cameras[2].fastestSeconds = NAN;
   // A set time faster than the camera's fastest speed is brought to it: the
   // knob could not have set 1/1000 on a camera that stops at 1/30.
-  meter.cameras[3].camera.fastestSeconds = 1.0f / 30.0f;
-  meter.cameras[3].camera.seconds = 1.0f / 1000.0f;
-  meter.customFilms[0].boxSpeed = 1e9f;
-  meter.customFilms[0].reciprocity = {0.0f, NAN};
-  meter.calibrationStops = 40.0f;
-  meter.hasReading = true;
-  meter.lux = -5.0f;
+  saved.cameras[3].fastestSeconds = 1.0f / 30.0f;
+  saved.cameras[3].seconds = 1.0f / 1000.0f;
+  saved.customFilms[0] = {1e9f, 0.0f, NAN};  // its box speed, its threshold and its exponent
+  saved.calibrationStops = 40.0f;
+  saved.hasReading = true;
+  saved.lux = -5.0f;
 
-  Meter restored = savedAndRestored(meter);
+  Meter restored = restoredWithItsCheck(saved);
 
   TEST_ASSERT_EQUAL(0, restored.selectedCamera);
-  const CameraSlot& slot = restored.cameras[0];
-  TEST_ASSERT_EQUAL_FLOAT(1024.0f, slot.camera.fNumber);
-  TEST_ASSERT_EQUAL_FLOAT(5.6f, restored.cameras[1].camera.fNumber);
-  TEST_ASSERT_EQUAL_FLOAT(8.0f, restored.cameras[2].camera.fNumber);
-  TEST_ASSERT_TRUE(restored.cameras[3].camera.fNumber == 300.0f);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, slot.camera.seconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, slot.camera.ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, slot.camera.compensationStops);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, slot.camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[1].camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(4.0f, restored.cameras[1].camera.seconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, restored.cameras[2].camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].camera.fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].camera.seconds);
+  const Camera& first = restored.cameras[0].values();
+  TEST_ASSERT_EQUAL_FLOAT(1024.0f, first.fNumber);
+  TEST_ASSERT_EQUAL_FLOAT(5.6f, restored.cameras[1].values().fNumber);
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, restored.cameras[2].values().fNumber);
+  TEST_ASSERT_TRUE(restored.cameras[3].values().fNumber == 300.0f);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, first.seconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, first.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, first.compensationStops);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, first.fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[1].values().fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(4.0f, restored.cameras[1].values().seconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, restored.cameras[2].values().fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].values().fastestSeconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 30.0f, restored.cameras[3].values().seconds);
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, restored.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(0.5f, restored.customFilms[0].reciprocity.thresholdSeconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.customFilms[0].reciprocity.exponent);
@@ -205,7 +223,7 @@ void test_a_loaded_film_is_stored_as_its_name(void) {
 
   Meter restored = restoreMeter(&saved, sizeof saved);
   TEST_ASSERT_EQUAL_STRING("Tri-X 400", loadedFilm(restored).name);
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, restored.cameras[0].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, restored.cameras[0].values().ratedIso);
 
   // A custom film too. Camera 3 of the used meter has Custom 2 loaded.
   Saved used = saveMeter(usedMeter());
@@ -222,20 +240,15 @@ void test_a_stored_film_that_is_not_known_gives_the_first_film(void) {
   turn(meter, 3);  // compensation +1
 
   // The block as a firmware that had a film called Kodachrome would have left
-  // it. Only the meter's own code knows how the check is worked out, so the
-  // right one is found by trying each: with a wrong check the meter starts as
-  // new, and a new meter has no compensation.
+  // it. A new meter has no compensation, so the block holds something a new
+  // meter does not, and its check can be made right.
   Saved saved = saveMeter(meter);
   std::strncpy(saved.cameras[0].film, "Kodachrome", sizeof saved.cameras[0].film);
-  Meter restored = newMeter();
-  for (int check = 0; check <= 0xFFFF && restored.cameras[0].camera.compensationStops == 0.0f; check++) {
-    saved.check = static_cast<uint16_t>(check);
-    restored = restoreMeter(&saved, sizeof saved);
-  }
+  Meter restored = restoredWithItsCheck(saved);
 
   TEST_ASSERT_EQUAL_STRING("Acros II", loadedFilm(restored).name);
-  TEST_ASSERT_EQUAL_FLOAT(100.0f, restored.cameras[0].camera.ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[0].camera.compensationStops);
+  TEST_ASSERT_EQUAL_FLOAT(100.0f, restored.cameras[0].values().ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.cameras[0].values().compensationStops);
 }
 
 // Cameras 1 and 3 are locked, and 2 and 4 are not. The meter wakes on camera
@@ -250,10 +263,10 @@ void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
   TEST_ASSERT_EQUAL_STRING("3 Acros II", screenText(meter).topLeft.c_str());
 
   Meter restored = savedAndRestored(meter);
-  TEST_ASSERT_TRUE(restored.cameras[0].locked);
-  TEST_ASSERT_FALSE(restored.cameras[1].locked);
-  TEST_ASSERT_TRUE(restored.cameras[2].locked);
-  TEST_ASSERT_FALSE(restored.cameras[3].locked);
+  TEST_ASSERT_TRUE(restored.cameras[0].locked());
+  TEST_ASSERT_FALSE(restored.cameras[1].locked());
+  TEST_ASSERT_TRUE(restored.cameras[2].locked());
+  TEST_ASSERT_FALSE(restored.cameras[3].locked());
 
   TEST_ASSERT_EQUAL_STRING("3 Acros II", screenText(restored).topLeft.c_str());
   TEST_ASSERT_TRUE(screenText(restored).highlighted == Piece::MiddleRight);

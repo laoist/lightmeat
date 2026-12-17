@@ -179,15 +179,66 @@ the settings, the guide's table of rows, the test in `test/test_meter/` that
 lists the rows in their order, and the few tests and pictures that show the
 rows beside the new one. The tests and `tools/check.sh` say which.
 
-What the row changes is the meter's and not the row's. A new value is a new
-field of `Meter`, and if it is kept while the meter sleeps it joins the stored
-block in `lib/meter/saved`, whose layout number then changes.
+What the row changes is the meter's and not the row's. A new value of the
+meter's own is a new field of `Meter`, and if it is kept while the meter sleeps
+it joins the stored block in `lib/meter/saved`, whose layout number then
+changes. A new value of a camera's is not a field of `Meter`: it goes in the
+camera, [as below](#a-cameras-rules-and-adding-a-value-to-a-camera), and the
+row calls the camera's operation.
 
 The same file holds where the meter is in its settings: the main screen, the
 list, an open row, the list of films, the list of custom films, a custom
 film's numbers or the diagnostics screen. The screen, the run and the tests
 ask it (`where()`, `calibrating`, `secondsBeforeSleep`); none of them works it
 out.
+
+### A camera's rules, and adding a value to a camera
+
+A camera as the meter keeps it, with the film loaded in it and its lock, is
+one class, `CameraSlot`, in [`lib/meter/camera.h`](lib/meter/camera.h). The
+plain `Camera` in `lib/exposure` is only what the exposure sums read of it.
+Nothing outside the class can write a camera's values. The knob on the main
+screen, the rows of the settings and the stored block each change a camera
+through one of its operations, and every operation leaves the camera as its
+four rules have it:
+
+1. Its set time is never faster than its fastest speed. One function writes a
+   camera's time, `setTime`, and one its fastest speed, `setFastest`, and the
+   rule is those two.
+2. Its rated ISO starts at the box speed of the film that is loaded, and goes
+   back there when a different film is loaded or that film's box speed is
+   changed. One function takes a rated ISO from a film, `rateAtBoxSpeed`.
+3. While it is locked its set value is left alone: `turnSetValue` and
+   `swapSet` do nothing. Where the knob may be on the main screen follows from
+   the lock, and is one function in `lib/meter/meter.cpp`, `knobMayBeOn`.
+4. A result becomes its set value only through `swapSet`, which is handed the
+   result or none. Whether the meter has one to hand over is `readingUsable`,
+   in `lib/meter/meter.cpp`: a reading has been taken, and it is not too dark.
+   `currentExposure` gives no result without it, and the screen asks the same.
+
+So a rule is changed in one place. A new way to change a camera is a new
+operation of the class, and it keeps a rule by writing the value through the
+function that has the rule in it, and never the value itself.
+
+To give a camera a new value:
+
+1. Add it to `CameraSlot` as a private member, with what a new camera has for
+   it and a way to read it. If the exposure sums read it, it is a field of the
+   plain `Camera` instead, which `values()` hands out.
+2. Write the operation that changes it. If its rule ties it to another value,
+   the rule goes in the one function that writes that value, so that every
+   operation keeps it without being told: a slowest speed that the set time
+   may not pass would be one more line of `setTime`.
+3. Put it on its scale in `restored`, which is handed what was stored and
+   trusts none of it. A value that is not in the plain `Camera` is handed to
+   `restored` as one more parameter, as the lock and the film are.
+4. Add its tests to `test/test_camera/`, at the camera's own interface, and
+   see them fail first.
+5. If it is kept while the meter sleeps, it is a field of `SavedCamera` in
+   `lib/meter/saved.h` and a line each way in `lib/meter/saved.cpp`, and the
+   layout number changes.
+6. If the user changes it in the settings, it has a row, as above, which calls
+   the operation.
 
 ## Adding a film
 

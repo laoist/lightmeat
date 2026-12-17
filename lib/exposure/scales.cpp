@@ -121,7 +121,7 @@ float stepSetSeconds(float seconds, int clicks, float fastestSeconds) {
 
 float stepFastestSeconds(float seconds, int clicks) {
   // The shutter speeds are the times that can be set, up to the slowest marking.
-  return std::min(stepSetSeconds(seconds, clicks), 1.0f / kShutterScale[0]);
+  return std::min(stepSetSeconds(seconds, clicks, kShutterFastEndSeconds), 1.0f / kShutterScale[0]);
 }
 
 float stepThresholdSeconds(float seconds, int clicks) {
@@ -166,7 +166,7 @@ float onScale(Scale scale, float value, float fallback) {
       return value < kExactApertureFrom ? stepAperture(value, 0) : stepExactAperture(value, 0);
     case Scale::SetSeconds:
       // A time's place is found from its logarithm, which zero and less have not got.
-      return value > 0.0f ? stepSetSeconds(value, 0) : fallback;
+      return value > 0.0f ? stepSetSeconds(value, 0, kShutterFastEndSeconds) : fallback;
     case Scale::FastestSeconds:
       return value > 0.0f ? stepFastestSeconds(value, 0) : fallback;
     case Scale::ThresholdSeconds:

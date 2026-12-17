@@ -91,11 +91,12 @@ void test_every_film_fits_the_top_line_at_the_longest_rated_iso(void) {
   do {
     Meter meter = newMeter();
     meter.selectedCamera = 3;
-    meter.cameras[3].film = film;
-    meter.cameras[3].camera.ratedIso = 6400.0f;
+    meter.cameras[3].load(film, meter.customFilms);
+    meter.cameras[3].turnRatedIso(100);  // as far as its scale goes, which is 6400
     meter.field = Field::RatedIso;
 
     ScreenText text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("6400", text.topRight.c_str());
     bool fits = drawScreen(&display, text);
     if (text.topLeft == "4 Fomapan 400") show("longest film name");
     TEST_ASSERT_TRUE_MESSAGE(fits, text.topLeft.c_str());
@@ -140,7 +141,7 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
   LoadedFilm film;
   do {
     Meter meter = newMeter();
-    meter.cameras[0].film = film;
+    meter.cameras[0].load(film, meter.customFilms);
     pressSettingsButton(meter);
     do {
       ScreenText text = screenText(meter);

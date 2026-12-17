@@ -80,13 +80,16 @@ void test_from_below_f32_a_turn_on_goes_to_f32_and_a_turn_back_does_nothing(void
   TEST_ASSERT_EQUAL_FLOAT(34.0f, stepExactAperture(stepExactAperture(8.0f, 1), 2));
 }
 
+// A fastest speed is always asked for. Here it is the fast end of the scale,
+// which is a camera with every shutter speed.
 void test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds(void) {
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, stepSetSeconds(1.0f / 125.0f, 1));
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 125.0f, -1));
-  TEST_ASSERT_EQUAL_FLOAT(2.0f, stepSetSeconds(1.0f, 1));
-  TEST_ASSERT_EQUAL_FLOAT(15.0f, stepSetSeconds(8.0f, 1));
-  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(30.0f, 2));
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, stepSetSeconds(1.0f / 8000.0f, -1));
+  const float wholeScale = kShutterFastEndSeconds;
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, stepSetSeconds(1.0f / 125.0f, 1, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 125.0f, -1, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(2.0f, stepSetSeconds(1.0f, 1, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(15.0f, stepSetSeconds(8.0f, 1, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(30.0f, 2, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, stepSetSeconds(1.0f / 8000.0f, -1, wholeScale));
 }
 
 // A camera's fastest speed is one of the shutter speeds, from 1 s to 1/8000 s,

@@ -20,8 +20,10 @@ float stepAperture(float fNumber, int clicks);
 // markings: a turn on from one goes to f/32, and a turn back does nothing.
 float stepExactAperture(float fNumber, int clicks);
 // A click on is the next longer time. With no clicks, a time faster than the
-// camera's fastest speed is brought to it.
-float stepSetSeconds(float seconds, int clicks, float fastestSeconds = kShutterFastEndSeconds);
+// camera's fastest speed is brought to it. The fastest speed is always asked
+// for, so that no set time is stepped without one: kShutterFastEndSeconds is
+// the whole scale.
+float stepSetSeconds(float seconds, int clicks, float fastestSeconds);
 // A camera's fastest speed: the shutter speeds and no other time, turning as a set time does.
 float stepFastestSeconds(float seconds, int clicks);
 

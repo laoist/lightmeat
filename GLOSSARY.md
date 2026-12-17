@@ -51,7 +51,7 @@ The removable piece that lets the meter sit in a camera's flash shoe.
 _Avoid_: Hot shoe mount, cold shoe adapter, bracket
 
 **Reading**:
-One measurement of scene brightness taken by the meter.
+One measurement of scene brightness taken by the meter. A usable reading is one that has been taken and is not too dark to read reliably: the meter gives a result from no other.
 _Avoid_: Sample, measurement
 
 **Counts**:

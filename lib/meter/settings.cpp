@@ -43,36 +43,20 @@ Where toFilmList(Meter&) { return Where::FilmList; }
 
 // Which value is set, the aperture or the time. A click swaps it.
 std::string whichIsSet(const Meter& meter) {
-  return selected(meter).camera.set == Set::Aperture ? "aperture" : "time";
+  return selected(meter).values().set == Set::Aperture ? "aperture" : "time";
 }
-// The new set value starts from the result, so the exposure stays where it was
-// and only what the photographer controls changes. With no result, it is the
-// camera's last value of that kind.
-void swapSet(Meter& meter) {
-  Camera& camera = selected(meter).camera;
-  if (meter.hasReading && !readingTooDark(meter)) {
-    Exposure result = currentExposure(meter);
-    if (camera.set == Set::Time) {
-      camera.fNumber = result.fNumber;
-    } else if (!result.tooLong) {
-      // A result that stopped at the camera's fastest speed gives that speed.
-      camera.seconds =
-          stepSetSeconds(onScale(Scale::SetSeconds, result.correctedSeconds, camera.seconds), 0,
-                         camera.fastestSeconds);
-    }
-  }
-  camera.set = camera.set == Set::Aperture ? Set::Time : Set::Aperture;
-}
+// The new set value starts from the result, if the meter has one, so the
+// exposure stays where it was and only what the photographer controls
+// changes. A locked camera's is left alone: unlock it first.
 Where clickSet(Meter& meter) {
-  if (!selected(meter).locked) swapSet(meter);  // a locked camera's is left alone: unlock it first
+  selected(meter).swapSet(currentExposure(meter));
   return Where::SettingsList;
 }
 
 // The selected camera's lock. A click flips it.
-std::string lockValue(const Meter& meter) { return selected(meter).locked ? "on" : "off"; }
+std::string lockValue(const Meter& meter) { return selected(meter).locked() ? "on" : "off"; }
 Where flipLock(Meter& meter) {
-  CameraSlot& slot = selected(meter);
-  slot.locked = !slot.locked;
+  selected(meter).flipLock();
   // The knob never rests on a locked camera's set value, so it moves on.
   if (meter.field == Field::SetValue) restKnob(meter);
   return Where::SettingsList;
@@ -81,14 +65,9 @@ Where flipLock(Meter& meter) {
 // The camera's fastest speed. It opens on a locked camera too: the lock is
 // about its set value.
 std::string fastestValue(const Meter& meter) {
-  return shutterText(nearestShutterSpeed(selected(meter).camera.fastestSeconds).marking);
+  return shutterText(nearestShutterSpeed(selected(meter).values().fastestSeconds).marking);
 }
-void turnFastest(Meter& meter, int clicks) {
-  Camera& camera = selected(meter).camera;
-  camera.fastestSeconds = stepFastestSeconds(camera.fastestSeconds, clicks);
-  // The camera's set time is never faster, so it follows a slower fastest speed down.
-  camera.seconds = stepSetSeconds(camera.seconds, 0, camera.fastestSeconds);
-}
+void turnFastest(Meter& meter, int clicks) { selected(meter).turnFastest(clicks); }
 
 // The camera's own aperture, which this row can make an exact aperture. While
 // the time is set the camera has none: the aperture is then the result, on the
@@ -96,17 +75,16 @@ void turnFastest(Meter& meter, int clicks) {
 // does not open it. It opens on a locked camera too: the lock guards the knob
 // on the main screen, and this is the deliberate way to give a pinhole camera
 // its aperture.
-bool hasItsOwnAperture(const Meter& meter) { return selected(meter).camera.set == Set::Aperture; }
+bool hasItsOwnAperture(const Meter& meter) {
+  return selected(meter).values().set == Set::Aperture;
+}
 std::string apertureValue(const Meter& meter) {
-  return hasItsOwnAperture(meter) ? apertureText(selected(meter).camera.fNumber) : kNothingToShow;
+  return hasItsOwnAperture(meter) ? apertureText(selected(meter).values().fNumber) : kNothingToShow;
 }
 Where clickAperture(Meter& meter) {
   return hasItsOwnAperture(meter) ? Where::OpenRow : Where::SettingsList;
 }
-void turnAperture(Meter& meter, int clicks) {
-  Camera& camera = selected(meter).camera;
-  camera.fNumber = stepExactAperture(camera.fNumber, clicks);
-}
+void turnAperture(Meter& meter, int clicks) { selected(meter).turnExactAperture(clicks); }
 
 // The custom films. Their row has no value of its own: it leads to the list
 // of the four of them.
@@ -169,9 +147,7 @@ void turnCustomNumber(Meter& meter, int customFilm, CustomNumber number, int cli
       if (film.boxSpeed == was) break;
       // The rated ISO starts at box speed, so it follows in every camera
       // that has this film loaded.
-      for (CameraSlot& loaded : meter.cameras) {
-        if (customSlot(loaded.film) == customFilm) loaded.camera.ratedIso = film.boxSpeed;
-      }
+      for (CameraSlot& camera : meter.cameras) camera.followBoxSpeed(customFilm, meter.customFilms);
       break;
     }
     case CustomNumber::Threshold:
@@ -241,7 +217,7 @@ void clickInSettings(Meter& meter) {
       settings.where_ = kSettingRows[settings.row_].click(meter);
       // Each list opens afresh: the list of films at the film that is loaded,
       // and the list of custom films on the first of them.
-      if (settings.where_ == Where::FilmList) settings.film_ = slot.film;
+      if (settings.where_ == Where::FilmList) settings.film_ = slot.film();
       if (settings.where_ == Where::CustomFilmList) settings.customFilm_ = 0;
       break;
     case Where::OpenRow:
@@ -250,10 +226,7 @@ void clickInSettings(Meter& meter) {
     case Where::FilmList:
       // The film the knob is on is loaded, and the main screen comes back.
       // Loading a different film puts the rated ISO at its box speed.
-      if (settings.film_ != slot.film) {
-        slot.film = settings.film_;
-        slot.camera.ratedIso = loadedFilm(meter).boxSpeed;
-      }
+      slot.load(settings.film_, meter.customFilms);
       settings.where_ = Where::MainScreen;
       break;
     case Where::CustomFilmList:

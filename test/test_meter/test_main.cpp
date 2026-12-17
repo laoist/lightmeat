@@ -24,7 +24,7 @@ void tearDown(void) {}
 namespace {
 
 // The selected camera's settings.
-const Camera& camera(const Meter& meter) { return meter.cameras[meter.selectedCamera].camera; }
+const Camera& camera(const Meter& meter) { return meter.cameras[meter.selectedCamera].values(); }
 
 // Whether the settings are open, at any level of them.
 bool inSettings(const Meter& meter) { return meter.settings.where() != Where::MainScreen; }
@@ -90,7 +90,7 @@ void openCustomFilm(Meter& meter, const char* name) {
 
 // The film a camera has loaded, by the camera's place among the four, from 0.
 const char* filmIn(const Meter& meter, int camera) {
-  return filmOf(meter.cameras[camera].film, meter.customFilms).name;
+  return filmOf(meter.cameras[camera].film(), meter.customFilms).name;
 }
 
 }  // namespace
@@ -161,13 +161,32 @@ void test_a_reading_gives_a_result_that_follows_later_changes(void) {
   TEST_ASSERT_TRUE(meter.hasReading);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
   TEST_ASSERT_FALSE(readingTooDark(meter));
-  TEST_ASSERT_EQUAL(125, currentExposure(meter).shutterDenominator);
+  TEST_ASSERT_EQUAL(125, currentExposure(meter)->shutterDenominator);
 
   turn(meter, -3);  // f/11
-  TEST_ASSERT_EQUAL(250, currentExposure(meter).shutterDenominator);
+  TEST_ASSERT_EQUAL(250, currentExposure(meter)->shutterDenominator);
 
   takeReading(meter, 0.01f);
   TEST_ASSERT_TRUE(readingTooDark(meter));
+}
+
+// A result needs a usable reading: one that has been taken, and is not too
+// dark. Until the meter holds one it has no result to show or to make a set
+// value of. 862.0 lux is sunny 16, and f/8 at ISO 100 wants 1/500 there: two
+// stops faster than f/16's 1/125.
+void test_the_meter_has_no_result_until_it_holds_a_reading_that_is_not_too_dark(void) {
+  Meter meter = newMeter();
+  TEST_ASSERT_FALSE(readingUsable(meter));
+  TEST_ASSERT_FALSE(currentExposure(meter).has_value());
+
+  takeReading(meter, 862.0f);
+  TEST_ASSERT_TRUE(readingUsable(meter));
+  TEST_ASSERT_TRUE(currentExposure(meter).has_value());
+  TEST_ASSERT_EQUAL(500, currentExposure(meter)->shutterDenominator);
+
+  takeReading(meter, 0.01f);
+  TEST_ASSERT_FALSE(readingUsable(meter));
+  TEST_ASSERT_FALSE(currentExposure(meter).has_value());
 }
 
 // The settings button opens the settings from the main screen, on their first
@@ -606,8 +625,8 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
     char where[32];
     std::snprintf(where, sizeof where, "step %d", step);
     for (int i = 0; i < kCameraCount; i++) {
-      bool sameFilm = meter.cameras[i].film == before.cameras[i].film;
-      bool sameIso = meter.cameras[i].camera.ratedIso == before.cameras[i].camera.ratedIso;
+      bool sameFilm = meter.cameras[i].film() == before.cameras[i].film();
+      bool sameIso = meter.cameras[i].values().ratedIso == before.cameras[i].values().ratedIso;
       if (!mayLoadFilm) TEST_ASSERT_TRUE_MESSAGE(sameFilm, where);
       if (!mayChangeRatedIso) TEST_ASSERT_TRUE_MESSAGE(sameIso, where);
       filmsLoaded += !sameFilm;
@@ -631,8 +650,8 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
 
   takeReading(meter, 86.2f);
 
-  TEST_ASSERT_FLOAT_WITHIN(0.2f, 16.0f, currentExposure(meter).meteredSeconds);
-  TEST_ASSERT_FLOAT_WITHIN(0.4f, 32.9f, currentExposure(meter).correctedSeconds);
+  TEST_ASSERT_FLOAT_WITHIN(0.2f, 16.0f, currentExposure(meter)->meteredSeconds);
+  TEST_ASSERT_FLOAT_WITHIN(0.4f, 32.9f, currentExposure(meter)->correctedSeconds);
 }
 
 // The custom films are edited from a row of the settings, "Custom films",
@@ -772,7 +791,7 @@ void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_wher
   clicks(meter, 3);
   turn(meter, 1);  // camera 1 again
   TEST_ASSERT_EQUAL_STRING("1 Acros II", screenText(meter).topLeft.c_str());
-  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].values().ratedIso);
 
   openCustomFilm(meter, "Custom 2");
   TEST_ASSERT_EQUAL_STRING("Custom 2", screenText(meter).topLeft.c_str());
@@ -780,19 +799,19 @@ void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_wher
   turn(meter, 2);  // its threshold: 4 s
   click(meter);
   turn(meter, 31);  // its exponent: 1.31
-  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].values().ratedIso);
   click(meter);
   turn(meter, 6);  // its box speed: 400
 
   TEST_ASSERT_EQUAL(0, meter.selectedCamera);
   TEST_ASSERT_EQUAL_STRING("Acros II", filmIn(meter, 0));
-  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[0].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[0].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 1));
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 2));
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[2].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[2].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 1", filmIn(meter, 3));
-  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[3].camera.ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[3].values().ratedIso);
 }
 
 // Only a box speed that changes resets a rated ISO. Custom 1 is loaded and its
@@ -1152,6 +1171,18 @@ void test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation(void) {
   turn(meter, 1);
   TEST_ASSERT_EQUAL_FLOAT(8.0f, camera(meter).fNumber);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.333f, camera(meter).compensationStops);
+}
+
+// The knob is kept off a locked camera's set value, and the camera does not
+// count on that. Put there all the same, where no click and no reading leaves
+// it, a turn changes nothing: the aperture stays at a new meter's f/8.
+void test_a_turn_with_the_knob_put_on_a_locked_cameras_set_value_changes_nothing(void) {
+  Meter meter = newMeter();
+  flipTheLock(meter);
+  meter.field = Field::SetValue;
+
+  turn(meter, 3);
+  TEST_ASSERT_EQUAL_FLOAT(8.0f, camera(meter).fNumber);
 }
 
 // Which value is set cannot be swapped on a locked camera: unlock it first.
@@ -2039,6 +2070,7 @@ int main(void) {
   RUN_TEST(test_a_click_moves_the_knob_to_the_next_value_on_the_main_screen);
   RUN_TEST(test_each_camera_keeps_its_own_values_and_the_cameras_go_round);
   RUN_TEST(test_a_reading_gives_a_result_that_follows_later_changes);
+  RUN_TEST(test_the_meter_has_no_result_until_it_holds_a_reading_that_is_not_too_dark);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to_the_main_screen);
   RUN_TEST(test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_value_is_set);
@@ -2070,6 +2102,7 @@ int main(void) {
   RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter);
   RUN_TEST(test_with_a_camera_locked_clicks_on_the_main_screen_never_reach_the_set_value);
   RUN_TEST(test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation);
+  RUN_TEST(test_a_turn_with_the_knob_put_on_a_locked_cameras_set_value_changes_nothing);
   RUN_TEST(test_with_a_camera_locked_the_row_for_which_value_is_set_does_nothing);
   RUN_TEST(test_each_camera_has_its_own_lock);
   RUN_TEST(test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds);

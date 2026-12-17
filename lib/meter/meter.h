@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include <optional>
+
+#include "camera.h"
 #include "controls.h"
 #include "exposure.h"
 #include "films.h"
@@ -9,7 +12,9 @@
 // The meter's state, and how the reading button, the knob and the settings
 // button change it. No screen and no pins in here: events in, state out.
 // Where the meter is in its settings, and what its knob and the settings
-// button do there, is in lib/meter/settings. What the diagnostics screen
+// button do there, is in lib/meter/settings. What a camera is, and the rules
+// it keeps whatever changes it, is in lib/meter/camera: the meter has four,
+// and changes one only through its operations. What the diagnostics screen
 // shows of the parts is state too: the meter is told what was seen of them,
 // and asks the parts nothing.
 // Vocabulary follows GLOSSARY.md; behaviour follows docs/spec-v1.md.
@@ -19,12 +24,6 @@ const int kCameraCount = 4;
 // What the knob changes on the main screen, in click order.
 enum class Field { SetValue, Compensation, Camera, RatedIso };
 const int kFieldCount = 4;
-
-struct CameraSlot {
-  Camera camera;    // its reciprocity is filled in from the film when a result is worked out
-  LoadedFilm film;  // lib/films says which film that is
-  bool locked;      // the knob never rests on its set value
-};
 
 const unsigned kSleepSeconds = 60;  // untouched this long, a meter that sleeps does
 // Where it is being checked against something else it waits this long: with
@@ -104,4 +103,10 @@ int around(int position, int clicks, int count);
 const Film& loadedFilm(const Meter& meter);
 float readingEv(const Meter& meter);
 bool readingTooDark(const Meter& meter);
-Exposure currentExposure(const Meter& meter);
+// Whether the meter holds a reading it can give a result from: one has been
+// taken, and it is not too dark. This is the one place that says so.
+bool readingUsable(const Meter& meter);
+// The result, and everything worked out with it. There is none without a
+// usable reading, so nothing can show a result, or make one a camera's set
+// value, that the meter has not got.
+std::optional<Exposure> currentExposure(const Meter& meter);

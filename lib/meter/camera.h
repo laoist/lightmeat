@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+#include <optional>
+
+#include "exposure.h"
+#include "films.h"
+
+// A camera as the meter keeps it: one of its four, with the film loaded in it
+// and its lock. Vocabulary follows GLOSSARY.md; behaviour follows
+// docs/spec-v1.md, "Cameras".
+//
+// A camera has four rules. What each does to a camera's values is written
+// here and nowhere else:
+//
+//   1. Its set time is never faster than its fastest speed.
+//   2. Its rated ISO starts at the box speed of the film that is loaded, and
+//      goes back there when a different film is loaded or that film's box
+//      speed is changed.
+//   3. While it is locked its set value is left alone: the knob does not turn
+//      it, and which value is set does not swap.
+//   4. A result becomes its set value only through swapSet, which is handed
+//      the result or none.
+//
+// Two things follow from them and are the meter's to say, each in one place
+// in lib/meter/meter: where the knob may be, which is not on a locked
+// camera's set value, and whether there is a result to hand over, which there
+// is not until the meter holds a reading that is not too dark.
+//
+// Its values cannot be written from outside. Everything that changes a camera
+// is one of the operations below, and each leaves it as the rules have it and
+// with every value on its scale (lib/exposure/scales.h). So a new way to
+// change a camera is a new operation here. Inside, each value that a rule
+// ties to another has one private function that writes it, and the rule is in
+// that function: an operation that goes through it keeps the rule untold.
+class CameraSlot {
+ public:
+  // A new camera: its aperture set, at f/8, its time 1/125, the whole shutter
+  // scale, no compensation, not locked, and the first film loaded at its box
+  // speed.
+  CameraSlot();
+
+  // A camera from the numbers a stored block holds for it, none of which is
+  // trusted: each is put on its scale, and the rules are applied to them. A
+  // number that is no number at all gives a new camera's. There is no `film`
+  // when this firmware knows no film of the stored name, which is as if the
+  // first film had just been loaded: that film, at its box speed, whatever
+  // rated ISO was stored.
+  static CameraSlot restored(const Camera& stored, bool locked,
+                             const std::optional<LoadedFilm>& film);
+
+  // What the camera is now. Its values are those the exposure sums read, but
+  // for the film's reciprocity correction, which is the film's and is filled
+  // in when a result is worked out.
+  const Camera& values() const { return values_; }
+  LoadedFilm film() const { return film_; }
+  bool locked() const { return locked_; }
+
+  // A turn of the knob on the main screen, on each of the camera's three
+  // values there. The set value keeps to its scale, so a turn takes an exact
+  // aperture back onto it. A locked camera's set value does not turn.
+  void turnSetValue(int clicks);
+  void turnCompensation(int clicks);
+  void turnRatedIso(int clicks);
+
+  // The camera's rows of the settings.
+  //
+  // Loads a film. A different film puts the rated ISO at its box speed; the
+  // film that is loaded already changes nothing. `customFilms` are the
+  // meter's own.
+  void load(LoadedFilm film, const Film* customFilms);
+  // Swaps which value is set, the aperture or the time. The new set value
+  // starts from the result, put on its scale, so that the exposure stays where
+  // it was. With no result, or one whose time is too long to give, it is the
+  // camera's last value of that kind. A locked camera's does not swap: unlock
+  // it first.
+  void swapSet(const std::optional<Exposure>& result);
+  void flipLock();
+  // Its fastest speed, through the shutter speeds. It turns on a locked
+  // camera too: the lock is about the set value.
+  void turnFastest(int clicks);
+  // Its aperture as an exact aperture: a whole f-number from f/32 up, a click
+  // to each. It turns on a locked camera too: it is the deliberate way to give
+  // a pinhole camera its aperture.
+  void turnExactAperture(int clicks);
+
+  // The box speed of a custom film has been changed, to what `customFilms`
+  // now has for it. A camera that has that film loaded goes to the new box
+  // speed, and any other stays as it is. `customFilm` is counted from 0.
+  void followBoxSpeed(int customFilm, const Film* customFilms);
+
+ private:
+  void setTime(float seconds, int clicks);
+  void setFastest(float seconds);
+  void rateAtBoxSpeed(const Film* customFilms);
+
+  Camera values_{};
+  LoadedFilm film_;
+  bool locked_ = false;
+};

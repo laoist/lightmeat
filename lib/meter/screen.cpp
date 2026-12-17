@@ -151,7 +151,7 @@ ScreenText settingsText(const Meter& meter) {
   // While calibration is open the EV of the held reading shows at the right of
   // the top line, to be turned until it matches a reference. The held
   // reading's EV is shown nowhere else.
-  if (calibrating(meter) && meter.hasReading && !readingTooDark(meter)) {
+  if (calibrating(meter) && readingUsable(meter)) {
     screen.topRight = evPiece(readingEv(meter));
   }
   return screen;
@@ -241,7 +241,7 @@ ScreenText screenText(const Meter& meter) {
     case Where::Diagnostics:
       return diagnosticsText(meter);
   }
-  const Camera& camera = meter.cameras[meter.selectedCamera].camera;
+  const Camera& camera = meter.cameras[meter.selectedCamera].values();
   ScreenText screen{};
 
   screen.topLeft = std::to_string(meter.selectedCamera + 1) + " " + loadedFilm(meter).name;
@@ -253,12 +253,11 @@ ScreenText screenText(const Meter& meter) {
   if (compensationThirds != 0 || meter.field == Field::Compensation) {
     screen.middleRight = thirdsText(compensationThirds);
   }
-  if (!meter.hasReading) {
-    screen.large = kNothingToShow;
-  } else if (readingTooDark(meter)) {
-    screen.large = kTooDark;
+  // With no result, it says why there is none.
+  if (std::optional<Exposure> result = currentExposure(meter)) {
+    fillInResult(screen, camera, *result);
   } else {
-    fillInResult(screen, camera, currentExposure(meter));
+    screen.large = meter.hasReading ? kTooDark : kNothingToShow;
   }
 
   switch (meter.field) {

@@ -2,25 +2,23 @@
 
 #include "meter.h"
 
-#include "scales.h"
 #include "sensor.h"
 
 namespace {
 CameraSlot& selected(Meter& meter) { return meter.cameras[meter.selectedCamera]; }
+const CameraSlot& selected(const Meter& meter) { return meter.cameras[meter.selectedCamera]; }
+
+// Where the knob may be on the main screen: anywhere but on a locked camera's
+// set value, which would not turn (lib/meter/camera). This is the one place
+// that says so: a click and the knob's rest both ask it.
+bool knobMayBeOn(const Meter& meter, Field field) {
+  return field != Field::SetValue || !selected(meter).locked();
+}
 }  // namespace
 
 Meter newMeter() {
-  Meter meter{};
+  Meter meter{};  // each of its cameras is a new camera
   for (int i = 0; i < kCustomFilmCount; i++) meter.customFilms[i] = newCustomFilm(i);
-  for (CameraSlot& slot : meter.cameras) {
-    slot.camera.set = Set::Aperture;
-    slot.camera.fNumber = 8.0f;
-    slot.camera.seconds = 1.0f / 125.0f;
-    // Each camera has the whole shutter scale until its fastest speed is set.
-    slot.camera.fastestSeconds = kShutterFastEndSeconds;
-    // Each camera starts with the first film loaded, at its box speed.
-    slot.camera.ratedIso = filmOf(slot.film, meter.customFilms).boxSpeed;
-  }
   meter.sleeps = true;
   return meter;
 }
@@ -31,20 +29,16 @@ int around(int position, int clicks, int count) {
 
 void turn(Meter& meter, int clicks) {
   if (meter.settings.where() != Where::MainScreen) return turnInSettings(meter, clicks);
-  Camera& camera = selected(meter).camera;
+  CameraSlot& camera = selected(meter);
   switch (meter.field) {
     case Field::SetValue:
-      if (camera.set == Set::Aperture) {
-        camera.fNumber = stepAperture(camera.fNumber, clicks);
-      } else {
-        camera.seconds = stepSetSeconds(camera.seconds, clicks, camera.fastestSeconds);
-      }
+      camera.turnSetValue(clicks);
       break;
     case Field::Compensation:
-      camera.compensationStops = stepCompensation(camera.compensationStops, clicks);
+      camera.turnCompensation(clicks);
       break;
     case Field::RatedIso:
-      camera.ratedIso = stepRatedIso(camera.ratedIso, clicks);
+      camera.turnRatedIso(clicks);
       break;
     case Field::Camera:
       meter.selectedCamera = around(meter.selectedCamera, clicks, kCameraCount);
@@ -57,11 +51,11 @@ void click(Meter& meter) {
   // A locked camera's set value is passed over.
   do {
     meter.field = static_cast<Field>(around(static_cast<int>(meter.field), 1, kFieldCount));
-  } while (meter.field == Field::SetValue && selected(meter).locked);
+  } while (!knobMayBeOn(meter, meter.field));
 }
 
 void restKnob(Meter& meter) {
-  meter.field = selected(meter).locked ? Field::Compensation : Field::SetValue;
+  meter.field = knobMayBeOn(meter, Field::SetValue) ? Field::SetValue : Field::Compensation;
 }
 void takeReading(Meter& meter, float lux) {
   meter.hasReading = true;
@@ -91,15 +85,18 @@ bool seeNoSensor(Meter& meter) {
 }
 
 const Film& loadedFilm(const Meter& meter) {
-  return filmOf(meter.cameras[meter.selectedCamera].film, meter.customFilms);
+  return filmOf(selected(meter).film(), meter.customFilms);
 }
 
 float readingEv(const Meter& meter) { return evFromLux(meter.lux, meter.calibrationStops); }
 
 bool readingTooDark(const Meter& meter) { return tooDark(meter.lux); }
 
-Exposure currentExposure(const Meter& meter) {
-  Camera camera = meter.cameras[meter.selectedCamera].camera;
+bool readingUsable(const Meter& meter) { return meter.hasReading && !readingTooDark(meter); }
+
+std::optional<Exposure> currentExposure(const Meter& meter) {
+  if (!readingUsable(meter)) return std::nullopt;
+  Camera camera = selected(meter).values();
   camera.reciprocity = loadedFilm(meter).reciprocity;
   return expose(readingEv(meter), camera);
 }
