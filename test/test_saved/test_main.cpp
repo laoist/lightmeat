@@ -64,7 +64,7 @@ Meter usedMeter() {
   turn(meter, -7);  // calibration -0.7
   pressSettingsButton(meter);  // back to the list
   pressSettingsButton(meter);  // and to the main screen
-  takeReading(meter, 26.9f);
+  takeReading(meter, lightOf(26.9f));
   return meter;
 }
 
@@ -285,7 +285,59 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, restored.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(0.5f, restored.customFilms[0].reciprocity.thresholdSeconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.customFilms[0].reciprocity.exponent);
-  TEST_ASSERT_FALSE(restored.hasReading);
+  TEST_ASSERT_FALSE(restored.reading.has_value());
+}
+
+// Only a light the meter stands behind is stored (docs/spec-v1.md, "Power
+// and memory"). A reading that ended any other way is stored as no reading,
+// in the same two places of the block, and the meter wakes with none: "--",
+// and not the words it slept with. 862.0 lux is sunny 16, and a new meter's
+// f/8 at ISO 100 wants 1/500 there.
+void test_only_a_light_the_meter_stands_behind_is_stored(void) {
+  Meter meter = newMeter();
+  takeReading(meter, lightOf(862.0f));
+  Saved saved = saveMeter(meter);
+  TEST_ASSERT_EQUAL(1, saved.hasReading);
+  TEST_ASSERT_EQUAL_FLOAT(862.0f, saved.lux);
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(savedAndRestored(meter)).large.c_str());
+
+  for (Reading none : {Reading::tooDark(), Reading::tooBright(), Reading::unsteady()}) {
+    takeReading(meter, lightOf(862.0f));
+    takeReading(meter, none);
+    saved = saveMeter(meter);
+    TEST_ASSERT_EQUAL(0, saved.hasReading);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, saved.lux);
+    Meter restored = savedAndRestored(meter);
+    TEST_ASSERT_FALSE(restored.reading.has_value());
+    TEST_ASSERT_EQUAL_STRING("--", screenText(restored).large.c_str());
+  }
+}
+
+// A stored light is a reading only where the rule could have given it
+// (test_sensor has the two ends). A block left by a firmware that stored a
+// light too dark to read, as 0.01 lux, or a full sensor's, which that
+// firmware made a light of by the same sums as today's (65 535 counts at gain
+// 1/8 and 25 ms: 212 662 458 lux), wakes with no reading. The floor itself,
+// 0.063 lux, wakes as the light it is.
+void test_a_stored_light_that_no_reading_could_give_wakes_as_no_reading(void) {
+  Meter meter = newMeter();
+  turn(meter, 6);  // f/16, so that the block is not a new meter's
+  takeReading(meter, lightOf(862.0f));
+  Saved saved = saveMeter(meter);
+
+  const float aFullSensorsLux = luxFor(65535, {Gain::Eighth, IntegrationTime::Ms25});
+  TEST_ASSERT_FLOAT_WITHIN(30000.0f, 212662458.0f, aFullSensorsLux);
+  for (float lux : {0.01f, aFullSensorsLux}) {
+    saved.lux = lux;
+    Meter restored = restoredWithItsCheck(saved);
+    TEST_ASSERT_EQUAL_STRING("f/16", screenText(restored).middleLeft.c_str());
+    TEST_ASSERT_FALSE(restored.reading.has_value());
+  }
+
+  saved.lux = 0.063f;
+  Meter restored = restoredWithItsCheck(saved);
+  TEST_ASSERT_TRUE(restored.reading.has_value());
+  TEST_ASSERT_EQUAL_FLOAT(0.063f, restored.reading->lux().value_or(NAN));
 }
 
 // A film is stored as its name and not as its place in the list, so that
@@ -376,6 +428,8 @@ int main(void) {
   RUN_TEST(test_a_stored_calibration_off_its_scale_is_none_and_is_not_moved_onto_it);
   RUN_TEST(test_a_block_that_cannot_be_trusted_gives_a_new_meter);
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
+  RUN_TEST(test_only_a_light_the_meter_stands_behind_is_stored);
+  RUN_TEST(test_a_stored_light_that_no_reading_could_give_wakes_as_no_reading);
   RUN_TEST(test_a_loaded_film_is_stored_as_its_name);
   RUN_TEST(test_a_stored_film_that_is_not_known_gives_the_first_film);
   RUN_TEST(test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own);

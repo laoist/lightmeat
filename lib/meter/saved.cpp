@@ -6,7 +6,6 @@
 #include <cstring>
 
 #include "scales.h"
-#include "sensor.h"
 
 namespace {
 const uint8_t kLayout = 6;
@@ -40,7 +39,10 @@ Saved saveMeter(const Meter& meter) {
   saved.layout = kLayout;
   saved.selectedCamera = static_cast<uint8_t>(meter.selectedCamera);
   saved.sleeps = meter.sleeps;
-  saved.hasReading = meter.hasReading;
+  // Only a light the meter stands behind is stored. Any other reading is
+  // stored as none, and the meter wakes with no reading.
+  std::optional<float> lux = heldLux(meter);
+  saved.hasReading = lux.has_value();
   for (int i = 0; i < kCameraCount; i++) {
     const CameraSlot& slot = meter.cameras[i];
     SavedCamera& to = saved.cameras[i];
@@ -59,7 +61,7 @@ Saved saveMeter(const Meter& meter) {
     saved.customFilms[i] = {film.boxSpeed, film.reciprocity.thresholdSeconds,
                             film.reciprocity.exponent};
   }
-  saved.lux = meter.lux;
+  saved.lux = lux.value_or(0.0f);
   saved.check = checkOf(saved);
   return saved;
 }
@@ -100,15 +102,10 @@ Meter restoreMeter(const void* bytes, size_t length) {
         onScale(Scale::ThresholdSeconds, from.thresholdSeconds, film.reciprocity.thresholdSeconds);
     film.reciprocity.exponent = onScale(Scale::Exponent, from.exponent, film.reciprocity.exponent);
   }
-  // A held reading is a light the sensor gave. The most its sums give is all
-  // its counts at the least gain and the shortest time, so more than that, as
-  // less than none or no number at all, was never read: the meter wakes with
-  // no reading. A light far past it has no exposure the sums can work out.
-  const float mostLux = luxFor(UINT16_MAX, {Gain::Eighth, IntegrationTime::Ms25});
-  if (saved.hasReading && saved.lux >= 0.0f && saved.lux <= mostLux) {
-    meter.hasReading = true;
-    meter.lux = saved.lux;
-  }
+  // A held reading is a light the meter stands behind. A stored light that no
+  // reading could have given was never read, and the meter wakes with no
+  // reading: lib/sensor says which those are.
+  if (saved.hasReading) meter.reading = Reading::light(saved.lux);
   restKnob(meter);  // which for a locked camera is not where a new meter has it
   return meter;
 }

@@ -110,6 +110,11 @@ const float kMostLuxAtHighGain = 100.0f;
 // the three longer times. A light that changes once while it is read takes
 // twice that at most. One that never steadies is not waited for beyond it.
 const int kMostCountsTaken = 14;
+
+// The least sensitive setting there is, where a full sensor has nowhere to
+// go: "Detectable maximum illuminance", "with ALS_GAIN = x 1/8, ALS_IT =
+// 25 ms" ([DS] page 2).
+const Sensitivity kLeastSensitive = {Gain::Eighth, IntegrationTime::Ms25};
 }  // namespace
 
 bool operator==(Sensitivity one, Sensitivity other) {
@@ -167,38 +172,66 @@ std::array<SensorWrite, 3> writesToSet(Sensitivity sensitivity) {
            {kSensitivityCommand, word}}};
 }
 
+// The most light a reading can be: a count short of full at the least
+// sensitive setting. It is the formula's figure, far past the 100 000 lx the
+// note takes the formula to ([AN] page 10), and is the top only because no
+// count there is turned away but the full one.
+std::optional<Reading> Reading::light(float lux) {
+  // Not a number is neither, and is no light.
+  if (!(lux <= luxFor(kFullCounts - 1, kLeastSensitive)) || ::tooDark(lux)) return std::nullopt;
+  return Reading(Kind::Light, lux);
+}
+
+// The rule's questions, in the chart's order, and the two that are not in it.
+std::optional<Sensitivity> SensorReading::goesTo(uint16_t counts) const {
+  Gain gain = sensitivity_.gain;
+  IntegrationTime time = sensitivity_.time;
+  if (counts <= kTooFewCounts) {
+    // More gain first, a step at a time to 2, and then more time, a step at a
+    // time to 800 ms ([AN] page 9). There the reading ends however few they
+    // are: in range from the floor up, and too dark under it.
+    if (gain != Gain::Two) return Sensitivity{next(gain, 1), time};
+    if (time != IntegrationTime::Ms800) return Sensitivity{gain, next(time, 1)};
+    return std::nullopt;
+  }
+  // The chart never has gain 1 or 2 in a light this bright, since a steady
+  // light gets to them only on 100 counts or fewer at gain 1/4, which is
+  // 27 lx. So the light has changed since the reading began, and it begins
+  // again. A full sensor at either gain is 275 lx or more, and does too.
+  if (!lowGain(gain) && luxByTable(counts, sensitivity_) > kMostLuxAtHighGain) return kStart;
+  // A shorter time, a step at a time to 25 ms. There the counts are in range
+  // however many, short of full.
+  if (counts > kTooManyCounts && time != IntegrationTime::Ms25) {
+    return Sensitivity{gain, next(time, -1)};
+  }
+  // A full sensor is no reading while anything is less sensitive, and at
+  // 25 ms that is gain 1/8. Only a light that changes has gain 1/4 there.
+  if (counts == kFullCounts && !(sensitivity_ == kLeastSensitive)) return kLeastSensitive;
+  return std::nullopt;
+}
+
 bool SensorReading::take(uint16_t counts) {
-  Gain& gain = sensitivity_.gain;
-  IntegrationTime& time = sensitivity_.time;
   taken_++;
   counts_ = counts;
-  if (heldAt_) {
-    // Held, for the diagnostics screen: these counts are the reading, as they stand.
-  } else if (taken_ >= kMostCountsTaken) {
-    // The light has not steadied: these counts are the reading, as they stand.
-  } else if (counts <= kTooFewCounts) {
-    // More gain first, a step at a time to 2, and then more time, a step at a
-    // time to 800 ms ([AN] page 9).
-    if (gain != Gain::Two) {
-      gain = next(gain, 1);
+  // Held, for the diagnostics screen, the rule's questions are not asked.
+  if (!heldAt_) {
+    if (std::optional<Sensitivity> another = goesTo(counts)) {
+      // The light has not steadied, and these counts are no fair reading by
+      // themselves.
+      if (taken_ >= kMostCountsTaken) {
+        reading_ = Reading::unsteady();
+        return true;
+      }
+      sensitivity_ = *another;
       return false;
     }
-    if (time != IntegrationTime::Ms800) {
-      time = next(time, 1);
-      return false;
-    }
-  } else if (!lowGain(gain) && luxByTable(counts, sensitivity_) > kMostLuxAtHighGain) {
-    // The chart never has gain 1 or 2 in a light this bright, since a steady
-    // light gets to them only on 100 counts or fewer at gain 1/4, which is
-    // 27 lx. So the light has changed since the reading began, and it begins
-    // again.
-    sensitivity_ = kStart;
-    return false;
-  } else if (counts > kTooManyCounts && time != IntegrationTime::Ms25) {
-    time = next(time, -1);
-    return false;
   }
-  lux_ = luxFor(counts, sensitivity_);
+  // The two ends, and between them a light. A full sensor is here only at the
+  // least sensitive setting, or held.
+  float lux = luxFor(counts, sensitivity_);
+  reading_ = counts == kFullCounts ? Reading::tooBright()
+             : tooDark(lux)        ? Reading::tooDark()
+                                   : Reading(Reading::Kind::Light, lux);
   return true;
 }
 
@@ -216,11 +249,11 @@ uint16_t countsFor(float lux, Sensitivity sensitivity) {
     byTable = most;
   }
   float counts = std::round(byTable / luxACount(sensitivity));
-  if (counts >= 65535.0f) return 65535;
+  if (counts >= static_cast<float>(kFullCounts)) return kFullCounts;
   return counts > 0.0f ? static_cast<uint16_t>(counts) : 0;  // a light that is not a number counts as none
 }
 
 uint16_t whiteCountsFor(float lux, Sensitivity sensitivity) {
   uint32_t twice = 2u * countsFor(lux, sensitivity);
-  return twice > 65535u ? 65535 : static_cast<uint16_t>(twice);
+  return twice > kFullCounts ? kFullCounts : static_cast<uint16_t>(twice);
 }

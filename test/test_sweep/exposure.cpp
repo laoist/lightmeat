@@ -294,7 +294,7 @@ void test_changing_which_value_is_set_and_changing_back_returns_where_it_started
       for (size_t place = 0; place < kApertures.size(); place++, camera.turnSetValue(1)) {
         const CameraSlot started = camera;
         for (float lux : lights) {
-          takeReading(meter, lux);
+          takeReading(meter, lightOf(lux));
           std::optional<Exposure> between = currentExposure(meter);
           float time = between->correctedSeconds;
           if (between->tooLong || !(time > fastest && time < setTimes.back())) continue;
@@ -317,7 +317,7 @@ void test_changing_which_value_is_set_and_changing_back_returns_where_it_started
       for (size_t place = 0; place < setTimes.size(); place++, camera.turnSetValue(1)) {
         const CameraSlot started = camera;
         for (float lux : lights) {
-          takeReading(meter, lux);
+          takeReading(meter, lightOf(lux));
           std::optional<Exposure> between = currentExposure(meter);
           float aperture = between->fNumber;
           if (!(aperture > kApertures.front() && aperture < kApertures.back())) continue;

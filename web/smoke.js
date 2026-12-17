@@ -177,6 +177,36 @@ require(built)().then((sim) => {
   assert.ok(!screen().includes('...') && !screen().includes('--') && !screen().includes('too dark'),
             `a result after the reading: got "${screen()}"`);
 
+  // A flooded sensor: more light than it counts at any sensitivity, which the
+  // page's box under the slider sets. The meter shortens the sensor's time
+  // twice, finds it full at its least sensitive setting, and says "too
+  // bright" in the result's place, with no result. A scene the slider has
+  // then reads as ever: sunny 16 again, f/16 with +1.3 of compensation, which
+  // is the 1/60 it was before.
+  meter.flood();
+  press(meter.pressReadingButton);
+  meter.wait(400);
+  shows('f/16, +1.3, too bright,', 'a flooded sensor is too bright, and has no result');
+  // Its diagnostics screen says the same, and makes no lux of the full
+  // sensor: "--" stands for the lux. Its second page still shows the counts,
+  // all 65 535 of them, taken at gain 1/8 and 25 ms.
+  press(meter.pressSettingsButton);
+  meter.turnTo('Diagnostics', -1);
+  meter.click();
+  meter.wait(900);
+  shows('--, too bright, Read - Settings -', 'the diagnostics screen says so too');
+  press(meter.click);
+  meter.wait(600);
+  shows('--, too bright, Counts 65535, White 65535, By rule x1/8 25ms (open)',
+        'and its second page still shows the full sensor\'s counts');
+  press(meter.pressSettingsButton);
+  press(meter.pressSettingsButton);
+  shows('too bright', 'back on the main screen, the reading is as it ended');
+  meter.scene(15);
+  press(meter.pressReadingButton);
+  meter.wait(400);
+  shows('f/16, +1.3, 1/60', 'and a scene the slider has is read as ever');
+
   // The power switch. Switched off, the screen is blank and the meter is said
   // to be off, not asleep. No control does anything then. Switched on, it
   // shows the switch-on picture again, and then what it showed before.

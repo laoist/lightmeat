@@ -137,16 +137,21 @@ void test_it_counts_the_knobs_clicks_from_when_it_was_opened(void) {
 // The top line is the light on the sensor: in lux at the left, and at the
 // right the EV it makes, with the calibration in it as everywhere and no film,
 // rated ISO or compensation. Until the first of the screen's own readings is
-// in, "..." stands there, as it does for any reading being taken, and with no
-// sensor "no sensor" does. A light too dark to read reliably has its lux, and
-// "too dark" where the EV would be.
+// in, "..." stands there, as it does for any reading being taken. A reading
+// ends in one of five ways (lib/sensor), and the top line says each: a light
+// as its lux and its EV, and the other four in words. A light too dark to
+// read reliably still has its lux, which is what the sums make of its counts,
+// with "too dark" where the EV would be. A full sensor and a light that never
+// steadied have no lux, so "--" stands for it, with "too bright" or
+// "unsteady" where the EV would be. With no sensor "no sensor" stands where
+// the lux would.
 //
 // 862.0 lux is EV 15, so a quarter of it is EV 13. That is 215.5 lux, on the
 // edge between two ways of writing it, so the light here is 215 lux, which is
 // EV 13.0 as well: 215 x 38.01 = 8172, and 2^13 = 8192. With three tenths of
 // a stop of calibration it is EV 13.3. The meter calls anything
 // under 0.063 lux too dark, which is 15 of the sensor's counts at its most
-// sensitive setting (test_sensor).
+// sensitive setting (test_sensor): 7 counts there are 7 x 0.0042 = 0.0294 lux.
 //
 // These readings are the screen's own. The held reading stays as it was: here
 // there is none, before and after, and the main screen still shows "--".
@@ -167,16 +172,27 @@ void test_it_shows_the_light_in_lux_and_the_ev_it_makes(void) {
   meter.calibrationStops = 0.3f;
   TEST_ASSERT_EQUAL_STRING("EV 13.3", screenText(meter).topRight.c_str());
 
-  diagnostics.seeLight(figuresOf(0.03f), 0);
+  diagnostics.seeLight({Reading::tooDark(), 7, kTwo800, 0}, 0);
   TEST_ASSERT_EQUAL_STRING("0.03 lux", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).topRight.c_str());
+
+  diagnostics.seeLight({Reading::tooBright(), 65535, kEighth25, 0}, 0);
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", screenText(meter).topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "--, too bright, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+      screenWords(screenText(meter)).c_str());
+
+  diagnostics.seeLight({Reading::unsteady(), 50, kQuarter100, 0}, 0);
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("unsteady", screenText(meter).topRight.c_str());
 
   TEST_ASSERT_TRUE(diagnostics.seeNoSensor(0));
   TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
   TEST_ASSERT_FALSE(diagnostics.seeNoSensor(0));  // told again, nothing on the screen changes
 
-  TEST_ASSERT_FALSE(meter.hasReading);
+  TEST_ASSERT_FALSE(meter.reading.has_value());
   pressSettingsButton(meter);
   click(meter);  // opened again, its light is still to be read
   TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
@@ -318,7 +334,7 @@ void test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity
   TEST_ASSERT_TRUE(screen.highlighted == Piece::RowValue);
   TEST_ASSERT_EQUAL(2, screen.highlightedRow);
 
-  meter.diagnostics.seeLight({10.0128f, 149, kOne100, 431}, 0);
+  meter.diagnostics.seeLight({lightOf(10.0128f), 149, kOne100, 431}, 0);
   screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("10.0 lux", screen.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 8.6", screen.topRight.c_str());
@@ -332,14 +348,63 @@ void test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity
 
   // Each gain and each integration time, as it is written.
   for (const auto& each : kEachSensitivity) {
-    meter.diagnostics.seeLight({10.0128f, 149, each.sensitivity, 431}, 0);
+    meter.diagnostics.seeLight({lightOf(10.0128f), 149, each.sensitivity, 431}, 0);
     assertRow("By rule", each.words, screenText(meter).rows[2]);
   }
 
-  // The most its 16 bits hold, on both channels.
-  meter.diagnostics.seeLight({10.0128f, 65535, kOne100, 65535}, 0);
+  // The most its 16 bits hold, on both channels: a full sensor, which is no
+  // light. The counts are shown all the same.
+  meter.diagnostics.seeLight({Reading::tooBright(), 65535, kEighth25, 65535}, 0);
   assertRow("Counts", "65535", screenText(meter).rows[0]);
   assertRow("White", "65535", screenText(meter).rows[1]);
+}
+
+// The page exists to show the sensor's counts, so it shows them whatever
+// became of the reading, with the sensitivity they were taken at. The top
+// line never makes a lux or an EV of a full sensor's counts, or of an
+// unsteady light's: "--" stands for the lux, and the words where the EV
+// would be.
+//
+// Held at a sensitive setting in ordinary light a full sensor is ordinary:
+// at gain 2 and 800 ms all 65 535 counts are 275 lux by Vishay's table. The
+// page says "too bright", which there is too bright for the sensitivity it is
+// held at, and still says the counts.
+//
+// By the rule, a light that never steadied ended on 50 counts at gain 1/4 and
+// 100 ms (test_sensor), and those are shown, with no lux made of them.
+void test_the_sensors_page_shows_the_counts_and_makes_no_lux_of_a_full_sensor_or_an_unsteady_light(
+    void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  click(meter);
+  turn(meter, -1);  // held at gain 2 and 800 ms
+  meter.diagnostics.seeLight({Reading::tooBright(), 65535, kTwo800, 65535}, 0);
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("--", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", screen.topRight.c_str());
+  assertRow("Counts", "65535", screen.rows[0]);
+  assertRow("White", "65535", screen.rows[1]);
+  assertRow("Held at", "x2 800ms", screen.rows[2]);
+  TEST_ASSERT_EQUAL_STRING(
+      "--, too bright, Counts 65535, White 65535, Held at x2 800ms (open), ",
+      screenWords(screen).c_str());
+
+  turn(meter, 1);  // by the rule again
+  meter.diagnostics.seeLight({Reading::unsteady(), 50, kQuarter100, 100}, 0);
+  screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("--", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("unsteady", screen.topRight.c_str());
+  assertRow("Counts", "50", screen.rows[0]);
+  assertRow("White", "100", screen.rows[1]);
+  assertRow("By rule", "x1/4 100ms", screen.rows[2]);
+
+  // Too dark, it has the lux the sums make of its counts, as on the first
+  // page: 12 counts at gain 2 and 800 ms are 12 x 0.0042 = 0.0504 lux.
+  meter.diagnostics.seeLight({Reading::tooDark(), 12, kTwo800, 24}, 0);
+  screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("0.05 lux", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too dark", screen.topRight.c_str());
+  assertRow("Counts", "12", screen.rows[0]);
 }
 
 // On the sensor's page a turn of the knob chooses how the sensor is read: by
@@ -366,7 +431,7 @@ void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_tur
   TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
 
   for (const auto& each : kEachSensitivity) {
-    diagnostics.seeLight({10.0128f, 149, kOne100, 431}, 5000);
+    diagnostics.seeLight({lightOf(10.0128f), 149, kOne100, 431}, 5000);
     TEST_ASSERT_FALSE(diagnostics.readingDue(5100));
     turn(meter, 1);
     TEST_ASSERT_TRUE(each.sensitivity == heldAt(meter));
@@ -386,7 +451,7 @@ void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_tur
 
   turn(meter, -1);
   TEST_ASSERT_TRUE(kTwo800 == heldAt(meter));
-  diagnostics.seeLight({0.2016f, 48, kTwo800, 96}, 6000);
+  diagnostics.seeLight({lightOf(0.2016f), 48, kTwo800, 96}, 6000);
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("0.20 lux", screen.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 2.9", screen.topRight.c_str());
@@ -421,7 +486,7 @@ void test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_t
   turn(meter, 2);
   click(meter);
   turn(meter, -1);
-  diagnostics.seeLight({0.2016f, 48, kTwo800, 96}, 5000);
+  diagnostics.seeLight({lightOf(0.2016f), 48, kTwo800, 96}, 5000);
   TEST_ASSERT_TRUE(kTwo800 == heldAt(meter));
 
   click(meter);  // back to the first page
@@ -453,7 +518,7 @@ void test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows
   openDiagnostics(meter);
   Diagnostics& diagnostics = meter.diagnostics;
   TEST_ASSERT_FALSE(diagnostics.wantsWhiteCounts());
-  diagnostics.seeLight({10.0128f, 149, kOne100, 0}, 5000);
+  diagnostics.seeLight({lightOf(10.0128f), 149, kOne100, 0}, 5000);
   TEST_ASSERT_FALSE(diagnostics.readingDue(5100));
 
   click(meter);
@@ -502,6 +567,7 @@ int main(void) {
   RUN_TEST(test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in);
   RUN_TEST(test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either);
   RUN_TEST(test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity_they_were_taken_at);
+  RUN_TEST(test_the_sensors_page_shows_the_counts_and_makes_no_lux_of_a_full_sensor_or_an_unsteady_light);
   RUN_TEST(test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_turn);
   RUN_TEST(test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_the_screen_is_left);
   RUN_TEST(test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows);

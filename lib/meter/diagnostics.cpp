@@ -85,7 +85,7 @@ void Diagnostics::open() {
 void Diagnostics::click() {
   page_ = page_ == Page::Controls ? Page::Sensor : Page::Controls;
   held_ = 0;
-  light_ = Light::Awaited;
+  figures_.reset();
 }
 
 void Diagnostics::turn(int clicks) {
@@ -94,7 +94,7 @@ void Diagnostics::turn(int clicks) {
     return;
   }
   held_ = around(held_, clicks, kWaysToRead);
-  light_ = Light::Awaited;  // what is on the page was read another way
+  figures_.reset();  // what is on the page was read another way
 }
 
 bool Diagnostics::seeControls(const ControlStates& now) {
@@ -112,7 +112,7 @@ bool Diagnostics::seeControls(const ControlStates& now) {
 // Times are subtracted, never compared, so the millisecond count wrapping
 // round to zero does no harm.
 bool Diagnostics::readingDue(uint32_t nowMs) const {
-  return light_ == Light::Awaited || nowMs - lightMs_ >= kReadingEveryMs;
+  return !figures_ || nowMs - lightMs_ >= kReadingEveryMs;
 }
 
 std::optional<Sensitivity> Diagnostics::heldAt() const {
@@ -121,15 +121,13 @@ std::optional<Sensitivity> Diagnostics::heldAt() const {
 }
 
 void Diagnostics::seeLight(const SensorFigures& figures, uint32_t nowMs) {
-  light_ = Light::Known;
   figures_ = figures;
   lightMs_ = nowMs;
 }
 
 bool Diagnostics::seeNoSensor(uint32_t nowMs) {
-  bool changed = light_ != Light::NoSensor;
-  light_ = Light::NoSensor;
-  lightMs_ = nowMs;
+  bool changed = !figures_ || figures_->reading.kind() != Reading::Kind::NoAnswer;
+  seeLight({Reading::noAnswer(), 0, {}, 0}, nowMs);
   return changed;
 }
 
@@ -146,20 +144,37 @@ ScreenText Diagnostics::text(float calibrationStops) const {
   return screen;
 }
 
-// The light on the sensor, and the EV it makes: with the calibration, and
-// before the film, the rated ISO or compensation come into it.
+// What became of the last reading. A light is its lux, and the EV it makes:
+// with the calibration, and before the film, the rated ISO or compensation
+// come into it. Any other has its words where the EV would be, or with no
+// sensor where the lux would. Only a light that is too dark still has a lux
+// beside them, which here is what the sums make of its counts: that screen is
+// where a covered sensor's few counts are looked at. A full sensor's counts
+// and an unsteady light's make no lux at all.
 void Diagnostics::topLine(ScreenText& screen, float calibrationStops) const {
-  switch (light_) {
-    case Light::Awaited:
-      screen.topLeft = kBeingTaken;
+  if (!figures_) {
+    screen.topLeft = kBeingTaken;
+    return;
+  }
+  Reading::Kind kind = figures_->reading.kind();
+  switch (kind) {
+    case Reading::Kind::Light: {
+      float lux = *figures_->reading.lux();
+      screen.topLeft = luxText(lux) + " lux";
+      screen.topRight = evPiece(evFromLux(lux, calibrationStops));
       break;
-    case Light::NoSensor:
-      screen.topLeft = kNoSensor;
+    }
+    case Reading::Kind::TooDark:
+      screen.topLeft = luxText(luxFor(figures_->counts, figures_->sensitivity)) + " lux";
+      screen.topRight = noLightWords(kind);
       break;
-    case Light::Known:
-      screen.topLeft = luxText(figures_.lux) + " lux";
-      screen.topRight =
-          tooDark(figures_.lux) ? kTooDark : evPiece(evFromLux(figures_.lux, calibrationStops));
+    case Reading::Kind::TooBright:
+    case Reading::Kind::Unsteady:
+      screen.topLeft = kNothingToShow;
+      screen.topRight = noLightWords(kind);
+      break;
+    case Reading::Kind::NoAnswer:
+      screen.topLeft = noLightWords(kind);
       break;
   }
 }
@@ -180,24 +195,25 @@ void Diagnostics::controlsPage(ScreenText& screen) const {
   screen.highlighted = Piece::MiddleLeft;
 }
 
-// The sensor's page: the sensor's own figures, which the light on the top
-// line was worked from. Its counts, the white channel's counts, and on the last line how the
+// The sensor's page: the sensor's own figures, which the top line was worked
+// from. Its counts, the white channel's counts, and on the last line how the
 // sensor is being read, by the rule or held, with the sensitivity the counts
 // were taken at. That is what a turn changes, so its value is highlighted, as
-// the value of an open row is.
+// the value of an open row is. The counts are shown whatever became of the
+// reading, a full sensor's too: they are what this page is for.
 void Diagnostics::sensorPage(ScreenText& screen) const {
-  bool known = light_ == Light::Known;
+  bool known = figures_ && figures_->reading.kind() != Reading::Kind::NoAnswer;
   // Before the first reading is in the figures are still to come, and with no
   // sensor there are none.
-  const char* none = light_ == Light::Awaited ? kBeingTaken : kNothingToShow;
-  screen.rows[0] = {"Counts", known ? std::to_string(figures_.counts) : none};
-  screen.rows[1] = {"White", known ? std::to_string(figures_.whiteCounts) : none};
+  const char* none = figures_ ? kNothingToShow : kBeingTaken;
+  screen.rows[0] = {"Counts", known ? std::to_string(figures_->counts) : none};
+  screen.rows[1] = {"White", known ? std::to_string(figures_->whiteCounts) : none};
   // Held, the sensitivity is the one chosen, and is known before any counts
   // are in. By the rule it is the one the last reading ended at.
   std::optional<Sensitivity> held = heldAt();
   screen.rows[2] = {held ? "Held at" : "By rule",
                     held    ? sensitivityText(*held)
-                    : known ? sensitivityText(figures_.sensitivity)
+                    : known ? sensitivityText(figures_->sensitivity)
                             : none};
   screen.highlighted = Piece::RowValue;
   screen.highlightedRow = 2;

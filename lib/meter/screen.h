@@ -80,8 +80,8 @@ bool operator==(const ScreenText& one, const ScreenText& other);
 ScreenText screenText(const Meter& meter);
 
 // What the screen shows while a reading is being taken, which takes about two
-// and a half seconds in the dark, or when a reading is asked for and there is
-// no sensor to take it.
+// and a half seconds in the dark, or when a reading is asked for and the
+// sensor gives no answer.
 ScreenText waitingText(const Meter& meter, bool sensorFound);
 
 // The switch-on picture, shown when the meter is switched on: the mark, with
@@ -105,12 +105,14 @@ constexpr const char* kCommitName = "Firmware";
 // "unknown".
 std::string commitText();
 
-// What stands for a reading: while one is being taken, when there is no sensor
-// to take it, and when the light is too dark to read reliably. The main
-// screen, the lists and the diagnostics screen all say them.
+// What stands for a reading while it is being taken. The main screen, the
+// lists and the diagnostics screen all say it.
 constexpr const char* kBeingTaken = "...";
-constexpr const char* kNoSensor = "no sensor";
-constexpr const char* kTooDark = "too dark";
+// And once it is over with no light: the words for each of the four ways
+// that happens (lib/sensor), "too dark", "too bright", "unsteady" and "no
+// sensor". They go where its result or its EV would. A light has none. This
+// is the one place a reading that is not a light is put into words.
+const char* noLightWords(Reading::Kind kind);
 // An EV, as it is shown wherever it is: with calibration open, and on the
 // diagnostics screen.
 std::string evPiece(float ev);

@@ -131,6 +131,7 @@
 
   label { display: block; font-weight: 600; }
   input[type="range"] { width: 100%; margin: 0.4rem 0 0.1rem; accent-color: var(--pink); }
+  .flood { font-weight: 400; margin: 0.3rem 0; }
   .scene { color: var(--soft); margin-bottom: 1.25rem; }
   kbd {
     font: 0.85em ui-monospace, Menlo, Consolas, monospace;
@@ -169,10 +170,12 @@
 
   <label for="scene">Scene brightness</label>
   <input type="range" id="scene" min="-2" max="17" step="0.1" value="15">
+  <label class="flood"><input type="checkbox" id="flood"> Flood the sensor with more light than it can count</label>
   <div class="scene" id="sceneText"></div>
 
   <p>The slider stands in for the scene in front of the sensor. Set it, then press
-  <strong>Read</strong>. Turn the knob to change the highlighted value, and click it to move to
+  <strong>Read</strong>. No scene fills the sensor, so the box under the slider does: tick it and
+  press Read to see what the meter says of a light too bright to count. Turn the knob to change the highlighted value, and click it to move to
   the next one. <strong>Settings</strong> opens the settings, and in them goes back one level. The
   settings are a list: turn to move the highlight, and click to open the row it is on, where
   turning changes it and a click closes it. A row with only two values flips on the click.
@@ -273,13 +276,19 @@ createSim().then((sim) => {
   const scenes = [[0, 'night, by moonlight'], [4, 'street lights at night'], [7, 'a lit room'],
                   [10, 'just after sunset'], [12, 'heavy overcast'], [13, 'cloudy bright'],
                   [14, 'hazy sun'], [15, 'bright sun'], [99, 'sun on snow or sand']];
+  const flood = document.getElementById('flood');
   function sceneChanged() {
     const ev = Number(scene.value);
-    meter.scene(ev);
-    document.getElementById('sceneText').textContent =
-      'EV ' + ev.toFixed(1) + ': ' + scenes.find((s) => ev <= s[0])[1];
+    // A flooded sensor is no scene the slider has, so the slider waits.
+    scene.disabled = flood.checked;
+    if (flood.checked) meter.flood();
+    else meter.scene(ev);
+    document.getElementById('sceneText').textContent = flood.checked
+      ? 'More light than the sensor can count: brighter than any scene'
+      : 'EV ' + ev.toFixed(1) + ': ' + scenes.find((s) => ev <= s[0])[1];
   }
   scene.addEventListener('input', sceneChanged);
+  flood.addEventListener('change', sceneChanged);
 
   document.getElementById('left').addEventListener('click', () => meter.turn(-1));
   document.getElementById('right').addEventListener('click', () => meter.turn(1));

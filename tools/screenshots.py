@@ -148,6 +148,16 @@ def main():
         page.wait_for_timeout(4000)
         shot("13-locked-after-reading")
 
+        # A flooded sensor: the box under the slider, and then a reading. The
+        # meter says "too bright". Unticked, the slider's scene is read again.
+        page.check("#flood")
+        page.click("#read")
+        page.wait_for_timeout(1500)
+        shot("13b-too-bright")
+        page.uncheck("#flood")
+        page.click("#read")
+        page.wait_for_timeout(4000)
+
         page.check("#real")
         shot("14-real-size")
 

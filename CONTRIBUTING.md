@@ -223,12 +223,12 @@ must hold everywhere instead, since a fault between the chosen cases is a
 wrong exposure at some light nobody picked. A film's corrected time is never
 shorter than its metered time, more light never gives a longer time, a click
 on and a click back returns to the same marking, more counts from the sensor
-are never less light, and whatever bytes the board's memory hands back, the
-meter that wakes is one its controls could have made, with a calibration that
-is a figure of its scale or with none. Each goes through the
-whole range the meter can meet, in order and never by chance, so that a
-failure is the same on every run and names the value that failed: the film,
-the time, the counts, the byte.
+are never less light, no full sensor is ever read as a light, and whatever
+bytes the board's memory hands back, the meter that wakes is one its controls
+could have made, with a calibration that is a figure of its scale or with
+none. Each goes through the whole range the meter can meet, in order and
+never by chance, so that a failure is the same on every run and names the
+value that failed: the film, the time, the counts, the byte.
 
 - **Nothing is named that the code can list.** Every built-in film is swept
   as `lib/films` has it, and a scale's markings are found by clicking along
@@ -313,9 +313,10 @@ four rules have it:
    `swapSet` do nothing. Where the knob may be on the main screen follows from
    the lock, and is one function in `lib/meter/meter.cpp`, `knobMayBeOn`.
 4. A result becomes its set value only through `swapSet`, which is handed the
-   result or none. Whether the meter has one to hand over is `readingUsable`,
-   in `lib/meter/meter.cpp`: a reading has been taken, and it is not too dark.
-   `currentExposure` gives no result without it, and the screen asks the same.
+   result or none. Whether the meter has one to hand over is `heldLux`, in
+   `lib/meter/meter.cpp`: the last reading was a light the meter stands
+   behind. `currentExposure` gives no result without it, and the screen asks
+   the same. [What became of a reading](#what-became-of-a-reading) is below.
 
 So a rule is changed in one place. A new way to change a camera is a new
 operation of the class, and it keeps a rule by writing the value through the
@@ -341,6 +342,38 @@ To give a camera a new value:
    [the sweep](#the-sweeps) of what is stored.
 6. If the user changes it in the settings, it has a row, as above, which calls
    the operation.
+
+### What became of a reading
+
+A reading ends in one of five ways, and one type says which: `Reading`, in
+[`lib/sensor/sensor.h`](lib/sensor/sensor.h), beside the rule that gives it.
+It is a light the meter stands behind, too dark, too bright, unsteady, or no
+answer from the sensor, and only the first has a lux. The rule,
+`SensorReading`, gives the first four. The run gives the fifth, since only it
+knows that the sensor did not answer.
+
+- **Everything downstream is handed the type and asks it.** The run hands it
+  to the meter (`takeReading`) and to the diagnostics screen (`seeLight`).
+  The meter keeps it as `meter.reading`, which is none until a reading has
+  been taken. `heldLux` is the one place that says whether there is a held
+  reading: the EV, the result and what is stored all ask it. `noLightWords`,
+  in `lib/meter/screen`, is the one place the other four are put into words.
+- **Nothing that is handed one works it out again from a lux figure.** A lux
+  of zero does not mean "no reading", and a small one does not mean "too
+  dark": the type says. `tooDark`, the floor, is asked inside `lib/sensor`,
+  by the rule and by `Reading::light`. `test/test_readings` asks it too, of
+  `SensorReading::lux`, which is kept for that test.
+- **A light is made in two places**: by the rule, and by `Reading::light`,
+  for a light that was stored and for a test's, which gives none where no
+  reading could have given that light.
+- **A sixth way a reading can end** is a new `Kind`. The compiler then names
+  each `switch` that has to say what it does with it: the words, the
+  diagnostics screen's top line, and the sweep of the rule in
+  `test/test_sweep/sensor.cpp`. The tests' lists of the five by name, there
+  and in `test/test_sensor`, are put right by hand.
+- **Where a reading begins or stops being a light moves a calibrated meter's
+  range, and is said in the commit**: see [A change that moves a
+  reading](#a-change-that-moves-a-reading).
 
 ### The diagnostics screen, and showing a part on it
 
@@ -537,7 +570,7 @@ a reading does four things, in one commit:
 1. **It says how far a reading moves, in stops, at three lights**: a bright
    one, a middling one and a dim one, such as EV 17, EV 12 and EV 2. The
    commit's message gives the three figures, each as higher or lower, and
-   says so if "too dark" now begins at another light.
+   says so if "too dark" or "too bright" now begins at another light.
 2. **It is marked as a breaking change**, however little a reading moves: a
    `!` before the colon of its title, which is a `feat` or a `fix`.
 3. **It tells whoever has a calibrated meter what to do**, in one line of its

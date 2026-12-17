@@ -83,11 +83,10 @@ void Run::step(uint32_t nowMs) {
   if (now.switchedOff) return switchOff();
   if (reading_) {
     // With no sensor the reading fails: it ends by the clock, with no result.
-    float lux;
     if (hasSensor_) {
-      Taking taking = takeFromSensor(nowMs, lux);
-      if (taking == Taking::UnderWay) return;
-      if (taking == Taking::NoAnswer) {
+      std::optional<Reading> reading = takeFromSensor(nowMs);
+      if (!reading) return;
+      if (reading->kind() == Reading::Kind::NoAnswer) {
         // A sensor that stops answering part way fails the reading as a
         // missing one does, and says so for as long, from here.
         hasSensor_ = false;
@@ -95,7 +94,8 @@ void Run::step(uint32_t nowMs) {
         parts_.show(waitingText(meter_, false));
         return;
       }
-      takeReading(meter_, lux);
+      // Whatever became of it is the meter's to keep and the screen's to say.
+      takeReading(meter_, *reading);
     } else if (nowMs - readingBeganMs_ < kNoSensorMs) {
       return;
     }
@@ -189,11 +189,13 @@ void Run::beginReading(uint32_t nowMs) {
 
 // Taking the light from the sensor, by its maker's rule (lib/sensor): the
 // sensor is set to a sensitivity, rested, and its counts taken, and so on
-// until the rule has the light. beginSensorReading starts it, and
-// takeFromSensor is asked at every look until it is over, when it gives the
-// light, or the sensor does not answer. Nothing waits: a look that finds the
-// sensor still resting is over at once. The reading handed over is a new one:
-// by the rule, or for the diagnostics screen one held at a sensitivity.
+// until the reading is over. beginSensorReading starts it, and
+// takeFromSensor is asked at every look: it gives nothing while the reading
+// is under way, and then what became of it, which the rule says, or that the
+// sensor did not answer, which only this can know. Nothing waits: a look that
+// finds the sensor still resting is over at once. The reading handed over is
+// a new one: by the rule, or for the diagnostics screen one held at a
+// sensitivity.
 void Run::beginSensorReading(const SensorReading& reading) {
   sensorReading_ = reading;
   setSensor();
@@ -208,24 +210,21 @@ void Run::setSensor() {
   resting_ = false;
 }
 
-Run::Taking Run::takeFromSensor(uint32_t nowMs, float& lux) {
+std::optional<Reading> Run::takeFromSensor(uint32_t nowMs) {
   // A sensor that did not take its sensitivity is still counting at another,
   // or not at all, so its counts would mean nothing.
-  if (!sensorSet_) return Taking::NoAnswer;
+  if (!sensorSet_) return Reading::noAnswer();
   if (!resting_) {
     resting_ = true;
     restBeganMs_ = nowMs;
-    return Taking::UnderWay;
+    return std::nullopt;
   }
-  if (nowMs - restBeganMs_ < restMs(sensorReading_.sensitivity().time)) return Taking::UnderWay;
+  if (nowMs - restBeganMs_ < restMs(sensorReading_.sensitivity().time)) return std::nullopt;
   uint16_t counts;
-  if (!parts_.sensorCounts(counts)) return Taking::NoAnswer;
-  if (sensorReading_.take(counts)) {
-    lux = sensorReading_.lux();
-    return Taking::Over;
-  }
+  if (!parts_.sensorCounts(counts)) return Reading::noAnswer();
+  if (sensorReading_.take(counts)) return sensorReading_.reading();
   setSensor();
-  return Taking::UnderWay;
+  return std::nullopt;
 }
 
 // The diagnostics screen's own readings of the light, one after another for as
@@ -246,13 +245,15 @@ void Run::readForDiagnostics(uint32_t nowMs) {
   // it is given up, and one is begun as chosen in this same look.
   if (lightBegun_ && !(sensorReading_.heldAt() == diagnostics.heldAt())) lightBegun_ = false;
   if (lightBegun_) {
-    float lux;
-    Taking taking = takeFromSensor(nowMs, lux);
-    if (taking == Taking::UnderWay) return;
+    std::optional<Reading> reading = takeFromSensor(nowMs);
+    if (!reading) return;
     lightBegun_ = false;
     uint16_t white = 0;
-    if (taking == Taking::Over && (!diagnostics.wantsWhiteCounts() || parts_.sensorWhiteCounts(white))) {
-      diagnostics.seeLight({lux, sensorReading_.counts(), sensorReading_.sensitivity(), white}, nowMs);
+    bool answered = reading->kind() != Reading::Kind::NoAnswer &&
+                    (!diagnostics.wantsWhiteCounts() || parts_.sensorWhiteCounts(white));
+    if (answered) {
+      diagnostics.seeLight({*reading, sensorReading_.counts(), sensorReading_.sensitivity(), white},
+                           nowMs);
     } else {
       diagnostics.seeNoSensor(nowMs);
     }

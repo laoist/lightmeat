@@ -6,7 +6,6 @@
 
 #include "scales.h"
 #include "screen_text.h"
-#include "sensor.h"
 
 // What the firmware's build is known by: a short text that the build gives
 // (tools/commit.py). For most builds it is the commit, as a short hash, which
@@ -27,6 +26,22 @@ std::string commitText() {
 }
 
 std::string evPiece(float ev) { return "EV " + evText(ev); }
+
+const char* noLightWords(Reading::Kind kind) {
+  switch (kind) {
+    case Reading::Kind::Light:
+      break;
+    case Reading::Kind::TooDark:
+      return "too dark";
+    case Reading::Kind::TooBright:
+      return "too bright";
+    case Reading::Kind::Unsteady:
+      return "unsteady";
+    case Reading::Kind::NoAnswer:
+      return "no sensor";
+  }
+  return "";
+}
 
 namespace {
 // The two marks that go beside a result. The reciprocity mark says that
@@ -142,8 +157,8 @@ ScreenText settingsText(const Meter& meter) {
   // While calibration is open the EV of the held reading shows at the right of
   // the top line, to be turned until it matches a reference. The held
   // reading's EV is shown nowhere else.
-  if (calibrating(meter) && readingUsable(meter)) {
-    screen.topRight = evPiece(readingEv(meter));
+  if (std::optional<float> ev = readingEv(meter); ev && calibrating(meter)) {
+    screen.topRight = evPiece(*ev);
   }
   return screen;
 }
@@ -178,11 +193,12 @@ ScreenText screenText(const Meter& meter) {
   if (compensationThirds != 0 || meter.field == Field::Compensation) {
     screen.middleRight = thirdsText(compensationThirds);
   }
-  // With no result, it says why there is none.
+  // With no result, it says why there is none: no reading yet, or what
+  // became of the last one.
   if (std::optional<Exposure> result = currentExposure(meter)) {
     fillInResult(screen, camera, *result);
   } else {
-    screen.large = meter.hasReading ? kTooDark : kNothingToShow;
+    screen.large = meter.reading ? noLightWords(meter.reading->kind()) : kNothingToShow;
   }
 
   switch (meter.field) {
@@ -208,7 +224,7 @@ ScreenText waitingText(const Meter& meter, bool sensorFound) {
   // top line.
   std::string& waiting =
       meter.settings.where() == Where::MainScreen ? screen.large : screen.topRight;
-  waiting = sensorFound ? kBeingTaken : kNoSensor;
+  waiting = sensorFound ? kBeingTaken : noLightWords(Reading::Kind::NoAnswer);
   screen.leftover = screen.resultMark = "";
   return screen;
 }

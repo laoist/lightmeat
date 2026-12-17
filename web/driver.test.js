@@ -161,6 +161,11 @@ test('the scene is passed on, and the dots are the screen\'s 1024 bytes', () => 
   const meter = createDriver(sim, 0);
   meter.scene(13.5);
   assert.strictEqual(scene, 13.5);
+  // Flooding the sensor is a scene too, far past the brightest the page's
+  // slider has, EV 17. That the meter then says "too bright" is for the
+  // page's check, on the built simulator.
+  meter.flood();
+  assert.ok(scene > 17 + 10, `a flooded sensor is a scene of EV ${scene}`);
   assert.strictEqual(meter.dots().length, 1024);
   assert.deepStrictEqual([meter.dots()[0], meter.dots()[1023]], [255, 1]);
 });

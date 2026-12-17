@@ -133,6 +133,50 @@ void test_the_longest_text_in_each_place_fits(void) {
     show(time);
     TEST_ASSERT_TRUE_MESSAGE(fits, time);
   }
+
+  // What stands in a result's place when a reading gave no light, as the
+  // screen code words each (lib/meter/screen). "too dark" is above, beside a
+  // mark. The other three are wider: "too bright" is 114 dots across, as the
+  // screen library measures it, "unsteady" 111 and "no sensor" 115, and the
+  // doubt mark's 16 dots and the gap of 4 would not fit beside them in the
+  // screen's 128. None of the four ever has a leftover or a mark: there is no
+  // result for either to belong to, and test_meter holds the screen to that.
+  // So they are drawn as they are shown, alone on their line.
+  for (Reading::Kind kind :
+       {Reading::Kind::TooBright, Reading::Kind::Unsteady, Reading::Kind::NoAnswer}) {
+    text.large = noLightWords(kind);
+    text.leftover = text.resultMark = "";
+    bool fits = drawScreen(&display, text);
+    show(text.large.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(fits, text.large.c_str());
+  }
+}
+
+// And each as the meter itself shows it, after a reading that ended that
+// way, with the widest film and rated ISO above it and compensation at its
+// longest: camera 4 with Fomapan 400 at ISO 6400, and +19.7.
+void test_the_main_screen_fits_whatever_became_of_the_reading(void) {
+  Meter meter = newMeter();
+  meter.selectedCamera = 3;
+  load(meter, "Fomapan 400");
+  meter.cameras[3].turnRatedIso(100);
+  meter.cameras[3].turnCompensation(100);
+  const struct {
+    Reading reading;
+    const char* words;
+  } each[] = {
+      {Reading::tooDark(),   "too dark"  },
+      {Reading::tooBright(), "too bright"},
+      {Reading::unsteady(),  "unsteady"  },
+  };
+  for (const auto& one : each) {
+    takeReading(meter, one.reading);
+    ScreenText text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING(one.words, text.large.c_str());
+    bool fits = drawScreen(&display, text);
+    show(one.words);
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+  }
 }
 
 // Every row of the settings, with each film loaded in turn, and the knob on
@@ -359,7 +403,10 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
 // written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
 // EV 5.25, so with the most calibration, +5, it is EV 30.2. The least light
 // that is not too dark is 0.063 lux (test_sensor): 0.07 lux is 2^-3.84 lux,
-// which with the least calibration, -5, is EV -3.6. 0.05 lux is too dark.
+// which with the least calibration, -5, is EV -3.6. 12 counts at the most
+// sensitive setting are 0.05 lux, which is too dark. A full sensor and an
+// unsteady light have "--" for the lux, beside their words: "too bright" is
+// the longest of them.
 //
 // Nothing on it is highlighted, so no column is lit from the top of a row to
 // its bottom, as the edges are beside a highlighted row.
@@ -402,10 +449,30 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_EQUAL_STRING("EV -3.6", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
 
-  meter.diagnostics.seeLight(figuresOf(0.05f), 0);
+  meter.diagnostics.seeLight({Reading::tooDark(), 12, kTwo800, 0}, 0);
   text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("0.05 lux", text.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("too dark", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+
+  // A full sensor at the least sensitive setting, and an unsteady light's
+  // last counts, 50 at gain 1/4 and 100 ms (test_sensor).
+  const struct {
+    SensorFigures figures;
+    const char* words;
+  } noLux[] = {
+      {{Reading::tooBright(), 65535, kEighth25,   0}, "too bright"},
+      {{Reading::unsteady(),     50, kQuarter100, 0}, "unsteady"  },
+  };
+  for (const auto& one : noLux) {
+    meter.diagnostics.seeLight(one.figures, 0);
+    text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("--", text.topLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING(one.words, text.topRight.c_str());
+    fits = drawScreen(&display, text);
+    show(one.words);
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+  }
 
   meter.diagnostics.seeNoSensor(0);
   text = screenText(meter);
@@ -417,7 +484,9 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
 // The sensor's page of the diagnostics screen, with each of its lines at the
 // longest it can be. The top line is the first page's, at its longest: the
 // most lux that is written, and with the most calibration EV 30.2 (worked
-// above). Both channels count the most their 16 bits hold, 65 535. The last
+// above). The white channel counts the most its 16 bits hold, 65 535, and the
+// other a count short of that, 65 534, since a full sensor is no light: full,
+// it is drawn too, with "too bright" at the top. The last
 // line says how the sensor is read, with the sensitivity: by the rule, at
 // each sensitivity a reading can end at, and held at each. Those are walked
 // as lib/sensor lists them, so this follows the list. The longest are gains
@@ -438,7 +507,7 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
 
   // By the rule, ended at each sensitivity.
   for (Sensitivity sensitivity : kReadingSensitivities) {
-    meter.diagnostics.seeLight({999999.0f, 65535, sensitivity, 65535}, 0);
+    meter.diagnostics.seeLight({lightOf(999999.0f), 65534, sensitivity, 65535}, 0);
     text = screenText(meter);
     TEST_ASSERT_EQUAL_STRING("By rule", text.rows[2].name.c_str());
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
@@ -450,17 +519,28 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
     text = screenText(meter);
     TEST_ASSERT_EQUAL_STRING("Held at", text.rows[2].name.c_str());
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());  // counts still to come
-    meter.diagnostics.seeLight({999999.0f, 65535, sensitivity, 65535}, 0);
+    meter.diagnostics.seeLight({lightOf(999999.0f), 65534, sensitivity, 65535}, 0);
     text = screenText(meter);
     fits = drawScreen(&display, text);
     if (text.rows[2].value == "x1/8 100ms") {
       show("the sensor's page, at its longest");
       TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
       TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
-      TEST_ASSERT_EQUAL_STRING("65535", text.rows[0].value.c_str());
+      TEST_ASSERT_EQUAL_STRING("65534", text.rows[0].value.c_str());
       TEST_ASSERT_EQUAL_STRING("65535", text.rows[1].value.c_str());
       TEST_ASSERT_EQUAL(0, litInColumn(0));
       TEST_ASSERT_GREATER_THAN(0, litInColumn(127));
+    }
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+
+    // Held there with the sensor full: its counts, and no lux of them.
+    meter.diagnostics.seeLight({Reading::tooBright(), 65535, sensitivity, 65535}, 0);
+    text = screenText(meter);
+    fits = drawScreen(&display, text);
+    if (text.rows[2].value == "x1/8 100ms") {
+      show("the sensor's page, held with the sensor full");
+      TEST_ASSERT_EQUAL_STRING("too bright", text.topRight.c_str());
+      TEST_ASSERT_EQUAL_STRING("65535", text.rows[0].value.c_str());
     }
     TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
   }
@@ -552,6 +632,7 @@ int main(void) {
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
+  RUN_TEST(test_the_main_screen_fits_whatever_became_of_the_reading);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
   RUN_TEST(test_the_fastest_row_fits_at_every_shutter_speed);
   RUN_TEST(test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_drawn);

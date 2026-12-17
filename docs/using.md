@@ -69,7 +69,7 @@ Films whose maker prints a formula with no end to it never show "R?": Ilford's, 
 
 ### When there is no result
 
-![The five things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
+![The seven things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Too bright to read, "too bright": More light than the sensor can count. The light kept changing, "unsteady": Hold the meter still and press again. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
 
 | The screen says | What it means | What to do |
 |---|---|---|
@@ -77,7 +77,11 @@ Films whose maker prints a formula with no end to it never show "R?": Ilford's, 
 | "..." | A reading is being taken. In the dark it takes about two and a half seconds | Wait. The controls do nothing meanwhile |
 | "no sensor" | The sensor was not found. It shows for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
 | "too dark" | The scene is darker than the sensor can read reliably: under about EV 1.3 at ISO 100 | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference. A meter built with the [45° tube](build.md#the-tube) reads about a stop darker |
+| "too bright" | The sensor is full: there is more light on it than it can count, and nobody knows how much more. No scene is that bright. A lamp or the sun, straight down the tube, may be | Point the meter at the scene and not at the light |
+| "unsteady" | The light kept changing while it was read, and the last of it was no fair reading: the meter was moved from shadow to sky, or the light flashes | Hold the meter still and press again. It gives no average of a changing light |
 | "too long" | The corrected time is over 24 hours | Set a wider aperture, a higher rated ISO or less compensation |
+
+A reading ends as a result or as one of "too dark", "too bright", "unsteady" and "no sensor", and the meter never guesses between them. Only a result is kept. "Too dark", "too bright" and "unsteady" stay on the screen until the next reading, in place of the result before, and are not kept through a sleep: the meter wakes showing "--". "No sensor" leaves the result before as it was. While the screen says any of them, changing which value is set starts from the camera's own last value, since there is no result to start from, and the Calibrate row shows no EV.
 
 ## A locked camera
 
@@ -215,7 +219,7 @@ While the row is open, the EV of the held reading shows at the top right, and no
 
 The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting. It has two pages, and a click of the knob turns the page. It opens on the first:
 
-- **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about two and a half seconds, and the last one stays until the next is in. "..." stands there until the first is in, "no sensor" when no sensor was found, and "too dark" in the EV's place when the light is darker than the sensor reads reliably.
+- **The light**, top left, in lux as the sensor gives it, and top right the EV it makes: with the calibration, and before any film or camera comes into it. It is read again about once a second, so the meter can be swept across a lamp. In the dark a reading takes about two and a half seconds, and the last one stays until the next is in. "..." stands there until the first is in, and "no sensor" when no sensor was found. Where a reading gave no light, the EV's place says why: "too dark" beside the lux, when the light is darker than the sensor reads reliably, and "too bright" or "unsteady" beside "--", since no lux is made of a full sensor or of a light that kept changing.
 - **Each control**, with a star after its name while it is closed and a dash while it is open. "Read" is the reading button, "Settings" the settings button and "Push" the push of the knob. "A" and "B" are the knob's two turning contacts, which close one after the other as it is turned and are both open while it rests in a click.
 - **The clicks turned**, at the right of the knob's line, since the screen opened. A click on adds one and a click back takes one away, as far as 99 either way.
 - **What woke the meter**, at the bottom: "power-up" when the battery was joined or the board reset, "switch" for the power switch, "Read" for the reading button, "knob" for the knob, and "timer" when the meter woke by itself, which it does after every control was held closed as it slept.
@@ -224,11 +228,11 @@ The last row, Diagnostics, opens a screen for building and checking a meter, not
 
 The second page is the sensor's, for the checks that want its own figures. It has the same light and EV at the top, read again as the page is turned, and under them:
 
-- **Counts**: the number the sensor gave, from 0 to 65535, that the lux above was worked out from.
+- **Counts**: the number the sensor gave, from 0 to 65535, that the top line was worked out from. It is shown whatever became of the reading.
 - **White**: the counts of the sensor's white channel, a second channel that answers a wider range of colours than the one the meter reads. No reading uses it. It is there to be written down.
 - **How the sensor is read**, at the bottom, with the gain and the integration time the counts were taken at: "x1/8 100ms" is gain 1/8 for 100 ms. "By rule" means the meter chose them by its own rule, as it does for every reading. "Held at" means you chose them.
 
-On this page a turn of the knob chooses how the sensor is read. One click on from "By rule" holds the sensor at its least sensitive, gain 1/8 for 25 ms. Each click on is the next more sensitive, nine in all, and one more is the rule again. One click back from "By rule" is the most sensitive, gain 2 for 800 ms. Held, the sensor stays at that sensitivity whatever the light, and the counts are whatever it then gives. "..." stands for them until the first are in, which takes a little over a second at 800 ms. The lux and the EV are still worked out from them. They mean little when the counts are very few, or are 65535, which is as many as the sensor can count.
+On this page a turn of the knob chooses how the sensor is read. One click on from "By rule" holds the sensor at its least sensitive, gain 1/8 for 25 ms. Each click on is the next more sensitive, nine in all, and one more is the rule again. One click back from "By rule" is the most sensitive, gain 2 for 800 ms. Held, the sensor stays at that sensitivity whatever the light, and the counts are whatever it then gives. "..." stands for them until the first are in, which takes a little over a second at 800 ms. The lux and the EV are still worked out from them, and mean little when the counts are very few. At 65535 the sensor is full, which is ordinary at a sensitive setting in a lit room: the counts still show, no lux or EV is made of them, and the top line says "--" and "too bright", which there means too bright for that sensitivity. Turn to a less sensitive one.
 
 The choice changes nothing else and is not kept. A click back to the first page goes back to the rule, and so does leaving the screen. A reading taken with the reading button is always by the rule.
 

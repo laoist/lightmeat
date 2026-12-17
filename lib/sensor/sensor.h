@@ -42,8 +42,56 @@ float luxACount(Sensitivity sensitivity);
 // for.
 float luxFor(uint16_t counts, Sensitivity sensitivity);
 
-// Whether the light on the sensor is too little to read reliably.
+// Whether the light on the sensor is too little to read reliably: the floor.
+// A reading asks this of its own counts, and says the answer in what became
+// of it. Nothing that is handed a reading has to ask.
 bool tooDark(float lux);
+
+// All the sensor's 16 bits hold. A sensor that counts this many is full: the
+// light is that much or more, by an amount nobody knows, so a full count is
+// never turned into a light. With gain 2 and 100 ms "a maximum 2202 lx will be
+// possible before saturation occurs" ([AN] page 9), which is 65 535 counts by
+// the table ([AN] page 5, "Maximum possible illumination").
+const uint16_t kFullCounts = 65535;
+
+// What became of a reading: one of five, and this is the one thing that says
+// which. Only the first has a light. Whatever shows a reading or uses one is
+// handed this and asks it, and none works it out again from a lux figure.
+class Reading {
+ public:
+  enum class Kind {
+    Light,      // a light the meter stands behind
+    TooDark,    // too little light to read reliably: under the floor
+    TooBright,  // the sensor is full, with nothing less sensitive to go to
+    Unsteady,   // the light never steadied, and the last counts were no fair reading
+    NoAnswer,   // the sensor did not answer
+  };
+
+  static Reading tooDark() { return Reading(Kind::TooDark); }
+  static Reading tooBright() { return Reading(Kind::TooBright); }
+  static Reading unsteady() { return Reading(Kind::Unsteady); }
+  static Reading noAnswer() { return Reading(Kind::NoAnswer); }
+  // A light of that many lux, for what did not come straight from the rule:
+  // a light that was stored, and a test's. There is one only where a reading
+  // by the rule could have given it: no less than the floor, and no more than
+  // a count short of full makes at the least sensitive setting. Anything else,
+  // and what is no number at all, is no reading.
+  static std::optional<Reading> light(float lux);
+
+  Kind kind() const { return kind_; }
+  // The light on the sensor, in lux. Only a light the meter stands behind has
+  // one.
+  std::optional<float> lux() const {
+    return kind_ == Kind::Light ? std::optional<float>(lux_) : std::nullopt;
+  }
+
+ private:
+  explicit Reading(Kind kind, float lux = 0.0f) : kind_(kind), lux_(lux) {}
+  friend class SensorReading;  // the rule, which is what gives a light
+
+  Kind kind_;
+  float lux_;
+};
 
 // How long the sensor is rested after its sensitivity is set, before its
 // counts are those of the new sensitivity.
@@ -77,12 +125,32 @@ constexpr SensorWrite kSensorShutDown = {0x00, 0x0001};  // [DS] page 7, table 1
 // One reading of the light, by Vishay's flow chart ([AN] page 21, Fig. 23, and
 // its words on page 9). It starts at the least gain, so that no light is too
 // much for it, and goes to a more sensitive setting while the counts are too
-// few to trust, or to a shorter time while they are too many.
+// few to trust, or to a shorter time while they are too many. It ends on
+// counts that are in range at their own sensitivity, which are a light the
+// meter stands behind. This is the one statement of what those are:
 //
-// Two things here are not in the chart, which is drawn for a steady light.
-// Counts at gain 1 or 2 that come to more than the 100 lx Vishay keeps those
-// gains to start the reading again, and a light that never steadies ends the
-// reading at its fourteenth counts.
+//   - more than 100 of them, or at gain 2 and 800 ms, where nothing is more
+//     sensitive, 15 or more, which is the floor;
+//   - no more than 10 000, or at 25 ms, where nothing is shorter, any that are
+//     short of full;
+//   - and at gain 1 or 2, no more than 100 lx by the table.
+//
+// And it ends at the two ends, where nothing is further on and there is no
+// light to give: fewer than 15 counts at gain 2 and 800 ms are too dark, and a
+// full sensor at gain 1/8 and 25 ms, the least sensitive setting there is, is
+// too bright.
+//
+// Three things here are not in the chart, which is drawn for a steady light
+// and for a sensor that is never full. Counts at gain 1 or 2 that come to
+// more than the 100 lx Vishay keeps those gains to start the reading again. A
+// full sensor is no reading at any setting: the rule goes to a less sensitive
+// one, as it does for any counts that are too many, and at 25 ms, where the
+// chart would end, from gain 1/4 to gain 1/8. And a light that never steadies
+// is not waited for beyond the fourteenth counts. Those are asked what any are.
+// In range, or at one of the two ends, they end the reading as they would
+// have ended any. Otherwise there is no further try, and the reading is
+// unsteady: no average is taken, since the tries were at different
+// sensitivities of a changing light.
 //
 // It is worked from outside, since it has no sensor and no clock of its own:
 // the sensor is set to sensitivity() and rested for restMs of its time, its
@@ -92,8 +160,12 @@ class SensorReading {
  public:
   // A reading by the rule, which is every reading the meter gives a result
   // from. Handed a sensitivity, the sensor is held at it instead, and the
-  // first counts are the reading whatever they are: that is for the
-  // diagnostics screen alone, where a built meter's counts are checked.
+  // first counts end the reading whatever they are: that is for the
+  // diagnostics screen alone, where a built meter's counts are checked. Held,
+  // the rule's questions are not asked, so its light is only what the sums
+  // make of those counts, few or many, and never becomes the meter's held
+  // reading. The two ends hold all the same: a full sensor is too bright for
+  // the sensitivity it is held at, and a light under the floor is too dark.
   explicit SensorReading(std::optional<Sensitivity> heldAt = std::nullopt)
       : heldAt_(heldAt), sensitivity_(heldAt.value_or(kStart)) {}
   // The sensitivity it is held at, or none for a reading by the rule.
@@ -104,10 +176,15 @@ class SensorReading {
   // The sensor's counts at that sensitivity, after its rest. Answers whether
   // the reading is over. If it is not, sensitivity() has changed.
   bool take(uint16_t counts);
-  // Once the reading is over: the light on the sensor, and the counts it
-  // ended on, which were taken at sensitivity().
-  float lux() const { return lux_; }
+  // Once the reading is over: what became of it, and the counts it ended on,
+  // which were taken at sensitivity().
+  Reading reading() const { return reading_; }
   uint16_t counts() const { return counts_; }
+  // The lux the sums make of those counts, whatever became of the reading. It
+  // is the light only where reading() has one, and the meter shows and uses
+  // reading() alone. This is for the test that holds a calibrated meter's
+  // readings still (test/test_readings).
+  float lux() const { return luxFor(counts_, sensitivity_); }
 
  private:
   // Where every reading starts: "for unknown brightness conditions, the
@@ -115,11 +192,15 @@ class SensorReading {
   // "the integration time starts with 100 ms" ([AN] page 20).
   static constexpr Sensitivity kStart = {Gain::Eighth, IntegrationTime::Ms100};
 
+  // Where the rule goes on these counts, or nowhere if they end the reading:
+  // in range, or at one of the two ends.
+  std::optional<Sensitivity> goesTo(uint16_t counts) const;
+
   std::optional<Sensitivity> heldAt_;
   Sensitivity sensitivity_;
   int taken_ = 0;  // how many counts it has been handed
   uint16_t counts_ = 0;
-  float lux_ = 0.0f;
+  Reading reading_ = Reading::noAnswer();  // until its counts are in, it has none
 };
 
 // The sensitivities a reading ends at in a steady light, least sensitive

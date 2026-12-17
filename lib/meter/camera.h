@@ -25,7 +25,7 @@
 // Two things follow from them and are the meter's to say, each in one place
 // in lib/meter/meter: where the knob may be, which is not on a locked
 // camera's set value, and whether there is a result to hand over, which there
-// is not until the meter holds a reading that is not too dark.
+// is not unless the last reading was a light the meter stands behind.
 //
 // Its values cannot be written from outside. Everything that changes a camera
 // is one of the operations below, and each leaves it as the rules have it and

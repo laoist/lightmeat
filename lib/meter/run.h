@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include "controls.h"
 #include "input.h"
@@ -90,15 +91,9 @@ class Run {
  private:
   void beginReading(uint32_t nowMs);
   void readForDiagnostics(uint32_t nowMs);
-  // What a look finds of the light being taken from the sensor.
-  enum class Taking {
-    UnderWay,  // the sensor is resting, or has been set to another sensitivity
-    Over,      // the meter has the light
-    NoAnswer,  // the sensor did not answer
-  };
   void beginSensorReading(const SensorReading& reading);
   void setSensor();
-  Taking takeFromSensor(uint32_t nowMs, float& lux);
+  std::optional<Reading> takeFromSensor(uint32_t nowMs);
   void spendPresses(const ControlStates& now);
   void store();
   void sleep(const ControlStates& now);

@@ -480,6 +480,106 @@ void test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_b
   TEST_ASSERT_EQUAL_STRING("too dark", parts.shown.large.c_str());
 }
 
+// A sensor that is full at its least sensitive setting has more light on it
+// than it can count, by an amount nobody knows, so the reading is too bright
+// and no result is made of it (test_sensor). The fake sensor is full at every
+// sensitivity in 1.0e9 lux. The rule shortens the time twice, from 100 ms to
+// 50 and to 25 at gain 1/8, and the meter says so then, and not before: "..."
+// shows until the third counts are in.
+//
+// The reading before, sunny 16 at f/16 and ISO 100, which is 1/125, is
+// replaced, as it is by any reading that the sensor answered.
+void test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_has_been_tried(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  int before = static_cast<int>(parts.sensitivities.size());
+
+  parts.lux = 1.0e9f;
+  holdFor(run, kReadingButtonDown, kPressCountsMs);
+  while (parts.sensitivities.size() < before + 3u) {
+    TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+    run.look();
+  }
+  TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities[before]);
+  TEST_ASSERT_TRUE(kEighth50 == parts.sensitivities[before + 1]);
+  TEST_ASSERT_TRUE(kEighth25 == parts.sensitivities[before + 2]);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+
+  holdFor(run, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.leftover.c_str());
+  TEST_ASSERT_EQUAL(before + 3, parts.sensitivities.size());
+}
+
+// A light that never steadies is not waited for beyond its fourteenth counts,
+// and where those are no fair reading by themselves the reading is unsteady:
+// no result is made of the last counts, or of any average (test_sensor). The
+// fake sensor's unsteady light starts the reading again at every third
+// counts, so the sensor is set fourteen times, and the meter then says so.
+// Each of the fourteen is at 100 ms, 150 ms from one being set to the next
+// (test/driver.h): 2100 ms.
+void test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  int before = static_cast<int>(parts.sensitivities.size());
+
+  parts.unsteady = true;
+  holdFor(run, kReadingButtonDown, kPressCountsMs);
+  holdFor(run, kUntouched, 14 * kReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("unsteady", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(before + 14, parts.sensitivities.size());
+
+  // A steady light after it is read as ever.
+  parts.unsteady = false;
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+}
+
+// Only a light the meter stands behind is stored (docs/spec-v1.md, "Power
+// and memory"). A reading that ended any other way shows its words until the
+// meter sleeps, and the meter wakes with no reading: "--". Each takes the
+// place of a light that was held, sunny 16, so that light is not what wakes
+// either.
+void test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no_reading(void) {
+  const struct {
+    float lux;
+    bool unsteady;
+    const char* words;
+  } each[] = {
+      {  0.05f,  false, "too dark"  },
+      {  1.0e9f, false, "too bright"},
+      {862.0f,   true,  "unsteady"  },
+  };
+  for (const auto& one : each) {
+    FakeParts parts;
+    RunDriver run(parts);
+    powerUp(run);
+    pressReadingButton(run);
+    TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+
+    parts.lux = one.lux;
+    parts.unsteady = one.unsteady;
+    pressReadingButton(run);
+    holdFor(run, kUntouched, kDarkReadingMs);
+    TEST_ASSERT_EQUAL_STRING(one.words, parts.shown.large.c_str());
+
+    holdFor(run, kUntouched, 61000);
+    TEST_ASSERT_TRUE_MESSAGE(parts.asleep, one.words);
+    run.start(Woke::OtherControl);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("--", parts.shown.large.c_str(), one.words);
+  }
+}
+
 // A sensor that stops answering while a reading is taken, as when a wire comes
 // off, fails the reading as a missing one does: "no sensor" for a second and a
 // half from when it did not answer, and no result. The reading before is kept:
@@ -1647,9 +1747,12 @@ void test_on_the_sensors_page_a_turn_gives_up_the_reading_under_way_and_begins_o
 // f/16 wants 1/125, six clicks on from a new meter's f/8.
 //
 // On the sensor's page the sensor is then held at gain 2 and 800 ms, where
-// this light is more than its 16 bits count: 65 535 counts, which are
-// 65 535 x 0.0042 = 275.2 lux. That is EV 13.4, under two stops less than the
-// light, and would want 1/40. The main screen's result is as it was when the
+// this light is more than its 16 bits count: 65 535 counts, a full sensor.
+// The page shows the counts, and makes no lux or EV of them: by Vishay's table
+// they would be 65 535 x 0.0042 = 275.2 lux, EV 13.4, under two stops less
+// than the light, which would want 1/40. It says "too bright", which there is
+// too bright for the sensitivity the sensor is held at. The main screen's
+// result is as it was when the
 // screen is left, 1/125. And a press of the reading button then reads by the
 // rule: the sensor is set where every reading starts, gain 1/8 and 100 ms,
 // which is where this light is read, and the result is 1/125 again.
@@ -1674,7 +1777,8 @@ void test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_no
   TEST_ASSERT_EQUAL_STRING("Held at", parts.shown.rows[2].name.c_str());
   TEST_ASSERT_EQUAL_STRING("x2 800ms", parts.shown.rows[2].value.c_str());
   TEST_ASSERT_EQUAL_STRING("65535", parts.shown.rows[0].value.c_str());
-  TEST_ASSERT_EQUAL_STRING("275 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.topRight.c_str());
   TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
 
   pressSettingsButton(run);
@@ -1707,7 +1811,7 @@ void test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_no
 // The first page never shows a light read at a held sensitivity: not even one
 // that was still being taken as the page was turned back. Sunny 16 again:
 // 862.0 lux is EV 15, and held at gain 2 and 800 ms it is all the sensor
-// counts, which would read as 275 lux (worked above). On the sensor's page
+// counts, which is too bright there (worked above). On the sensor's page
 // the knob is turned back to that, and clicked at once, while its counts are
 // still a second off. The held reading is given up as the page turns: the
 // sensor is set where the rule starts, the first page shows "..." and then,
@@ -1762,6 +1866,47 @@ void test_on_the_sensors_page_a_sensor_that_does_not_answer_for_its_white_counts
   TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("400", parts.shown.rows[0].value.c_str());
   TEST_ASSERT_EQUAL_STRING("800", parts.shown.rows[1].value.c_str());
+}
+
+// The diagnostics screen's own readings end in the same five ways, and the run
+// hands each on as it ended. A full sensor at the least sensitive setting,
+// which the fake sensor is in 1.0e9 lux, shows no lux and "too bright" where
+// the EV would be, and a light that never steadies shows "unsteady". On the
+// sensor's page the counts each ended on are shown all the same: 65 535 at
+// gain 1/8 and 25 ms, and the unsteady light's fourteenth counts, 50 at gain
+// 1/4 and 100 ms (test_sensor), with twice that on the fake's white channel.
+// None of these readings is the meter's own: the main screen has no reading
+// afterwards.
+void test_on_the_diagnostics_screen_a_full_sensor_is_too_bright_and_a_changing_light_unsteady(
+    void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 1.0e9f;
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.topRight.c_str());
+
+  click(run);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("65535", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/8 25ms", parts.shown.rows[2].value.c_str());
+
+  parts.unsteady = true;
+  holdFor(run, kUntouched, 1000 + 14 * kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("unsteady", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("50", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", parts.shown.rows[1].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/4 100ms", parts.shown.rows[2].value.c_str());
+
+  pressSettingsButton(run);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 }
 
 // With no sensor the diagnostics screen says so where the light goes, in the
@@ -1974,6 +2119,23 @@ RunDriver switchedOn(FakeParts& parts) {
   return run;
 }
 
+// The check of a settings block, which is two bytes, four from its end: two
+// more are room it does not use. It is the sum lib/meter/saved.cpp works out,
+// which only the meter's own code has. This copy of it is held to the
+// meter's, where it is used: it has to be the check of a block the meter
+// stored itself.
+uint16_t settingsCheckOf(const std::vector<uint8_t>& settings) {
+  uint16_t sum = 0;
+  for (size_t i = 0; i < settings.size() - 4; i++) {
+    sum = static_cast<uint16_t>(sum * 31 + settings[i]);
+  }
+  return sum;
+}
+void putItsCheckRight(std::vector<uint8_t>& settings) {
+  const uint16_t right = settingsCheckOf(settings);
+  std::memcpy(&settings[settings.size() - 4], &right, sizeof right);
+}
+
 // The result of a reading in sunny 16's light, and then its leftover if it
 // has one.
 std::string readingInSun(RunDriver& run) {
@@ -2032,8 +2194,8 @@ void test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as
 // is -0.7 still.
 //
 // The check is the sum lib/meter/saved.cpp works out, which only the meter's
-// own code has. This copy of it is held to the meter's: it has to be the
-// check of the block the meter stored itself.
+// own code has. The test's copy of it (settingsCheckOf, above) is held to the
+// meter's here: it has to be the check of the block the meter stored itself.
 void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration(
     void) {
   struct Other {
@@ -2052,26 +2214,16 @@ void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps
     }
 
     std::vector<uint8_t>& settings = parts.memory["meter"];
-    auto checkOf = [&settings] {
-      uint16_t sum = 0;
-      for (size_t i = 0; i < settings.size() - 4; i++) {
-        sum = static_cast<uint16_t>(sum * 31 + settings[i]);
-      }
-      return sum;
-    };
-    // The check is two bytes, four from the end of a block: two more are room
-    // it does not use.
     uint16_t stored;
     std::memcpy(&stored, &settings[settings.size() - 4], sizeof stored);
     TEST_ASSERT_EQUAL(sizeof(Saved), settings.size());
     TEST_ASSERT_EQUAL(offsetof(Saved, check), settings.size() - 4);
-    TEST_ASSERT_EQUAL_HEX16(stored, checkOf());
+    TEST_ASSERT_EQUAL_HEX16(stored, settingsCheckOf(settings));
 
     TEST_ASSERT_EQUAL(6, settings[offsetof(Saved, layout)]);
     settings[offsetof(Saved, layout)] = other.layout;
     settings.resize(settings.size() + other.longer);
-    const uint16_t right = checkOf();
-    std::memcpy(&settings[settings.size() - 4], &right, sizeof right);
+    putItsCheckRight(settings);
 
     RunDriver run = switchedOn(parts);
     TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
@@ -2146,6 +2298,77 @@ void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) 
   }
 }
 
+// The held reading is in the settings' block, and the calibration is in its
+// own, so each goes its own way (docs/spec-v1.md, "Reading" and "Power and
+// memory"). Here a calibrated meter, at f/9 and -0.7, takes a reading in
+// sunny 16's light and is switched off. With -0.7 that light is EV 14.3, and
+// f/9, whose number is 8.98, wants 80.6 / 20171 = 1/250 s: "1/250", with
+// nothing left over. Switched on again it shows that.
+//
+// From what it stored, three ways the two blocks part:
+//
+// - The settings' block is another layout's, with its check right. The meter
+//   starts as new, and a new meter has no reading: "--" at f/8, and neither
+//   the old result nor "too dark". Its calibration is -0.7 still.
+// - The calibration's block is gone. The held reading is as it was, the same
+//   light, and its result now has nothing added: EV 15 at f/9 is "1/500" and
+//   "+0.3" (worked above). The row says "not set".
+// - The settings' block is this layout's, with its check right, and the light
+//   in it is one no reading could give: 0.01 lux, which is under the floor,
+//   as a firmware that stored a reading that was too dark left it. Only the
+//   reading is not believed. The meter wakes with none, "--", at the f/9 the
+//   same block holds, calibrated to -0.7.
+void test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither(void) {
+  FakeParts parts;
+  leaveACalibratedMeter(parts);
+  {
+    RunDriver run = switchedOn(parts);
+    TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
+    holdFor(run, switchedOff(kUntouched), kLookMs);
+    RunDriver again = switchedOn(parts);
+    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("1/250", parts.shown.large.c_str());
+    holdFor(again, switchedOff(kUntouched), kLookMs);
+  }
+  const std::map<std::string, std::vector<uint8_t>> stored = parts.memory;
+  TEST_ASSERT_EQUAL(1, stored.at("meter")[offsetof(Saved, hasReading)]);
+
+  {
+    FakeParts other;
+    other.memory = stored;
+    std::vector<uint8_t>& settings = other.memory["meter"];
+    settings[offsetof(Saved, layout)] = 7;
+    putItsCheckRight(settings);
+    RunDriver run = switchedOn(other);
+    TEST_ASSERT_EQUAL_STRING("f/8", other.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("--", other.shown.large.c_str());
+    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+  }
+  {
+    FakeParts uncalibrated;
+    uncalibrated.memory = stored;
+    uncalibrated.memory.erase("calibration");
+    RunDriver run = switchedOn(uncalibrated);
+    TEST_ASSERT_EQUAL_STRING("f/9", uncalibrated.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("1/500", uncalibrated.shown.large.c_str());
+    TEST_ASSERT_EQUAL_STRING("+0.3", uncalibrated.shown.leftover.c_str());
+    TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+  }
+  {
+    FakeParts tooDark;
+    tooDark.memory = stored;
+    std::vector<uint8_t>& settings = tooDark.memory["meter"];
+    const float underTheFloor = 0.01f;
+    std::memcpy(&settings[offsetof(Saved, lux)], &underTheFloor, sizeof underTheFloor);
+    putItsCheckRight(settings);
+    RunDriver run = switchedOn(tooDark);
+    TEST_ASSERT_EQUAL_STRING("f/9", tooDark.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("--", tooDark.shown.large.c_str());
+    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+    TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
@@ -2165,6 +2388,9 @@ int main(void) {
   RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_the_sensor_has_rested);
   RUN_TEST(test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds);
   RUN_TEST(test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried);
+  RUN_TEST(test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_has_been_tried);
+  RUN_TEST(test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts);
+  RUN_TEST(test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no_reading);
   RUN_TEST(test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor);
   RUN_TEST(test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor);
   RUN_TEST(test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped);
@@ -2205,6 +2431,7 @@ int main(void) {
   RUN_TEST(test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_not_kept);
   RUN_TEST(test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity);
   RUN_TEST(test_on_the_sensors_page_a_sensor_that_does_not_answer_for_its_white_counts_is_said_to_be_missing);
+  RUN_TEST(test_on_the_diagnostics_screen_a_full_sensor_is_too_bright_and_a_changing_light_unsteady);
   RUN_TEST(test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows);
   RUN_TEST(test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading);
   RUN_TEST(test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched);
@@ -2214,5 +2441,6 @@ int main(void) {
   RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
   RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
   RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);
+  RUN_TEST(test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither);
   return UNITY_END();
 }

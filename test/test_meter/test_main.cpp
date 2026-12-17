@@ -2,6 +2,7 @@
 
 #include <unity.h>
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -154,39 +155,99 @@ void test_each_camera_keeps_its_own_values_and_the_cameras_go_round(void) {
 // wants 1/125. Opening up a stop to f/11 wants 1/250, with no new reading.
 void test_a_reading_gives_a_result_that_follows_later_changes(void) {
   Meter meter = newMeter();
-  TEST_ASSERT_FALSE(meter.hasReading);
+  TEST_ASSERT_FALSE(meter.reading.has_value());
 
   turn(meter, 6);  // f/16
-  takeReading(meter, 862.0f);
-  TEST_ASSERT_TRUE(meter.hasReading);
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
-  TEST_ASSERT_FALSE(readingTooDark(meter));
+  takeReading(meter, lightOf(862.0f));
+  TEST_ASSERT_TRUE(meter.reading.has_value());
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter).value_or(NAN));
   TEST_ASSERT_EQUAL(125, currentExposure(meter)->shutterDenominator);
 
   turn(meter, -3);  // f/11
   TEST_ASSERT_EQUAL(250, currentExposure(meter)->shutterDenominator);
-
-  takeReading(meter, 0.01f);
-  TEST_ASSERT_TRUE(readingTooDark(meter));
 }
 
-// A result needs a usable reading: one that has been taken, and is not too
-// dark. Until the meter holds one it has no result to show or to make a set
-// value of. 862.0 lux is sunny 16, and f/8 at ISO 100 wants 1/500 there: two
-// stops faster than f/16's 1/125.
-void test_the_meter_has_no_result_until_it_holds_a_reading_that_is_not_too_dark(void) {
+// A result needs a light the meter stands behind. A reading ends in one of
+// five ways (lib/sensor), and the other four give none: until the last
+// reading is a light the meter has no result to show or to make a set value
+// of, and no EV. Each takes the place of the reading before, so a light that
+// was held is gone. 862.0 lux is sunny 16, and f/8 at ISO 100 wants 1/500
+// there: two stops faster than f/16's 1/125.
+void test_only_a_light_the_meter_stands_behind_gives_a_result(void) {
   Meter meter = newMeter();
-  TEST_ASSERT_FALSE(readingUsable(meter));
   TEST_ASSERT_FALSE(currentExposure(meter).has_value());
+  TEST_ASSERT_FALSE(readingEv(meter).has_value());
 
-  takeReading(meter, 862.0f);
-  TEST_ASSERT_TRUE(readingUsable(meter));
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_TRUE(currentExposure(meter).has_value());
   TEST_ASSERT_EQUAL(500, currentExposure(meter)->shutterDenominator);
 
-  takeReading(meter, 0.01f);
-  TEST_ASSERT_FALSE(readingUsable(meter));
-  TEST_ASSERT_FALSE(currentExposure(meter).has_value());
+  for (Reading none : {Reading::tooDark(), Reading::tooBright(), Reading::unsteady()}) {
+    takeReading(meter, lightOf(862.0f));
+    takeReading(meter, none);
+    TEST_ASSERT_TRUE(meter.reading->kind() == none.kind());
+    TEST_ASSERT_FALSE(currentExposure(meter).has_value());
+    TEST_ASSERT_FALSE(readingEv(meter).has_value());
+  }
+}
+
+// A reading that was never taken and one that was too dark are two things,
+// and the meter holds them as two: none, and a reading that says it was too
+// dark. Each has its own words where the result goes.
+void test_no_reading_yet_is_not_a_reading_that_was_too_dark(void) {
+  Meter meter = newMeter();
+  TEST_ASSERT_FALSE(meter.reading.has_value());
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).large.c_str());
+
+  takeReading(meter, Reading::tooDark());
+  TEST_ASSERT_TRUE(meter.reading.has_value());
+  TEST_ASSERT_TRUE(meter.reading->kind() == Reading::Kind::TooDark);
+  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
+}
+
+// Each way a reading ends with no light has its own words on the main screen,
+// where the result would be, with no leftover and no mark beside them
+// (docs/spec-v1.md, "Reading"). They stay until the next reading.
+void test_the_main_screen_says_why_a_reading_gave_no_result(void) {
+  Meter meter = newMeter();
+  const struct {
+    Reading reading;
+    const char* words;
+  } each[] = {
+      {Reading::tooDark(),   "too dark"  },
+      {Reading::tooBright(), "too bright"},
+      {Reading::unsteady(),  "unsteady"  },
+  };
+  for (const auto& one : each) {
+    takeReading(meter, lightOf(684.2f));  // 1/125 with a leftover, to be replaced
+    takeReading(meter, one.reading);
+    ScreenText screen = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING(one.words, screen.large.c_str());
+    TEST_ASSERT_EQUAL_STRING("", screen.leftover.c_str());
+    TEST_ASSERT_EQUAL_STRING("", screen.resultMark.c_str());
+  }
+  // The four of them, as the screen code words them. The fourth is said while
+  // a reading fails, and is tested with the waiting screens below.
+  TEST_ASSERT_EQUAL_STRING("no sensor", noLightWords(Reading::Kind::NoAnswer));
+  TEST_ASSERT_EQUAL_STRING("", noLightWords(Reading::Kind::Light));
+}
+
+// A sensor that gave no answer says nothing of the light, so the reading
+// before is kept (docs/spec-v1.md, "Reading"): a light and its result, a
+// reading that was too dark, or none at all.
+void test_a_sensor_that_gave_no_answer_leaves_the_reading_before(void) {
+  Meter meter = newMeter();
+  takeReading(meter, Reading::noAnswer());
+  TEST_ASSERT_FALSE(meter.reading.has_value());
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).large.c_str());
+
+  takeReading(meter, lightOf(862.0f));
+  takeReading(meter, Reading::noAnswer());
+  TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
+
+  takeReading(meter, Reading::tooDark());
+  takeReading(meter, Reading::noAnswer());
+  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
 }
 
 // The settings button opens the settings from the main screen, on their first
@@ -263,7 +324,7 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
   turn(meter, 2);  // 1/125 to 1/60 and 1/30
   setTheAperture(meter);
   turn(meter, 6);  // f/16
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
 
   setTheTime(meter);
@@ -272,7 +333,7 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
 
   meter = newMeter();
   setTheTime(meter);
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
 
   setTheAperture(meter);
@@ -287,15 +348,15 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
 void test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest(void) {
   Meter meter = newMeter();
   turn(meter, 30);  // f/256
-  takeReading(meter, 13.47f);
+  takeReading(meter, lightOf(13.47f));
 
   setTheTime(meter);
   TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
 }
 
 // With no result to start from, the new set value is the camera's last value
-// of that kind: here 1/30 and f/8. That is so before any reading, when it is
-// too dark, and when the time is too long.
+// of that kind: here 1/30 and f/8. That is so before any reading, when the
+// last reading gave no light, whichever way, and when the time is too long.
 //
 // Too long is the case in the test further down: HP5+ at ISO 400 and f/256 in
 // EV 10 (26.9 lux) with ten stops of compensation is nearly four days.
@@ -308,19 +369,29 @@ void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_valu
   setTheTime(meter);
   TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
 
-  takeReading(meter, 0.01f);
-  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
-  setTheAperture(meter);
-  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
-  setTheTime(meter);
-  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+  const struct {
+    Reading reading;
+    const char* words;
+  } each[] = {
+      {Reading::tooDark(),   "too dark"  },
+      {Reading::tooBright(), "too bright"},
+      {Reading::unsteady(),  "unsteady"  },
+  };
+  for (const auto& one : each) {
+    takeReading(meter, one.reading);
+    TEST_ASSERT_EQUAL_STRING(one.words, screenText(meter).large.c_str());
+    setTheAperture(meter);
+    TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+    setTheTime(meter);
+    TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
+  }
 
   setTheAperture(meter);
   load(meter, "HP5+");
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 30);  // compensation +10
-  takeReading(meter, 26.9f);
+  takeReading(meter, lightOf(26.9f));
   TEST_ASSERT_EQUAL_STRING("too long", screenText(meter).large.c_str());
   setTheTime(meter);
   TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
@@ -604,7 +675,7 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
     return static_cast<int>((seed >> 16) % static_cast<uint32_t>(count));
   };
   Meter meter = newMeter();
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   int filmsLoaded = 0;
   for (int step = 0; step < 200000; step++) {
     Meter before = meter;
@@ -648,7 +719,7 @@ void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
   load(meter, "FP4+");
   turn(meter, 30);  // f/256
 
-  takeReading(meter, 86.2f);
+  takeReading(meter, lightOf(86.2f));
 
   TEST_ASSERT_FLOAT_WITHIN(0.2f, 16.0f, currentExposure(meter)->meteredSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.4f, 32.9f, currentExposure(meter)->correctedSeconds);
@@ -911,7 +982,7 @@ void test_the_sleep_row_flips_on_a_click(void) {
 // 15, so with the calibration at -5 it is EV 10.
 void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void) {
   Meter meter = newMeter();
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
 
   pressSettingsButton(meter);
   turnTo(meter, "Calibrate");
@@ -923,7 +994,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
   turn(meter, 3);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.3f, readingEv(meter));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.3f, readingEv(meter).value_or(NAN));
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).topRight.c_str());
   turn(meter, -100);
@@ -939,14 +1010,19 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibrationStops);
   TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
 
-  // With no reading there is no EV to show, and none when it was too dark.
+  // With no reading there is no EV to show, and none when the last reading
+  // gave no light, whichever way. A light after them has its EV again.
   meter = newMeter();
   pressSettingsButton(meter);
   turnTo(meter, "Calibrate");
   click(meter);
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
-  takeReading(meter, 0.01f);
-  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  for (Reading none : {Reading::tooDark(), Reading::tooBright(), Reading::unsteady()}) {
+    takeReading(meter, none);
+    TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  }
+  takeReading(meter, lightOf(862.0f));
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
 }
 
 // A meter with no calibration stored says so (docs/spec-v1.md, "Calibration"):
@@ -958,9 +1034,9 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
 // then says "+0.0".
 void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_one(void) {
   Meter meter = newMeter();
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_FALSE(meter.calibrationStops.has_value());
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter).value_or(NAN));
 
   pressSettingsButton(meter);
   turnTo(meter, "Calibrate");
@@ -1055,7 +1131,7 @@ void test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation(void) {
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
 
   restKnob(meter);
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleRight);
   TEST_ASSERT_EQUAL_STRING("0.0", screenText(meter).middleRight.c_str());
   turn(meter, 1);
@@ -1183,7 +1259,7 @@ void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
 void test_a_result_stops_at_the_cameras_fastest_speed_and_the_leftover_says_the_rest(void) {
   Meter meter = newMeter();
   turn(meter, -3);  // f/8 to f/5.6
-  takeReading(meter, 6896.0f);
+  takeReading(meter, lightOf(6896.0f));
   TEST_ASSERT_EQUAL_STRING("1/8000", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
 
@@ -1259,7 +1335,7 @@ void test_setting_the_time_from_a_result_stopped_at_the_fastest_speed_gives_that
   Meter meter = newMeter();
   turn(meter, -3);  // f/5.6
   turnTheFastestSpeed(meter, 4);
-  takeReading(meter, 6896.0f);
+  takeReading(meter, lightOf(6896.0f));
   TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("-4.0", screenText(meter).leftover.c_str());
 
@@ -1396,7 +1472,7 @@ void test_at_f300_the_result_is_the_time_for_f300_and_not_for_the_nearest_markin
   Meter meter = newMeter();
   load(meter, "Custom 1");
   turn(meter, 31);
-  takeReading(meter, 26.94f);
+  takeReading(meter, lightOf(26.94f));
   TEST_ASSERT_EQUAL_STRING("f/287", screenText(meter).middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("1m 20s", screenText(meter).large.c_str());
 
@@ -1555,24 +1631,24 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   for (const Row& row : screen.rows) assertRow("", "", row);  // and no list
 
   turn(meter, 6);  // f/16: sunny 16 at ISO 100 is 1/125
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 
   // A third of a stop darker (EV 14.67 is 684.2 lux) leaves 1/125 a third short.
-  takeReading(meter, 684.2f);
+  takeReading(meter, lightOf(684.2f));
   TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).leftover.c_str());
 
   // At ISO 400 and f/256 in EV 10 (26.9 lux), HP5+ lengthens 16 s to 38 s:
   // Ilford's exponent for it is 1.31, and 16^1.31 is 37.8.
   load(meter, "HP5+");
   turn(meter, 24);
-  takeReading(meter, 26.9f);
+  takeReading(meter, lightOf(26.9f));
   TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
 
-  takeReading(meter, 0.01f);
+  takeReading(meter, Reading::tooDark());
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
 }
 
@@ -1586,7 +1662,7 @@ void test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 30);  // compensation +10
-  takeReading(meter, 26.9f);
+  takeReading(meter, lightOf(26.9f));
 
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("too long", screen.large.c_str());
@@ -1612,11 +1688,11 @@ void test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_fil
   load(meter, "Fomapan 100");
   turn(meter, 18);  // f/8 to f/64
 
-  takeReading(meter, 10.775f);
+  takeReading(meter, lightOf(10.775f));
   TEST_ASSERT_EQUAL_STRING("1m 20s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
 
-  takeReading(meter, 0.5388f);
+  takeReading(meter, lightOf(0.5388f));
   TEST_ASSERT_EQUAL_STRING("1h 6m", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
   // The screen as words says it too, for someone who cannot see it.
@@ -1636,11 +1712,11 @@ void test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_
   load(meter, "Portra 400");
   turn(meter, 6);  // f/8 to f/16
 
-  takeReading(meter, 3.367f);
+  takeReading(meter, lightOf(3.367f));
   TEST_ASSERT_EQUAL_STRING("1/2", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 
-  takeReading(meter, 0.2104f);
+  takeReading(meter, lightOf(0.2104f));
   TEST_ASSERT_EQUAL_STRING("8.0s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
 
@@ -1662,7 +1738,7 @@ void test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doub
   Meter meter = newMeter();
   load(meter, "Custom 1");
   turn(meter, 18);  // f/8 to f/64
-  takeReading(meter, 0.5388f);
+  takeReading(meter, lightOf(0.5388f));
   TEST_ASSERT_EQUAL_STRING("3m 20s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 
@@ -1681,7 +1757,7 @@ void test_below_where_its_maker_says_correction_starts_a_film_shows_no_mark(void
   Meter meter = newMeter();
   load(meter, "Fomapan 200");
   turn(meter, 6);  // f/8 to f/16
-  takeReading(meter, 13.47f);
+  takeReading(meter, lightOf(13.47f));
 
   TEST_ASSERT_EQUAL_STRING("1/4", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
@@ -1716,13 +1792,13 @@ void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
   Meter meter = newMeter();
   setTheTime(meter);
 
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
-  takeReading(meter, 107.75f);
+  takeReading(meter, lightOf(107.75f));
   TEST_ASSERT_EQUAL_STRING("f/5.6", screenText(meter).large.c_str());
 
   turn(meter, 13);  // 60 s
-  takeReading(meter, 862.0f);
+  takeReading(meter, lightOf(862.0f));
   TEST_ASSERT_EQUAL_STRING("f/1024", screenText(meter).large.c_str());
 }
 
@@ -1764,7 +1840,7 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   Meter meter = newMeter();
   load(meter, "HP5+");
   turn(meter, 24);  // f/128
-  takeReading(meter, 26.9f);  // 4 s, which HP5+ lengthens: a result with a reciprocity mark
+  takeReading(meter, lightOf(26.9f));  // 4 s, which HP5+ lengthens: a result with a reciprocity mark
 
   ScreenText waiting = waitingText(meter, true);
   TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());
@@ -1809,7 +1885,7 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 9);  // compensation +3
-  takeReading(meter, 82.1f);
+  takeReading(meter, lightOf(82.1f));
   TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, 2m 14s, R, ",
                            screenWords(screenText(meter)).c_str());
 
@@ -1827,7 +1903,7 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   load(meter, "HP5+");
   setTheTime(meter);
   turn(meter, 11);  // 1/125 to 1 s, then 2, 4, 8 and 15 s
-  takeReading(meter, 1724.0f);
+  takeReading(meter, lightOf(1724.0f));
   TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s, f/1024, -1.0, R, ",
                            screenWords(screenText(meter)).c_str());
 }
@@ -1837,7 +1913,7 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
 // to be highlighted, or open when a click has opened it for turning.
 void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) {
   Meter meter = newMeter();
-  takeReading(meter, 862.0f);  // EV 15
+  takeReading(meter, lightOf(862.0f));  // EV 15
   pressSettingsButton(meter);
   TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II (highlighted), Set aperture, Lock off, ",
                            screenWords(screenText(meter)).c_str());
@@ -1918,11 +1994,11 @@ void test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep(void) {
 void test_two_screens_are_compared_as_wholes(void) {
   Meter meter = newMeter();
   turn(meter, 6);  // f/16
-  takeReading(meter, 862.0f);  // 1/125, with nothing left over
+  takeReading(meter, lightOf(862.0f));  // 1/125, with nothing left over
   ScreenText exact = screenText(meter);
   TEST_ASSERT_TRUE(exact == screenText(meter));
 
-  takeReading(meter, 684.2f);  // 1/125 still, a third short: only the leftover differs
+  takeReading(meter, lightOf(684.2f));  // 1/125 still, a third short: only the leftover differs
   TEST_ASSERT_FALSE(exact == screenText(meter));
 
   clicks(meter, 2);  // the knob on the camera, then on the rated ISO: only the highlight differs
@@ -1960,7 +2036,10 @@ int main(void) {
   RUN_TEST(test_a_click_moves_the_knob_to_the_next_value_on_the_main_screen);
   RUN_TEST(test_each_camera_keeps_its_own_values_and_the_cameras_go_round);
   RUN_TEST(test_a_reading_gives_a_result_that_follows_later_changes);
-  RUN_TEST(test_the_meter_has_no_result_until_it_holds_a_reading_that_is_not_too_dark);
+  RUN_TEST(test_only_a_light_the_meter_stands_behind_gives_a_result);
+  RUN_TEST(test_no_reading_yet_is_not_a_reading_that_was_too_dark);
+  RUN_TEST(test_the_main_screen_says_why_a_reading_gave_no_result);
+  RUN_TEST(test_a_sensor_that_gave_no_answer_leaves_the_reading_before);
   RUN_TEST(test_the_settings_button_opens_the_settings_from_the_main_screen);
   RUN_TEST(test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to_the_main_screen);
   RUN_TEST(test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_value_is_set);

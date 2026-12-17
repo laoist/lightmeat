@@ -8,6 +8,7 @@
 #include "diagnostics.h"
 #include "exposure.h"
 #include "films.h"
+#include "sensor.h"
 #include "settings.h"
 
 // The meter's state, and how the reading button, the knob and the settings
@@ -42,8 +43,12 @@ struct Meter {
   std::optional<float> calibrationStops;
   bool sleeps;  // false: it stays awake
 
-  bool hasReading;
-  float lux;  // the held reading, as the light on the sensor
+  // What became of the last reading (lib/sensor), and none until one has been
+  // taken. It is the held reading where it is a light the meter stands
+  // behind: only that gives a result, becomes a set value or is stored. Any
+  // other says why there is no result. It is never a sensor's no answer,
+  // which leaves the reading before.
+  std::optional<Reading> reading;
 
   Field field;        // what the knob is on, on the main screen
   Settings settings;  // where the meter is in its settings: the main screen, until they are opened
@@ -63,9 +68,12 @@ void click(Meter& meter);
 // compensation when the selected camera is locked. A press of the reading
 // button does this, so that "press, then turn" always changes the same thing,
 // and so does waking. The settings stay as they are. The reading comes later,
-// with takeReading, if the sensor gives one.
+// with takeReading.
 void restKnob(Meter& meter);
-void takeReading(Meter& meter, float lux);
+// A reading is over, and what became of it takes the place of the one before:
+// a light, or why there is none. But for a sensor that gave no answer, which
+// says nothing of the light: the reading before is kept.
+void takeReading(Meter& meter, Reading reading);
 
 // Steps round a list that joins up at its ends: where `clicks` on from
 // `position` comes to, in a list of `count`.
@@ -77,12 +85,13 @@ float calibrationInUse(const Meter& meter);
 
 // All of these are for the selected camera and the held reading.
 const Film& loadedFilm(const Meter& meter);
-float readingEv(const Meter& meter);
-bool readingTooDark(const Meter& meter);
-// Whether the meter holds a reading it can give a result from: one has been
-// taken, and it is not too dark. This is the one place that says so.
-bool readingUsable(const Meter& meter);
+// The held reading, as the light on the sensor in lux. There is none unless
+// the last reading was a light the meter stands behind. This is the one place
+// that says so, and it asks the reading: it looks at no lux figure.
+std::optional<float> heldLux(const Meter& meter);
+// Its EV, with the calibration in it.
+std::optional<float> readingEv(const Meter& meter);
 // The result, and everything worked out with it. There is none without a
-// usable reading, so nothing can show a result, or make one a camera's set
+// held reading, so nothing can show a result, or make one a camera's set
 // value, that the meter has not got.
 std::optional<Exposure> currentExposure(const Meter& meter);

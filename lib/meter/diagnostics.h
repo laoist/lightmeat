@@ -25,11 +25,11 @@
 
 struct ScreenText;  // lib/meter/screen.h
 
-// The sensor's own figures for one of the screen's readings of the light, as
-// the run took them from the sensor.
+// One of the screen's readings of the light, with the sensor's own figures
+// for it, as the run took them from the sensor.
 struct SensorFigures {
-  float lux;
-  uint16_t counts;          // the sensor's, that the lux is worked from
+  Reading reading;          // what became of it (lib/sensor)
+  uint16_t counts;          // the sensor's, that it ended on
   Sensitivity sensitivity;  // what they were taken at
   // The white channel's, taken straight after them at the same sensitivity.
   // They are read only when wantsWhiteCounts says so, and are nothing
@@ -86,10 +86,10 @@ class Diagnostics {
   // Whether the white channel's counts are to be read with them: only while
   // the sensor's page shows.
   bool wantsWhiteCounts() const { return page_ == Page::Sensor; }
-  // One of those readings has come in, or there was no sensor to take it,
-  // which is looked for again when the next is due. seeNoSensor answers
-  // whether what the screen shows has changed. Neither is the held reading,
-  // which stays as it was.
+  // One of those readings has come in, whatever became of it, or there was
+  // no sensor to take it, which is looked for again when the next is due.
+  // seeNoSensor answers whether what the screen shows has changed. Neither is
+  // the held reading, which stays as it was.
   void seeLight(const SensorFigures& figures, uint32_t nowMs);
   bool seeNoSensor(uint32_t nowMs);
 
@@ -102,13 +102,6 @@ class Diagnostics {
     Controls,  // the first: the light, each control, and what woke the meter
     Sensor,    // the light, and the sensor's own figures for it
   };
-  // The light: its own readings.
-  enum class Light {
-    Awaited,   // the first of them is not in yet
-    NoSensor,  // there is no sensor to take one
-    Known,     // the last of them is in
-  };
-
   void topLine(ScreenText& screen, float calibrationStops) const;
   void controlsPage(ScreenText& screen) const;
   void sensorPage(ScreenText& screen) const;
@@ -120,7 +113,8 @@ class Diagnostics {
   // How the sensor is read: 0 by the rule, and from 1 held at that one of
   // kReadingSensitivities, counted from 1. It is the rule on the first page.
   int held_ = 0;
-  Light light_ = Light::Awaited;
-  SensorFigures figures_{};  // the last of its readings, once one is in
-  uint32_t lightMs_ = 0;     // when that came in, or no sensor was found
+  // The last of its own readings, and none while the first is awaited. With
+  // no sensor it is a reading the sensor gave no answer to, and has no figures.
+  std::optional<SensorFigures> figures_;
+  uint32_t lightMs_ = 0;  // when that came in, or no sensor was found
 };

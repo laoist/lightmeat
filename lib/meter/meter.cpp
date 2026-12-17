@@ -2,8 +2,6 @@
 
 #include "meter.h"
 
-#include "sensor.h"
-
 namespace {
 CameraSlot& selected(Meter& meter) { return meter.cameras[meter.selectedCamera]; }
 const CameraSlot& selected(const Meter& meter) { return meter.cameras[meter.selectedCamera]; }
@@ -57,9 +55,8 @@ void click(Meter& meter) {
 void restKnob(Meter& meter) {
   meter.field = knobMayBeOn(meter, Field::SetValue) ? Field::SetValue : Field::Compensation;
 }
-void takeReading(Meter& meter, float lux) {
-  meter.hasReading = true;
-  meter.lux = lux;
+void takeReading(Meter& meter, Reading reading) {
+  if (reading.kind() != Reading::Kind::NoAnswer) meter.reading = reading;
 }
 
 const Film& loadedFilm(const Meter& meter) {
@@ -68,15 +65,20 @@ const Film& loadedFilm(const Meter& meter) {
 
 float calibrationInUse(const Meter& meter) { return meter.calibrationStops.value_or(0.0f); }
 
-float readingEv(const Meter& meter) { return evFromLux(meter.lux, calibrationInUse(meter)); }
+std::optional<float> heldLux(const Meter& meter) {
+  return meter.reading ? meter.reading->lux() : std::nullopt;
+}
 
-bool readingTooDark(const Meter& meter) { return tooDark(meter.lux); }
-
-bool readingUsable(const Meter& meter) { return meter.hasReading && !readingTooDark(meter); }
+std::optional<float> readingEv(const Meter& meter) {
+  std::optional<float> lux = heldLux(meter);
+  if (!lux) return std::nullopt;
+  return evFromLux(*lux, calibrationInUse(meter));
+}
 
 std::optional<Exposure> currentExposure(const Meter& meter) {
-  if (!readingUsable(meter)) return std::nullopt;
+  std::optional<float> ev = readingEv(meter);
+  if (!ev) return std::nullopt;
   Camera camera = selected(meter).values();
   camera.reciprocity = loadedFilm(meter).reciprocity;
-  return expose(readingEv(meter), camera);
+  return expose(*ev, camera);
 }

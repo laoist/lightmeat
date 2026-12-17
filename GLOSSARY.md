@@ -51,11 +51,35 @@ The removable piece that lets the meter sit in a camera's flash shoe.
 _Avoid_: Hot shoe mount, cold shoe adapter, bracket
 
 **Reading**:
-One measurement of scene brightness taken by the meter. A usable reading is one that has been taken and is not too dark to read reliably: the meter gives a result from no other.
+One measurement of scene brightness taken by the meter. It ends in one of five ways, and the meter says which: a light the meter stands behind, too dark, too bright, unsteady, or no answer from the sensor. Only the first has a lux, and the meter gives a result from no other.
 _Avoid_: Sample, measurement
 
+**Held reading**:
+The light of the last reading, where that reading was a light the meter stands behind. It gives the result, can become a set value, and is stored. A reading that ended any other way is not held, and none has been until the first reading is taken, which is not the same as a reading that was too dark.
+_Avoid_: Usable reading, last value, current lux
+
+**Too dark**:
+What became of a reading whose light is under the floor: fewer than 15 counts at the sensor's most sensitive setting.
+_Avoid_: Underexposed, out of range
+
+**Too bright**:
+What became of a reading that found the sensor full at its least sensitive setting. The light is that much or more, by an amount nobody knows, so no exposure is made of it.
+_Avoid_: Overexposed, saturated, clipped, out of range
+
+**Unsteady**:
+What became of a reading whose light kept changing until its fourteen tries ran out, with its last counts neither in range nor too dark nor too bright. No average is taken.
+_Avoid_: Unstable, timeout, no lock
+
+**Full**:
+A sensor that counts all its 16 bits hold, 65 535. A full count is never turned into a light, at any sensitivity.
+_Avoid_: Saturated, clipped, overflowed, maxed out
+
+**In range**:
+Counts that are a light the meter stands behind, at the sensitivity they were taken at: more than 100, or at the most sensitive setting 15 or more; no more than 10 000, or at 25 ms any short of full; and at gain 1 or 2 no more than 100 lux.
+_Avoid_: Valid, good, usable
+
 **Counts**:
-The number the sensor gives for the light on it, from 0 to 65 535. What it means in lux depends on the sensitivity it was taken at. A reading may take counts at several sensitivities before it has the light.
+The number the sensor gives for the light on it, from 0 to 65 535. What it means in lux depends on the sensitivity it was taken at. A reading may take counts at several sensitivities before it is over, and fourteen at most.
 _Avoid_: Raw value, ALS, sample
 
 **Gain**:
@@ -79,7 +103,7 @@ The sensor's second channel, which answers a wider range of colours than the one
 _Avoid_: Clear channel, infrared channel, broadband
 
 **Held sensitivity**:
-The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
+The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there, and a full sensor is said to be too bright, for that sensitivity. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
 _Avoid_: Manual mode, fixed range, locked gain (the lock is a camera's)
 
 **EV**:
@@ -151,7 +175,7 @@ The exposure still owed once a result has been moved to the nearest setting on i
 _Avoid_: Remainder, error, deviation
 
 **Main screen**:
-What the meter shows in use: the selected camera, its film and settings, and the result of the last reading.
+What the meter shows in use: the selected camera, its film and settings, and the result of the last reading, or why that reading gave none.
 _Avoid_: Home screen, default view, dashboard
 
 **Mark**:

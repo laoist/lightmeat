@@ -42,8 +42,13 @@ struct FakeParts final : Parts {
   // The light on the sensor, which the fake sensor counts as an ideal one
   // would (countsFor, in lib/sensor). A new fake's is sunny 16: 862.0 lux is
   // EV 15 behind the 30 degree tube (test_exposure works the sum), and a
-  // reading of it is over at the first sensitivity.
+  // reading of it is over at the first sensitivity. 1.0e9 lux is more than
+  // any sensitivity can count, so the fake sensor is then full at each.
   float lux = 862.0f;
+  // A light that never steadies, in place of that one: the sensor counts 50
+  // at gains 1/8 and 1/4 and 3000 at gain 1, which is 201.6 lux there and
+  // starts the reading again at every third counts (test_sensor works it).
+  bool unsteady = false;
   std::vector<Sensitivity> sensitivities;  // each one the sensor was set to, in order
   // How many of those were where a reading starts, gain 1/8 and 100 ms
   // (Vishay's application note, document 84323, page 20). In a steady light
@@ -81,7 +86,7 @@ struct FakeParts final : Parts {
       driverFailed("the sensor's counts were taken before it was set");
       return false;
     }
-    counts = countsFor(lux, sensitivities.back());
+    counts = unsteady ? unsteadyCounts() : countsFor(lux, sensitivities.back());
     return sensor;
   }
   bool sensorWhiteCounts(uint16_t& counts) override {
@@ -90,13 +95,15 @@ struct FakeParts final : Parts {
       return false;
     }
     whiteCountsTaken++;
-    counts = whiteCountsFor(lux, sensitivities.back());
+    counts = unsteady ? 2 * unsteadyCounts() : whiteCountsFor(lux, sensitivities.back());
     return sensor && !whiteSilent;
   }
   void show(const ScreenText& text) override {
     shown = text;
     shows++;
   }
+  // What the sensor counts in the light that never steadies, where it is set now.
+  uint16_t unsteadyCounts() const { return sensitivities.back().gain == Gain::One ? 3000 : 50; }
   size_t load(const char* name, void* bytes, size_t length) override {
     auto found = memory.find(name);
     if (found == memory.end()) return 0;
@@ -149,13 +156,18 @@ inline constexpr Sensitivity kTwo200     = {Gain::Two,     IntegrationTime::Ms20
 inline constexpr Sensitivity kTwo400     = {Gain::Two,     IntegrationTime::Ms400};
 inline constexpr Sensitivity kTwo800     = {Gain::Two,     IntegrationTime::Ms800};
 
+// A light of that many lux, as a reading the meter stands behind. It fails
+// if no reading by the rule could have given that light (Reading::light, in
+// lib/sensor).
+inline Reading lightOf(float lux) {
+  std::optional<Reading> light = Reading::light(lux);
+  if (!light) driverFailed(std::to_string(lux) + " lux is a light that no reading could give");
+  return light.value_or(Reading::noAnswer());
+}
+
 // One of the diagnostics screen's readings, of that light and no more: for a
 // test of its first page, which shows nothing else of a reading.
-inline SensorFigures figuresOf(float lux) {
-  SensorFigures figures{};
-  figures.lux = lux;
-  return figures;
-}
+inline SensorFigures figuresOf(float lux) { return {lightOf(lux), 0, kEighth100, 0}; }
 
 inline const ControlStates kUntouched{};
 inline const ControlStates kReadingButtonDown = closed({&ControlStates::readingButton});

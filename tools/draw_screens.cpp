@@ -19,7 +19,8 @@
 //   click         the knob is clicked
 //   settings      the settings button is pressed
 //   sensor 1200   the light on the sensor, in lux, for the readings that follow;
-//                 "sensor none" is a meter with no sensor
+//                 "sensor none" is a meter with no sensor, and "sensor
+//                 unsteady" a light that never steadies
 //   read          the reading button is pressed, and the meter left alone until
 //                 the reading is over
 //   hold read     the reading button is pressed, and kept pressed: a reading
@@ -178,7 +179,8 @@ int main() {
       pressSettingsButton(*meter);
     } else if (what == "sensor") {
       parts->sensor = value != "none";
-      if (parts->sensor) parts->lux = std::stof(value);
+      parts->unsteady = value == "unsteady";
+      if (parts->sensor && !parts->unsteady) parts->lux = std::stof(value);
     } else if (what == "read") {
       // As long as the longest reading takes, which is one in the dark.
       pressReadingButton(*meter);
