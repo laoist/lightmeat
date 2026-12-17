@@ -7,7 +7,7 @@
 #   tools/check.sh --sanitized  also the tests again, built with the compiler's address and
 #                               undefined-behaviour sanitizers; a report from either fails it
 #   tools/check.sh --all        also that, the board build, and the simulator build and its
-#                               check when Emscripten is installed
+#                               two checks when Emscripten is installed
 set -e
 cd "$(dirname "$0")/.."
 all=""
@@ -139,6 +139,8 @@ if [ -n "$all" ]; then
   if command -v em++ > /dev/null; then
     site=$(mktemp -d)
     web/build.sh "$site" > /dev/null
+    # The notices name every library it links, as they do for the firmware.
+    python3 tools/notices.py simulator
     node web/smoke.js "$site/sim.js"
   else
     echo "check: Emscripten is not installed, so the simulator was not built." \

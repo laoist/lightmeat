@@ -24,10 +24,15 @@ done
 # The page's meter shows the commit the page was built from, or its version if
 # that commit is a release.
 commit="$(python3 tools/commit.py)"
+# The linker also writes down every piece it placed and the library it took it from, and beside that
+# goes which Emscripten this is. tools/notices.py simulator reads the two, and fails if the simulator
+# holds a library THIRD-PARTY-NOTICES.md does not name. They stay with the objects, out of the folder
+# the page is served from.
 # shellcheck disable=SC2086  # the lists are meant to split into separate words
 em++ -std=gnu++17 -O2 "-DLIGHTMEAT_COMMIT=\"$commit\"" $includes -I"$u8g2" $sources web/sim.cpp "$objects"/*.o \
   -sMODULARIZE=1 -sEXPORT_NAME=createSim -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPU8 \
-  -o "$out/sim.js"
+  "-Wl,--Map=$objects/sim.map" -o "$out/sim.js"
+emcc -dumpversion > "$objects/emscripten-version.txt"
 # Only the fonts the meter uses may be in sim.wasm. Every font the screen library has is compiled
 # above, 14 MB of them, and the linker drops what nothing uses. Were they in, the file would hold fonts
 # whose terms THIRD-PARTY-NOTICES.md does not give, and be seven times this limit.

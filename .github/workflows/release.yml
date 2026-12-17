@@ -6,9 +6,9 @@ name: Release
 # once that pull request is merged, makes the release: release-please tags the
 # commit and writes the GitHub release, and the firmware built from that commit
 # is attached to it, with its licence, the notices of what it is built from,
-# and the source of the Arduino core that is in it. How a release is made is in
-# CONTRIBUTING.md, and what release-please is told is in
-# release-please-config.json.
+# the source of the Arduino core that is in it, and the script PlatformIO built
+# that core with. How a release is made is in CONTRIBUTING.md, and what
+# release-please is told is in release-please-config.json.
 #
 # It starts on a push to main and on nothing that a pull request can cause.
 on:
@@ -92,6 +92,10 @@ jobs:
   # the file fetched is refused unless its hash is the one written here.
   # THIRD-PARTY-NOTICES.md names the same two, and tools/notices.py fails if it
   # does not, or if the core a build compiled is at another commit.
+  #
+  # The script PlatformIO builds the core with is not in that repository. It is
+  # not fetched here: the firmware job keeps the copy its own build used, beside
+  # firmware.bin, and it is attached from there.
   core-source:
     name: The Arduino core's source
     needs: [release-please, same-commit]
@@ -134,12 +138,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: lightmeat-core-source
-      - name: Attach firmware.bin, its licence, its notices and the core's source to the release
+      - name: Attach firmware.bin, its licence, its notices, the core's source and its build script to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          gh release upload "$TAG" firmware.bin LICENSE THIRD-PARTY-NOTICES.md arduino-esp32-*.tar.gz
+          gh release upload "$TAG" firmware.bin LICENSE THIRD-PARTY-NOTICES.md arduino-esp32-*.tar.gz platformio-build.py
           echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "\`firmware.bin\`, built from the release's commit, is attached to [the release]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG), with \`LICENSE\`, \`THIRD-PARTY-NOTICES.md\` and the source of the Arduino core that is in it. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"
+          echo "\`firmware.bin\`, built from the release's commit, is attached to [the release]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG), with \`LICENSE\`, \`THIRD-PARTY-NOTICES.md\`, the source of the Arduino core that is in it, and \`platformio-build.py\`, the script PlatformIO built that core with. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"

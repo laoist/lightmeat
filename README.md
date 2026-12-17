@@ -81,11 +81,12 @@ parts.
 The firmware has numbered releases. Each is on the
 [releases page](https://github.com/laoist/lightmeat/releases) with the
 `firmware.bin` built from it, its licence, the
-[notices](THIRD-PARTY-NOTICES.md) of what it is built from and the source of
-the Arduino core that is in it, and [`CHANGELOG.md`](CHANGELOG.md) says what
-changed in each. That file is the program alone, as `pio run` builds it, so a
-board is still flashed from the repo, as above. A meter built at a release
-shows its version, such as "v0.3.0", in the last row of its settings.
+[notices](THIRD-PARTY-NOTICES.md) of what it is built from, the source of the
+Arduino core that is in it and the script PlatformIO built that core with, and
+[`CHANGELOG.md`](CHANGELOG.md) says what changed in each. `firmware.bin` is
+the program alone, as `pio run` builds it, so a board is still flashed from
+the repo, as above. A meter built at a release shows its version, such as
+"v0.3.0", in the last row of its settings.
 
 ![Wiring, in three pictures: the screen and the light sensor each on GND, 3V3, D5 and D4; the reading button on D0; the knob on D1, D3 and D8; the settings button on D7; the power switch on D9, 3V3 and GND; the battery on the pads under the board](docs/wiring.svg)
 
@@ -181,7 +182,8 @@ simulator's page. Every part of the firmware is built from source that is
 published, and the notices say where each part's is. The Arduino core is
 under the GNU Lesser General Public License, which asks for its source to be
 offered with the firmware, so each release has it attached beside
-`firmware.bin`. How each part was read is in
+`firmware.bin`, with the script PlatformIO built it with. How each part was
+read is in
 [`docs/research/third-party.md`](docs/research/third-party.md).
 
 The name "lightmeat", and any mark that goes with it, are not licensed. They

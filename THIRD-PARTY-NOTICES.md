@@ -10,13 +10,13 @@ The licence stated above is for this file's own words. The notices and the licen
 
 **lightmeat's own code** in both is under the GNU General Public License, version 3 or, at your option, any later version. Its text is in `LICENSE`, which goes with this file. The source is at https://github.com/laoist/lightmeat. A release's source is at the tag of the release's name, and a meter or a simulator shows its version or its commit in the last row of its settings.
 
-**Every part of the firmware is built from source that is published**, and this file says where each part's is, at which version. The source of the Arduino core, whose licence asks for it to be offered with the firmware, is attached to each release beside `firmware.bin`.
+**Every part of the firmware is built from source that is published**, and this file says where each part's is, at which version. The source of the Arduino core, whose licence asks for it to be offered with the firmware, is attached to each release beside `firmware.bin`, and with it the script PlatformIO built that core with.
 
 How each part was found and read, what each licence asks in its own words, and what is not settled, is in `docs/research/third-party.md` in that source.
 
 ## The versions these notices are for
 
-`tools/notices.py` fails when a version below is not the one the build pins, when the meter's code names a font that is not below, when a built firmware links a library that is not below, and when the source of the Arduino core that a release attaches is not the one named below.
+`tools/notices.py` fails when a version below is not the one the build pins, when the meter's code names a font that is not below, when a built firmware or a built simulator links a library that is not below, and when the source of the Arduino core that a release attaches is not the one named below.
 
 | Pinned in | As | What it is |
 |---|---|---|
@@ -88,11 +88,20 @@ A build also makes `bootloader.bin` and `partitions.bin`, which are kept with ea
 | dlmalloc, the memory allocator | 2.8.6 | `system/lib/dlmalloc.c` in Emscripten | CC0-1.0: given to the public domain | Nothing | Yes: 8 KB |
 | Path handling taken from Node.js | As in Emscripten 7.0.5 | `src/lib/libpath.js` in Emscripten | MIT | Its copyright notice and permission notice | No: `sim.js` has no code for paths or files. Its notice is part of Emscripten's own, below |
 
+The libraries the linker took something from, by the part they belong to, as Emscripten 7.0.5 names them. `tools/notices.py simulator` reads the linker's list of each simulator GitHub builds, the published one among them, and fails when the simulator links a library that is not here:
+
+- **Emscripten's own C code**: `libemcc.a` and `libnoexit.a`, and its copying and filling of memory, which is in `libc.a`.
+- **musl**: `libc.a`.
+- **libc++**: `libc++-noexcept.a`. **libc++abi**: `libc++abi-noexcept.a`. **compiler-rt**: `libclang_rt.builtins.a`.
+- **dlmalloc**: `libdlmalloc.a`.
+
+lightmeat's own code and U8g2 are compiled by `web/build.sh` and handed to the linker as they are, in no library.
+
 **Only the two fonts above are in `sim.wasm`.** The linker's list for that build names those two and no other, and the published file is 74 KB. `web/build.sh` compiles every font U8g2 has, and the linker drops what nothing uses. The build fails if `sim.wasm` is larger than 2 MB, which it would be with the other fonts in it, whose terms are not given here.
 
 ## Build tools, which are in neither
 
-PlatformIO and its two platforms, esptool, SCons, the compilers themselves, and Unity, the tests' framework (MIT), build or check the two and put nothing of their own into them. They are named above only so that a change of their version is seen.
+PlatformIO and its two platforms, esptool, SCons, the compilers themselves, and Unity, the tests' framework (MIT), build or check the two and put nothing of their own into them. They are named above only so that a change of their version is seen. One file of PlatformIO's is given out with a release all the same, beside the firmware and not in it: the script it builds the Arduino core with, which the Arduino core's notice below says more of.
 
 ## The notices
 
@@ -204,7 +213,9 @@ Every file of the core that is compiled into the firmware is in that archive, wo
 #define ARDUINO_ESP32_RELEASE "4_0_0"
 ```
 
-PlatformIO's copy also holds PlatformIO's own script for building the core, `tools/platformio-build.py` (Apache-2.0), which is not in the core's repository and comes with the copy that `pio run` fetches.
+PlatformIO's copy also holds PlatformIO's own script for building the core, `tools/platformio-build.py` (Apache-2.0), which is not in the core's repository and comes with the copy that `pio run` fetches. It says how the core's parts are compiled and linked.
+
+**That script is attached to each release too**, as `platformio-build.py`: the copy that was in the core the release's firmware was built from, taken from the machine that built it and not changed. It carries PlatformIO's copyright notice and the Apache licence's notice at its head, and the licence's text is at the end of this file. The package it comes in has no `NOTICE` file.
 
 lightmeat's own source, and the exact versions of everything else, are what is needed to build the firmware again with a changed copy of the core: `pio run` does it.
 

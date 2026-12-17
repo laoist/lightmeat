@@ -45,7 +45,8 @@ compiler's address and undefined-behaviour sanitizers
 
 `tools/check.sh --all` does that too, builds the firmware for the board and,
 with [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
-installed, builds the simulator and checks it behaves.
+installed, builds the simulator, checks that the notices name every library
+it links, and checks it behaves.
 
 To have the check run before every commit, and a commit refused whose title
 is not in [the form](#a-commits-title), turn on the hooks once per clone:
@@ -69,6 +70,8 @@ Other tools:
   `tools/check.sh` runs it.
 - `web/build.sh` builds the simulator into `_site/`. It needs Emscripten,
   Python 3, and the screen library fetched by `pio pkg install -e native`.
+  The linker's list of what it placed, which `tools/notices.py simulator`
+  reads, is left in `.pio/build/web/` and not in the page's folder.
 - `tools/screenshots.py` saves pictures of the simulator page in a few states,
   to look at before changing the page or what the screen shows. How to set it
   up is at the top of the file. With `--docs` it also retakes the two pictures
@@ -531,7 +534,10 @@ To raise one:
    simulator, and maybe other terms. `tools/notices.py` fails until the
    notices name the new version. Change that line only once the part has been
    read again at that version: what the firmware links of it now, what its
-   licence is, and what notice it asks for.
+   licence is, and what notice it asks for. For Emscripten, the Simulator
+   workflow then holds the notices to the libraries the new version links, by
+   name: [the check](#the-check) says what a computer with another version
+   can and cannot tell.
    [`docs/research/third-party.md`](docs/research/third-party.md) says how
    each part was read. The same goes for a font: each of the screen library's
    fonts has terms of its own, and the check fails on one the notices do not
@@ -726,7 +732,9 @@ the commits' titles, in the Release workflow:
    given out with its licence and with the notices of what it is built from.
    The source of the Arduino core that is in the firmware is attached beside
    them, about 81 MB: the core's licence, the LGPL, asks for its source to be
-   offered from the place the firmware is. The run's summary says so.
+   offered from the place the firmware is. So is `platformio-build.py`, the
+   script PlatformIO built that core with, which is not in the core's source:
+   the copy the release's own build used. The run's summary says so.
 
 A meter built from that commit shows "v0.3.0" in the "Firmware" row of its settings
 and on its switch-on picture, where any other build shows its commit. A build
@@ -756,7 +764,9 @@ Things to know:
   builds the firmware fetches a compiler and libraries from outside, so it
   can only read. The one that fetches the Arduino core's source has no token
   at all, fetches one fixed commit, and refuses a file whose hash is not the
-  one written in the workflow. release-please, and the attaching of the
+  one written in the workflow. The script the core was built with is not
+  fetched at all: the job that builds keeps its own copy, from the core it
+  compiled, beside `firmware.bin`. release-please, and the attaching of the
   files, each run in a job of their own that can write, builds nothing and
   fetches nothing from outside.
 - **The firmware workflow builds the commit its run is for, and cannot be
@@ -764,10 +774,10 @@ Things to know:
   that the release's tag is on that commit. It is, unless an earlier run
   failed and a later one made the release. Then the run stops with nothing
   attached: download `lightmeat-firmware` from the Tests run for the tag's
-  commit, and attach its `firmware.bin`, `LICENSE` and
-  `THIRD-PARTY-NOTICES.md` with `gh release upload`, and with them the
-  Arduino core's source, fetched and checked as the workflow's `core-source`
-  job does it.
+  commit, and attach its `firmware.bin`, `LICENSE`,
+  `THIRD-PARTY-NOTICES.md` and `platformio-build.py` with
+  `gh release upload`, and with them the Arduino core's source, fetched and
+  checked as the workflow's `core-source` job does it.
 - **If the build or the attaching fails**, the release is already made. Run
   the failed jobs again from the run's page, and the file is attached then.
 - **0.1.0 was made by hand**, on the commit that began releases: its entry in
@@ -881,6 +891,31 @@ notices, or with a source, that are not about it. That is also what keeps
 Espressif's radio coexistence library out: it has no published source,
 `tools/unlink.py` takes it out of the board's link, and the check fails if a
 firmware links it again.
+
+With `simulator`, after `web/build.sh`, it fails if the simulator links a
+library the notices do not name under "What the simulator's page holds":
+`tools/check.sh --all` and the Simulator workflow run that, so the page
+cannot be published with notices that leave out a library it holds. What it
+reads is the linker's own list of what it placed, which `web/build.sh` has it
+write to `.pio/build/web/sim.map`, beside the objects and out of the page's
+folder.
+
+- **It compares the libraries' names and nothing else**: not which files of a
+  library are linked, nor their size. The notices give a notice for each
+  library and not for each file, so a new file of a library that is already
+  named passes.
+- **The names are those of the Emscripten that GitHub pins.** Another version
+  can keep the same code in other libraries: 6.0.13 has no `libemcc.a`, and
+  keeps its two files in `libclang_rt.builtins.a`. So a library that the
+  notices name and the simulator does not link is a fault only in a build
+  made with the pinned version, or with that version built from its own
+  source. In a build made with any other, the check says which Emscripten it
+  was and that this half was not looked for. On GitHub such a build fails
+  instead: the workflow pins the version, so another there is a fault, and a
+  run that passed would hide that only half was judged.
+- **A library that is linked and not named fails whichever Emscripten built
+  it**, so a computer with another version still catches a change that
+  brings a new library in.
 
 The REUSE specification's own tool reads the same lines, with `reuse lint`.
 The Tests workflow installs it, at an exact version, and `tools/check.sh` runs

@@ -53,6 +53,14 @@ jobs:
       # from (THIRD-PARTY-NOTICES.md). They go beside it, so that what is kept is one flat folder.
       - name: Put the licence and the notices beside the firmware
         run: cp LICENSE THIRD-PARTY-NOTICES.md .pio/build/xiao/
+      # PlatformIO builds the Arduino core with a script of its own, which says how the core's parts
+      # are compiled and linked. It is in PlatformIO's copy of the core and not in the core's
+      # repository, so a release attaches it beside the core's source. This is the copy this build
+      # used: it is taken from the copy of the core that the build compiled, which the check of the
+      # notices, above, saw was at the commit a release attaches the source of. The step fails if
+      # the script is not there, and then nothing is kept and nothing attached.
+      - name: Put the script the core was built with beside the firmware
+        run: cp ~/.platformio/packages/framework-arduinoespressif32/tools/platformio-build.py .pio/build/xiao/
       - name: Keep the built firmware with the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -63,6 +71,7 @@ jobs:
             .pio/build/xiao/firmware.bin
             .pio/build/xiao/LICENSE
             .pio/build/xiao/THIRD-PARTY-NOTICES.md
+            .pio/build/xiao/platformio-build.py
           if-no-files-found: error
       - name: Say where the firmware is
         run: echo "The built firmware is attached to this run as \`lightmeat-firmware\`. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"

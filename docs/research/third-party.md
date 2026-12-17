@@ -6,7 +6,7 @@
 
 Gathered on 2026-12-17 for the issue on what the released firmware and the simulator are built from. It answers three questions: what is in a built `firmware.bin` and in the simulator's page that is not the project's own, what each part's licence asks of someone who gives out a built copy, and whether each fits with the firmware's own licence, GPL-3.0-or-later. What it found is put to use in [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md), which a release and the page carry.
 
-**The firmware was built and looked into. The simulator was not**: Emscripten is not on this machine, so what it adds was read from its source and no built `sim.js` or `sim.wasm` was opened. **Nothing was run on a board**: no meter exists yet.
+**The firmware was built and looked into. So was the simulator**, once Emscripten was at hand: what it adds was first read from its source, and then from a build's own list of what was linked (section 7). **Nothing was run on a board**: no meter exists yet.
 
 **This is a reading of licences, not legal advice.** Where a fit rests on my reading and not on a published statement, it says "my reading".
 
@@ -154,10 +154,12 @@ No licence read is at odds with GPL-3.0-or-later by its own terms. What was at o
 
 - **`e65315d3d9628ae942fd632d81e74c7c6174f38f` is what is compiled.** PlatformIO compiles the core from its own copy of it, the package pinned in `platformio.ini`, and that copy's `core_version.h` names this commit. The copy was compared with the core's repository at the commit, file by file: every file of `cores/` and `variants/` is the same, and every file of `libraries/` but seven files and folders of the examples' data, which the copy leaves out [3].
 - **One compiled file is not in the repository.** `cores/esp32/core_version.h` is written when PlatformIO's copy is made: four lines that name the commit and the release. The notices give them whole.
-- **PlatformIO's copy also has PlatformIO's own build script**, `tools/platformio-build.py`, Apache-2.0, in place of the repository's. It is not the core's, and comes with the copy that `pio run` fetches. Its `platform.txt` and `package.json` differ too, and neither is compiled.
+- **PlatformIO's copy also has PlatformIO's own build script**, `tools/platformio-build.py`, Apache-2.0, in place of the repository's. It is not the core's, and comes with the copy that `pio run` fetches. It is the script that says how the core's parts are compiled and linked, so a release attaches it beside the core's source (below). Its `platform.txt` and `package.json` differ too, and neither is compiled.
 - **`8f2cdd5bd` is in nothing that is linked.** It is the commit of the core that Espressif's libraries were built beside [4]. The one library in that package that is made from the core's code, `libarduino_tinyusb.a`, is not linked, and no other of the 62 is the core's.
 
 **What a release does.** The Release workflow fetches the core's repository as it is at that commit from `codeload.github.com`, and attaches it beside `firmware.bin` as `arduino-esp32-e65315d3d9628ae942fd632d81e74c7c6174f38f.tar.gz`, 85,340,609 bytes. So the source is offered from the same place as the firmware. The notices say the core is used and is under the LGPL, give the licence's text whole, and name the file. The project's own source is at the release's tag, and every other part is at an exact version, so `pio run` links the firmware again with a changed core.
+
+**The build script goes with it.** The job that builds a release's firmware copies `tools/platformio-build.py` out of the core it has just compiled, `~/.platformio/packages/framework-arduinoespressif32`, and keeps it beside `firmware.bin`; the job that attaches takes it from there, as it takes `firmware.bin`. So it is the copy that build used, nothing more is fetched, and no version or hash of it is written anywhere to be kept in step. That folder is where PlatformIO's platform itself looks for the script (`builder/frameworks/arduino.py` in the platform asks for the package's folder and reads `tools/platformio-build.py` in it), and its `.piopm` gives the package as `framework-arduinoespressif32` at 4.40000.0, the version `platformio.ini` pins. Before the copy, `tools/notices.py built` has read `cores/esp32/core_version.h` in the same folder and failed unless it names the commit whose source is attached. The script is 18,087 bytes, carries PlatformIO's copyright notice and the Apache licence's notice at its head, and the package holds no `NOTICE` file; the notices file has the licence's text. The copying step fails if the script is not there, and then nothing is attached.
 
 **What keeps it the right file.**
 
@@ -171,8 +173,8 @@ No licence read is at odds with GPL-3.0-or-later by its own terms. What was at o
 - **`bootloader.bin`** is not compiled by the build. The build takes `bin/bootloader_qio_80m.elf` from Espressif's libraries' package and esptool puts it in the image format [1] [4]. The file names its 35 source files, all in ESP-IDF's `components/`, and every one of its 150 functions is placed in one of them; it says it is "v6.1.1-dirty". All 35 state Apache-2.0 at v6.1.1 [5]. **It fits, and asks for a copy of the licence.**
 - **`partitions.bin`** is made by the Arduino core's `tools/gen_esp32part.py` from `tools/partitions/default_8MB.csv`: six rows of names, offsets and sizes. It holds no code.
 - **`pio run -t upload` also writes `boot_app0.bin`**, 8 KB, from the Arduino core's `tools/partitions/`. The project builds and gives out no copy of it. Not read.
-- **A release attaches `firmware.bin`**, with `LICENSE`, `THIRD-PARTY-NOTICES.md` and the Arduino core's source (section 5) beside it. GitHub adds the project's own source at the release's tag by itself.
-- **Every build keeps `lightmeat-firmware` with its run**: the three `.bin` files, with `LICENSE` and the notices. The core's source is fetched for a release only: it is 81 MB.
+- **A release attaches `firmware.bin`**, with `LICENSE`, `THIRD-PARTY-NOTICES.md`, the Arduino core's source and `platformio-build.py`, the script PlatformIO built the core with (section 5), beside it. GitHub adds the project's own source at the release's tag by itself.
+- **Every build keeps `lightmeat-firmware` with its run**: the three `.bin` files, with `LICENSE`, the notices and `platformio-build.py`. The core's source is fetched for a release only: it is 81 MB.
 
 ## 7. The simulator
 
@@ -217,21 +219,32 @@ What the linker's list holds, by where each piece came from:
 - **`sim.js` holds no notice**, as section 7 says of the default, and no code for paths or for files.
 - **What this cannot show.** The published `sim.wasm` was not itself taken apart: it carries no names to say which library a piece came from. That it holds the same libraries rests on its being built from the same source with the same command, on its size, and on its `sim.js`.
 
+### The check on each simulator GitHub builds
+
+The list is no longer read once. Every time it builds, `web/build.sh` has the linker write its list, with `-Wl,--Map`, to `.pio/build/web/sim.map`, and the version of the Emscripten that made it beside it; neither is in the folder the page is served from, and `sim.js` and `sim.wasm` come out the same, byte for byte, as without the list. `tools/notices.py simulator` reads the two in the Simulator workflow, before the page is published, and in `tools/check.sh --all`. A bare `web/build.sh` only writes them.
+
+- **It compares the names of the libraries** the list holds a piece of with the names the notices give under "What the simulator's page holds". Not which files of a library, and no size or address: those change with the meter's own code and with the compiler.
+- **A library that is linked and not named fails**, whichever Emscripten made the build.
+- **A library that is named and not linked fails only in a build made with the pinned Emscripten**, 7.0.5, or with 7.0.5 built from its own source, which gives its version as `7.0.5-git`. The names are Emscripten's, and they move between versions. A build here with Homebrew's 6.0.13 links the same 60 files by name as the 7.0.5 build above, in six libraries and not seven: it has no `libemcc.a`, and the two files 7.0.5 keeps there, `emscripten_exception_builtins.o` and `stack_ops.o`, are in its `libclang_rt.builtins.a`. Held to 7.0.5's names in both directions, that build would fail for a reason that is no fault. So in a build made with another version the check prints which Emscripten it was and that this half was not looked for. On GitHub, where the version is pinned, a build made with another fails instead, so that a run there never passes on half.
+- **The firmware and the simulator are each held to their own part of the notices.** A library's name does not say whose it is: the firmware's `libc.a` is newlib and the simulator's is musl.
+- **Seen to fail.** On the list of the 7.0.5 build above, on a build of today's code made through `web/build.sh` with the same 7.0.5 source, and on a build with 6.0.13: with `libdlmalloc.a` taken out of the notices, the check fails and names it; with the simulator built to link another of Emscripten's allocators (`EMCC_CFLAGS=-sMALLOC=emmalloc web/build.sh`), it fails and names `libemmalloc.a`. In a 7.0.5 build, with a library added to the notices that nothing links, it fails and names that; in the 6.0.13 build it does not, and says why.
+
 ## 8. What was put where
 
 - **[`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md)**, at the root: every part above with its version, source and licence, each notice word for word from the part's own file, and the texts of Apache-2.0, LGPL-2.1 and the GCC exception. One file, so that a release and the page carry everything by carrying it. Its own words are under CC-BY-SA-4.0 as a document of the project; what it quotes stays its holders'.
 - **The third-party licences are not in `LICENSES/`.** That folder is for the licences the repo's own files are under, and the REUSE tool counts a licence there that no file states as a fault.
-- **A release** attaches `LICENSE`, the notices and the Arduino core's source beside `firmware.bin`. The job that builds puts the first two in what it keeps, a job with no token fetches the third, and the job that attaches checks nothing out.
+- **A release** attaches `LICENSE`, the notices, the Arduino core's source and the script PlatformIO built the core with beside `firmware.bin`. The job that builds puts the first two and the script in what it keeps, a job with no token fetches the core's source, and the job that attaches checks nothing out.
 - **`tools/unlink.py`**, which PlatformIO runs as it builds for the board, keeps the coexistence library out of the firmware.
 - **The page** has `licence.txt` and `third-party-notices.txt` beside it, and its closing words link both and the source.
-- **`tools/notices.py`** fails when a pinned version, a font the code names, a library the built firmware links, a piece of the hardware abstraction layer, or the core's source that a release attaches is not the one the notices are for. `tools/check.sh` runs it, and the Firmware workflow runs it on every built firmware, a release's included.
+- **`tools/notices.py`** fails when a pinned version, a font the code names, a library the built firmware links, a piece of the hardware abstraction layer, a library the built simulator links, or the core's source that a release attaches is not the one the notices are for. `tools/check.sh` runs it, the Firmware workflow runs it on every built firmware, a release's included, and the Simulator workflow on every built simulator.
 
 ## Not checked
 
 - **The published `sim.wasm` was not taken apart.** A build made here with Emscripten 7.0.5's source was (section 7). The two were made by different builds of the compiler and of binaryen.
-- **The simulator's build is not checked on each run** as the firmware's is. `tools/notices.py built` reads the firmware's own list of what it links, every time. For the simulator the only standing check is that `sim.wasm` is under 2 MB.
+- **Which files of each library the simulator links, and its fonts by name, are not checked on each run.** The libraries' names are (section 7). A new file of a library the notices name passes, and for the fonts the standing check is still that `sim.wasm` is under 2 MB.
+- **The simulator's check has not run on GitHub.** It was run here on a list made with 7.0.5's own source and on a build with 6.0.13. That GitHub's Emscripten gives its version as `7.0.5`, and names the libraries as 7.0.5's source does, is expected and not seen. If it gave another version, the check would fail there and say which.
 - **Nothing was run on a board.** That a chip starts, sleeps and wakes without the coexistence library's start-up step is read from the source and the map, and not seen.
-- **A real release.** The workflows pass `tools/workflows.py`, and the step that fetches and checks the core's source was run here by hand. No release has been made with them, so it has not been seen that the job runs on GitHub's machine, that its file reaches the job that attaches, or that the four files are attached.
+- **A real release.** The workflows pass `tools/workflows.py`, and the step that fetches and checks the core's source was run here by hand. No release has been made with them, so it has not been seen that the job runs on GitHub's machine, that its file reaches the job that attaches, or that the five files are attached. The step that copies the core's build script was run here by hand against this machine's copy of the core, and not on GitHub's.
 - **Whether GitHub will always make that archive the same.** The hash is of the file GitHub makes for the commit. If GitHub changes how it makes such files, the hash will no longer match and a release will stop there, with nothing wrong attached.
 - **The 195 members of `libxt_hal.a` that the firmware does not link** were not compared with the source.
 - **esp_diagnostics** was read on its repository's main branch, where its version is 1.3.4, not at a tag.
