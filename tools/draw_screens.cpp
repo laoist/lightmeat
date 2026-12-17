@@ -112,7 +112,7 @@ void printScreen(const ScreenText& shown) {
       {"middleRight",     &ScreenText::middleRight,     Piece::MiddleRight},
       {"large",           &ScreenText::large,           std::nullopt},
       {"leftover",        &ScreenText::leftover,        std::nullopt},
-      {"reciprocityMark", &ScreenText::reciprocityMark, std::nullopt},
+      {"resultMark",      &ScreenText::resultMark,      std::nullopt},
   };
   for (const auto& each : kPieces) {
     printPiece(each.name, shown.*each.piece,

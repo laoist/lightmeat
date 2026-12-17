@@ -21,7 +21,8 @@ A press acts as it begins. Keeping a control pressed does nothing more, so nothi
 - **Compensation**, middle right, in stops. Positive is more exposure: a 3-stop ND filter is +3.0. It shows only when it is not zero, or while the knob is on it.
 - **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, and follows at once when anything above it is changed.
 - **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Negative means the setting gives too much: "-0.3" beside "1/125" says that 1/125 s gives a third of a stop more than is wanted. A leftover of a stop or more means the result has stopped at the end of its scale, or at [the camera's fastest speed](#a-cameras-fastest-speed), and could go no further. Nothing shows when nothing is owed.
-- **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time for the loaded film. The time shown is the one to use; do not correct it again.
+- **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time, by the figures the loaded film's maker publishes. The time shown is the one to use; do not correct it again. Where the film's maker says no correction is needed, the time is not lengthened and nothing shows here.
+- **Doubt mark**, "R?" in the reciprocity mark's place. The meter gives a time and cannot stand behind it: see [the doubt mark](#the-doubt-mark).
 
 ### The highlight
 
@@ -40,6 +41,22 @@ Pressing the reading button puts the knob back on the set value, and so does wak
 | "4h 12m" | An exact time beyond that |
 
 A time over a second is exact, to be timed by hand, and has no leftover.
+
+### The doubt mark
+
+![The doubt mark, in the reciprocity mark's place, on two films. Result, "1h 6m": Lengthened as the film's last figures go, which is a guess. Doubt mark, "R?": The film's figures end before this time. Result, "8.0s": Not lengthened, and too short by an amount nobody publishes. Doubt mark, "R?": The film's maker gives no figures for a time this long.](screens/doubt.svg)
+
+"R?" in place of "R" says that the loaded film's figures do not reach as far as this reading. It happens in two ways:
+
+- **The film's figures end before this time.** A maker's table stops somewhere: Adox's at 15 seconds, Rollei's at 20 to 50, Foma's and Kodak's at 100. Past there the meter lengthens the time as the film's last figures were going, which is a guess. The film may want more, or less.
+- **The film's maker gives no figures at all.** Kodak says of Portra, Ektar 100 and Gold 200 that no correction is needed up to 1 second, of E100 up to 10 seconds, and to make tests beyond. The meter does not lengthen these films' times at any length. Past Kodak's limit the time shown is too short, and nobody publishes by how much.
+
+What to do about "R?":
+
+- **Bracket.** On negative film, take the frame at the time shown and another at twice that time: too much exposure costs little there, and too little costs the shadows. On slide film there is no safe side, so take frames half a stop either side of the time shown.
+- **Or test the film**, once, at the long times you use, and enter what you find as a [custom film](#a-custom-film). A custom film's figures are your own, so it shows "R" and never "R?".
+
+Films whose maker prints a formula with no end to it never show "R?": Ilford's, Kentmere's and Harman's. Their makers' graphs stop at a metered 50 seconds all the same, so a very long time on them deserves the same care.
 
 ### When there is no result
 
@@ -126,6 +143,15 @@ The built-in films are in alphabetical order, with the four custom films after t
 
 Loading a different film puts the rated ISO at the new film's box speed. Compensation stays.
 
+Some makers ask for more than a longer time, and the meter gives only the time. Nothing on the screen says so:
+
+- **Velvia 50, Velvia 100 and Provia 100F.** Fuji names a colour filter for each of its long times, and its figures count the light the filter takes. With the filter fitted, set no compensation for it.
+- **E100.** Kodak asks for a CC10R filter at 120 seconds.
+- **Tri-X.** Kodak asks for less development as well: 10% less at 1 second, 20% at 10 and 30% at 100. Its figures for Tri-X are also its average for most of its black-and-white films, and a measured test found the film to need much less, so the meter's long times on Tri-X may be longer than the film needs.
+- **Ilford's films.** Ilford warns that contrast may rise in a long exposure, and that less development may be needed. It gives no figure.
+
+Each maker's own words are in the [record of the films' figures](research/film-reciprocity.md).
+
 ### A custom film
 
 ![The way to a custom film's numbers: the settings, the list of custom films, and one film's numbers. The custom films' row, "Custom films": A click opens the list of the four custom films. The film the knob is on, "Custom 2 100": A click opens its three numbers. Nothing is loaded. Box speed, "100": Each custom film is listed with its box speed. The custom film, "Custom 2": Its three numbers show under its name. Exponent, "Exponent 1.00": How much they are lengthened. 1.00 is not at all. Box speed, "100": The ISO its maker gives the film. Threshold, "1s": Times longer than this are lengthened. It is highlighted, so turning the knob changes it.](screens/custom-film.svg)
@@ -138,7 +164,7 @@ A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4".
 
 Setting a custom film's numbers loads nothing and changes no camera's film. To use the film, load it from the end of the list of films. Changing its box speed puts the rated ISO at the new box speed in every camera that has it loaded.
 
-Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A custom film starts at ISO 100 with no correction. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
+Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A built-in film has its maker's own figures instead, which are often a table. A custom film starts at ISO 100 with no correction, and never shows the doubt mark: its figures are yours. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
 
 ### Calibration
 

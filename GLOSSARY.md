@@ -61,8 +61,16 @@ The loss of film sensitivity during long exposures, which makes the metered expo
 _Avoid_: Schwarzschild effect, reciprocity (alone)
 
 **Reciprocity correction**:
-The lengthening of an exposure time to compensate for reciprocity failure. Each film defines it as a threshold, below which nothing is corrected, and an exponent applied to longer times.
+The lengthening of an exposure time to compensate for reciprocity failure. Each film defines it. A built-in film holds its maker's figures as published: a table of points, with nothing corrected below the first, or the threshold and exponent that its maker prints. A custom film holds a threshold, below which nothing is corrected, and an exponent applied to longer times.
 _Avoid_: Reciprocity compensation, reciprocity factor
+
+**Point**:
+One of a film's reciprocity figures: a metered time, and the corrected time for it. A threshold is a point that is not corrected.
+_Avoid_: Sample, knot, data point
+
+**Step**:
+Where a film's maker says that nothing is needed under some time and gives a correction at that time, so that the corrected time jumps there. Acros II and Pancro 400 have one.
+_Avoid_: Jump, cliff, ramp (a ramp is what a step is not)
 
 **Metered time**:
 The exposure time calculated directly from a reading, before any reciprocity correction.
@@ -117,7 +125,7 @@ What the meter shows in use: the selected camera, its film and settings, and the
 _Avoid_: Home screen, default view, dashboard
 
 **Mark**:
-The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark.
+The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark or the doubt mark.
 _Avoid_: Logo, icon, badge
 
 **Switch-on picture**:
@@ -141,8 +149,12 @@ How far through the list of films the highlight is, shown at the right of the li
 _Avoid_: Index, page, counter, scroll bar
 
 **Reciprocity mark**:
-The "R" shown beside a result when reciprocity correction has lengthened the time.
+The "R" shown beside a result when reciprocity correction has lengthened the time, by figures the meter can stand behind.
 _Avoid_: R flag, correction warning, asterisk
+
+**Doubt mark**:
+The "R?" shown in the reciprocity mark's place when the meter cannot stand behind the time: the metered time is past the end of the film's figures, or the film's maker gives no figures and the metered time is past the longest one the maker says needs no correction. The time may have been lengthened by a guess, or not lengthened when it should have been. A custom film never shows it.
+_Avoid_: Warning mark, question mark, guess mark, second mark
 
 **Simulator**:
 The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the power switch, the sensor and the screen.

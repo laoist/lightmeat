@@ -41,9 +41,10 @@ controls and the other parts being settled; see [The case](#the-case).
 - Give short times as the nearest shutter speed, with the leftover in thirds
   of a stop, and times over a second exactly. Each camera has its fastest
   shutter speed, and a result stops there.
-- Lengthen long times for the loaded film's reciprocity failure, from the
-  maker's own figures. Thirty-eight films are built in and four more can be
-  entered on the meter.
+- Lengthen long times for the loaded film's reciprocity failure, by the
+  maker's own figures as published, and mark a time that is past the end of
+  them. Thirty-eight films are built in and four more can be entered on the
+  meter.
 
 The full behaviour is in [`docs/spec-v1.md`](docs/spec-v1.md) and the terms it
 uses are in [`GLOSSARY.md`](GLOSSARY.md).
@@ -105,7 +106,7 @@ button and no slot for the power switch.
 | [`test/`](test) | The tests, which run on a computer |
 | [`case/`](case) | An earlier model of the case and a trial of the next one, in OpenSCAD. Not ready to print |
 | [`docs/`](docs) | The spec, the build guide, the guide to using the meter, the research behind the choices and the decisions made |
-| [`tools/`](tools) | The check the workflows run, and the scripts that draw and fit things |
+| [`tools/`](tools) | The check the workflows run, and the scripts that draw things and check them |
 
 How the project looks and sounds, and how its pictures are made, is in
 [`docs/brand.md`](docs/brand.md). The pictures of the screen in
@@ -113,7 +114,7 @@ How the project looks and sounds, and how its pictures are made, is in
 `python3 tools/draw_screens.py`, once `tools/check.sh` has run.
 
 The decisions that shaped it are short reads in [`docs/adr/`](docs/adr): why
-films are [a threshold and an exponent](docs/adr/0001-reciprocity-as-threshold-and-exponent.md),
+a film holds [its maker's figures as points](docs/adr/0007-a-film-holds-its-makers-figures-as-points.md),
 why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-way.md),
 why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md),
 how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md),

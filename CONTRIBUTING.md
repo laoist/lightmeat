@@ -70,10 +70,10 @@ Other tools:
   screen shows; `tools/check.sh` fails until the pictures and the guide's alt
   text match the code. It needs a C++ compiler and `tools/check.sh` to have
   run once, which fetches and builds the screen library.
-- `python3 tools/fit_films.py` reproduces the fitted reciprocity numbers from
-  the makers' tables in
-  [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md),
-  and fails if the table in `lib/films/films.cpp` has other numbers.
+- `python3 tools/films.py` has the makers' tables of reciprocity figures in
+  [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md)
+  as each maker prints them, prints each film's points from them, and fails
+  if a film's table in `lib/films/films.cpp` has others. Nothing is fitted.
 - `case/build.sh` exports the case's parts for printing. It needs a development
   snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots).
 
@@ -167,18 +167,35 @@ out.
 
 Films join the built-in list by pull request:
 
-1. Add the maker's published reciprocity figures, with a link to the source,
-   to [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
-2. If the maker publishes a table of times and not an exponent, add its points
-   to `tools/fit_films.py` and run it to get the threshold and exponent. It
-   prints every fit, and then fails until the table in step 3 has its numbers.
-3. Add the film to the table in `lib/films/films.cpp`, in its alphabetical
-   place and in the table's columns, with a comment giving the source and how
-   far the fit is from the maker's figures. If it is in the wrong place, a test
-   says where it belongs.
-4. Add the maker's times to a test in `test/test_films/` and run the tests.
-   They also check that the film's name fits the screen and the meter's
-   memory; "Fomapan 400", at 11 characters, is as long as a name can be.
+1. Add the maker's published reciprocity figures, as the maker prints them
+   and with a link to the source, to
+   [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md).
+   Say there how they were read wherever that is a choice: stops, a range of
+   times, two rows that disagree, a step. The rules for each are in
+   [ADR 0007](docs/adr/0007-a-film-holds-its-makers-figures-as-points.md),
+   and where a figure is in doubt on negative film the longer time is taken.
+2. How the film goes into `lib/films/films.cpp` depends on what its maker
+   publishes:
+   - **An exponent**, as Ilford does: `formula(threshold, exponent)`, with
+     the maker's two numbers.
+   - **A table**: add its rows to `tools/films.py`, as the maker prints them,
+     with the longest time the maker says needs no correction. Run it. It
+     prints the film's points, and then fails until `lib/films/films.cpp`
+     has them: type them in as a table of their own, in the columns of the
+     tables there, and give the film `table(...)` of it. Nothing is fitted:
+     every row the maker publishes is a point.
+   - **No figures**, only how far no correction is needed: `noFigures(...)`
+     of that time. The film is not corrected, and past that time the screen
+     shows the doubt mark.
+3. Add the film's row to the table of films there, in its alphabetical place
+   and in the table's columns, with a comment naming its maker. If it is in
+   the wrong place, a test says where it belongs.
+4. Add the maker's figures to the tests in `test/test_films/`, from the
+   maker's sheet and not from the tool or the table: every row it publishes,
+   the longest time it says needs no correction, and the film's row in the
+   list of where each film's figures start and end. Run the tests. They also
+   check that the film's name fits the screen and the meter's memory;
+   "Fomapan 400", at 11 characters, is as long as a name can be.
 5. The list of films shows how many films it has, so three things say the
    number and change with it: the count of built-in films in `README.md`, the
    places a test in `test/test_meter/` expects ("1/42" and the like), and the
@@ -196,8 +213,9 @@ Two things to know about a film's name:
   "Acros II" changes what a new meter shows, and the tests and the simulator's
   check that show a new meter change with it.
 
-Why films are a threshold and an exponent is in
-[ADR 0001](docs/adr/0001-reciprocity-as-threshold-and-exponent.md).
+Why a built-in film holds its maker's figures as points, and a custom film a
+threshold and an exponent, is in
+[ADR 0007](docs/adr/0007-a-film-holds-its-makers-figures-as-points.md).
 
 No time to do it yourself? Open an issue with the film and a link to its
 maker's figures.

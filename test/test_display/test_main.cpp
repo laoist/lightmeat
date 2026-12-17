@@ -57,7 +57,7 @@ ScreenText mainScreen() {
   text.middleLeft = "f/256";
   text.middleRight = "+1.3";
   text.large = "2m 14s";
-  text.reciprocityMark = "R";
+  text.resultMark = "R";
   text.highlighted = Piece::MiddleLeft;
   return text;
 }
@@ -110,12 +110,13 @@ void test_the_longest_text_in_each_place_fits(void) {
   text.middleRight = "+19.7";
   text.highlighted = Piece::MiddleRight;
 
-  // Shutter speeds and apertures can carry a leftover; long times cannot.
+  // Shutter speeds and apertures can carry a leftover; long times cannot. The
+  // mark beside each is the doubt mark, "R?", the wider of the two marks.
   const char* const settings[] = {"1/8000", "f/1024", "1/125", "f/5.6"};
   for (const char* setting : settings) {
     text.large = setting;
     text.leftover = "-12.7";
-    text.reciprocityMark = "R";
+    text.resultMark = "R?";
     bool fits = drawScreen(&display, text);
     show(setting);
     TEST_ASSERT_TRUE_MESSAGE(fits, setting);
@@ -124,7 +125,7 @@ void test_the_longest_text_in_each_place_fits(void) {
   for (const char* time : times) {
     text.large = time;
     text.leftover = "";
-    text.reciprocityMark = "R";
+    text.resultMark = "R?";
     bool fits = drawScreen(&display, text);
     show(time);
     TEST_ASSERT_TRUE_MESSAGE(fits, time);

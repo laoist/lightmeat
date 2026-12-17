@@ -1480,7 +1480,7 @@ void test_at_f300_the_result_is_the_time_for_f300_and_not_for_the_nearest_markin
   TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("1m 28s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
-  TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 }
 
 // The main screen's knob keeps to the scale. A turn there from an exact
@@ -1634,7 +1634,7 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
-  TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 
   // A third of a stop darker (EV 14.67 is 684.2 lux) leaves 1/125 a third short.
   takeReading(meter, 684.2f);
@@ -1646,7 +1646,7 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   turn(meter, 24);
   takeReading(meter, 26.9f);
   TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
-  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
 
   takeReading(meter, 0.01f);
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
@@ -1667,7 +1667,101 @@ void test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("too long", screen.large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screen.leftover.c_str());
-  TEST_ASSERT_EQUAL_STRING("", screen.reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.resultMark.c_str());
+}
+
+// The light for the four tests of the marks below. Sunny 16 is 862.0 lux:
+// f/16 at ISO 100 wants 1/128 s there, and a time goes as one over the light.
+// So at f/16 and ISO 100 the metered time is 862.0 / 128 / lux = 6.734 / lux
+// seconds, and at f/64, four stops smaller, 16 times that: 107.75 / lux.
+
+// The reciprocity mark is beside a time that the film's own figures lengthen,
+// and the doubt mark, "R?", is in its place past the end of them
+// (docs/spec-v1.md, "Screen and controls"). Foma's figures for Fomapan 100 are
+// 8 times at 10 s and 16 times at 100 s, where they end. At f/64, 10.775 lux
+// meters 10 s, which is Foma's 80 s. And 0.5388 lux meters 200 s, twice as
+// long as Foma goes: the meter carries on at the slope of Foma's last stretch,
+// log (1600 / 80) / log (100 / 10) = 1.301, to 1600 x 2^1.301 = 3942 s, which
+// is 65.7 minutes, and that is a guess.
+void test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_films_figures(void) {
+  Meter meter = newMeter();
+  load(meter, "Fomapan 100");
+  turn(meter, 18);  // f/8 to f/64
+
+  takeReading(meter, 10.775f);
+  TEST_ASSERT_EQUAL_STRING("1m 20s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+
+  takeReading(meter, 0.5388f);
+  TEST_ASSERT_EQUAL_STRING("1h 6m", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+  // The screen as words says it too, for someone who cannot see it.
+  TEST_ASSERT_EQUAL_STRING("1 Fomapan 100, 100, f/64, 1h 6m, R?, ",
+                           screenWords(screenText(meter)).c_str());
+}
+
+// Kodak gives no figures for Portra 400: only that nothing is needed up to
+// 1 s. So the film is not corrected at any length, and past 1 s the time is
+// too short by an amount nobody publishes: the doubt mark says so, though the
+// time has not been lengthened. At ISO 400 and f/16 the metered time is a
+// quarter of 6.734 / lux: 3.367 lux meters 1/2 s, which Kodak stands behind,
+// and 0.2104 lux meters 8 s, which nobody does.
+void test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_nothing_inside_it(
+    void) {
+  Meter meter = newMeter();
+  load(meter, "Portra 400");
+  turn(meter, 6);  // f/8 to f/16
+
+  takeReading(meter, 3.367f);
+  TEST_ASSERT_EQUAL_STRING("1/2", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
+
+  takeReading(meter, 0.2104f);
+  TEST_ASSERT_EQUAL_STRING("8.0s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+
+  // With the time set it is the aperture that is in doubt. 15 s at ISO 400 in
+  // that light: f/16 wants 8 s, and 15 s is 0.91 stop more, so f/22.
+  setTheTime(meter);  // from the result: 8 s
+  turn(meter, 1);     // 15 s
+  TEST_ASSERT_EQUAL_STRING("15s", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/22", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+}
+
+// A custom film never shows the doubt mark. Its threshold and its exponent
+// are the user's own figures, and they have no end for the meter to be past.
+// Custom 1 is given an exponent of 1.31 over its threshold of 1 s, at ISO 100
+// and f/64: 0.5388 lux meters 200 s, and it is lengthened and marked "R". As
+// it starts, with no correction, the same time has no mark at all.
+void test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doubt_mark(void) {
+  Meter meter = newMeter();
+  load(meter, "Custom 1");
+  turn(meter, 18);  // f/8 to f/64
+  takeReading(meter, 0.5388f);
+  TEST_ASSERT_EQUAL_STRING("3m 20s", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
+
+  openCustomFilm(meter, "Custom 1");
+  clicks(meter, 2);  // on from the box speed and the threshold to the exponent
+  turn(meter, 31);   // 1.00 to 1.31
+  for (int level = 0; level < 3; level++) pressSettingsButton(meter);  // back to the main screen
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+}
+
+// Where its maker says no correction is needed a film is not corrected, and
+// shows no mark. Foma says none from 1/1000 to 1/2 s. Fomapan 200 at ISO 200
+// and f/16 meters half of 6.734 / lux: 13.47 lux is 1/4 s, and the meter gives
+// 1/4 with nothing owed and nothing beside it.
+void test_below_where_its_maker_says_correction_starts_a_film_shows_no_mark(void) {
+  Meter meter = newMeter();
+  load(meter, "Fomapan 200");
+  turn(meter, 6);  // f/8 to f/16
+  takeReading(meter, 13.47f);
+
+  TEST_ASSERT_EQUAL_STRING("1/4", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).resultMark.c_str());
 }
 
 // A new camera's time is 1/125. The times that can be set go up in full stops
@@ -1689,11 +1783,11 @@ void test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds(void) {
 // 100 in EV 15 wants f/16. Three stops darker, EV 12, is 862.0 / 8 = 107.75
 // lux and wants f/5.6.
 //
-// 60 s is past where Acros II starts to be corrected (41.6 s, exponent 1.163),
-// so it is worked backwards to a metered 41.6 x (60 / 41.6)^(1 / 1.163) = 57 s.
-// That is 57 x 125 = 7125 times as long as 1/125, or 12.8 stops, so in the
-// first light the aperture wanted is 12.8 stops smaller than f/16. The scale
-// ends at f/1024, which is 12 stops smaller.
+// 60 s is under the 85 s where Acros II starts to be corrected, so it is worth
+// a metered 60 s. That is 60 x 128 = 7680 times as long as 1/125, which is
+// really 1/128 s, or 12.9 stops, so in the first light the aperture wanted is
+// 12.9 stops smaller than f/16. The scale ends at f/1024, which is 12 stops
+// smaller.
 void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
   Meter meter = newMeter();
   setTheTime(meter);
@@ -1751,7 +1845,7 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   ScreenText waiting = waitingText(meter, true);
   TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());
   TEST_ASSERT_EQUAL_STRING("", waiting.leftover.c_str());
-  TEST_ASSERT_EQUAL_STRING("", waiting.reciprocityMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("", waiting.resultMark.c_str());
   TEST_ASSERT_EQUAL_STRING("1 HP5+", waiting.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("f/128", waiting.middleLeft.c_str());
 
@@ -1990,6 +2084,10 @@ int main(void) {
   RUN_TEST(test_the_set_row_and_the_aperture_row_never_show_together);
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
   RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
+  RUN_TEST(test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_films_figures);
+  RUN_TEST(test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_nothing_inside_it);
+  RUN_TEST(test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doubt_mark);
+  RUN_TEST(test_below_where_its_maker_says_correction_starts_a_film_shows_no_mark);
   RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);
   RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);
   RUN_TEST(test_the_top_line_names_the_camera_and_its_film);

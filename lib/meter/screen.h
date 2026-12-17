@@ -32,7 +32,7 @@ const int kRowCount = 3;
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
-  std::string reciprocityMark;  // small, beside the large piece
+  std::string resultMark;  // small, beside the large piece: the reciprocity or the doubt mark
   // A list: the settings, the films, the custom films, or one custom film's
   // numbers. Its rows take the place of everything under the top line, and
   // the main screen has none. The diagnostics screen is no list, and puts its

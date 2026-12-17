@@ -1,6 +1,6 @@
 # Film reciprocity data: makers' published figures
 
-Collected 2026-12-15; eight more films were added on 2026-12-16, and seventeen more later the same day. This file records, for thirty-eight films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing in the makers' sections is fitted, interpolated or estimated: formulas and tables are transcribed as published. The fits made from the tables are in one section, [Fits](#fits), as `tools/fit_films.py` prints them.
+Collected 2026-12-15; eight more films were added on 2026-12-16, and seventeen more later the same day. On 2026-12-17 the fits that had been made from the makers' tables gave way to the tables themselves ([#41](https://github.com/laoist/lightmeat/issues/41)). This file records, for thirty-eight films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing in the makers' sections is fitted, interpolated or estimated: formulas and tables are transcribed as published. How the meter holds each film's figures, and how a maker's rows were read wherever that was a choice, is in one section, [Points](#points). `tools/films.py` has the same rows and fails unless the meter's tables are made of them.
 
 How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 (on 2026-12-16 for the films added then) and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". For the seventeen films added last, the box speed was read from the rendered page as well. No figure in this file comes from a secondary source.
 
@@ -168,7 +168,7 @@ Ilford's reciprocity document, above, lists Kentmere 100 and Kentmere 400 as "K1
 
 ## Kodak
 
-Kodak publishes no exponent. Each black-and-white data sheet has a table "If Indicated Exposure Time Is (Seconds) / Use This Lens-Aperture Adjustment / OR This Adjusted Exposure Time (Seconds)". The two right-hand columns are alternatives. "Change Aperture" in the time column means Kodak gives no adjusted time for that row.
+Kodak publishes no exponent. Each black-and-white data sheet has a table "If Indicated Exposure Time Is (Seconds) / Use This Lens-Aperture Adjustment / OR This Adjusted Exposure Time (Seconds)". The two right-hand columns are alternatives. "Change Aperture" in the time column means Kodak gives no adjusted time for that row. Kodak says elsewhere why the two differ: "use a larger lens opening if possible. Extending the exposure time will result in more speed loss" (publication E-31, July 2002, read for [`reciprocity-accuracy.md`](reciprocity-accuracy.md)).
 
 Kodak Alaris hosts several revisions of each sheet. Old `imaging.kodakalaris.com` links now redirect to `business.kodakmoments.com`; the current product pages on `kodakprofessional.com` link the copies listed below.
 
@@ -197,6 +197,7 @@ Kodak Alaris hosts several revisions of each sheet. Old `imaging.kodakalaris.com
   - February 2016 revision: <https://imaging.kodakalaris.com/sites/default/files/files/products/f4017_TriX.pdf>
   - Product page: <https://kodakprofessional.com/photographers/film/black-white/kodak-professional-tri-x-films/515>
 - **Note:** the table is identical in all three revisions (Feb 2016 and Oct 2021 checked on the rendered page; Dec 2016 by text extraction only).
+- **The table is not Tri-X's own.** In Kodak's publication E-31 of July 2002 the same rows are "Exposure and Development Adjustments for Most Black-and-White Films", an average for Ektapan, Plus-X, Tri-X and Verichrome Pan together, and the one careful measured test found puts Tri-X 1.5 to 2 stops under it from 8 seconds on. Both are in [`reciprocity-accuracy.md`](reciprocity-accuracy.md), sections 2 and 3. The meter follows Kodak's table all the same.
 
 ### Kodak Tri-X 320 (320TXP)
 
@@ -392,7 +393,7 @@ Velvia 50, Velvia 100 and Provia 100F each have a table with two rows under each
 
 So each figure is the whole increase over an unfiltered meter reading, for a frame exposed through the filter named above it.
 
-What the meter does with this: it lengthens the time by Fuji's figure, as printed. What it does not do: it knows nothing of the filter, does not show it, and adds nothing for it. With the filter fitted, the meter's time is the exposure Fuji asks for, and no compensation should be set for the filter, because its light is already in the figure. Without the filter, the time is longer than the film alone needs by the filter's share of the figure, which Fuji does not state, and the colour shifts as Fuji says it will.
+What the meter does with this: it reads Fuji's figure as Fuji states it, as a lens opening, so the time in Fuji's row is the time it gives when the metered time is that many stops shorter (see [Points](#points)). What it does not do: it knows nothing of the filter, does not show it, and adds nothing for it. With the filter fitted, the meter's time is the exposure Fuji asks for, and no compensation should be set for the filter, because its light is already in the figure. Without the filter, the time is longer than the film alone needs by the filter's share of the figure, which Fuji does not state, and the colour shifts as Fuji says it will.
 
 ### Fujifilm Velvia 50
 
@@ -602,44 +603,57 @@ The two sheets print the same table.
 
 No film is "not found": every film has a maker document. Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200 and Ektachrome E100 are the films for which the maker publishes no exposure figure at all above its no-correction limit.
 
-## Fits
+## Points
 
-A film whose maker publishes a table and not an exponent is fitted to a threshold and an exponent ([ADR 0001](../adr/0001-reciprocity-as-threshold-and-exponent.md)) by `tools/fit_films.py`. This table is what the tool prints, and the tool fails if `lib/films/films.cpp` has other numbers.
+How the meter holds each film's figures ([ADR 0007](../adr/0007-a-film-holds-its-makers-figures-as-points.md)). A film's reciprocity correction is a list of points, each a metered time and the corrected time for it. Between two points the corrected time is on a straight line when both times are taken as logarithms. Below the first point nothing is corrected. Past the last, the line of the last stretch carries on, and the screen shows the doubt mark, "R?", in place of "R".
 
-The fit minimises the worst error, in stops, against the maker's rows that carry a correction, and "worst error" below is that error. The times a maker says need no correction are not fitted, so a fit may start correcting sooner than the maker does. The last column is how far the fit is from "no correction" at the longest time the maker says needs none.
+How a maker's row becomes a point:
 
-| Film | Threshold (s) | Exponent | Worst error (stops) | At the maker's last uncorrected time (stops) |
-|---|---|---|---|---|
-| Acros II | 41.6 | 1.163 | 0.00 | +0.25, just under 120 s |
-| CHS 100 II | 0.573 | 1.344 | 0.04 | +0.28, at 1 s |
-| Fomapan 100 | 0.147 | 1.452 | 0.25 | +0.80, at 1/2 s |
-| Fomapan 200 | 0.046 | 1.389 | 0.15 | +1.34, at 1/2 s |
-| Fomapan 400 | 0.154 | 1.363 | 0.40 | +0.62, at 1/2 s |
-| Pancro 400 | 0.408 | 1.254 | 0.17 | +0.33, just under 1 s |
-| Provia 100F | 128 | 1.368 | 0.00 | 0.00, at 128 s |
-| Retro 80S | 0.967 | 1.512 | 0.05 | 0.00, at 1/2 s |
-| Retropan320 | 0.154 | 1.363 | 0.40 | +0.62, at 1/2 s |
-| RPX 25 | 0.593 | 1.272 | 0.11 | +0.21, at 1 s |
-| RPX 100 | 1.18 | 1.445 | 0.25 | 0.00, at 1 s |
-| RPX 400 | 0.112 | 1.231 | 0.27 | +0.50, at 1/2 s |
-| Superpan200 | 0.967 | 1.512 | 0.05 | 0.00, at 1/2 s |
-| T-Max 100 | 0.133 | 1.100 | 0.04 | 0.00, at 1/10 s |
-| T-Max 400 | 5.42 | 1.377 | 0.00 | 0.00, at 1 s |
-| Tri-X 320 | 0.164 | 1.389 | 0.02 | 0.00, at 1/10 s |
-| Tri-X 400 | 0.164 | 1.389 | 0.02 | 0.00, at 1/10 s |
-| Velvia 50 | 1.68 | 1.222 | 0.06 | 0.00, at 1 s |
-| Velvia 100 | 30 | 1.167 | 0.00 | +0.17, at 1 minute |
+- **A time, or a multiplier,** is the corrected time for that metered time. Rollei, Adox, Foma's "lengthening of exposure" and Kodak's "adjusted exposure time".
+- **Stops are a lens opening.** Fuji's footnotes say so: "the required increase in lens opening". So a row is its time given through a lens opened that many stops, and the meter would have called that exposure a time that many stops shorter. "+1 stop at 32 s" is the point 16 s → 32 s, not 32 s → 64 s. A third of a stop is 1.2599 times, a half 1.4142 and two thirds 1.5874. This is done for every row of Acros II, Velvia 50, Velvia 100, Provia 100F and Pancro 400, and for Kodak's two rows that say "Change Aperture": T-Max 100's at 1 s and T-Max 400's at 10 s.
+- **The first point** is the longest time the maker says needs no correction, uncorrected. A maker that gives a step has no such time: Fuji says "less than 120 seconds" and Bergger "shorter than one second". Such a film's first point is its first corrected row, and nothing is corrected under that row's metered time.
+- **Where a figure is in doubt on a negative film, the longer time is taken.** It costs printing time and grain, where too short a time costs the shadows.
+- **Kodak's rows for very short times are not held.** Tri-X at 1/100,000 and 1/10,000 second and T-Max 100 at 1/10,000 ask for more exposure. The meter corrects long times only, and its shutter scale ends at 1/8000.
 
-How each kind of table is treated:
+The tables. Times are in seconds, metered → corrected, as `lib/films/films.cpp` types them and `tools/films.py` prints them. "Slope" is that of the last stretch, which carries on past the end.
 
-- **Stops.** A row in stops is turned into a time, each stop doubling it: +1/3 stop at 4 s is 5.04 s. This is done for T-Max 100's and T-Max 400's rows without a time, and for every row of Pancro 400, Velvia 50, Velvia 100 and Provia 100F. Where Kodak and Foma give a time or a multiplier as well as stops, the time is used.
-- **Ranges.** Retro 80S's and Superpan 200's rows at 1 and 2 seconds are ranges, "1 – 2 sec" and "3 – 4 sec". A range is in error only by how far the fit falls outside it. The fit gives 1.02 s at 1 s, inside its range, and 2.90 s at 2 s, 0.05 stop under its range.
-- **Films that share a table** have the same numbers: Tri-X 320 and Tri-X 400, Retro 80S and Superpan 200, Fomapan 400 and Retropan 320 soft.
-- **Provia 100F** has one row, +1/3 stop at 4 minutes. The fit runs through it and through "no correction" at 128 seconds, the end of Fuji's uncorrected range, so the threshold is the 128 seconds. It is steep past its one row: at 8 minutes, which Fuji does not recommend, it adds 0.70 stop.
-- **Acros II** has one step, +1/2 stop from 120 to 1000 seconds. It is fitted to run from +1/4 stop at 120 seconds to +3/4 stop at 1000 seconds, so it is within a quarter of a stop of both sides of the step.
-- **The start of correction.** Foma's, Rollei's, Adox's and Bergger's tables go from nothing to a large correction between two neighbouring times (Fomapan 200: nothing at 1/2 s, three times at 1 s), which a threshold and an exponent cannot follow. The fits follow the corrected rows, and so correct too soon: by the last column at the maker's last uncorrected time, and by less at shorter times, down to the threshold.
+| Film | Points | Figures end at a metered | Slope past the end |
+|---|---|---|---|
+| Acros II | 84.853 → 120; 707.107 → 1000. A step: nothing under 84.853 | 707.107 | 1.00 |
+| CHS 100 II | 1 → 1; 2 → 3; 4 → 8; 8 → 20; 15 → 45 | 15 | 1.29 |
+| Fomapan 100 | 0.5 → 0.5; 1 → 2; 10 → 80; 100 → 1600 | 100 | 1.30 |
+| Fomapan 200 | 0.5 → 0.5; 1 → 3; 10 → 90; 100 → 1800 | 100 | 1.30 |
+| Fomapan 400, Retropan 320 soft | 0.5 → 0.5; 1 → 2; 10 → 60; 100 → 800 | 100 | 1.12 |
+| Pancro 400 | 0.707 → 1; 5 → 10; 15 → 60. A step: nothing under 0.707 | 15 | 1.63 |
+| Provia 100F | 128 → 128; 190.488 → 240 | 190.488 | 1.58 |
+| Retro 80S, Superpan 200 | 0.5 → 0.5; 1 → 2; 2 → 4; 4 → 8; 8 → 24; 15 → 60; 30 → 180 | 30 | 1.58 |
+| RPX 25 | 1 → 1; 2 → 3; 10 → 20; 20 → 50; 50 → 180 | 50 | 1.40 |
+| RPX 100 | 1 → 1; 2 → 3; 5 → 8; 10 → 25; 20 → 75; 30 → 150 | 30 | 1.71 |
+| RPX 400 | 0.5 → 0.5; 1 → 2; 5 → 10; 10 → 30; 15 → 55; 20 → 80 | 20 | 1.30 |
+| T-Max 100 | 0.1 → 0.1; 0.794 → 1; 10 → 15; 100 → 200 | 100 | 1.12 |
+| T-Max 400 | 1 → 1; 7.937 → 10; 100 → 300 | 100 | 1.34 |
+| Tri-X 320, Tri-X 400 | 0.1 → 0.1; 1 → 2; 10 → 50; 100 → 1200 | 100 | 1.38 |
+| Velvia 50 | 1 → 1; 3.175 → 4; 5.657 → 8; 10.079 → 16; 16 → 32 | 16 | 1.50 |
+| Velvia 100 | 60 → 60; 95.244 → 120; 169.706 → 240; 302.381 → 480 | 302.381 | 1.20 |
 
-Past a maker's last row, a fit is the formula carried on and is not checked against anything.
+The other films have no table:
+
+- **The thirteen with a published exponent** (Ilford's nine, the three Kentmere films and Phoenix II) are one point, 1 s → 1 s, and the maker's exponent: the corrected time is the metered time raised to it. The maker states no upper limit for the formula, so their figures do not end and they never show the doubt mark, though the graph in each data sheet that has one stops at a metered 50 seconds.
+- **Kodak's six colour films** have no figures. Kodak says only that no correction is needed up to 1 second (Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200) or 10 seconds (E100). They are not corrected at any length, and past that limit the screen shows the doubt mark.
+
+What was decided where a maker's sheet can be read more than one way, and why:
+
+- **Acros II** (negative). Fuji's one row is a range, "120 - 1000", at +1/2 stop of lens opening, so both ends are points: 120 s is given at a metered 120 ÷ 1.4142 = 84.853 s, and 1000 s at 707.107 s. Between them every time is 1.4142 times its metered time. Fuji's table goes by the time given, and for a metered time from 84.853 to 120 s that leaves two answers: the time as metered, which is under 120 s and so needs nothing, or 1.4142 times it, which is over 120 s and so wants the half stop. The longer is taken, so the step is at a metered 84.853 s. Nothing was fitted: the two rows this file once said were fitted without error, +1/4 stop at 120 s and +3/4 at 1000 s, were made up by the tool and are gone.
+- **Pancro 400** (negative). Bergger heads its column "Correction (f - stop)" and does not say what the stops are. They are read as Fuji's are, as a lens opening, by the owner's decision: that reading gives the longer time. So 1 s is given at a metered 0.707 s, 10 s at 5 s and 60 s at 15 s, and Bergger's figures end at a metered 15 s, not 60. It is a step, as Acros II's is, at a metered 0.707 s. Read the other way the last row would be 60 s → 240 s, which the meter now passes at a metered 35 s.
+- **Fomapan 400 and Retropan 320 soft** (negative). At 1 s Foma's two rows disagree: "1.5x", or "-1" stop, which is 2x. They are 0.42 stop apart. In the other eight cells of Foma's three tables the aperture row is the lengthening rounded to half a stop, so the lengthening is taken as Foma's figure everywhere else, and it is the longer of the two wherever they differ. In this one cell it is the shorter, so the aperture row's 2 s is taken. This is the one place the meter departs from a time or a multiplier its maker prints. Following the "1.5x" would be the point 1 → 1.5.
+- **Fomapan 100 and Fomapan 200** (negative). The lengthening row, which is the longer or the same in every cell.
+- **Retro 80S and Superpan 200** (negative). Rollei's rows at 1 s and 2 s are ranges, "1 – 2 sec" and "3 – 4 sec", and it does not say what the range depends on. The longer end of each is taken: 2 s and 4 s.
+- **Tri-X 320 and Tri-X 400** (negative). Kodak's adjusted time, in each of the three rows. Its other column, read as a lens opening, would put points at 0.5 → 1, 2.5 → 10 and 12.5 → 100, which is 0.3 to 0.6 stop longer than the curve through the times. The times are followed: they are what Kodak prints for a meter that lengthens the time, and they are the finer figures, where the stops are whole stops. Kodak says nothing of times between 1/10 and 1 second, and the meter's straight line gives 0.81 s at a metered 1/2 s. The table itself is Kodak's average for most of its black-and-white films, and doubtful; see the film's own section.
+- **T-Max 100 and T-Max 400** (negative). Kodak's adjusted time where it prints one, and the lens opening where it prints "Change Aperture": 1 s at a metered 0.794 s for T-Max 100, and 10 s at a metered 7.937 s for T-Max 400.
+- **Velvia 50, Velvia 100 and Provia 100F** (slide). A lens opening, as Fuji's footnotes state, in every row. On slide film there is no safe side to err on, and the maker's own words settle it. Fuji's "Not recommend" at 64 s for Velvia 50 and "Not Recommended" at 8 minutes for Provia 100F are not points: both are past the end of Fuji's figures, where the meter gives a time and shows the doubt mark. For Provia 100F, Fuji's sentence asks for compensation "for exposures of 128 seconds or longer" and its table gives none for "1/4000 – 128 sec."; the table is followed, and 128 s is uncorrected.
+- **Kodak's colour films.** The limit is the one Kodak prints: 1 second, or 10 for E100. Portra 160's sheet misprints it as "i second", which is read as 1. E100's colour filter at 120 seconds is the photographer's to add.
+
+Between two of a maker's rows, and from the longest uncorrected time to the first row, the meter's straight line is its own: no maker says anything about those times.
 
 ## Gaps and doubts
 
@@ -651,22 +665,23 @@ Past a maker's last row, a fit is the formula carried on and is not checked agai
 - **Ilford exponents, older values not checked.** The Dec 2023 document says "Our Film Fact Sheets use graphs based on a single factor for all our films", but every fact sheet downloaded today prints the per-film exponent, matching the reciprocity document. An earlier edition of the reciprocity document (2017, `wp-content/uploads/2017/06/Reciprocity-Failure-Compensation.pdf`) now returns 404 and the web archive could not be reached, so I could not check whether its factors differed.
 - **Kodak Portra 400:** no data above 1 second. Any exponent for it would have to come from a non-maker source or from testing.
 - **Kodak tables are sparse.** T-Max 400 has one row with an adjusted time (100 s gives 300 s); T-Max 100 has two (10 s gives 15 s, 100 s gives 200 s). The remaining long-exposure rows give only a stops figure with "Change Aperture".
-- **Kodak stops and time columns are alternatives and do not always match.** For example Tri-X at 10 s: "+2 stops" or 50 s; at 100 s: "+3 stops" or 1200 s. T-Max 100 at 10 s: "+1/2 stop" or 15 s. Both are transcribed as printed; which column to fit is a choice for the fitting step.
-- **Kodak Tri-X between 1/10 and 1 second:** not stated. The table jumps from "None" at 1/10 s to +1 stop at 1 s.
+- **Kodak's stops and time columns are alternatives and do not match.** For example Tri-X at 10 s: "+2 stops" or 50 s; at 100 s: "+3 stops" or 1200 s. T-Max 100 at 10 s: "+1/2 stop" or 15 s. Kodak says why: a longer time brings "more speed loss" than a wider lens. Both are transcribed as printed, and the meter follows the time; see [Points](#points).
+- **Kodak Tri-X between 1/10 and 1 second:** not stated. The table jumps from "None" at 1/10 s to +1 stop at 1 s. The meter draws a straight line in log time between the two.
+- **Kodak's Tri-X table is not Tri-X's own.** It is Kodak's average for most of its black-and-white films, and a measured test puts Tri-X well under it; see the film's section.
 - **Kodak Tri-X graph:** exists in the sheet (legible in the Oct 2021 revision) but is a continuous curve; no values were read off it.
 - **Kodak Tri-X box speed:** taken from the product name; the data sheet has no "ISO 400" speed statement for the film itself.
 - **Kodak Tri-X development adjustments** (-10%, -20%, -30%) are part of the maker's correction. T-Max, Foma and Fujifilm give none.
-- **Foma rows are not always equivalent.** Fomapan 400 at 1 s: 1.5x against -1 stop. Fomapan 200: 3x against -1,5; 9x against -3; 18x against -4. Foma's catalogue calls the values "approximate".
+- **Foma rows are not always equivalent.** Fomapan 400 at 1 s: 1.5x against -1 stop. Fomapan 200: 3x against -1,5; 9x against -3; 18x against -4. Foma's catalogue calls the values "approximate". The longer of the two is taken in each cell; see [Points](#points).
 - **Foma threshold:** the data sheet's first column ends at 1/2 s and the next is 1 s; the catalogue says to apply corrections "when exposure time exceeds 0.5 second". Nothing is published between 1/2 and 1 second.
-- **Fujifilm Acros II:** a single step (+1/2 stop from 120 to 1000 s), no figure beyond 1000 s, and no adjusted time, so there is very little to fit.
-- **Makers' tables that end early.** Rollei's tables end at 20 s (RPX 400), 30 s (RPX 100, Retro 80S, Superpan 200) or 50 s (RPX 25); Adox's at 15 s; Bergger's at 60 s; Velvia 50's at 32 s, Velvia 100's at 8 minutes and Provia 100F's at 4 minutes. Fuji marks Velvia 50 at 64 s and Provia 100F at 8 minutes "not recommended". None says what happens beyond.
+- **Fujifilm Acros II:** a single step (+1/2 stop from 120 to 1000 s), no figure beyond 1000 s, and no adjusted time. Fuji's statement of 2020 is word for word that of the first Acros, of 2001; whether it was measured again is not said ([`reciprocity-accuracy.md`](reciprocity-accuracy.md)).
+- **Makers' tables that end early.** Rollei's tables end at 20 s (RPX 400), 30 s (RPX 100, Retro 80S, Superpan 200) or 50 s (RPX 25); Adox's at 15 s; Bergger's at 60 s; Velvia 50's at 32 s, Velvia 100's at 8 minutes and Provia 100F's at 4 minutes. Fuji marks Velvia 50 at 64 s and Provia 100F at 8 minutes "not recommended". None says what happens beyond, and beyond is where the meter shows the doubt mark.
 - **Fuji's slide films: the filter.** The stops are stated with the colour filter in place, and Fuji does not give the film's share apart from the filter's. See "what the stops include" above.
 - **Fuji's slide-film data sheets are old.** Their reference codes ("00.10" for Provia 100F, "05.2" for Velvia 100, "07.3" for Velvia 50) suggest dates from 2000 to 2007. They are what Fujifilm's support pages link today; whether the films made now behave as they say is unverified.
 - **Kodak's colour films.** No exposure figure past 1 second, or past 10 seconds for Ektachrome E100. For E100 Kodak asks for a CC10R filter at 120 seconds and gives no exposure change with it.
 - **Portra 160's no-correction limit is misprinted** as "i second". It is read as 1 second, which the same sentence says in Kodak's other colour negative sheets.
 - **Rollei RPX 25's box speed** is not stated in the sheet's text, only in its development table (25/15°) and the table of all Rollei films (ISO 25).
-- **Rollei's ranges.** Retro 80S's and Superpan 200's first two corrected rows are "1 – 2 sec" and "3 – 4 sec". The sheets do not say what the range depends on.
-- **Rollei's and Adox's tables say nothing of how they were made**, and give no caveat. Bergger's and Fuji's are in stops, and give no time.
+- **Rollei's ranges.** Retro 80S's and Superpan 200's first two corrected rows are "1 – 2 sec" and "3 – 4 sec". The sheets do not say what the range depends on. The longer end is taken.
+- **Rollei's and Adox's tables say nothing of how they were made**, and give no caveat. Bergger's and Fuji's are in stops, and give no time. Fuji says its stops are a lens opening; Bergger does not say what its are.
 - **Verification level, 2026-12-16, the seventeen films added last.** Read from the rendered page, for every one of the seventeen: the whole reciprocity passage or table, and the box speed. That is Kodak F-4017 (Oct 2021), E-4051, E-4040, E-4046, E-7022 and E-4000; Foma's Retropan 320 soft sheet; the three Fuji data sheets, footnotes included; the five Rollei sheets; the Adox and Bergger sheets. Each agrees with the text extracted from the same file. Text extraction only: publication codes, dates and page counts, and the Tri-X 320 sheet's statement of the sizes it is sold in. Not checked: older revisions of any of these sheets, and Foma's catalogue for Retropan 320 soft.
 - **Verification level, 2026-12-16, the eight films added first.** Read from the rendered page: the Ilford reciprocity document again, and the speed and long-exposure passages of the Delta 3200, Ortho Plus, XP2 Super, Kentmere Pan 100, 200 and 400 and Phoenix II sheets, with each exponent read again from the formula line enlarged; the SFX 200 sheet's box speed, and all six of its pages for the lack of a long-exposure section. Each agrees with the text extracted from the same file. Text extraction only: that the Phoenix II sheet gives no colour filter for long exposures.
 - **Verification level, 2026-12-15.** Read from the rendered page: Ilford reciprocity document and all five Ilford sheets; Kodak F-4017 (Feb 2016, Oct 2021), F-4016 (Feb 2016), F-4043, E-4050 (Feb 2016); all three Foma data sheets; Fujifilm 135 bulletin. Text extraction only: Kodak F-4017 (Dec 2016), F-4016 (June 2018), E-4050 (Jan 2025); Foma catalogue; Fujifilm 120 bulletin. Text extraction dropped a table row once during this work (Tri-X 100 s row in the Feb 2016 sheet, caught on the rendered page), so the text-only items carry slightly more risk, though each matches a version that was read from the page.

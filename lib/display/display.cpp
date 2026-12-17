@@ -98,11 +98,11 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   int middleRight =
       piece(display, kSmall, kMiddleLine, text.middleRight, true, lit == Piece::MiddleRight);
 
-  // The result is large at the left. Its leftover and reciprocity mark are
-  // small, one above the other, at the right. The knob is never on any of them.
+  // The result is large at the left. Its leftover and its mark are small, one
+  // above the other, at the right. The knob is never on any of them.
   int large = piece(display, kLarge, kResultLine, text.large, false, false);
   int leftover = piece(display, kSmall, kLeftoverLine, text.leftover, true, false);
-  int reciprocityMark = piece(display, kSmall, kResultLine, text.reciprocityMark, true, false);
+  int resultMark = piece(display, kSmall, kResultLine, text.resultMark, true, false);
 
   // A list's rows take the place of everything under the top line. The screen
   // code gives rows or the pieces above, never both.
@@ -114,5 +114,5 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   }
 
   return fit(mark, topRight) && fit(topLeft, topRight) && fit(middleLeft, middleRight) &&
-         fit(large, leftover) && fit(large, reciprocityMark) && rowsFit;
+         fit(large, leftover) && fit(large, resultMark) && rowsFit;
 }

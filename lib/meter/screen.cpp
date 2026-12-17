@@ -32,6 +32,13 @@ const char* const kBeingTaken = "...";
 const char* const kNoSensor = "no sensor";
 const char* const kTooDark = "too dark";
 
+// The two marks that go beside a result. The reciprocity mark says that
+// reciprocity correction has lengthened the time. The doubt mark takes its
+// place when the meter cannot stand behind the time, lengthened or not: the
+// film's figures do not reach that far.
+const char* const kReciprocityMark = "R";
+const char* const kDoubtMark = "R?";
+
 // An EV, as it is shown wherever it is: with calibration open, and on the
 // diagnostics screen.
 std::string evPiece(float ev) { return "EV " + evText(ev); }
@@ -44,10 +51,10 @@ std::string setValueText(const Camera& camera) {
   return marking > 0 ? shutterText(marking) : secondsText(camera.seconds);
 }
 
-// The result, with its leftover and reciprocity mark: the aperture when the
-// time is set, and otherwise the time, as a shutter speed or an exact time. A
-// time too long to give has neither a leftover nor a mark, and a result that
-// is exact has no leftover.
+// The result, with its leftover and its mark: the aperture when the time is
+// set, and otherwise the time, as a shutter speed or an exact time. A time too
+// long to give has neither a leftover nor a mark, and a result that is exact
+// has no leftover.
 void fillInResult(ScreenText& screen, const Camera& camera, const Exposure& exposure) {
   if (exposure.tooLong) {
     screen.large = "too long";
@@ -61,7 +68,11 @@ void fillInResult(ScreenText& screen, const Camera& camera, const Exposure& expo
     screen.large = timeText(exposure.correctedSeconds);
   }
   if (exposure.leftoverThirds != 0) screen.leftover = thirdsText(exposure.leftoverThirds);
-  if (exposure.correctedSeconds > exposure.meteredSeconds) screen.reciprocityMark = "R";
+  if (exposure.inDoubt) {
+    screen.resultMark = kDoubtMark;
+  } else if (exposure.correctedSeconds > exposure.meteredSeconds) {
+    screen.resultMark = kReciprocityMark;
+  }
 }
 
 // Puts a list's rows on the screen. The row the knob is on sits in the middle,
@@ -214,7 +225,7 @@ ScreenText diagnosticsText(const Meter& meter) {
 // list of them: a new piece goes in here to be compared and to be said.
 std::array<std::string, 7> pieces(const ScreenText& screen) {
   return {screen.topLeft, screen.topRight, screen.middleLeft,     screen.middleRight,
-          screen.large,   screen.leftover, screen.reciprocityMark};
+          screen.large,   screen.leftover, screen.resultMark};
 }
 }  // namespace
 
@@ -278,7 +289,7 @@ ScreenText waitingText(const Meter& meter, bool sensorFound) {
   std::string& waiting =
       meter.settings.where() == Where::MainScreen ? screen.large : screen.topRight;
   waiting = sensorFound ? kBeingTaken : kNoSensor;
-  screen.leftover = screen.reciprocityMark = "";
+  screen.leftover = screen.resultMark = "";
   return screen;
 }
 

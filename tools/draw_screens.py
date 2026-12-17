@@ -74,8 +74,9 @@ FASTEST_SPEED_OPEN = MAIN_SCREEN + [
 
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
-# 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2 and 0.1 is EV 1.9. Under 0.06
-# lux, which is EV 1.2, the meter says "too dark".
+# 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
+# EV 3.0 and 0.1 is EV 1.9. Under 0.06 lux, which is EV 1.2, the meter says
+# "too dark".
 #
 # Each picture: its file's name, what it is in a sentence, how many times
 # larger than life its dots are drawn, and its scenes, one for each screen in
@@ -95,7 +96,7 @@ PICTURES = [
             ("topRight", "Rated ISO", "The ISO this roll is being shot at."),
             ("middleRight", "Compensation", "One stop more exposure, as for a filter."),
             ("leftover", "Leftover", "A third of a stop is still owed at 1/2."),
-            ("reciprocityMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
+            ("resultMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
         ]),
     ]),
     ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/300.", 3, [
@@ -111,7 +112,7 @@ PICTURES = [
             ("middleLeft", "Set value", "The pinhole's exact aperture. The knob never rests on it while the camera is locked."),
             ("large", "Result", "A time over a second is exact, and has no leftover."),
             ("middleRight", "Compensation", "Highlighted: on a locked camera the knob rests here."),
-            ("reciprocityMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
+            ("resultMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
         ]),
     ]),
     ("fastest", "A camera whose fastest speed is 1/500, in light that asks for 1/8000: its row of the settings, and the result.", 2, [
@@ -132,10 +133,24 @@ PICTURES = [
          [("large", "No sensor was found", "Check the sensor's wiring.")]),
         (MAIN_SCREEN + ["sensor 0.01", "read"],
          [("large", "Too dark to read", "The scene is darker than the sensor can read.")]),
-        # f/360 by night. f/256 no longer gets there: behind the 30 degree tube the
-        # darkest scene the meter reads is about EV 1.2, which is 23 hours at f/256.
-        (MAIN_SCREEN + ["turn 33", "sensor 0.1", "read"],
+        # f/512 by night: 19 hours as metered, which Acros II's half a stop makes
+        # 27. f/256 does not get there: behind the 30 degree tube the darkest scene
+        # the meter reads is about EV 1.2, which at f/256 is 8 hours as metered and 11
+        # with the half stop.
+        (MAIN_SCREEN + ["turn 36", "sensor 0.1", "read"],
          [("large", "Over 24 hours", "The time is longer than the meter gives.")]),
+    ]),
+    ("doubt", "The doubt mark, in the reciprocity mark's place, on two films.", 2, [
+        # Fomapan 100 at f/64 meters 200 s here. Foma's figures end at 100 s.
+        (MAIN_SCREEN + ["load Fomapan 100", "turn 18", "sensor 0.5388", "read"], [
+            ("large", "Result", "Lengthened as the film's last figures go, which is a guess."),
+            ("resultMark", "Doubt mark", "The film's figures end before this time."),
+        ]),
+        # Portra 400 at f/16 meters 8 s here. Kodak gives no figures past 1 s.
+        (MAIN_SCREEN + ["load Portra 400", "turn 6", "sensor 0.2104", "read"], [
+            ("large", "Result", "Not lengthened, and too short by an amount nobody publishes."),
+            ("resultMark", "Doubt mark", "The film's maker gives no figures for a time this long."),
+        ]),
     ]),
     ("settings", "The settings, as they open.", 3, [
         (MAIN_SCREEN + ["settings"], [

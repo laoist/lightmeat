@@ -4,7 +4,7 @@ Collected 2026-12-16. This file records, for 34 films that might join the built-
 
 How the figures were checked: every document was downloaded from the maker's own site on 2026-12-16. Each section says whether the passage on reciprocity failure was read from a rendered image of the page or by text extraction only. No figure comes from a forum, a blog, an app or a third-party chart; I did not look for any.
 
-Since then: seventeen of these films were built in later on 2026-12-16, twelve fitted to their makers' tables and five Kodak colour films uncorrected. Their makers' passages were read again from the rendered page for that, and the record is in `film-reciprocity.md`, with the fits. Every figure below agreed with the page. Three statements below did not:
+Since then: on 2026-12-17 the fitting this file speaks of was dropped. A built-in film now holds its maker's rows as points ([ADR 0007](../adr/0007-a-film-holds-its-makers-figures-as-points.md)), `tools/fit_films.py` became `tools/films.py`, which checks them, and a maker's stops are read as a lens opening, not turned into a time at the same metered time. Before that, seventeen of these films were built in later on 2026-12-16, twelve fitted to their makers' tables and five Kodak colour films uncorrected. Their makers' passages were read again from the rendered page for that, and the record is in `film-reciprocity.md`, with the fits. Every figure below agreed with the page. Three statements below did not:
 
 - Rollei RPX 25's sheet does not state its box speed in its text. "25/15°" is in its development table, and "ISO 25" in the table of all Rollei films.
 - The Retro 80S and Superpan 200 sheets print no graph under their tables, as rendered. The three RPX sheets do.

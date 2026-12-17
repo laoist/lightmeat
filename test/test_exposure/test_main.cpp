@@ -7,9 +7,18 @@ void tearDown(void) {}
 
 namespace {
 
-const Reciprocity kNoCorrection = {1.0f, 1.0f};
+const Reciprocity kNoCorrection = formula(1.0f, 1.0f);
 // Ilford's published figure for HP5+: an exponent of 1.31 above 1 s.
-const Reciprocity kHp5Plus = {1.0f, 1.31f};
+const Reciprocity kHp5Plus = formula(1.0f, 1.31f);
+
+// A film with a table, made up so that the sums can be done by hand: nothing
+// to 1 s, then 8 s at 4 s and 128 s at 16 s, where its maker's figures end.
+constexpr ReciprocityPoint kTablePoints[] = {{1.0f, 1.0f}, {4.0f, 8.0f}, {16.0f, 128.0f}};
+const Reciprocity kTable = table(kTablePoints);
+// And one whose maker gives a step: nothing under 2 s, then 4 s at 2 s and
+// 32 s at 8 s.
+constexpr ReciprocityPoint kStepPoints[] = {{2.0f, 4.0f}, {8.0f, 32.0f}};
+const Reciprocity kStep = table(kStepPoints);
 
 Camera cameraAtIso100(Set set) {
   Camera camera{};
@@ -32,6 +41,14 @@ Camera cameraFor(float seconds) {
   Camera camera = cameraAtIso100(Set::Time);
   camera.seconds = seconds;
   return camera;
+}
+
+// The metered time a film takes a set time to be worth, which is what the
+// aperture is worked out from.
+float worth(const Reciprocity& film, float setSeconds) {
+  Camera camera = cameraFor(setSeconds);
+  camera.reciprocity = film;
+  return expose(4.0f, camera).meteredSeconds;
 }
 
 }  // namespace
@@ -91,24 +108,145 @@ void test_a_time_at_or_below_the_threshold_is_not_corrected(void) {
 }
 
 // A film that holds up to 128 s, exponent 1.5. A 256 s metered time is twice
-// the threshold, so it becomes 128 x 2^1.5 = 362 s (see ADR 0001).
+// the threshold, so it becomes 128 x 2^1.5 = 362 s (see ADR 0007).
 void test_correction_is_measured_from_the_threshold_not_from_one_second(void) {
   Camera pinhole = cameraAt(256.0f);
-  pinhole.reciprocity = {128.0f, 1.5f};
+  pinhole.reciprocity = formula(128.0f, 1.5f);
 
   Exposure exposure = expose(8.0f, pinhole);
 
   ASSERT_SECONDS(362.0f, exposure.correctedSeconds);
 }
 
+// A film with a table is on a straight line between two of its points, when
+// both times are taken as logarithms (ADR 0007). From 1 s to 4 s the metered
+// time grows 4 times and the corrected time 8 times, so the slope there is
+// log 8 / log 4 = 1.5, and a metered 2 s is 1 x 2^1.5 = 2.83 s. From 4 s to
+// 16 s they grow 4 times and 16 times, a slope of 2, so a metered 8 s is
+// 8 x (8 / 4)^2 = 32 s. f/256 at ISO 100 meters 2 s at EV 15 and 8 s at EV 13.
+void test_between_two_of_a_films_points_the_time_follows_a_straight_line_in_log_time(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kTable;
+
+  ASSERT_SECONDS(2.83f, expose(15.0f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(32.0f, expose(13.0f, pinhole).correctedSeconds);
+}
+
+// At one of its points a film gives that point's corrected time: 8 s at a
+// metered 4 s (EV 14) and 128 s at 16 s (EV 12). At or below its first point
+// nothing is corrected: 1 s (EV 16) stays 1 s, and 1/2 s (EV 17) stays 1/2 s.
+void test_a_film_gives_each_of_its_points_and_corrects_nothing_at_or_below_the_first(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kTable;
+
+  ASSERT_SECONDS(8.0f, expose(14.0f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(128.0f, expose(12.0f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(1.0f, expose(16.0f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(0.5f, expose(17.0f, pinhole).correctedSeconds);
+}
+
+// Past its last point a film carries on at the slope of its last stretch,
+// which for this one is 2: a metered 64 s (EV 10) is four times the last
+// point's 16 s, so it is 128 x 4^2 = 2048 s.
+void test_past_its_last_point_a_film_carries_on_at_the_slope_of_its_last_stretch(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kTable;
+
+  ASSERT_SECONDS(2048.0f, expose(10.0f, pinhole).correctedSeconds);
+}
+
+// A maker's step is held as a step. Under the step's 2 s nothing is corrected:
+// 1.41 s (EV 15.5) stays 1.41 s. At 2 s (EV 15) the time is the maker's 4 s.
+// From there to 8 s the metered time grows 4 times and the corrected time 8
+// times, a slope of log 8 / log 4 = 1.5, so 4 s (EV 14) is 4 x 2^1.5 = 11.3 s.
+void test_a_makers_step_is_a_step_with_nothing_corrected_under_it(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kStep;
+
+  ASSERT_SECONDS(1.414f, expose(15.5f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(4.0f, expose(15.0f, pinhole).correctedSeconds);
+  ASSERT_SECONDS(11.31f, expose(14.0f, pinhole).correctedSeconds);
+}
+
+// A time is in doubt when its metered time is past the end of the film's
+// figures: the meter gives it and cannot stand behind it. This film's figures
+// end at a metered 16 s. At 8 s (EV 13) and at the 16 s itself (EV 12) the
+// time is the maker's; at 32 s (EV 11) it is the last slope carried on.
+void test_a_time_past_the_end_of_a_films_figures_is_in_doubt(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kTable;
+
+  TEST_ASSERT_FALSE(expose(13.0f, pinhole).inDoubt);
+  TEST_ASSERT_FALSE(expose(12.0f, pinhole).inDoubt);
+  TEST_ASSERT_TRUE(expose(11.0f, pinhole).inDoubt);
+}
+
+// A film whose maker gives no figures, only that none is needed up to 1 s. It
+// is not corrected at any length, and past the 1 s its time is in doubt all
+// the same: at 2 s (EV 15) the meter gives 2 s, and that is too short by an
+// amount nobody publishes. At 1 s (EV 16) and under, the maker says so.
+void test_a_film_with_no_figures_is_in_doubt_past_its_makers_limit_though_nothing_is_added(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = noFigures(1.0f);
+
+  Exposure past = expose(15.0f, pinhole);
+  ASSERT_SECONDS(2.0f, past.correctedSeconds);
+  TEST_ASSERT_TRUE(past.inDoubt);
+  TEST_ASSERT_FALSE(expose(16.0f, pinhole).inDoubt);
+  TEST_ASSERT_FALSE(expose(17.0f, pinhole).inDoubt);
+}
+
+// A film with a threshold and an exponent and nothing more has figures that
+// do not end: a custom film, whose numbers are the user's, and a film whose
+// maker prints its formula with no upper limit. It is never in doubt, here at
+// a metered 1024 s (EV 6).
+void test_a_film_whose_figures_do_not_end_is_never_in_doubt(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = kHp5Plus;
+
+  TEST_ASSERT_FALSE(expose(6.0f, pinhole).inDoubt);
+}
+
+// The same when the time is set: 128 s on the shutter is worth the metered
+// 16 s the figures end at, and 2048 s is worth 64 s, which is past it.
+void test_a_set_time_worth_more_than_the_end_of_the_films_figures_is_in_doubt(void) {
+  Camera camera = cameraFor(128.0f);
+  camera.reciprocity = kTable;
+  TEST_ASSERT_FALSE(expose(4.0f, camera).inDoubt);
+
+  camera.seconds = 2048.0f;
+  TEST_ASSERT_TRUE(expose(4.0f, camera).inDoubt);
+}
+
+// A film with an exponent of 1 is not corrected, whatever its threshold: the
+// time is the metered time to its last digit, so that nothing says it was
+// lengthened. 15 x (metered / 15) is not always the metered time in a float's
+// arithmetic, so many times are tried: a hundredth of a stop apart from 16 s
+// (EV 12) to 17 minutes (EV 6), over a threshold of 15 s.
+void test_an_exponent_of_1_adds_nothing_at_all_whatever_the_threshold(void) {
+  Camera pinhole = cameraAt(256.0f);
+  pinhole.reciprocity = formula(15.0f, 1.0f);
+
+  for (int hundredths = 600; hundredths <= 1200; hundredths++) {
+    Exposure exposure = expose(hundredths / 100.0f, pinhole);
+    TEST_ASSERT_TRUE(exposure.correctedSeconds == exposure.meteredSeconds);
+  }
+}
+
 // f/256 at EV 0 meters 65536 s, about 18 hours. That is within the limit for
-// a film needing no correction, and far over it once HP5+ is corrected.
+// a film needing no correction, and far over it once HP5+ is corrected. A
+// film with a table is no different: past its last point the made-up one
+// goes as the square of the time, and 16384 s (EV 2) is far over a day.
 void test_a_corrected_time_over_24_hours_is_too_long(void) {
   Camera pinhole = cameraAt(256.0f);
   TEST_ASSERT_FALSE(expose(0.0f, pinhole).tooLong);
 
   pinhole.reciprocity = kHp5Plus;
   TEST_ASSERT_TRUE(expose(0.0f, pinhole).tooLong);
+
+  pinhole.reciprocity = kTable;
+  TEST_ASSERT_FALSE(expose(10.0f, pinhole).tooLong);  // 2048 s, as above
+  TEST_ASSERT_TRUE(expose(2.0f, pinhole).tooLong);
 }
 
 // When the aperture is what the user set, the result carries it unchanged.
@@ -217,6 +355,37 @@ void test_a_set_time_is_real_time_so_correction_is_worked_backwards(void) {
   ASSERT_SECONDS(37.8f, exposure.correctedSeconds);
 }
 
+// A set time on a film with a table is worked backwards along the same
+// points. 32 s on the shutter is on the stretch from 4 s, where the slope is
+// 2, so it is worth a metered 4 x (32 / 8)^(1/2) = 8 s; 2.83 s is on the first
+// stretch, at 1.5, and is worth 1 x 2.83^(1/1.5) = 2 s. A set time that is one
+// of the points is worth that point's metered time: 8 s is worth 4 s. Past the
+// last point the last slope carries on: 2048 s is worth 16 x 16^(1/2) = 64 s.
+// And a time under the first point is worth itself.
+void test_a_set_time_is_worked_backwards_along_a_films_points(void) {
+  ASSERT_SECONDS(8.0f, worth(kTable, 32.0f));
+  ASSERT_SECONDS(2.0f, worth(kTable, 2.83f));
+  ASSERT_SECONDS(4.0f, worth(kTable, 8.0f));
+  ASSERT_SECONDS(64.0f, worth(kTable, 2048.0f));
+  ASSERT_SECONDS(0.5f, worth(kTable, 0.5f));
+}
+
+// At a maker's step there are times no metered time gives: this film gives
+// nothing between 2 s and 4 s. Such a time is taken as the step's own metered
+// time, 2 s: the aperture stays the one for the step, so the film gets more
+// than was metered and never less, which is the side to err on (ADR 0007).
+// Under the step a set time is worth itself: 1.5 s. At the step's top, 4 s is
+// worth the 2 s. Above it the points are walked as anywhere: 11.31 s is worth
+// 2 x (11.31 / 4)^(1/1.5) = 4 s.
+void test_a_set_time_that_falls_in_a_makers_step_is_taken_as_the_steps_metered_time(void) {
+  ASSERT_SECONDS(1.5f, worth(kStep, 1.5f));
+  ASSERT_SECONDS(2.0f, worth(kStep, 2.0f));
+  ASSERT_SECONDS(2.0f, worth(kStep, 3.0f));
+  ASSERT_SECONDS(2.0f, worth(kStep, 3.9f));
+  ASSERT_SECONDS(2.0f, worth(kStep, 4.0f));
+  ASSERT_SECONDS(4.0f, worth(kStep, 11.31f));
+}
+
 // A third of a stop darker than sunny 16 at 1/125 s opens up one click: f/14.
 void test_the_aperture_is_the_nearest_third_of_a_stop(void) {
   Exposure exposure = expose(15.0f - 1.0f / 3.0f, cameraFor(1.0f / 125.0f));
@@ -305,6 +474,15 @@ int main(void) {
   RUN_TEST(test_a_long_exposure_is_lengthened_by_the_films_exponent);
   RUN_TEST(test_a_time_at_or_below_the_threshold_is_not_corrected);
   RUN_TEST(test_correction_is_measured_from_the_threshold_not_from_one_second);
+  RUN_TEST(test_between_two_of_a_films_points_the_time_follows_a_straight_line_in_log_time);
+  RUN_TEST(test_a_film_gives_each_of_its_points_and_corrects_nothing_at_or_below_the_first);
+  RUN_TEST(test_past_its_last_point_a_film_carries_on_at_the_slope_of_its_last_stretch);
+  RUN_TEST(test_a_makers_step_is_a_step_with_nothing_corrected_under_it);
+  RUN_TEST(test_a_time_past_the_end_of_a_films_figures_is_in_doubt);
+  RUN_TEST(test_a_film_with_no_figures_is_in_doubt_past_its_makers_limit_though_nothing_is_added);
+  RUN_TEST(test_a_film_whose_figures_do_not_end_is_never_in_doubt);
+  RUN_TEST(test_a_set_time_worth_more_than_the_end_of_the_films_figures_is_in_doubt);
+  RUN_TEST(test_an_exponent_of_1_adds_nothing_at_all_whatever_the_threshold);
   RUN_TEST(test_a_corrected_time_over_24_hours_is_too_long);
   RUN_TEST(test_a_set_aperture_is_the_aperture_to_use);
   RUN_TEST(test_a_short_time_is_the_nearest_shutter_speed);
@@ -315,6 +493,8 @@ int main(void) {
   RUN_TEST(test_a_time_over_one_second_is_exact_whatever_the_cameras_fastest_speed);
   RUN_TEST(test_setting_the_time_gives_the_aperture);
   RUN_TEST(test_a_set_time_is_real_time_so_correction_is_worked_backwards);
+  RUN_TEST(test_a_set_time_is_worked_backwards_along_a_films_points);
+  RUN_TEST(test_a_set_time_that_falls_in_a_makers_step_is_taken_as_the_steps_metered_time);
   RUN_TEST(test_the_aperture_is_the_nearest_third_of_a_stop);
   RUN_TEST(test_the_aperture_scale_reaches_pinhole_apertures);
   RUN_TEST(test_an_aperture_off_the_scale_stops_at_its_end_and_says_by_how_much);

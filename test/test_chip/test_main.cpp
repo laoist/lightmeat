@@ -516,7 +516,7 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
 // the 30 degree tube (test_exposure works the sum): 862.0 / 8 = 107.75 lux.
 // There f/16 at ISO 100 wants 8 / 128 = 1/16 s, and the time goes as the
 // square of the f-number: (300 / 16)^2 / 16 = 351.56 / 16 = 22.0 s. That is
-// under the 41.6 s where Acros II's reciprocity correction starts, so "22s".
+// under the 85 s where Acros II's reciprocity correction starts, so "22s".
 // At f/287 it would be 321.75 / 16 = 20.1 s.
 //
 // Left alone after the reading, it is asleep 61.7 s later. The knob wakes it
