@@ -20,9 +20,24 @@ SPDX-FileCopyrightText = "2026 lightmeat contributors"
 # The design of the case, as pictures.
 [[annotations]]
 path = [
-  "case/trials/deck-apart.png",
-  "case/trials/deck-back.png",
-  "case/trials/deck-inside.png",
+  "case/trials/bar/apart.png",
+  "case/trials/bar/back.png",
+  "case/trials/bar/inside.png",
+  "case/trials/corner/apart.png",
+  "case/trials/corner/back.png",
+  "case/trials/corner/inside.png",
+  "case/trials/deck/apart.png",
+  "case/trials/deck/back.png",
+  "case/trials/deck/inside.png",
+  "case/trials/pocket/apart.png",
+  "case/trials/pocket/back.png",
+  "case/trials/pocket/inside.png",
+  "case/trials/portrait/apart.png",
+  "case/trials/portrait/back.png",
+  "case/trials/portrait/inside.png",
+  "case/trials/slab/apart.png",
+  "case/trials/slab/back.png",
+  "case/trials/slab/inside.png",
   "docs/case.png",
 ]
 SPDX-FileCopyrightText = "2026 lightmeat contributors"

@@ -1,26 +1,51 @@
 #!/bin/sh
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 
-# TRIAL. Makes the trial model's print files and pictures again, as
-# ../build.sh does for the case itself. Needs OpenSCAD on the path, and
-# ImageMagick for the pictures' ground. The print files go in print/ here,
-# which is not kept in the repo; the pictures are, and docs/research/case-design.md
-# shows them. Nothing here has been printed.
+# TRIALS. Draws each trial's three pictures again, into its own folder, and
+# says what size it comes to. Needs OpenSCAD on the path, and ImageMagick for
+# the pictures' ground.
+#
+#   ./build.sh             every trial
+#   ./build.sh slab        the ones named
+#   ./build.sh --print     also the deck's print files, into print/, which is
+#                          not kept in the repo. Nothing here has been printed.
+#
+# A trial is a folder holding a model of the same name, deck/deck.scad, which
+# takes the bought parts from ../parts/parts.scad and draws the parts
+# "assembly", "closed" and "inside".
 set -e
 cd "$(dirname "$0")"
-mkdir -p print
-for part in tub deck cover tube foot knob_cap read_cap set_cap fit_test; do
-  openscad -o "print/$part.stl" --backend=manifold -D "part=\"$part\"" deck.scad
+print=""
+trials=""
+for asked in "$@"; do
+  case "$asked" in
+    --print) print=1 ;;
+    *) trials="$trials $asked" ;;
+  esac
 done
+if [ -z "$trials" ]; then
+  for model in */*.scad; do trials="$trials $(dirname "$model")"; done
+fi
+
 # The pictures stand on the project's Bone (docs/brand.md), as docs/case.png
 # does. The real build should take the colour from tools/brand.py; a trial
 # need not.
 picture() {
-  openscad -o "$1" --imgsize=1400,1000 --render=true --backend=manifold \
-    --autocenter --viewall --camera="$2" --colorscheme=Tomorrow -D "part=\"$3\"" deck.scad
-  magick "$1" -fill "#f3efe7" -opaque "#f8f8f8" "$1"
+  openscad -o "$1/$2.png" --imgsize=1400,1000 --render=true --backend=manifold \
+    --autocenter --viewall --camera="$3" --colorscheme=Tomorrow -D "part=\"$4\"" "$1/$1.scad" 2>&1 |
+    grep -E "CASE CHECK|SIZE|is set by" | sed -e 's/^ECHO: "//' -e 's/"$//' -e 's/^ERROR: .*failed: "//' || true
+  magick "$1/$2.png" -fill "#f3efe7" -opaque "#f8f8f8" "$1/$2.png"
 }
-picture deck-apart.png 0,0,0,66,0,32,0 assembly
-picture deck-back.png 0,0,0,28,0,18,0 closed
-picture deck-inside.png 0,0,0,152,0,160,0 inside
-echo "wrote case/trials/print/*.stl and case/trials/deck-*.png"
+for trial in $trials; do
+  echo "== $trial"
+  picture "$trial" apart 0,0,0,66,0,32,0 assembly
+  picture "$trial" back 0,0,0,28,0,18,0 closed > /dev/null
+  picture "$trial" inside 0,0,0,152,0,160,0 inside > /dev/null
+done
+if [ -n "$print" ]; then
+  mkdir -p print
+  for part in tub deck cover tube foot knob_cap read_cap set_cap fit_test; do
+    openscad -o "print/$part.stl" --backend=manifold -D "part=\"$part\"" deck/deck.scad
+  done
+  echo "wrote case/trials/print/*.stl"
+fi

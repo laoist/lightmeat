@@ -107,7 +107,7 @@ def test():
         (".github/workflows/test.yml", GPL), (".github/pull_request_template.md", GPL),
         (".githooks/pre-commit", GPL), ("platformio.ini", GPL), ("version.txt", GPL),
         ("case/lightmeat.scad", CERN), ("case/build.sh", CERN), ("case/trials/README.md", CERN),
-        ("case/trials/deck-back.png", CERN),         # a picture of the case is the case's design
+        ("case/trials/deck/back.png", CERN),         # a picture of the case is the case's design
         ("docs/wiring.svg", CERN), ("docs/case.png", CERN), ("docs/build.md", CERN),
         ("docs/spec-v1.md", CC), ("docs/screens/main.svg", CC), ("docs/mark.svg", CC),
         ("README.md", CC), ("CHANGELOG.md", CC),

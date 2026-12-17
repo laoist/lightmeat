@@ -2,7 +2,7 @@
 
 // TRIAL MODEL. This is not the meter's case, and nothing here has been printed.
 // It belongs to docs/research/case-design.md, which says what it is for. The
-// case that builds is ../lightmeat.scad.
+// case that builds is ../../lightmeat.scad.
 //
 // The concept is "the deck": one part is the back face and the four walls
 // (the tub), a flat plate lies across the middle of it (the deck), and the
@@ -13,7 +13,8 @@
 //   2. the case's own numbers: walls and named clearances;
 //   3. where things go, worked out from 1 and 2, and the checks on it;
 //   4. the printed parts, drawn from 3.
-// To fit a different part, change its numbers in step 1 and nothing else. The
+// To fit a different part, change its numbers in ../../parts/parts.scad and
+// nothing else. The
 // model then grows, or stops with a message that says what no longer fits.
 //
 // Units are millimetres. Positions inside the case are (u, v, d):
@@ -26,59 +27,14 @@ show_bought = true; // draw the bought parts in the pictures
 $fn = 48;
 
 // ---------------------------------------------------------------------------
-// 1. THE BOUGHT PARTS. Sources are in docs/research/case-design.md, section 2.
-//    None has been measured: each is from a maker's drawing unless marked.
+// 1. THE BOUGHT PARTS are in ../../parts/parts.scad, which every trial shares.
 // ---------------------------------------------------------------------------
+include <../../parts/parts.scad>
 
-/* [Board: Seeed XIAO ESP32-S3] */
-board_pcb = [21.0, 17.8, 1.2];   // along the USB port, across it, thickness (thickness is typical, not from the sheet)
-board_h = 5.0;                   // overall height
-usb_shell = [8.98, 3.2];         // the USB-C socket: across, tall (the height is the usual one for the socket, not from the sheet)
-usb_past_edge = 1.8;             // how far the socket stands past the board's edge
-
-/* [Screen: 0.96 inch OLED module] */
-screen_pcb = [27.3, 27.8, 1.6];      // the module's board. Sellers differ: 26 x 26 to 33 x 33.5
-screen_glass = [26.7, 19.26, 1.6];   // the glass, and how far it stands above the board
-screen_glass_up = 0;                 // the glass's centre above the board's centre (not known)
-screen_view = [23.74, 12.86];        // what shows through the window
-screen_view_up = 2.1;                // the window's centre above the glass's centre (read off the drawing)
-screen_back = 2.0;                   // parts and joints behind the board
-
-/* [Sensor: VEML7700 on Adafruit's board 4162, the STEMMA QT one] */
-sensor_pcb = [25.4, 17.8, 1.6];
-sensor_chip = [6.8, 2.35, 3.0];      // the sensor itself; its top is what the tube sits on
-sensor_chip_in = 1.3;                // the sensor's centre in from the board's long edge (read off the drawing)
-
-/* [Knob: Bourns PEC11R with push switch, 15 mm shaft] */
-knob_body = [14.0, 13.4, 6.5];       // across its side lugs, across the other way, deep
-knob_pins = 2.0;                     // its terminals behind the body, once bent over (3.5 straight)
-knob_bush = [7.0, 5.0];              // the threaded collar: diameter, length
-knob_shaft = [6.0, 15.0];            // diameter, and length from the front of the body
-
-/* [Reading button and settings button: 6 mm push switch] */
-button_body = [6.0, 6.0, 3.5];
-button_h = 4.3;                      // top of the stem above the base: 4.3, 5, 7 and more are sold
-button_stem_d = 3.5;
-
-/* [Power switch: small slide switch, SS-12E17 kind] */
-switch_body = [11.6, 4.1, 6.0];      // long, thick, deep
-switch_pins = 1.5;                   // its legs behind the body, once bent over
-switch_lever = [2.0, 2.1, 2.0];      // along the travel, across it, tall
-switch_travel = 2.5;
-
-/* [Battery: 400 mAh cell, PKCell LP801735] */
-cell = [37.0, 17.5, 8.2];            // the maker's largest sizes, protection board included
-
-/* [Tube] */
-tube_angle = 45;                     // the metering angle, as a full cone
-tube_bore_d = 6;
-
-/* [Shoe foot: the standard flash shoe, as in ../lightmeat.scad, not checked] */
-shoe_w = 18.4;
-shoe_t = 1.9;
-shoe_neck_w = 12.3;
-shoe_neck_h = 2.2;
-shoe_len = 18;
+// This layout stands the knob on a block as tall as the case is deep, so with
+// the 30 degree tube it needs the knob's longer shaft: the 15 mm one would
+// stand only 3.2 mm out of the back face.
+knob_shaft = [6.0, 20.0];
 
 // ---------------------------------------------------------------------------
 // 2. THE CASE'S OWN NUMBERS
@@ -148,7 +104,7 @@ switch_stack = switch_body.y + 0.2;
 deck_d = max(screen_stack, button_stack, switch_stack);
 front_d = deck_d + deck_t;   // the deck's top
 
-// The tube's length follows from its bore and the angle, as in ../lightmeat.scad.
+// The tube's length follows from its bore and the angle, as in ../../lightmeat.scad.
 tube_len = (tube_bore_d / 2) / tan(tube_angle / 2);
 
 columns = [
@@ -327,7 +283,7 @@ echo(str("FOLLOWS: the knob's block is ", r1(knob_boss), " mm tall, the pad unde
 // ---------------------------------------------------------------------------
 // 4. THE PRINTED PARTS
 // ---------------------------------------------------------------------------
-// The model's own axes are those of ../lightmeat.scad: z = 0 is the outside of
+// The model's own axes are those of ../../lightmeat.scad: z = 0 is the outside of
 // the front face and z = T the outside of the back face; looking at the back
 // face, x runs to the right and y up.
 
@@ -473,7 +429,7 @@ module cover() {
 module cavity_shrunk() { offset(delta = -fit - rail) cavity(); }
 
 // The tube: a plug with a flange that stops it at the front face, grooved
-// inside as in ../lightmeat.scad. It ends on the sensor.
+// inside as in ../../lightmeat.scad. It ends on the sensor.
 module tube() {
   grooves = floor(tube_len / 1.2);
   pitch = tube_len / grooves;

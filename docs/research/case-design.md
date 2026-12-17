@@ -4,13 +4,15 @@
 
 Gathered on 2026-12-16 for [issue 19](https://github.com/laoist/lightmeat/issues/19). It answers one question: what should the physical meter be, so that it looks modern and clean, prints on an ordinary printer without supports, goes together easily, is no bulkier than it has to be, and is modelled so that a slightly different part is a change of a few numbers. It is research only. [`case/lightmeat.scad`](../../case/lightmeat.scad) and the build guide are as they were. The rough models are in [`case/trials/`](../../case/trials/), marked as trials.
 
+Since then: on 2026-12-17 the trial model moved to [`case/trials/deck/`](../../case/trials/deck/), and the bought parts' sizes to [`case/parts/parts.scad`](../../case/parts/parts.scad), which every trial now shares. That file has the parts as they are now, a 250 mAh cell and the 30° tube, so the three pictures below show the deck at 58.4 × 47.2 × 23.3 mm and not at the 59.2 × 44.7 × 19.3 mm this page speaks of, and `example.sh` starts from that size. With the parts this page was written for, given on the command line, the model still comes to 59.2 × 44.7 × 19.3 mm. Other layouts are beside it, and the newest and smallest is the pocket: [`case/trials/README.md`](../../case/trials/README.md).
+
 **Nothing here has been printed, and no part has been measured in the hand.** Every size of a bought part is from its maker's drawing, or is marked as not known.
 
 How it was checked:
 
 - **The bought parts.** Each maker's data sheet or drawing was downloaded on the day and read as extracted text, or looked at as a picture where the sizes are only in a drawing: the board [1], the screen's panel [2], the sensor board [3] and the sensor [4], the knob [5][6][7], the push switch [8], the slide switch [9], the cell [10]. Where a size is read off a drawing by eye, it says so.
 - **Comparable things.** Each page was opened on the day through a tool that fetches a page and answers questions about it. Words in quotation marks from those are as the tool returned them and were not checked against the page by eye. They are marked (s) in the sources. What was seen only as a search result's summary is marked (n).
-- **The trial model.** It was built with OpenSCAD 2026.10.11 on the day: every part exports as a closed solid with no error or warning, the three pictures below are its output, and the worked example in section 8 is the output of [`case/trials/example.sh`](../../case/trials/example.sh). That the model builds says nothing about whether it prints or fits.
+- **The trial model.** It was built with OpenSCAD 2026.10.11 on the day: every part exports as a closed solid with no error or warning, the three pictures below are its output, and the worked example in section 8 is the output of [`case/trials/deck/example.sh`](../../case/trials/deck/example.sh). That the model builds says nothing about whether it prints or fits.
 - **The case as it is.** Its sizes are from `case/lightmeat.scad` and [`docs/build.md`](../build.md).
 - Sums marked "my sum" are mine, and so is anything marked "my reading" or "my judgement".
 
@@ -30,7 +32,7 @@ The glossary's word for the meter's rotary control is the **knob**, and this fil
 
 **Stay with OpenSCAD.**
 
-![The trial model's back face: the screen's window at the left, a small black settings button beside it, a pink reading button at the lower right and a bone knob above it; the shoe foot under the bottom edge](../../case/trials/deck-back.png)
+![The trial model's back face: the screen's window at the left, a small black settings button beside it, a pink reading button at the lower right and a bone knob above it; the shoe foot under the bottom edge](../../case/trials/deck/back.png)
 
 ## 1. How comparable things are built
 
@@ -254,7 +256,7 @@ What printing this way up gives and costs:
 
 ### Fits, and one small print first
 
-`case/trials/deck.scad` has a part named `fit_test`: a plate 46 × 16 × 2 mm, a few minutes' printing. It has the tube's hole three times, 0.1, 0.3 and 0.5 mm wider than the tube, the knob's hole and a button's hole. Print it and the tube, and take the hole the tube pushes into firmly by hand and stays in.
+`case/trials/deck/deck.scad` has a part named `fit_test`: a plate 46 × 16 × 2 mm, a few minutes' printing. It has the tube's hole three times, 0.1, 0.3 and 0.5 mm wider than the tube, the knob's hole and a button's hole. Print it and the tube, and take the hole the tube pushes into firmly by hand and stays in.
 
 - **A press fit's allowance is the printer's and the plastic's, not a number to copy.** The trial draws 0.3 mm on the diameter for the tube. A printing service's guide gives 0.5 mm as its nominal clearance for parts that must move past each other [20] (s). No source was found for a press fit in PETG, so the test stands in for one.
 - **The glass's pocket** is drawn 0.15 mm larger than the glass each side. The panel's maker allows ± 0.2 mm on the glass [2].
@@ -298,9 +300,9 @@ What it does not answer:
 - **The deck is loose until the cover is on.** A leg on the cover and the cell's foam hold it down. With the cover off, a press on a button lifts it. That matters only on the bench.
 - **The sensor board can be wired or plugged.** It has a socket for a four-wire lead, which a builder can buy with bare ends [3]; that is one more part and four fewer joints.
 
-![The trial model pulled apart along its depth: the knob's cap and the two button caps above the tub; under it the bought parts that lie behind the back face, the deck, the cell, sensor board and board, the cover and the tube](../../case/trials/deck-apart.png)
+![The trial model pulled apart along its depth: the knob's cap and the two button caps above the tub; under it the bought parts that lie behind the back face, the deck, the cell, sensor board and board, the cover and the tube](../../case/trials/deck/apart.png)
 
-![The trial model from the front with the cover off: the cell along one long side, the sensor board and the board along the other, a screw post between them, and the knob's block in the corner](../../case/trials/deck-inside.png)
+![The trial model from the front with the cover off: the cell along one long side, the sensor board and the board along the other, a screw post between them, and the knob's block in the corner](../../case/trials/deck/inside.png)
 
 ## 7. The look
 
@@ -323,7 +325,7 @@ Labels and a second colour:
 
 ## 8. A model that follows its parts
 
-`case/trials/deck.scad` is the issue's point 6 made real, roughly. It is one file in four steps:
+`case/trials/deck/deck.scad` is the issue's point 6 made real, roughly. It is one file in four steps:
 
 1. **The bought parts, each described once**, by its own sizes: `board_pcb`, `screen_glass`, `sensor_chip_in`, `knob_body`, `cell` and so on. A part's numbers appear nowhere else.
 2. **The case's own numbers**: walls, and the clearances by name. `gap` is the room round a bought part, `fit` the room between two printed parts, `foam` the room for a pad, `min_wall` and `min_skin` the thinnest things worth printing.
@@ -346,7 +348,7 @@ A build that passes says what size it came to and which part set each dimension.
 
 ### The worked example
 
-Each line of `case/trials/example.sh` changes one part's numbers on the command line and nothing else. This is its output, shortened:
+Each line of `case/trials/deck/example.sh` changes one part's numbers on the command line and nothing else. This is its output, shortened:
 
 | Changed | Size, mm | What followed |
 |---|---|---|
@@ -399,7 +401,7 @@ One thing OpenSCAD does make harder: it has no record with named fields, so a pa
 
 ## 10. Recommendation
 
-**Build B, the deck, and build it as `case/trials/deck.scad` is organised.**
+**Build B, the deck, and build it as `case/trials/deck/deck.scad` is organised.**
 
 Why B and not C. C is 2.1 mm thinner and has four fewer printed parts. B puts no wire across the split, glues nothing, backs both buttons, keeps the cell off the screen's joints, and leaves the faces people see without a seam or a screw. The issue asks for a case that is easy to build and opens again without damage before it asks for the last two millimetres. If the owner weighs that the other way, C can be drawn from the same parts and the same checks.
 
