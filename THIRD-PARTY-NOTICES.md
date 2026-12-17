@@ -76,19 +76,19 @@ A build also makes `bootloader.bin` and `partitions.bin`, which are kept with ea
 
 ## What the simulator's page holds
 
-`sim.js` and `sim.wasm` are built from lightmeat's own code, from U8g2 and from what Emscripten adds. **The built files were not looked into**: Emscripten was not at hand. So this lists every part Emscripten can add for this build, read from Emscripten's source at the version pinned.
+`sim.js` and `sim.wasm` are built from lightmeat's own code, from U8g2 and from what Emscripten adds. **A build was looked into**, on 2026-12-17: the simulator was built with Emscripten 7.0.5's own source and libraries, with the linker's list of what it placed kept, and the last column says what that list holds. The `sim.js` that build made is the published one but for a single number, an address. `docs/research/third-party.md`, section 7, says how it was done and what it cannot show.
 
-| Part | Version | Its source | Licence | What it asks to go with a built copy |
-|---|---|---|---|---|
-| U8g2 and the two fonts | As for the firmware | As for the firmware | As for the firmware | As for the firmware |
-| Emscripten's own runtime: the JavaScript in `sim.js`, and its own C code | 7.0.5 | https://github.com/emscripten-core/emscripten at the tag `7.0.5` | MIT OR NCSA | Its copyright notice and permission notice |
-| musl, the C library, as Emscripten carries it | 1.2.6, as changed by Emscripten | `system/lib/libc/musl` in Emscripten | MIT, with parts under BSD-2-Clause and other permissive notices | Its copyright notice and permission notice |
-| libc++, libc++abi and compiler-rt, LLVM's runtime libraries, as Emscripten carries them | LLVM 23.1.3, as changed by Emscripten | `system/lib/libcxx`, `system/lib/libcxxabi` and `system/lib/compiler-rt` in Emscripten | Apache-2.0 WITH LLVM-exception. Older work in them is also NCSA OR MIT | By the exception, nothing for what the compiler puts into a program. The older notices are given below all the same |
-| Ryu, inside libc++, if it is linked | As in libc++ | `system/lib/libcxx/src/ryu` in Emscripten | Apache-2.0 WITH LLVM-exception, and BSL-1.0 | Nothing for a built copy |
-| dlmalloc, the memory allocator | 2.8.6 | `system/lib/dlmalloc.c` in Emscripten | CC0-1.0: given to the public domain | Nothing |
-| Path handling taken from Node.js, if it is linked | As in Emscripten 7.0.5 | `src/lib/libpath.js` in Emscripten | MIT | Its copyright notice and permission notice |
+| Part | Version | Its source | Licence | What it asks to go with a built copy | In the build looked into |
+|---|---|---|---|---|---|
+| U8g2 and the two fonts | As for the firmware | As for the firmware | As for the firmware | As for the firmware | Yes: about 16 KB of `sim.wasm`, with the two fonts and no other |
+| Emscripten's own runtime: the JavaScript in `sim.js`, and its own C code | 7.0.5 | https://github.com/emscripten-core/emscripten at the tag `7.0.5` | MIT OR NCSA | Its copyright notice and permission notice | Yes: `sim.js` is its runtime, and about 100 bytes of its C code are in `sim.wasm` |
+| musl, the C library, as Emscripten carries it | 1.2.6, as changed by Emscripten | `system/lib/libc/musl` in Emscripten | MIT, with parts under BSD-2-Clause and other permissive notices | Its copyright notice and permission notice | Yes: 39 of its files, 13.5 KB: text, arithmetic and formatted writing |
+| libc++, libc++abi and compiler-rt, LLVM's runtime libraries, as Emscripten carries them | LLVM 23.1.3, as changed by Emscripten | `system/lib/libcxx`, `system/lib/libcxxabi` and `system/lib/compiler-rt` in Emscripten | Apache-2.0 WITH LLVM-exception. Older work in them is also NCSA OR MIT | By the exception, nothing for what the compiler puts into a program. The older notices are given below all the same | Yes: 4 files of libc++ (3.2 KB), 9 of libc++abi (4.1 KB) and 3 of compiler-rt (0.7 KB) |
+| Ryu, inside libc++ | As in libc++ | `system/lib/libcxx/src/ryu` in Emscripten | Apache-2.0 WITH LLVM-exception, and BSL-1.0 | Nothing for a built copy | No. Its notice is kept below, in case a later build links it |
+| dlmalloc, the memory allocator | 2.8.6 | `system/lib/dlmalloc.c` in Emscripten | CC0-1.0: given to the public domain | Nothing | Yes: 8 KB |
+| Path handling taken from Node.js | As in Emscripten 7.0.5 | `src/lib/libpath.js` in Emscripten | MIT | Its copyright notice and permission notice | No: `sim.js` has no code for paths or files. Its notice is part of Emscripten's own, below |
 
-**Only the two fonts above are meant to be in `sim.wasm`.** `web/build.sh` compiles every font U8g2 has, and the linker drops what nothing uses. The build fails if `sim.wasm` is larger than 2 MB, which it would be with the other fonts in it, whose terms are not given here.
+**Only the two fonts above are in `sim.wasm`.** The linker's list for that build names those two and no other, and the published file is 74 KB. `web/build.sh` compiles every font U8g2 has, and the linker drops what nothing uses. The build fails if `sim.wasm` is larger than 2 MB, which it would be with the other fonts in it, whose terms are not given here.
 
 ## Build tools, which are in neither
 
