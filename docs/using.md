@@ -138,7 +138,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Row | What it is for | When to touch it |
 |---|---|---|
 | Film | The film loaded in the selected camera. A click opens the list of films | When a new roll goes in |
-| Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays where it was. On a locked camera the row does nothing | When the time is what you want to choose |
+| Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays right for the light. A time is put on the nearest full stop, so the aperture can then come out up to half a stop from the one you had set. On a locked camera the row does nothing | When the time is what you want to choose |
 | Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
 | Fastest | The selected camera's fastest speed, from 1s to 1/8000. A result stops there, and so does a set time | Once for each camera whose shutter stops short of 1/8000 |
 | Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |
