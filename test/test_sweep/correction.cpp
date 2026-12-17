@@ -118,9 +118,9 @@ float wentBack(const Reciprocity& film, float setSeconds) {
 // The times a film is swept at, shortest first.
 //
 // From 2^-51 s to 2^51 s, which is past both ends of what the meter can ask
-// of the sums. The shortest metered time it can make is 2^-48.9 s: f/1 at ISO
+// of the sums. The shortest metered time it can make is 2^-37.9 s: f/1 at ISO
 // 6400 with -5 stops of compensation and +5 of calibration, in the most light
-// the sensor's sums give, 2.1e8 lux. The longest is 2^50.4 s: f/1024 at ISO 1
+// that is read, 100 000 lux. The longest is 2^50.4 s: f/1024 at ISO 1
 // with +20 stops of compensation and -5 of calibration, in the least light
 // that is read, 0.063 lux. The fastest shutter speed, 2^-13 s, and 24 hours,
 // 2^16.4 s, are well inside.

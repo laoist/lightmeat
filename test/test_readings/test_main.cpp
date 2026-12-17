@@ -50,8 +50,10 @@ const Sensitivity kTwo200     = {Gain::Two,     IntegrationTime::Ms200};
 const Sensitivity kTwo400     = {Gain::Two,     IntegrationTime::Ms400};
 const Sensitivity kTwo800     = {Gain::Two,     IntegrationTime::Ms800};
 
-// In the EV column: the meter gives no EV, and says "too dark".
+// In the EV column: the meter gives no EV, and says "too dark", or of too
+// much light "too bright".
 const float kTooDark = -100.0f;
+const float kTooMuch = 100.0f;
 
 struct Row {
   uint16_t counts;          // what the sensor gives where the reading ends
@@ -74,6 +76,8 @@ struct Row {
 // The counts, by the table:
 //
 //   counts   gain and time   lx a count           x
+//   10 164   1/8,  25 ms       2.1504   21 856.6656
+//   10 163   1/8,  25 ms       2.1504   21 854.5152
 //   10 000   1/8,  25 ms       2.1504   21 504.0000
 //     5001   1/8,  25 ms       2.1504   10 754.1504
 //   10 000   1/8,  50 ms       1.0752   10 752.0000
@@ -95,10 +99,12 @@ struct Row {
 //       15   2,   800 ms       0.0042        0.0630
 //       14   2,   800 ms       0.0042        0.0588
 //
-// The correction, for the nine at gains 1/8 and 1/4: its four terms, and the
-// lux, which is their sum.
+// The correction, for the eleven at gains 1/8 and 1/4: its four terms, and
+// the lux, which is their sum.
 //
 //             x       x^4 term       x^3 term     x^2 term       x term           lux
+//   21 856.6656   137 234.3869   -98 068.2224  38 927.9447  21 906.9359  100 001.0451
+//   21 854.5152   137 180.3868   -98 039.2795  38 920.2851  21 904.7806   99 966.1730
 //   21 504.0000   128 589.1486   -93 397.3027  37 681.8452  21 553.4592   94 427.1503
 //   10 754.1504      8043.2532   -11 681.6690    9424.2299  10 778.8849   16 564.6990
 //   10 752.0000      8036.8218   -11 674.6628    9420.4613  10 776.7296   16 559.3499
@@ -113,6 +119,8 @@ struct Row {
 // x as it stands.
 //
 //   counts   gain and time           lux   log2(lux)   + 5.25
+//   10 164   1/8,  25 ms    100 001.0451     too bright: over 100 000 lx
+//   10 163   1/8,  25 ms     99 966.1730     16.6092  21.8592
 //   10 000   1/8,  25 ms     94 427.1503     16.5269  21.7769
 //     5001   1/8,  25 ms     16 564.6990     14.0158  19.2658
 //   10 000   1/8,  50 ms     16 559.3499     14.0154  19.2654
@@ -138,6 +146,13 @@ struct Row {
 // to read (docs/spec-v1.md, "Low-light floor"). The calibration does not come
 // into it, so no row here has a light too dark with a calibration figure.
 //
+// The top is on the light: more than 100 000 lx is too bright to read, which
+// is as far as Vishay measured the sensor and fitted the correction ([AN]
+// page 10, Fig. 8 and Fig. 9; docs/spec-v1.md, "The top of the range"). The
+// calibration does not come into that either. The two rows at it were added
+// when it became the top: until then every count at 25 ms short of 65 535
+// was read, and nothing below it has moved.
+//
 // With calibration other than zero the figure is added: 17.9784 + 5.0 =
 // 22.9784, 12.6052 + 0.8 = 13.4052 and 1.2615 - 5.0 = -3.7385.
 
@@ -146,10 +161,12 @@ struct Row {
 // 100 counts or fewer go to a more sensitive setting, where they are twice as
 // many or four times, and more than 10 000 go to a shorter time, where they
 // are half ([AN] page 21, Fig. 23). Two ends are not changes. At 25 ms the
-// counts have no most, and 10 000 stand for the bright end. At gain 2 and
-// 800 ms the fewest are the floor's.
+// most counts are the top's, and at gain 2 and 800 ms the fewest are the
+// floor's.
 const Row kReadings[] = {
-    {10000, kEighth25,    0.0f, 21.7769f},  // as bright as the correction is taken: 2.1 stops of it
+    {10164, kEighth25,    0.0f, kTooMuch},  // a count over the top
+    {10163, kEighth25,    0.0f, 21.8592f},  // the top: the most counts that are read
+    {10000, kEighth25,    0.0f, 21.7769f},  // the most at any other time: 2.1 stops of correction
     { 5001, kEighth25,    0.0f, 19.2658f},  // above the change at EV 19.3
     {10000, kEighth50,    0.0f, 19.2654f},  // and below it
     { 5001, kEighth50,    0.0f, 17.9788f},  // above the change at EV 18.0
@@ -239,6 +256,14 @@ void test_no_reading_of_a_calibrated_meter_has_moved(void) {
                                moved(row, "the light was too dark to read, and now it is read"));
       continue;
     }
+    bool tooBright = reading.reading().kind() == Reading::Kind::TooBright;
+    if (row.ev == kTooMuch) {
+      TEST_ASSERT_TRUE_MESSAGE(tooBright,
+                               moved(row, "the light was too bright to read, and now it is read"));
+      continue;
+    }
+    TEST_ASSERT_FALSE_MESSAGE(tooBright,
+                              moved(row, "the light was read, and now it is too bright"));
     TEST_ASSERT_FALSE_MESSAGE(tooDark(reading.lux()),
                               moved(row, "the light was read, and now it is too dark"));
     TEST_ASSERT_FLOAT_WITHIN_MESSAGE(kNearEnough, row.ev,

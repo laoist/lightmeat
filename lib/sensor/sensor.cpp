@@ -81,8 +81,8 @@ float luxByTable(uint16_t counts, Sensitivity sensitivity) {
 // the light: "Lux calc." of the flow chart ([AN] page 21, Fig. 23; page 5; and
 // Fig. 9 on page 10, which fits it). x is the lux by the table. The note says
 // the sensor is straight to about 1000 lx and the formula takes it to about
-// 100 000 (pages 8 and 10). At 100 lx it adds 1 % to the light, and less
-// below.
+// 100 000 (pages 8 and 10), which is as far as any reading uses it:
+// kMostFittedLux, below. At 100 lx it adds 1 % to the light, and less below.
 float brightCorrected(float x) {
   return (((6.0135e-13f * x - 9.3924e-9f) * x + 8.1488e-5f) * x + 1.0023f) * x;
 }
@@ -106,15 +106,34 @@ const uint16_t kTooManyCounts = 10000;
 // sensor becomes non-linear" ([AN] page 5).
 const float kMostLuxAtHighGain = 100.0f;
 
+// The most light the meter reads: where Vishay's measurements of the sensor
+// against an optometer end, and with them the fit of its correction. This is
+// the light itself, the formula's answer, and not the lux by the table. Fig. 8
+// plots the sensor "up to 100 klx" on the optometer, where its last point is
+// about 22 000 lx by the table; Fig. 9 fits the formula to those points and
+// stops at that one; and with it the sensor "shows good linear results up to
+// high lux values even up to around 100 klux" ([AN] page 10). Past it the
+// formula is a curve with nothing measured under it: all the counts at gain
+// 1/8 and 25 ms would come out as 213 million lx.
+//
+// It is a lux and not a number of counts, as the floor is, because what ends
+// here is a range of light that was measured, whatever the setting: 100 000 lx
+// are 21 857 lx by the table, which is 10 163 counts at gain 1/8 and 25 ms and
+// 20 327 at gain 1/4. By the rule a reading ends on so many at no other
+// setting. Held, gain 1/8 counts as much at 50 and 100 ms and gain 1/4 at
+// 50 ms, and it is too bright there too.
+//
+// The data sheet's "Detectable maximum illuminance" of 140 000 lx at gain 1/8
+// and 25 ms ([DS] page 2) is not followed. It is all the counts by the table,
+// 65 535 x 2.1504, with no correction, and by Fig. 8 a sensor in 100 000 lx
+// counts under a sixth of them.
+const float kMostFittedLux = 100000.0f;
+
 // A steady light is read in seven counts at most: the four gains, and then
 // the three longer times. A light that changes once while it is read takes
 // twice that at most. One that never steadies is not waited for beyond it.
 const int kMostCountsTaken = 14;
 
-// The least sensitive setting there is, where a full sensor has nowhere to
-// go: "Detectable maximum illuminance", "with ALS_GAIN = x 1/8, ALS_IT =
-// 25 ms" ([DS] page 2).
-const Sensitivity kLeastSensitive = {Gain::Eighth, IntegrationTime::Ms25};
 }  // namespace
 
 bool operator==(Sensitivity one, Sensitivity other) {
@@ -172,13 +191,12 @@ std::array<SensorWrite, 3> writesToSet(Sensitivity sensitivity) {
            {kSensitivityCommand, word}}};
 }
 
-// The most light a reading can be: a count short of full at the least
-// sensitive setting. It is the formula's figure, far past the 100 000 lx the
-// note takes the formula to ([AN] page 10), and is the top only because no
-// count there is turned away but the full one.
+// The one gate: every light there is comes through here, the rule's own and
+// one from outside it. Its two ends are the floor, and the most light the
+// correction is fitted for.
 std::optional<Reading> Reading::light(float lux) {
   // Not a number is neither, and is no light.
-  if (!(lux <= luxFor(kFullCounts - 1, kLeastSensitive)) || ::tooDark(lux)) return std::nullopt;
+  if (!(lux <= kMostFittedLux) || ::tooDark(lux)) return std::nullopt;
   return Reading(Kind::Light, lux);
 }
 
@@ -199,14 +217,16 @@ std::optional<Sensitivity> SensorReading::goesTo(uint16_t counts) const {
   // 27 lx. So the light has changed since the reading began, and it begins
   // again. A full sensor at either gain is 275 lx or more, and does too.
   if (!lowGain(gain) && luxByTable(counts, sensitivity_) > kMostLuxAtHighGain) return kStart;
-  // A shorter time, a step at a time to 25 ms. There the counts are in range
-  // however many, short of full.
+  // A shorter time, a step at a time to 25 ms. There the reading ends however
+  // many the counts: in range up to the most light that is read, and too
+  // bright past it. That holds at gain 1/4 too, which only a light that
+  // changes has there: gain 1/8 would count the same light. Too many counts
+  // at 100 or 50 ms are not called too bright, whatever lux the sums would
+  // make of them: the chart makes its lux of a bright light at 25 ms, and so
+  // the rule goes there to say.
   if (counts > kTooManyCounts && time != IntegrationTime::Ms25) {
     return Sensitivity{gain, next(time, -1)};
   }
-  // A full sensor is no reading while anything is less sensitive, and at
-  // 25 ms that is gain 1/8. Only a light that changes has gain 1/4 there.
-  if (counts == kFullCounts && !(sensitivity_ == kLeastSensitive)) return kLeastSensitive;
   return std::nullopt;
 }
 
@@ -226,12 +246,15 @@ bool SensorReading::take(uint16_t counts) {
       return false;
     }
   }
-  // The two ends, and between them a light. A full sensor is here only at the
-  // least sensitive setting, or held.
+  // A light, where the one gate says these counts make one, and otherwise one
+  // of the two ends. Too bright is counts that make more light than the
+  // correction is fitted for, which by the rule only 25 ms at gain 1/8 or 1/4
+  // can count, and a full sensor, whose light is what its counts make or more.
   float lux = luxFor(counts, sensitivity_);
-  reading_ = counts == kFullCounts ? Reading::tooBright()
-             : tooDark(lux)        ? Reading::tooDark()
-                                   : Reading(Reading::Kind::Light, lux);
+  std::optional<Reading> light = Reading::light(lux);
+  reading_ = light && counts != kFullCounts ? *light
+             : tooDark(lux)                 ? Reading::tooDark()
+                                            : Reading::tooBright();
   return true;
 }
 

@@ -81,11 +81,12 @@ function createDriver(sim, startMs) {
     // Sets the scene in front of the sensor, as an EV.
     scene: setScene,
 
-    // Floods the sensor: more light than it can count at any sensitivity,
-    // which is the one light the meter calls too bright. No scene comes near
-    // it. The page's sensor is a stand-in that counts by the meter's own sums
-    // run backwards (lib/sensor), and those fill it at its least sensitive
-    // setting from about EV 33. This is well past that, and setScene undoes it.
+    // Floods the sensor: more light than it can count at any sensitivity.
+    // The meter calls a light too bright from EV 21.9, which no scene comes
+    // near, and a full sensor is far past that. The page's sensor is a
+    // stand-in that counts by the meter's own sums run backwards (lib/sensor),
+    // and those fill it at its least sensitive setting from about EV 33. This
+    // is well past that, and setScene undoes it.
     flood() { setScene(40); },
 
     // One press of a control, which is let go by itself. A click is a press

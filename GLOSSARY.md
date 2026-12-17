@@ -67,7 +67,7 @@ What became of a reading whose light is under the floor: fewer than 15 counts at
 _Avoid_: Underexposed, out of range
 
 **Too bright**:
-What became of a reading that found the sensor full at its least sensitive setting. The light is that much or more, by an amount nobody knows, so no exposure is made of it.
+What became of a reading whose light is more than 100 000 lux on the sensor, which is as far as the sensor's maker measured it and fitted the correction for bright light, or whose sensor was full. Past there the formula's figure has nothing measured under it, so no exposure is made of it. At the sensor's least sensitive setting it begins at 10 164 counts, well short of full.
 _Avoid_: Overexposed, saturated, clipped, out of range
 
 **Unsteady**:
@@ -75,11 +75,11 @@ What became of a reading whose light kept changing until its fourteen tries ran 
 _Avoid_: Unstable, timeout, no lock
 
 **Full**:
-A sensor that counts all its 16 bits hold, 65 535. A full count is never turned into a light, at any sensitivity.
+A sensor that counts all its 16 bits hold, 65 535. The light is then that much or more, by an amount nobody knows, so a full count is never turned into a light, at any sensitivity. "Too bright" begins long before the sensor is full.
 _Avoid_: Saturated, clipped, overflowed, maxed out
 
 **In range**:
-Counts that are a light the meter stands behind, at the sensitivity they were taken at: more than 100, or at the most sensitive setting 15 or more; no more than 10 000, or at 25 ms any short of full; and at gain 1 or 2 no more than 100 lux.
+Counts that are a light the meter stands behind, at the sensitivity they were taken at: more than 100, or at the most sensitive setting 15 or more; no more than 10 000, or at 25 ms as many as make no more than 100 000 lux; and at gain 1 or 2 no more than 100 lux.
 _Avoid_: Valid, good, usable
 
 **Counts**:
@@ -107,7 +107,7 @@ The sensor's second channel, which answers a wider range of colours than the one
 _Avoid_: Clear channel, infrared channel, broadband
 
 **Held sensitivity**:
-The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there, and a full sensor is said to be too bright, for that sensitivity. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
+The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there. Counts that make more than 100 000 lux are said to be too bright, as they are by the rule, and so is a full sensor, for that sensitivity. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
 _Avoid_: Manual mode, fixed range, locked gain (the lock is a camera's)
 
 **EV**:

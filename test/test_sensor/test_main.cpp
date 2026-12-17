@@ -341,6 +341,32 @@ void test_held_a_full_sensor_is_too_bright_and_a_light_under_the_floor_is_too_da
   assertIs(Reading::Kind::TooDark, darkAtAnother.reading().kind());
 }
 
+// Held, the most light holds too: the diagnostics screen shows no lux that
+// the correction is not fitted for. At gain 1/8 and 25 ms 10 163 counts are
+// 99 966.17 lx, and 10 164 are too bright, with their counts still said. Held
+// at gain 1/4 and 25 ms, which no steady reading ends at but the rule can
+// pass through, it is 20 327 counts, 99 983.61 lx, and 20 328. Both sums are
+// worked further down, where the rule is held to the same counts.
+void test_held_counts_that_make_more_light_than_the_correction_is_fitted_for_are_too_bright(void) {
+  SensorReading most(kEighth25);
+  TEST_ASSERT_TRUE(most.take(10163));
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99966.17f, luxOf(most.reading()));
+
+  SensorReading past(kEighth25);
+  TEST_ASSERT_TRUE(past.take(10164));
+  assertIs(Reading::Kind::TooBright, past.reading().kind());
+  TEST_ASSERT_FALSE(past.reading().lux().has_value());
+  TEST_ASSERT_EQUAL_UINT16(10164, past.counts());
+
+  const Sensitivity kQuarter25 = {Gain::Quarter, IntegrationTime::Ms25};
+  SensorReading mostAtAQuarter(kQuarter25);
+  mostAtAQuarter.take(20327);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99983.61f, luxOf(mostAtAQuarter.reading()));
+  SensorReading pastAtAQuarter(kQuarter25);
+  pastAtAQuarter.take(20328);
+  assertIs(Reading::Kind::TooBright, pastAtAQuarter.reading().kind());
+}
+
 // A reading says the counts it ended on, for the diagnostics screen: held,
 // the only ones, and by the rule the last. 40 lx by the table is 74 counts at
 // gain 1/8 and 149 at gain 1/4 (worked above).
@@ -549,17 +575,55 @@ void test_10_000_counts_are_a_reading_and_10_001_are_too_many(void) {
   assertSetTo({kEighth100, kEighth50}, take(Counts{{10001, 5000}}));
 }
 
-// At 25 ms there is nothing shorter, so the reading ends there however many
-// the counts (Fig. 23: "IT = -2?" yes, "Calculation of Lux_calc"). 30 000 lx
-// by the table is 30 000 / 2.1504 = 13 951 counts: 30 000.23 lx by the table,
-// and with the correction 487 108.46 - 253 600.64 + 73 340.33 + 30 069.23 =
-// 336 917.4. That is the formula's answer and more light than there is: the
-// note takes the formula to about 100 000 lx ([AN] page 10), and behind the
-// meter's tube only a lamp or the sun itself comes near it.
-void test_at_25_ms_the_reading_ends_however_many_the_counts(void) {
+// At 25 ms there is nothing shorter, so the reading ends there on counts that
+// would be too many at any other time (Fig. 23: "IT = -2?" yes, "Calculation
+// of Lux_calc"). 10 001 counts are 10 001 x 2.1504 = 21 506.1504 lx by the
+// table, and with the correction 128 640.5920 - 93 425.3247 + 37 689.3820 +
+// 21 555.6145 = 94 460.26.
+void test_at_25_ms_the_reading_ends_on_more_than_10_000_counts(void) {
+  Taken taken = take(Counts{{20000, 20000, 10001}});
+  assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
+  assertIs(Reading::Kind::Light, taken.kind);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 94460.26f, taken.lux);
+}
+
+// The most light that is read is the 100 000 lx Vishay measured its sensor to
+// and fitted its correction to ([AN] page 10: Fig. 8, Fig. 9 and the words
+// under it). That is the light itself, and at the least sensitive setting it
+// falls between two counts:
+//
+//   counts             x       x^4 term      x^3 term     x^2 term       x term           lux
+//   10 163   21 854.5152   137 180.3868  -98 039.2795  38 920.2851  21 904.7806   99 966.1730
+//   10 164   21 856.6656   137 234.3869  -98 068.2224  38 927.9447  21 906.9359  100 001.0451
+//
+// So 10 163 counts there are a light, the most a steady light gives, and
+// 10 164 are too bright: no lux is made of them, though the sensor is under a
+// sixth full. The chart would make a lux of any counts there, and puts a
+// question beside it: "Ambient light really >= 200 klx?" (Fig. 23).
+void test_at_the_least_sensitive_setting_10_163_counts_are_a_light_and_10_164_are_too_bright(void) {
+  Taken taken = take(Counts{{20000, 20000, 10163}});
+  assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
+  assertIs(Reading::Kind::Light, taken.kind);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99966.17f, taken.lux);
+
+  taken = take(Counts{{20000, 20000, 10164}});
+  assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
+  assertIs(Reading::Kind::TooBright, taken.kind);
+  TEST_ASSERT_TRUE(std::isnan(taken.lux));
+}
+
+// And so is everything past it, a steady light among them. 30 000 lx by the
+// table is 30 000 / 2.1504 = 13 951 counts there, which the formula would make
+// 336 917 lx, and 65 534 counts, a count short of full, 212 649 133 lx: both
+// were read as lights while only a full sensor was too bright.
+void test_past_what_the_correction_is_fitted_for_no_counts_are_a_light(void) {
   Taken taken = take(SteadyLight{30000.0f});
   assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
-  TEST_ASSERT_FLOAT_WITHIN(40.0f, 336917.4f, taken.lux);
+  assertIs(Reading::Kind::TooBright, taken.kind);
+
+  taken = take(Counts{{65535, 65535, 65534}});
+  assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
+  assertIs(Reading::Kind::TooBright, taken.kind);
 }
 
 // A sensor with more light than its 16 bits can count gives 65 535 at every
@@ -570,45 +634,47 @@ void test_at_25_ms_the_reading_ends_however_many_the_counts(void) {
 // that bright, and there, at gain 1/8, nothing is less sensitive: the reading
 // is too bright, and no lux is made of it. That is 65 535 x 2.1504 = 140 926 lx
 // by the table, the data sheet's "Detectable maximum illuminance" of
-// 140 000 lx ([DS] page 2).
+// 140 000 lx ([DS] page 2), and six times the counts at which the reading is
+// too bright already (above).
 void test_a_sensor_that_is_full_at_the_least_sensitive_setting_is_too_bright(void) {
   Taken taken = take(Counts{{65535}});
   assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
   assertIs(Reading::Kind::TooBright, taken.kind);
 }
 
-// A count short of full there is still a reading, as the chart has it. 65 534
-// x 2.1504 = 140 924.3 lx by the table, and the correction's four terms are
-// 237 176 157 - 26 286 597 + 1 618 324 + 141 248 = 212 649 133. That is the
-// formula's answer, far past the 100 000 lx the note takes it to ([AN] page
-// 10), and is the most light a reading can be.
-void test_a_count_short_of_full_at_the_least_sensitive_setting_is_still_a_light(void) {
-  Taken taken = take(Counts{{65535, 65535, 65534}});
-  assertSetTo({kEighth100, kEighth50, kEighth25}, taken);
-  assertIs(Reading::Kind::Light, taken.kind);
-  TEST_ASSERT_FLOAT_WITHIN(30000.0f, 212649133.0f, taken.lux);
-}
-
-// A full sensor is no reading at any other setting: the rule goes to a less
-// sensitive one. At gain 1/8 or 1/4 that is a shorter time, as for any counts
-// over 10 000. At gain 1 or 2 a full sensor is 275 lx or more by the table,
-// over the 100 lx those gains are kept to, so the reading starts again at the
-// least gain, as below. That leaves gain 1/4 at 25 ms, which only a light that
-// changes gets to: nothing is shorter, so it goes to gain 1/8 there.
+// A full sensor is no reading at a setting that has a less sensitive one to
+// go to. At gain 1/8 or 1/4 that is a shorter time, as for any counts over
+// 10 000. At gain 1 or 2 a full sensor is 275 lx or more by the table, over
+// the 100 lx those gains are kept to, so the reading starts again at the least
+// gain, as below.
 //
-// Here the light is dim at first and then floods the sensor. At gain 1/8 and
-// 25 ms it counts 30 000: 30 000 x 2.1504 = 64 512 lx by the table, and with
-// the correction 10 415 721 - 2 521 727 + 339 137 + 64 660 = 8 297 791.
-void test_a_full_sensor_at_gain_a_quarter_and_25_ms_goes_to_gain_an_eighth(void) {
-  Taken taken = take(Counts{{50, 65535, 65535, 65535, 30000}});
-  assertSetTo({kEighth100, kQuarter100, Sensitivity{Gain::Quarter, IntegrationTime::Ms50},
-               Sensitivity{Gain::Quarter, IntegrationTime::Ms25}, kEighth25},
-              taken);
+// That leaves gain 1/4 at 25 ms, which only a light that changes gets to.
+// The most light is the same light there, and a count is half as much, so it
+// falls between twice the counts:
+//
+//   counts             x       x^4 term      x^3 term     x^2 term       x term           lux
+//   20 327   21 855.5904   137 207.3848  -98 053.7502  38 924.1148  21 905.8583   99 983.6077
+//   20 328   21 856.6656   137 234.3869  -98 068.2224  38 927.9447  21 906.9359  100 001.0451
+//
+// Past it the reading is too bright there and then. Gain 1/8 is not tried: it
+// would count the same light, which is past the most at any setting. A full
+// sensor there is 65 535 x 1.0752 = 70 463 lx by the table or more, three
+// times past it, and is too bright as well.
+//
+// Here the light is dim at first and then floods the sensor.
+void test_at_gain_a_quarter_and_25_ms_20_327_counts_are_a_light_and_more_are_too_bright(void) {
+  const Sensitivity kQuarter50 = {Gain::Quarter, IntegrationTime::Ms50};
+  const Sensitivity kQuarter25 = {Gain::Quarter, IntegrationTime::Ms25};
+  Taken taken = take(Counts{{50, 65535, 65535, 20327}});
+  assertSetTo({kEighth100, kQuarter100, kQuarter50, kQuarter25}, taken);
   assertIs(Reading::Kind::Light, taken.kind);
-  TEST_ASSERT_FLOAT_WITHIN(1000.0f, 8297791.0f, taken.lux);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99983.61f, taken.lux);
 
-  // And full there too, it is too bright.
-  assertIs(Reading::Kind::TooBright, take(Counts{{50, 65535}}).kind);
+  for (uint16_t tooMany : {20328, 65535}) {
+    taken = take(Counts{{50, 65535, 65535, tooMany}});
+    assertSetTo({kEighth100, kQuarter100, kQuarter50, kQuarter25}, taken);
+    assertIs(Reading::Kind::TooBright, taken.kind);
+  }
 }
 
 // At gain 2 and 100 ms a full sensor is 65 535 x 0.0336 = 2202 lx by the
@@ -759,27 +825,27 @@ void test_the_fourteenth_counts_at_gain_2_are_a_light_up_to_100_lux(void) {
   assertIs(Reading::Kind::Unsteady, take(fourteenthAtTwo(2977)).kind);
 }
 
-// At 25 ms nothing is shorter, so the counts are in range however many, short
-// of full. At gain 1/4 there, which only a light that changes gets to, 10 001
-// counts are a light, and so are 65 534: 65 534 x 1.0752 = 70 462.16 lx by
-// the table, and with the correction 14 823 510 - 3 285 825 + 404 581 +
-// 70 624 = 12 012 890. A full sensor there is no reading, and the rule would
-// go on to gain 1/8: at the fourteenth counts it cannot, and the reading is
-// unsteady. The same ten counts as above, then 50 at gain 1/8, 20 000 at gain
-// 1/4 and 100 ms, 20 000 at 50 ms, and the fourteenth at 25 ms.
-void test_the_fourteenth_counts_at_gain_a_quarter_and_25_ms_are_a_light_short_of_full(void) {
+// At 25 ms nothing is shorter, so more than 10 000 counts are in range, up to
+// the most light that is read. At gain 1/4 there, which only a light that
+// changes gets to, 10 001 counts are a light, and so are 20 327, of
+// 99 983.61 lx (worked above). 20 328 and a full sensor are too bright, at
+// the fourteenth counts as at any: nothing is further on from them, so they
+// are not unsteady. The same ten counts as above, then 50 at gain 1/8, 20 000
+// at gain 1/4 and 100 ms, 20 000 at 50 ms, and the fourteenth at 25 ms.
+void test_the_fourteenth_counts_at_gain_a_quarter_and_25_ms_are_a_light_or_too_bright(void) {
   const Sensitivity kQuarter25 = {Gain::Quarter, IntegrationTime::Ms25};
   auto fourteenthAtQuarter25 = [](uint16_t fourteenth) {
     return Counts{{50, 50, 3000, 50, 50, 3000, 50, 50, 50, 5000, 50, 20000, 20000, fourteenth}};
   };
-  Taken taken = take(fourteenthAtQuarter25(65534));
+  Taken taken = take(fourteenthAtQuarter25(20327));
   TEST_ASSERT_EQUAL(14, taken.at.size());
   TEST_ASSERT_TRUE(kQuarter25 == taken.at.back());
   assertIs(Reading::Kind::Light, taken.kind);
-  TEST_ASSERT_FLOAT_WITHIN(2000.0f, 12012890.0f, taken.lux);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99983.61f, taken.lux);
 
   assertIs(Reading::Kind::Light, take(fourteenthAtQuarter25(10001)).kind);
-  assertIs(Reading::Kind::Unsteady, take(fourteenthAtQuarter25(65535)).kind);
+  assertIs(Reading::Kind::TooBright, take(fourteenthAtQuarter25(20328)).kind);
+  assertIs(Reading::Kind::TooBright, take(fourteenthAtQuarter25(65535)).kind);
 }
 
 // The two ends end a reading whatever the try, since nothing is further on
@@ -811,8 +877,8 @@ void test_the_fourteenth_counts_at_the_most_sensitive_setting_are_too_dark_or_a_
 
 // The bright end. Two rounds of four and one of three, eleven counts, and
 // then the sensor is flooded: 20 000 counts at gain 1/8 and 100 ms, 20 000 at
-// 50 ms, and the fourteenth at 25 ms. Full, it is too bright. A count short,
-// it is a light, of the 212 649 133 lx worked above.
+// 50 ms, and the fourteenth at 25 ms. Full, or 10 164 counts, it is too
+// bright. With 10 163 it is a light, of the 99 966.17 lx worked above.
 void test_the_fourteenth_counts_at_the_least_sensitive_setting_are_too_bright_or_a_light(void) {
   auto fourteenthAtEighth25 = [](uint16_t fourteenth) {
     return Counts{{50, 50, 50, 5000, 50, 50, 50, 5000, 50, 50, 3000, 20000, 20000, fourteenth}};
@@ -821,10 +887,11 @@ void test_the_fourteenth_counts_at_the_least_sensitive_setting_are_too_bright_or
   TEST_ASSERT_EQUAL(14, taken.at.size());
   TEST_ASSERT_TRUE(kEighth25 == taken.at.back());
   assertIs(Reading::Kind::TooBright, taken.kind);
+  assertIs(Reading::Kind::TooBright, take(fourteenthAtEighth25(10164)).kind);
 
-  taken = take(fourteenthAtEighth25(65534));
+  taken = take(fourteenthAtEighth25(10163));
   assertIs(Reading::Kind::Light, taken.kind);
-  TEST_ASSERT_FLOAT_WITHIN(30000.0f, 212649133.0f, taken.lux);
+  TEST_ASSERT_FLOAT_WITHIN(0.1f, 99966.17f, taken.lux);
 }
 
 // What became of a reading is one of five, and only a light has a lux. The
@@ -845,20 +912,21 @@ void test_only_a_light_has_a_lux_and_no_answer_is_none_of_the_other_four(void) {
 
 // A light that did not come straight from the rule, as a test's own, is a
 // reading only where the rule could have given it: from the floor's 0.063 lx
-// (15 x 0.0042) to the 212 649 133 lx that a count short of full makes at the
-// least sensitive setting (worked above). Anything else is no reading at all:
-// 0.0588 lx is 14 counts. A full sensor there would be 65 535 x 2.1504 =
-// 140 926.5 lx by the table and 237 190 634 - 26 287 800 + 1 618 374 +
-// 141 251 = 212 662 458 with the correction, so 212 656 000 lx is between the
-// two: more than any reading gives, and no reading.
+// (15 x 0.0042) to the 100 000 lx Vishay measured its sensor to and fitted its
+// correction to ([AN] page 10: Fig. 8, "up to 100 klx", Fig. 9, and "good
+// linear results up to high lux values even up to around 100 klux"). Anything
+// else is no reading at all: 0.0588 lx is 14 counts, and 100 001 lx is past
+// what the correction is fitted for. So is the 212 649 133 lx the formula made
+// of a count short of full at the least sensitive setting, which was the most
+// a reading could be while every count short of full was read.
 void test_a_light_from_outside_the_rule_is_a_reading_only_where_the_rule_could_have_given_it(void) {
   TEST_ASSERT_TRUE(Reading::light(862.0f).has_value());
   TEST_ASSERT_EQUAL_FLOAT(862.0f, luxOf(*Reading::light(862.0f)));
   TEST_ASSERT_TRUE(Reading::light(0.0631f).has_value());
   TEST_ASSERT_FALSE(Reading::light(0.0588f).has_value());
-  TEST_ASSERT_TRUE(Reading::light(212.64e6f).has_value());
-  TEST_ASSERT_FALSE(Reading::light(212.656e6f).has_value());
-  TEST_ASSERT_FALSE(Reading::light(213.0e6f).has_value());
+  TEST_ASSERT_TRUE(Reading::light(100000.0f).has_value());
+  TEST_ASSERT_FALSE(Reading::light(100001.0f).has_value());
+  TEST_ASSERT_FALSE(Reading::light(212.64e6f).has_value());
   TEST_ASSERT_FALSE(Reading::light(0.0f).has_value());
   TEST_ASSERT_FALSE(Reading::light(-5.0f).has_value());
   TEST_ASSERT_FALSE(Reading::light(NAN).has_value());
@@ -927,6 +995,7 @@ int main(void) {
   RUN_TEST(test_a_steady_reading_ends_at_one_of_nine_sensitivities);
   RUN_TEST(test_held_at_one_sensitivity_the_first_counts_are_the_reading_whatever_they_are);
   RUN_TEST(test_held_a_full_sensor_is_too_bright_and_a_light_under_the_floor_is_too_dark);
+  RUN_TEST(test_held_counts_that_make_more_light_than_the_correction_is_fitted_for_are_too_bright);
   RUN_TEST(test_a_reading_says_the_counts_it_ended_on);
   RUN_TEST(test_each_integration_time_says_its_milliseconds);
   RUN_TEST(test_the_sensor_is_rested_after_a_change_for_its_start_and_1_3_integration_times);
@@ -942,10 +1011,11 @@ int main(void) {
   RUN_TEST(test_with_more_than_10_000_counts_the_integration_time_comes_down_to_50_ms);
   RUN_TEST(test_still_too_many_the_integration_time_comes_down_to_25_ms);
   RUN_TEST(test_10_000_counts_are_a_reading_and_10_001_are_too_many);
-  RUN_TEST(test_at_25_ms_the_reading_ends_however_many_the_counts);
+  RUN_TEST(test_at_25_ms_the_reading_ends_on_more_than_10_000_counts);
+  RUN_TEST(test_at_the_least_sensitive_setting_10_163_counts_are_a_light_and_10_164_are_too_bright);
+  RUN_TEST(test_past_what_the_correction_is_fitted_for_no_counts_are_a_light);
   RUN_TEST(test_a_sensor_that_is_full_at_the_least_sensitive_setting_is_too_bright);
-  RUN_TEST(test_a_count_short_of_full_at_the_least_sensitive_setting_is_still_a_light);
-  RUN_TEST(test_a_full_sensor_at_gain_a_quarter_and_25_ms_goes_to_gain_an_eighth);
+  RUN_TEST(test_at_gain_a_quarter_and_25_ms_20_327_counts_are_a_light_and_more_are_too_bright);
   RUN_TEST(test_a_full_sensor_at_gain_2_starts_the_reading_again);
   RUN_TEST(test_more_than_100_lux_at_gain_1_starts_the_reading_again);
   RUN_TEST(test_more_than_100_lux_at_gain_2_starts_the_reading_again);
@@ -955,7 +1025,7 @@ int main(void) {
   RUN_TEST(test_the_fourteenth_counts_are_a_light_only_in_range_at_their_own_sensitivity);
   RUN_TEST(test_the_fourteenth_counts_at_gain_1_are_a_light_up_to_100_lux);
   RUN_TEST(test_the_fourteenth_counts_at_gain_2_are_a_light_up_to_100_lux);
-  RUN_TEST(test_the_fourteenth_counts_at_gain_a_quarter_and_25_ms_are_a_light_short_of_full);
+  RUN_TEST(test_the_fourteenth_counts_at_gain_a_quarter_and_25_ms_are_a_light_or_too_bright);
   RUN_TEST(test_the_fourteenth_counts_at_the_most_sensitive_setting_are_too_dark_or_a_light);
   RUN_TEST(test_the_fourteenth_counts_at_the_least_sensitive_setting_are_too_bright_or_a_light);
   RUN_TEST(test_only_a_light_has_a_lux_and_no_answer_is_none_of_the_other_four);

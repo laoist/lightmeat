@@ -400,14 +400,14 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
 // line says each of the five things that can have woken the meter, and what
 // takes their place when the meter's last store failed.
 //
-// The top line says each thing it can. Its longest is the most lux that is
-// written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
-// EV 5.25, so with the most calibration, +5, it is EV 30.2. The least light
-// that is not too dark is 0.063 lux (test_sensor): 0.07 lux is 2^-3.84 lux,
-// which with the least calibration, -5, is EV -3.6. 12 counts at the most
-// sensitive setting are 0.05 lux, which is too dark. A full sensor and an
-// unsteady light have "--" for the lux, beside their words: "too bright" is
-// the longest of them.
+// The top line says each thing it can. Its longest is the most light that is
+// read, the only one of six digits, beside an EV: 100 000 lux (test_sensor) is
+// 2^16.61 lux, and a lux is EV 5.25, so with the most calibration, +5, it is
+// EV 26.9. The least light that is not too dark is 0.063 lux (test_sensor):
+// 0.07 lux is 2^-3.84 lux, which with the least calibration, -5, is EV -3.6.
+// 12 counts at the most sensitive setting are 0.05 lux, which is too dark. A
+// full sensor and an unsteady light have "--" for the lux, beside their
+// words: "too bright" is the longest of them.
 //
 // Nothing on it is highlighted, so no column is lit from the top of a row to
 // its bottom, as the edges are beside a highlighted row.
@@ -443,10 +443,10 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_EQUAL(0, litInColumn(127));
 
   meter.calibrationStops = 5.0f;
-  meter.diagnostics.seeLight(figuresOf(999999.0f), 0);
+  meter.diagnostics.seeLight(figuresOf(100000.0f), 0);
   text = screenText(meter);
-  TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 26.9", text.topRight.c_str());
   bool fits = drawScreen(&display, text);
   show("the diagnostics screen, at its longest");
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
@@ -492,10 +492,12 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
 
 // The sensor's page of the diagnostics screen, with each of its lines at the
 // longest it can be. The top line is the first page's, at its longest: the
-// most lux that is written, and with the most calibration EV 30.2 (worked
+// most light that is read, and with the most calibration EV 26.9 (worked
 // above). The white channel counts the most its 16 bits hold, 65 535, and the
 // other a count short of that, 65 534, since a full sensor is no light: full,
-// it is drawn too, with "too bright" at the top. The last
+// it is drawn too, with "too bright" at the top. No sensitivity makes that
+// light of those counts: each line is at its longest, and they are not one
+// reading. The last
 // line says how the sensor is read, with the sensitivity: by the rule, at
 // each sensitivity a reading can end at, and held at each. Those are walked
 // as lib/sensor lists them, so this follows the list. The longest are gains
@@ -516,7 +518,7 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
 
   // By the rule, ended at each sensitivity.
   for (Sensitivity sensitivity : kReadingSensitivities) {
-    meter.diagnostics.seeLight({lightOf(999999.0f), 65534, sensitivity, 65535}, 0);
+    meter.diagnostics.seeLight({lightOf(100000.0f), 65534, sensitivity, 65535}, 0);
     text = screenText(meter);
     TEST_ASSERT_EQUAL_STRING("By rule", text.rows[2].name.c_str());
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
@@ -528,13 +530,13 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
     text = screenText(meter);
     TEST_ASSERT_EQUAL_STRING("Held at", text.rows[2].name.c_str());
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());  // counts still to come
-    meter.diagnostics.seeLight({lightOf(999999.0f), 65534, sensitivity, 65535}, 0);
+    meter.diagnostics.seeLight({lightOf(100000.0f), 65534, sensitivity, 65535}, 0);
     text = screenText(meter);
     fits = drawScreen(&display, text);
     if (text.rows[2].value == "x1/8 100ms") {
       show("the sensor's page, at its longest");
-      TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
-      TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
+      TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
+      TEST_ASSERT_EQUAL_STRING("EV 26.9", text.topRight.c_str());
       TEST_ASSERT_EQUAL_STRING("65534", text.rows[0].value.c_str());
       TEST_ASSERT_EQUAL_STRING("65535", text.rows[1].value.c_str());
       TEST_ASSERT_EQUAL(0, litInColumn(0));

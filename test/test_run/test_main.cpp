@@ -517,6 +517,69 @@ void test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_h
   TEST_ASSERT_EQUAL(before + 3, parts.sensitivities.size());
 }
 
+// "Too bright" begins well short of a full sensor: at more than 100 000 lux,
+// which is as far as the sensor's maker measured it and fitted the correction
+// for bright light (docs/spec-v1.md, "The light from the sensor"). The whole
+// way, from a light on the fake sensor to the screen, at each side of that.
+//
+// 99 900 lux is 21 850.43 lux by the table, and at gain 1/8 and 25 ms that is
+// 10 161.1 counts. The sensor gives 10 161, which are 99 896.46 lux
+// (test_readings works the sum for 10 163) and EV 21.86. At f/16 and ISO 100
+// that wants 256 / 2^21.86 = 1/14 850 s, and the fastest speed is 1/8000: 0.9
+// stop short, which is 1 stop to the nearest third. 100 100 lux is 21 862.76
+// lux by the table and 10 166.8 counts. The sensor gives 10 167, a sixth of
+// what it can count, and the meter says "too bright".
+//
+// The diagnostics screen says the same of each, by the rule and with the
+// sensor held at that sensitivity, and still shows the counts.
+void test_a_light_is_read_up_to_100_000_lux_and_past_it_is_too_bright_though_the_sensor_is_not_full(
+    void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+
+  // Each reading is at three sensitivities, 100 ms, 50 and 25, and is over
+  // within a second of its press.
+  parts.lux = 99900.0f;
+  pressReadingButton(run);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_TRUE(kEighth25 == parts.sensitivities.back());
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/8000", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-1.0", parts.shown.leftover.c_str());
+
+  parts.lux = 100100.0f;
+  pressReadingButton(run);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_TRUE(kEighth25 == parts.sensitivities.back());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.leftover.c_str());
+
+  openDiagnostics(run);
+  click(run);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("10167", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/8 25ms", parts.shown.rows[2].value.c_str());
+  // Held at the least sensitive setting, a click on from the rule.
+  turn(run, 1);
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("Held at", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/8 25ms", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too bright", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("10167", parts.shown.rows[0].value.c_str());
+
+  parts.lux = 99900.0f;
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("99896 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 21.9", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("10161", parts.shown.rows[0].value.c_str());
+}
+
 // A light that never steadies is not waited for beyond its fourteenth counts,
 // and where those are no fair reading by themselves the reading is unsteady:
 // no result is made of the last counts, or of any average (test_sensor). The
@@ -2976,6 +3039,7 @@ int main(void) {
   RUN_TEST(test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds);
   RUN_TEST(test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried);
   RUN_TEST(test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_has_been_tried);
+  RUN_TEST(test_a_light_is_read_up_to_100_000_lux_and_past_it_is_too_bright_though_the_sensor_is_not_full);
   RUN_TEST(test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts);
   RUN_TEST(test_whatever_became_of_a_reading_the_meter_wakes_from_sleep_with_none);
   RUN_TEST(test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor);

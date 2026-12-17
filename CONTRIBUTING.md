@@ -237,12 +237,13 @@ must hold everywhere instead, since a fault between the chosen cases is a
 wrong exposure at some light nobody picked. A film's corrected time is never
 shorter than its metered time, more light never gives a longer time, a click
 on and a click back returns to the same marking, more counts from the sensor
-are never less light, no full sensor is ever read as a light, and whatever
-bytes the board's memory hands back, the meter that wakes is one its controls
-could have made, with no reading and with a calibration that is a figure of
-its scale or with none. Each goes through the whole range the meter can meet, in order and
-never by chance, so that a failure is the same on every run and names the
-value that failed: the film, the time, the counts, the byte.
+are never less light, no full sensor and nothing past 100 000 lux is ever
+read as a light, and whatever bytes the board's memory hands back, the meter
+that wakes is one its controls could have made, with no reading and with a
+calibration that is a figure of its scale or with none. Each goes through the
+whole range the meter can meet, in order and never by chance, so that a
+failure is the same on every run and names the value that failed: the film,
+the time, the counts, the byte.
 
 - **Nothing is named that the code can list.** Every built-in film is swept
   as `lib/films` has it, and a scale's markings are found by clicking along
@@ -379,9 +380,10 @@ knows that the sensor did not answer.
   dark": the type says. `tooDark`, the floor, is asked inside `lib/sensor`,
   by the rule and by `Reading::light`. `test/test_readings` asks it too, of
   `SensorReading::lux`, which is kept for that test.
-- **A light is made in two places**: by the rule, and by `Reading::light`,
-  for a test's, which gives none where no reading could have given that
-  light.
+- **A light is made in one place**, `Reading::light`: the rule's own goes
+  through it, and so does a test's. It gives none where no reading could have
+  given that light: under the floor, or past the 100 000 lux that the sensor
+  maker's correction for bright light is fitted for.
 - **A sixth way a reading can end** is a new `Kind`. The compiler then names
   each `switch` that has to say what it does with it: the words, the
   diagnostics screen's top line, and the sweep of the rule in

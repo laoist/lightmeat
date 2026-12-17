@@ -84,9 +84,9 @@ SENSOR_PAGE = MAIN_SCREEN + ["sensor 530", "settings", "to Diagnostics", "click"
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
 # EV 3.0 and 0.1 is EV 1.9. Under 0.063 lux, which is EV 1.3, the meter says
-# "too dark". 1e9 lux is more than the sensor counts at any sensitivity, so it
-# is full, and the meter says "too bright". "sensor unsteady" is a light that
-# never steadies.
+# "too dark". Over 100 000 lux, which is EV 21.9, it says "too bright": 1e9
+# lux is far over, and more than the sensor counts at any sensitivity. "sensor
+# unsteady" is a light that never steadies.
 #
 # Each picture: its file's name, what it is in a sentence, how many times
 # larger than life its dots are drawn, and its scenes, one for each screen in
@@ -144,7 +144,7 @@ PICTURES = [
         (MAIN_SCREEN + ["sensor 0.01", "read"],
          [("large", "Too dark to read", "The scene is darker than the sensor can read.")]),
         (MAIN_SCREEN + ["sensor 1e9", "read"],
-         [("large", "Too bright to read", "More light than the sensor can count.")]),
+         [("large", "Too bright to read", "More light than the meter can read.")]),
         (MAIN_SCREEN + ["sensor unsteady", "read"],
          [("large", "The light kept changing", "Hold the meter still and press again.")]),
         # f/512 by night: 19 hours as metered, which Acros II's half a stop makes

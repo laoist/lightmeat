@@ -89,6 +89,26 @@ const float kCorrectionThere = 0.005f;
 // sensor.
 float mostLuxAt(Sensitivity sensitivity) { return luxFor(kMostCounts, sensitivity); }
 
+// Whether counts make more light than the meter reads, in the spec's figures
+// and not the code's: "More than 100 000 lux on the sensor is too bright to
+// read ... which is 21 857 lux by Vishay's table" (docs/spec-v1.md). To two
+// more places it is 21 856.60: by Vishay's correction that is 137 232.74 -
+// 98 067.34 + 38 927.71 + 21 906.87 = 99 999.98. Only a corrected gain can
+// count so much.
+const float kMostLuxByTheTable = 21856.60f;
+bool pastTheMost(uint16_t counts, const NamedSensitivity& at) {
+  return at.corrected && static_cast<float>(counts) * at.luxACountByTheTable > kMostLuxByTheTable;
+}
+
+// The most counts that are a light at the least sensitive setting, gain 1/8
+// and 25 ms, and so the most a steady light is read as: "10 163 counts"
+// (docs/spec-v1.md, the table): 10 163 x 2.1504 = 21 854.5 lux by the table,
+// and one more is 21 856.7.
+const uint16_t kMostCountsRead = 10163;
+float brightestRead() {
+  return luxFor(kMostCountsRead, {Gain::Eighth, IntegrationTime::Ms25});
+}
+
 // What one count is worth in lux where the counts are `counts`: the light for
 // a count more, less the light for these. At the top of the counts it is the
 // count below.
@@ -231,12 +251,13 @@ const char* nameOf(Reading::Kind kind) {
 // counts or fewer, and within half a count of the light at the sensitivity it
 // ended at.
 //
-// Restated. This went to all the counts at the least sensitive setting, and
-// said only that the reading was not too dark. A full sensor is no longer
-// read as a light: 65 535 counts at gain 1/8 and 25 ms were 2.12662e8 lux,
-// and are "too bright". So the range ends a count short of that (lights.h),
-// and the reading is held to being a light, which is none of the other four.
-// The lights past the top have the test after this one.
+// Restated twice. This went to all the counts at the least sensitive
+// setting, and said only that the reading was not too dark. Then a full
+// sensor stopped being read as a light, and the range ended a count short of
+// it, at 2.1265e8 lux. Now nothing past 100 000 lux is read, so it ends at
+// the most counts that are a light there, 10 163, which are 99 966 lux. The
+// reading is held to being a light, which is none of the other four. The
+// lights past the top have the test after this one.
 //
 // The lights are 1024 to a stop, and the corners. The rule asks two questions
 // of the counts: whether they are 100 or fewer, and whether they are more than
@@ -245,7 +266,7 @@ const char* nameOf(Reading::Kind kind) {
 // both questions wherever a reading passes through.
 void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_counts_or_fewer(
     void) {
-  const float brightest = brightestLux();
+  const float brightest = brightestRead();
   std::vector<float> lights = lightsBetween(kFloorLux, brightest, 1024);
   for (const NamedSensitivity& at : everySensitivity()) {
     for (uint16_t counts : {100, 101, 10000, 10001}) {
@@ -285,24 +306,27 @@ void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_c
 }
 
 // The two ends of that range. docs/spec-v1.md: "Fewer than 15 counts at the
-// most sensitive setting are too dark to read", and "A full sensor is never
-// read as a light": at the least sensitive setting "the reading is 'too
-// bright'". So a steady light under the floor
-// ends as too dark, and one past the most as too bright, each still in seven
+// most sensitive setting are too dark to read", and "More than 100 000 lux on
+// the sensor is too bright to read". So a steady light under the floor ends
+// as too dark, and one past the most as too bright, each still in seven
 // counts or fewer, and neither as a light.
 //
 // The sensor counts to the nearest count, so the last half count on each side
 // of an end belongs to the other: 0.0621 lux is 14.8 counts, which the sensor
 // gives as 15, and that is a light. So what is held to is the counts the
 // reading ended on. Under the floor, from a thousandth of it, 64 to a stop;
-// and past the top for three stops, 1024 to a stop, with the light of a full
-// count itself.
+// and past the top for three stops, 1024 to a stop, and then a stop at a time
+// to the light the sums make of a full count, with that light itself.
 void test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_light(void) {
   const Sensitivity mostSensitive = {Gain::Two, IntegrationTime::Ms800};
   const Sensitivity leastSensitive = {Gain::Eighth, IntegrationTime::Ms25};
   std::vector<float> lights = lightsBetween(kFloorLux / 1000.0f, kFloorLux, 64);
-  for (float lux : lightsBetween(brightestLux(), brightestLux() * 8.0f, 1024)) lights.push_back(lux);
-  lights.push_back(luxFor(kMostCounts, leastSensitive));
+  for (float lux : lightsBetween(brightestRead(), brightestRead() * 8.0f, 1024)) {
+    lights.push_back(lux);
+  }
+  for (float lux : lightsBetween(brightestRead() * 8.0f, mostLuxAt(leastSensitive), 1)) {
+    lights.push_back(lux);
+  }
 
   for (float lux : lights) {
     bool dark = lux <= kFloorLux;
@@ -318,14 +342,14 @@ void test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_l
       SWEEP_FAIL("%.9g lux ends at %s", lux, named(reading.sensitivity()).name.c_str());
     }
     Reading::Kind expected = dark ? (counts < 15 ? Reading::Kind::TooDark : Reading::Kind::Light)
-                                  : (counts == kMostCounts ? Reading::Kind::TooBright
-                                                           : Reading::Kind::Light);
+                                  : (counts > kMostCountsRead ? Reading::Kind::TooBright
+                                                              : Reading::Kind::Light);
     if (kind != expected) {
       SWEEP_FAIL("%.9g lux is %d counts at %s, and is %s", lux, counts, named(end).name.c_str(),
                  nameOf(kind));
     }
-    // A light here is the floor's own, or the last count short of full.
-    if (kind == Reading::Kind::Light && counts != 15 && counts != kMostCounts - 1) {
+    // A light here is the floor's own, or the most counts that are one.
+    if (kind == Reading::Kind::Light && counts != 15 && counts != kMostCountsRead) {
       SWEEP_FAIL("%.9g lux is read as a light from %d counts", lux, counts);
     }
   }
@@ -334,14 +358,14 @@ void test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_l
 // Whether counts are in range at their own sensitivity, in the spec's words
 // and not the code's (docs/spec-v1.md, "The light from the sensor"): more
 // than 100 of them, or at gain 2 and 800 ms 15 or more; no more than 10 000,
-// or at 25 ms any short of full; and at gain 1 or 2 no more than 100 lux by
-// the table.
+// or at 25 ms as many as make no more than 100 000 lux; and at gain 1 or 2 no
+// more than 100 lux by the table. A full sensor is never in range.
 bool inRange(uint16_t counts, const NamedSensitivity& at) {
   bool mostSensitive = at.sensitivity == Sensitivity{Gain::Two, IntegrationTime::Ms800};
   bool shortest = at.sensitivity.time == IntegrationTime::Ms25;
   if (counts == kMostCounts) return false;
   if (mostSensitive ? counts < 15 : counts <= 100) return false;
-  if (counts > 10000 && !shortest) return false;
+  if (shortest ? pastTheMost(counts, at) : counts > 10000) return false;
   if (!at.corrected && static_cast<float>(counts) * at.luxACountByTheTable > 100.0f) return false;
   return true;
 }
@@ -353,7 +377,8 @@ bool inRange(uint16_t counts, const NamedSensitivity& at) {
 //   a light     the counts are in range at their own sensitivity, the lux is
 //               the sums' for them, and it is not too dark
 //   too dark    fewer than 15 counts, at gain 2 and 800 ms
-//   too bright  a full sensor, at gain 1/8 and 25 ms
+//   too bright  more counts than make 100 000 lux, a full sensor among them,
+//               at 25 ms and gain 1/8 or 1/4
 //   unsteady    the fourteenth counts, not in range where they were taken,
 //               and at neither end
 //
@@ -366,8 +391,7 @@ std::string whatIsWrongWith(const SensorReading& reading, int taken) {
   Reading::Kind kind = reading.reading().kind();
   std::optional<float> lux = reading.reading().lux();
   bool darkEnd = counts < 15 && at.sensitivity == Sensitivity{Gain::Two, IntegrationTime::Ms800};
-  bool brightEnd =
-      counts == kMostCounts && at.sensitivity == Sensitivity{Gain::Eighth, IntegrationTime::Ms25};
+  bool brightEnd = pastTheMost(counts, at) && at.sensitivity.time == IntegrationTime::Ms25;
   bool right = false;
   switch (kind) {
     case Reading::Kind::Light:
@@ -393,7 +417,9 @@ std::string whatIsWrongWith(const SensorReading& reading, int taken) {
 
 // Counts on either side of everything the rule asks, and of the two ends: the
 // floor's 15, the two questions' 100 and 10 000, the 100 lux at gain 1 and
-// 100 ms (1488 counts) and at gain 2 and 100 ms (2976), and full.
+// 100 ms (1488 counts) and at gain 2 and 100 ms (2976), the 100 000 lux at
+// gain 1/8 and 25 ms (10 163 counts) and at gain 1/4 and 25 ms (20 327), and
+// full.
 const uint16_t kCornerCounts[] = {
     0,     50,     // none, and too few anywhere
     14,    15,     // the floor
@@ -401,6 +427,8 @@ const uint16_t kCornerCounts[] = {
     1488,  1489,   // 100 lux at gain 1 and 100 ms
     2976,  2977,   // and at gain 2 and 100 ms
     10000, 10001,  // not too many, and too many
+    10163, 10164,  // 100 000 lux at gain 1/8 and 25 ms
+    20327, 20328,  // and at gain 1/4 and 25 ms
     30000, 65534,  // many, and a count short of full
     65535,         // full
 };
@@ -411,8 +439,9 @@ const uint16_t kCornerCounts[] = {
 // Then the same again with a third count at gain 1 and 2 alone, which is how
 // a reading is kept starting again until its tries run out. Among them are
 // every way a reading ends, a full sensor at each sensitivity the rule can
-// be at, and the fourteenth counts on both sides of each question.
-void test_whatever_the_counts_a_reading_ends_as_one_of_four_and_a_full_sensor_is_never_a_light(
+// be at, the most light from both sides at both gains that can count it, and
+// the fourteenth counts on both sides of each question.
+void test_whatever_the_counts_a_reading_ends_as_one_of_four_and_none_full_or_past_the_most_is_a_light(
     void) {
   int ended[5] = {};
   auto read = [&](uint16_t first, uint16_t then, int changeAfter, int atHighGain) {
@@ -455,10 +484,12 @@ void test_whatever_the_counts_a_reading_ends_as_one_of_four_and_a_full_sensor_is
 
 // And held at one sensitivity, for the diagnostics screen, where a full
 // sensor is ordinary: every count there is, at every sensitivity. The first
-// counts end the reading. A full sensor is too bright and has no lux, counts
-// whose lux is under the floor are too dark and have none, and anything else
-// is the lux the sums make of it.
-void test_held_at_any_sensitivity_a_full_sensor_is_never_a_light(void) {
+// counts end the reading. A full sensor is too bright and has no lux, and so
+// are counts that make more than 100 000 lux, at whatever sensitivity they
+// do: held, gain 1/8 can at 100 ms and shorter, and gain 1/4 at 50 ms and
+// shorter. Counts whose lux is under the floor are too dark and have none,
+// and anything else is the lux the sums make of it.
+void test_held_at_any_sensitivity_none_full_or_past_the_most_is_a_light(void) {
   for (const NamedSensitivity& at : everySensitivity()) {
     for (int counts = 0; counts <= kMostCounts; counts++) {
       SensorReading reading(at.sensitivity);
@@ -466,7 +497,8 @@ void test_held_at_any_sensitivity_a_full_sensor_is_never_a_light(void) {
         SWEEP_FAIL("held at %s, %d counts do not end the reading", at.name.c_str(), counts);
       }
       float bySums = luxFor(static_cast<uint16_t>(counts), at.sensitivity);
-      Reading::Kind expected = counts == kMostCounts ? Reading::Kind::TooBright
+      bool tooBright = counts == kMostCounts || pastTheMost(static_cast<uint16_t>(counts), at);
+      Reading::Kind expected = tooBright             ? Reading::Kind::TooBright
                                : bySums < kFloorLux  ? Reading::Kind::TooDark
                                                      : Reading::Kind::Light;
       std::optional<float> lux = reading.reading().lux();
@@ -537,6 +569,6 @@ void sweepTheSensorRule(void) {
   RUN_TEST(test_at_each_change_of_sensitivity_a_light_counted_by_the_table_reads_the_same_on_both_sides);
   RUN_TEST(test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_counts_or_fewer);
   RUN_TEST(test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_light);
-  RUN_TEST(test_whatever_the_counts_a_reading_ends_as_one_of_four_and_a_full_sensor_is_never_a_light);
-  RUN_TEST(test_held_at_any_sensitivity_a_full_sensor_is_never_a_light);
+  RUN_TEST(test_whatever_the_counts_a_reading_ends_as_one_of_four_and_none_full_or_past_the_most_is_a_light);
+  RUN_TEST(test_held_at_any_sensitivity_none_full_or_past_the_most_is_a_light);
 }

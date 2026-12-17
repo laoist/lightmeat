@@ -159,8 +159,10 @@ ScreenText Diagnostics::text(float calibrationStops) const {
 // come into it. Any other has its words where the EV would be, or with no
 // sensor where the lux would. Only a light that is too dark still has a lux
 // beside them, which here is what the sums make of its counts: that screen is
-// where a covered sensor's few counts are looked at. A full sensor's counts
-// and an unsteady light's make no lux at all.
+// where a covered sensor's few counts are looked at. An unsteady light's
+// counts make no lux at all, and neither do those of a light too bright to
+// read: a full sensor's, or more than the correction for bright light is
+// fitted for, which the sums would make a figure of and nobody has measured.
 void Diagnostics::topLine(ScreenText& screen, float calibrationStops) const {
   if (!figures_) {
     screen.topLeft = kBeingTaken;
@@ -214,7 +216,8 @@ void Diagnostics::controlsPage(ScreenText& screen) const {
 // sensor is being read, by the rule or held, with the sensitivity the counts
 // were taken at. That is what a turn changes, so its value is highlighted, as
 // the value of an open row is. The counts are shown whatever became of the
-// reading, a full sensor's too: they are what this page is for.
+// reading, those of a light too bright to read too: they are what this page
+// is for.
 void Diagnostics::sensorPage(ScreenText& screen) const {
   bool known = figures_ && figures_->reading.kind() != Reading::Kind::NoAnswer;
   // Before the first reading is in the figures are still to come, and with no

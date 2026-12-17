@@ -106,7 +106,7 @@ Exposure resultIn(float lux, const SweptCamera& swept) {
 
 // Every light the meter reads, so many to a stop.
 std::vector<float> everyLight(int toAStop) {
-  return lightsBetween(kFloorLux, brightestLux(), toAStop);
+  return lightsBetween(kFloorLux, kMostLux, toAStop);
 }
 
 // The time a result gives: a shutter speed, or over a second the exact time.
@@ -183,9 +183,11 @@ void test_more_light_never_gives_a_larger_aperture(void) {
 // apertures are the scale's and every exact aperture.
 //
 // The two times agree to a hundred-thousandth, a seventy-thousandth of a
-// stop. An EV is held in a float, which at EV 32 and over has four millionths
-// of a stop to its last digit, and the sum rounds it three times on its way
-// from the lux, for each of the two lights. The most seen is 1.5 millionths.
+// stop. An EV is held in a float, which from EV 16 to EV 32 has two
+// millionths of a stop to its last digit, and the sum rounds it three times
+// on its way from the lux, for each of the two lights. The most seen is 0.8
+// millionths. It was 1.5 while the lights went on past EV 32, where a float
+// has four millionths to its last digit.
 void test_twice_the_light_and_one_ev_more_each_halve_the_metered_time(void) {
   const float kEvsLastDigits = 1.0e-5f;
   std::vector<float> apertures = kApertures;
@@ -194,7 +196,7 @@ void test_twice_the_light_and_one_ev_more_each_halve_the_metered_time(void) {
     for (float aperture : apertures) {
       SweptCamera swept = sweptCamera(kBuiltInFilms[0], adjustments, Set::Aperture, aperture,
                                       kFastestSpeeds.front());
-      for (float lux : lightsBetween(kFloorLux, brightestLux() / 2.0f, 3)) {
+      for (float lux : lightsBetween(kFloorLux, kMostLux / 2.0f, 3)) {
         float ev = evFromLux(lux, adjustments.calibrationStops);
         float metered = expose(ev, swept.camera).meteredSeconds;
         float inTwiceTheLight = resultIn(2.0f * lux, swept).meteredSeconds;
@@ -213,9 +215,9 @@ void test_twice_the_light_and_one_ev_more_each_halve_the_metered_time(void) {
 // Every result is one the screen can show and a camera can be given: its
 // times finite and more than nothing, its aperture on the scale, its shutter
 // speed one of the scale's or none, and its leftover a number of thirds that
-// the sums' whole range could leave. That range is fifty stops past the end
-// of a scale: the shortest metered time the meter can ask for is 2^-48.9 s
-// (see correction.cpp), against a fastest speed of 1 s.
+// the sums' whole range could leave. That range is well inside fifty stops
+// past the end of a scale: the shortest metered time the meter can ask for is
+// 2^-37.9 s (see correction.cpp), against a fastest speed of 1 s.
 void test_no_result_is_ever_not_a_number_or_off_its_scale(void) {
   const int kMostThirdsLeftOver = 3 * 50;
   const std::vector<float> lights = everyLight(3);

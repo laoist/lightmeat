@@ -54,24 +54,15 @@ inline const NamedTime kTimes[] = {
 // that counts this many is full.
 const uint16_t kMostCounts = 65535;
 
-// The most: a count short of full, at whichever of the sensor's sensitivities
-// makes the most of it. "A full sensor is never read as a light"
-// (docs/spec-v1.md, "The light from the sensor"), so the count under it is
-// the most the meter reads. It is 2.1e8 lux, far more
-// than any scene has: at the least gain and the shortest time Vishay's
-// correction for bright light is a long way past what it was fitted to.
+// The most: "More than 100 000 lux on the sensor is too bright to read" (the
+// same). It is where the sensor's maker stops measuring it and fitting the
+// correction for bright light.
 //
-// This was all the counts, until a full sensor stopped being read as a
-// light. The sweeps that go to the most lost that one count of their range.
-inline float brightestLux() {
-  float brightest = 0.0f;
-  for (const NamedGain& gain : kGains) {
-    for (const NamedTime& time : kTimes) {
-      brightest = std::max(brightest, luxFor(kMostCounts - 1, {gain.gain, time.time}));
-    }
-  }
-  return brightest;
-}
+// Restated twice. This was all the counts at the least sensitive setting, and
+// then a count short of them, 2.1e8 lux by the correction, while every count
+// short of full was read as a light. The sweeps that go to the most lost
+// eleven stops of their range, none of which was a light anybody had measured.
+const float kMostLux = 100000.0f;
 
 // A light as a reading the meter stands behind, to hand a meter. Every light
 // from the floor to the most is one (Reading::light, in lib/sensor). The
