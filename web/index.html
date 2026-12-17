@@ -301,13 +301,16 @@ createSim().then((sim) => {
   knob.addEventListener('pointerleave', () => { knobHeld = false; });
 
   document.addEventListener('keydown', (event) => {
-    // Leave keys alone while a button or the slider has them, and with Ctrl,
-    // Cmd or Alt, which make them the browser's own.
-    if (event.target.closest('button, input') || event.repeat) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'ArrowLeft') turnBy(-1);
-    else if (event.key === 'ArrowRight') turnBy(1);
-    else if (event.key === 'Enter') pressKnob();
+    // Leave a key alone where the control that has the focus uses it: Enter
+    // on a button, the arrows on the slider. The letters are nobody's, so they
+    // work straight after a click on a button. And leave every key alone with
+    // Ctrl, Cmd or Alt, which make it the browser's own.
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const onInput = event.target.closest('input');
+    const onControl = onInput || event.target.closest('button');
+    if (event.key === 'ArrowLeft' && !onInput) turnBy(-1);
+    else if (event.key === 'ArrowRight' && !onInput) turnBy(1);
+    else if (event.key === 'Enter' && !onControl) pressKnob();
     else if (event.key === 's' || event.key === 'S') pressSettings();
     else if (event.key === 'r' || event.key === 'R') pressRead();
     else if (event.key === 'p' || event.key === 'P') flipSwitch();
