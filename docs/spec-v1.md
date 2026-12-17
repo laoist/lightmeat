@@ -266,7 +266,7 @@ None of these has been measured on real parts.
 - **Sensor library figure.** The Adafruit library converts counts to lux with an older datasheet figure (0.0036 lux a count, not 0.0042), so its lux reads about 0.2 stop low. Calibration takes this up.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
-- **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test.
+- **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test. The tube's 45° is the rule's number and has not been measured. What 20°, 30° and 45° would each mean, what other meters state, and how to measure the real angle on a bench with one lamp are in [`docs/research/metering-angle.md`](research/metering-angle.md).
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
 - **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors powered on the four pins that can wake it, which may add to that. The settings button's pin, D7, cannot wake it and is not kept powered. The power switch's pin, D9, has its pull-up on through a sleep, where the switch is at 3V3 and it draws nothing, and off while the meter is switched off.
