@@ -1,13 +1,31 @@
 """Draws docs/wiring.svg: how the parts are wired to the board.
 
-Run it from the repo root:  python3 tools/draw_wiring.py
+Run it from the repo root:
+
+  python3 tools/draw_wiring.py           writes the picture
+  python3 tools/draw_wiring.py --check   writes nothing, and fails if the picture
+                                         is not the one it would write, or if a
+                                         control's pin here is not its pin in
+                                         src/main.cpp
 
 The pins are the ones in the "Wiring" table of docs/spec-v1.md. Three small
 pictures are clearer than one: with pins on both sides of the board, nineteen
 wires in a single picture cross each other a dozen times.
 """
 
+import re
+import sys
+
 from brand import MONO, SANS, blend, palette, ratio
+
+# The pin each control is on, by the name src/main.cpp gives it. The picture is
+# laid out by hand for these pins: the corners of its wires are worked out for
+# them. So when a pin moves in the firmware it is moved here, the wires are
+# laid again, and --check fails until then. The screen and the sensor are on
+# the board's own I2C pins, D4 and D5, which the firmware does not name.
+PINS = {"kReadingButton": "D0", "kKnobA": "D1", "kKnobB": "D3", "kKnobPush": "D8",
+        "kSettingsButton": "D7", "kPowerSwitch": "D9"}
+READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER = PINS.values()
 
 # The project's colours (docs/brand.md). Every part is drawn in the case's
 # black on the page's ground, so that the wires are the only colour.
@@ -232,10 +250,10 @@ add('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" heig
     'role="img" aria-labelledby="wiring-title wiring-desc">' % (W, H, W, H))
 add('<title id="wiring-title">Wiring the lightmeat meter</title>')
 add('<desc id="wiring-desc">Three pictures of the XIAO ESP32-S3 board from above. The screen and '
-    'the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins D0 and '
-    'GND. The knob joins D1, D3, D8 and GND. The settings button joins D7 and GND. The power '
-    'switch joins D9 by its middle leg, and 3V3 and GND by its two ends. The battery joins the '
-    'two pads under the board.</desc>')
+    'the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins %s and '
+    'GND. The knob joins %s, %s, %s and GND. The settings button joins %s and GND. The power '
+    'switch joins %s by its middle leg, and 3V3 and GND by its two ends. The battery joins the '
+    'two pads under the board.</desc>' % (READING, KNOB_A, KNOB_B, KNOB_PUSH, SETTINGS, POWER))
 rect(0, 0, W, H, BG, rx=0)
 I2C = {"GND": BLACK, "3V3": RED, "D4": BLUE, "D5": AMBER}
 
@@ -275,8 +293,8 @@ panel(px, py, "3 · Buttons, knob, switch and battery", "Every black wire is gro
 bx, by = px + 200, py + 140
 k, b, s, cell = knob(px, by), button(px, by), settings_button(px, by), battery(px, by)
 p = power_switch(px, by)
-gnd, d8, d0 = right_pad(bx, by, "GND"), right_pad(bx, by, "D8"), left_pad(bx, by, "D0")
-d7, d9, v33 = right_pad(bx, by, "D7"), right_pad(bx, by, "D9"), right_pad(bx, by, "3V3")
+gnd, d8, d0 = right_pad(bx, by, "GND"), right_pad(bx, by, KNOB_PUSH), left_pad(bx, by, READING)
+d7, d9, v33 = right_pad(bx, by, SETTINGS), right_pad(bx, by, POWER), right_pad(bx, by, "3V3")
 rail = px + 40                  # the ground wire down the left and round under the board
 under = by + BOARD_H            # the board's bottom edge
 c_y = row_y(by, 3) + 44         # where the knob's C wire turns back to the ground wire
@@ -285,8 +303,8 @@ wire([b["a"], (rail, b["a"][1]), (rail, under + 36), (px + 346, under + 36), (px
 wire([d8, (px + 330, d8[1]), (px + 330, under + 20), (px + 56, under + 20), (px + 56, k["SW2"][1]),
       k["SW2"]], GREEN)
 wire([k["SW1"], (rail, k["SW1"][1])], BLACK)
-wire([k["A"], left_pad(bx, by, "D1")], PURPLE)
-wire([k["B"], left_pad(bx, by, "D3")], ORANGE)
+wire([k["A"], left_pad(bx, by, KNOB_A)], PURPLE)
+wire([k["B"], left_pad(bx, by, KNOB_B)], ORANGE)
 wire([k["C"], (px + 172, k["C"][1]), (px + 172, c_y), (rail, c_y)], BLACK)
 wire([b["b"], (px + 182, b["b"][1]), (px + 182, d0[1]), d0], PINK)
 # The settings button sits beyond the ground wire: one leg joins it, and the
@@ -302,8 +320,8 @@ joint(rail, k["SW1"][1], BLACK)
 joint(rail, c_y, BLACK)
 joint(px + 346, s["gnd"][1], BLACK)
 joint(px + 346, p["gnd"][1], BLACK)
-board(bx, by, {"GND": BLACK, "3V3": RED, "D0": PINK, "D1": PURPLE, "D3": ORANGE, "D8": GREEN,
-               "D7": TEAL, "D9": GREY}, battery=True)
+board(bx, by, {"GND": BLACK, "3V3": RED, READING: PINK, KNOB_A: PURPLE, KNOB_B: ORANGE,
+               KNOB_PUSH: GREEN, SETTINGS: TEAL, POWER: GREY}, battery=True)
 # The battery's two wires go to the pads on the underside, drawn on top here.
 wire([cell["-"], (bx + 70, cell["-"][1])], BLACK, on=EDGE)
 wire([cell["+"], (bx + 70, cell["+"][1])], RED, on=PCB)
@@ -322,10 +340,11 @@ y += 12
 for heading, lines in (
     ("Screen", ["GND → GND", "3V3 → VCC", "D5  → SCL", "D4  → SDA"]),
     ("Light sensor", ["GND → GND", "3V3 → VIN", "D5  → SCL", "D4  → SDA"]),
-    ("Reading button", ["D0  → one leg", "GND → the other leg"]),
-    ("Knob", ["D1  → A", "D3  → B", "GND → C", "D8  → one leg of its switch", "GND → the other leg"]),
-    ("Settings button", ["D7  → one leg", "GND → the other leg"]),
-    ("Power switch", ["D9  → the middle leg", "3V3 → the end that is on", "GND → the end that is off"]),
+    ("Reading button", ["%-3s → one leg" % READING, "GND → the other leg"]),
+    ("Knob", ["%-3s → A" % KNOB_A, "%-3s → B" % KNOB_B, "GND → C",
+              "%-3s → one leg of its switch" % KNOB_PUSH, "GND → the other leg"]),
+    ("Settings button", ["%-3s → one leg" % SETTINGS, "GND → the other leg"]),
+    ("Power switch", ["%-3s → the middle leg" % POWER, "3V3 → the end that is on", "GND → the end that is off"]),
     ("Battery", ["BAT− pad → black wire", "BAT+ pad → red wire"]),
 ):
     y += 22
@@ -348,5 +367,16 @@ for i, line in enumerate([
     text(20, y + 19 * i, line, 12.5, SOFT)
 
 add("</svg>")
-open("docs/wiring.svg", "w").write("\n".join(out) + "\n")
-print("wrote docs/wiring.svg")
+drawn = "\n".join(out) + "\n"
+if sys.argv[1:] == ["--check"]:
+    faults = []
+    firmware = dict(re.findall(r"^const uint8_t (k\w+) = (D\d+);", open("src/main.cpp").read(), re.M))
+    if firmware != PINS:
+        faults.append("the pins here are %s and those in src/main.cpp are %s" % (PINS, firmware))
+    if open("docs/wiring.svg").read() != drawn:
+        faults.append("docs/wiring.svg is not the picture this draws: run python3 tools/draw_wiring.py")
+    if faults:
+        sys.exit("draw_wiring: " + "; ".join(faults))
+else:
+    open("docs/wiring.svg", "w").write(drawn)
+    print("wrote docs/wiring.svg")

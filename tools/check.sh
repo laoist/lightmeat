@@ -27,6 +27,9 @@ python3 tools/brand.py --check
 # The mark on the meter's screen: its dots are the ones tools/draw_mark.py makes from the mark's shapes.
 python3 tools/draw_mark.py > /dev/null
 
+# The wiring picture: it is the one tools/draw_wiring.py draws, and for the pins src/main.cpp reads.
+python3 tools/draw_wiring.py --check
+
 # The films' tables: each has the points tools/films.py makes from its maker's published figures.
 python3 tools/films.py > /dev/null
 
