@@ -681,6 +681,148 @@ void test_the_calibration_is_written_only_when_it_is_set(void) {
   }
 }
 
+// A sleep that cannot be armed (docs/spec-v1.md, "Power and memory"). The
+// fake's chip is told which way of waking it cannot arm, and the stand-in
+// wakes the meter only by what was armed, as the real chip would.
+//
+// Here it is the controls. Powered up and left alone, the meter is asleep by
+// 61.1 seconds, with the timer armed in their place. A press of the reading
+// button does not wake it, since nothing watches the controls, and no reading
+// is taken. Left alone for 35 seconds, through three of its looks, it is
+// asleep after each, with nothing shown and nothing written. With the knob
+// then pushed and held for 10 seconds, its next look finds a control in use:
+// it wakes, says the timer woke it, and shows its screen.
+void test_a_meter_whose_controls_cannot_be_armed_looks_every_10_seconds_for_one_that_is_held(void) {
+  FakeParts parts;
+  parts.controlsArm = false;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 61100);
+  TEST_ASSERT_TRUE(chip.asleep());
+  int shows = parts.shows;
+  int writes = parts.writes;
+
+  pressReadingButton(chip);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  holdFor(chip, kUntouched, 35000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+
+  holdFor(chip, kKnobPushed, 10000);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::Timer);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
+// Here it is the power switch, which a sleeping meter is to wake by so as to
+// end up off. The timer is armed beside the controls, and the meter finds the
+// switch for itself. Asleep by 61.1 seconds, it is switched off: nothing
+// watches the switch, so a tenth of a second later it is still only asleep,
+// and within 10 seconds its look has found the switch and it is off. Switched
+// on again it is still off a tenth of a second later, and within 10 seconds
+// it is asleep and no longer off: nobody was using a control, so it did not
+// start. Nothing has been shown all this while. A turn of the knob then wakes
+// it, as it wakes any sleeping meter.
+void test_a_meter_whose_power_switch_cannot_be_armed_finds_the_switch_within_10_seconds(void) {
+  FakeParts parts;
+  parts.switchArms = false;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 61100);
+  TEST_ASSERT_TRUE(chip.asleep());
+  int shows = parts.shows;
+
+  holdFor(chip, switchedOff(kUntouched), 100);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_FALSE(chip.off());
+  holdFor(chip, switchedOff(kUntouched), 10000);
+  TEST_ASSERT_TRUE(chip.off());
+
+  holdFor(chip, kUntouched, 100);
+  TEST_ASSERT_TRUE(chip.off());
+  holdFor(chip, kUntouched, 10000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_FALSE(chip.off());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+
+  turn(chip, 1);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::OtherControl);
+}
+
+// Here it is the timer, which is asked for only when every control is closed
+// as the meter sleeps. The meter sleeps on the power switch alone. Held
+// closed for 25 seconds more it does not look again, and when every control
+// is let go, for 15 seconds, nothing wakes it; a press of the reading button
+// then does nothing either, since no control was armed. The switch still
+// does: switched off it is off, and switched on it starts, told so, with the
+// switch-on picture.
+void test_a_meter_whose_timer_cannot_be_armed_is_woken_by_the_power_switch_alone(void) {
+  FakeParts parts;
+  parts.timerArms = false;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  closeEveryControlUntilAsleep(chip);
+  int shows = parts.shows;
+
+  holdFor(chip, kAllClosed, 25000);
+  holdFor(chip, kUntouched, 15000);
+  pressReadingButton(chip);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+
+  holdFor(chip, switchedOff(kUntouched), 100);
+  TEST_ASSERT_TRUE(chip.off());
+  holdFor(chip, kUntouched, 100);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerSwitch);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+}
+
+// With nothing armed the meter restarts in place of sleeping, and a restart
+// is the board reset: the run starts afresh at the next look, told it was
+// powered up, and shows the switch-on picture. Powered up and left alone, it
+// would have slept 61 seconds on; half a second after that it is awake with
+// the picture showing, having armed two orders, the second with the timer.
+// It goes round again 61 seconds later, and is never asleep.
+//
+// Switched off, it has nowhere to wait: it starts, finds the switch at off,
+// cannot arm it and restarts, at every look, with nothing shown. It is never
+// off as a meter that sleeps is off. Switched on, its next start shows the
+// picture.
+void test_a_meter_that_can_arm_nothing_restarts_each_time_it_would_have_slept(void) {
+  FakeParts parts;
+  parts.controlsArm = parts.timerArms = parts.switchArms = false;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 60900);
+  TEST_ASSERT_EQUAL(0, parts.arms);
+  holdFor(chip, kUntouched, 600);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL(2, parts.arms);
+  TEST_ASSERT_TRUE(chip.woke() == Woke::PowerUp);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_FALSE(chip.asleep());
+  TEST_ASSERT_EQUAL(4, parts.arms);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+
+  int shows = parts.shows;
+  for (uint32_t gone = 0; gone < 1000; gone += kLookMs) {
+    holdFor(chip, switchedOff(kUntouched), kLookMs);
+    TEST_ASSERT_FALSE(chip.asleep());
+    TEST_ASSERT_FALSE(chip.off());
+  }
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  holdFor(chip, kUntouched, 2 * kLookMs);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+  TEST_ASSERT_TRUE(parts.shown.mark);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
@@ -703,5 +845,9 @@ int main(void) {
   RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
   RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes);
   RUN_TEST(test_the_calibration_is_written_only_when_it_is_set);
+  RUN_TEST(test_a_meter_whose_controls_cannot_be_armed_looks_every_10_seconds_for_one_that_is_held);
+  RUN_TEST(test_a_meter_whose_power_switch_cannot_be_armed_finds_the_switch_within_10_seconds);
+  RUN_TEST(test_a_meter_whose_timer_cannot_be_armed_is_woken_by_the_power_switch_alone);
+  RUN_TEST(test_a_meter_that_can_arm_nothing_restarts_each_time_it_would_have_slept);
   return UNITY_END();
 }

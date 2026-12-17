@@ -31,6 +31,21 @@ struct SleepOrder {
   bool switchedOff;
 };
 
+// Which of an order's ways of waking the chip took. Each is a call the chip
+// can refuse, and a sleep with none armed is one that only the board's Reset
+// button ends, so the run is told, and decides what to do (run.cpp).
+struct Armed {
+  bool controls;     // every control the order names; false if it names none
+  bool timer;        // the time the order names; false if it names none
+  bool powerSwitch;  // the power switch, to be moved from where the order says it is
+};
+
+// What is armed when every way an order names is.
+inline Armed everyWayOf(const SleepOrder& order) {
+  return {order.readingButton || order.knobPush || order.knobA || order.knobB,
+          order.wakeAfterSeconds != 0, true};
+}
+
 // The longest name the board's memory keeps a block under: Espressif's
 // storage takes a key of 15 characters and refuses a longer one.
 const size_t kBlockNameLength = 15;
@@ -68,8 +83,18 @@ class Parts {
   virtual size_t load(const char* name, void* bytes, size_t length) = 0;
   virtual bool store(const char* name, const void* bytes, size_t length) = 0;
 
-  // Nothing more is asked of the parts after this. Waking is a fresh start().
-  virtual void sleep(const SleepOrder& order) = 0;
+  // Going to sleep is two calls, so that the meter never sleeps with nothing
+  // to wake it. arm sets the chip to wake by the ways the order names and by
+  // no other, whatever an order before it armed, and answers which of them
+  // it armed: it decides nothing, and a way it answers false for is not
+  // armed. The run then arms another order, or ends with one of the two
+  // below. Nothing more is asked of the parts after either.
+  virtual Armed arm(const SleepOrder& order) = 0;
+  // Sleeps, to be woken by what was last armed. Waking is a fresh start().
+  virtual void sleep() = 0;
+  // Starts the board again, as its Reset button does: a fresh start(), told
+  // it was powered up. For when nothing could be armed.
+  virtual void restart() = 0;
 
  protected:
   ~Parts() = default;
@@ -95,9 +120,10 @@ class Run {
   void setSensor();
   std::optional<Reading> takeFromSensor(uint32_t nowMs);
   void spendPresses(const ControlStates& now);
-  void store();
+  void store(uint32_t nowMs);
   void sleep(const ControlStates& now);
   void switchOff();
+  void sleepBy(SleepOrder order);
 
   Parts& parts_;
   Meter meter_;
@@ -106,7 +132,11 @@ class Run {
   bool picture_;   // the switch-on picture is showing
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
-  bool unstored_;  // the meter has changed since it was last stored
+  // The meter is not known to be as stored: it has changed since it was, or a
+  // store of it failed.
+  bool unstored_;
+  int storesFailed_;       // how many tries to store it have failed, one after another
+  uint32_t storeTriedMs_;  // when the last of them was made
   bool reading_;    // a reading is in progress
   bool hasSensor_;  // and there is a sensor taking it
   uint32_t readingBeganMs_;

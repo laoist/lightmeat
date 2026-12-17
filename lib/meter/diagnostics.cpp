@@ -75,8 +75,10 @@ std::string sensitivityText(Sensitivity sensitivity) {
 
 void Diagnostics::open() {
   Woke woke = woke_;
+  bool storeFailed = storeFailed_;
   *this = Diagnostics();
   woke_ = woke;
+  storeFailed_ = storeFailed;
 }
 
 // The light on the screen was read for the page that showed, and perhaps at a
@@ -106,6 +108,14 @@ bool Diagnostics::seeControls(const ControlStates& now) {
                  now.knobB != controls_.knobB;
   controls_ = now;
   // Only the first page shows them.
+  return changed && page_ == Page::Controls;
+}
+
+bool Diagnostics::seeStore(bool worked) {
+  bool failed = !worked;
+  bool changed = failed != storeFailed_;
+  storeFailed_ = failed;
+  // Only the first page says it.
   return changed && page_ == Page::Controls;
 }
 
@@ -181,6 +191,10 @@ void Diagnostics::topLine(ScreenText& screen, float calibrationStops) const {
 
 // The first page: the two buttons, the knob, and what woke the meter. Nothing
 // on it is highlighted, since the knob is on nothing there.
+//
+// Both pages are full, so a meter whose last store failed says so in the last
+// line's place: what woke a meter matters less than that it is forgetting
+// what it is set to, and a meter that stores shows the line it always had.
 void Diagnostics::controlsPage(ScreenText& screen) const {
   screen.rows[0] = {controlText(kReadingButtonName, controls_.readingButton),
                     controlText("Settings", controls_.settingsButton)};
@@ -189,7 +203,7 @@ void Diagnostics::controlsPage(ScreenText& screen) const {
   screen.rows[1] = {controlText("Push", controls_.knobPush) + " " +
                         controlText("A", controls_.knobA) + " " + controlText("B", controls_.knobB),
                     countText(clicks_)};
-  screen.rows[2] = {"Woken by", wokeText(woke_)};
+  screen.rows[2] = storeFailed_ ? Row{"Store", "failed"} : Row{"Woken by", wokeText(woke_)};
   // A screen cannot say that nothing is highlighted, so the highlight is on a
   // piece that says nothing.
   screen.highlighted = Piece::MiddleLeft;

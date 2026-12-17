@@ -246,6 +246,16 @@ PICTURES = [
             ("topRight", "The EV they make", "Still shown, from those counts."),
         ]),
     ]),
+    ("diagnostics-store", "The diagnostics screen of a meter whose last store failed.", 3, [
+        (MAIN_SCREEN + [
+            "sensor 530",                           # daylight
+            "memory fails",                         # the board's memory stores nothing from here on
+            "settings", "to Diagnostics", "click",  # the screen; the click is the last touch
+            "wait 3500",                            # the store 3 seconds after it, which fails
+        ], [
+            ("row3", "The last store failed", "In place of what woke the meter. The meter tries again by itself, and the line goes when a store works."),
+        ]),
+    ]),
     ("switch-on", "The switch-on picture, which shows for a second when the meter is switched on.", 3, [
         ([], [
             ("mark", "The mark", "The project's own picture: a cut of meat."),

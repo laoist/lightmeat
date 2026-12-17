@@ -186,12 +186,20 @@ _Avoid_: Logo, icon, badge
 What the meter shows for a second when it is switched on, before the main screen: the mark, the name and the firmware's version or, if it was not built at a release, the commit it was built from. It is never shown on waking.
 _Avoid_: Splash screen, boot screen, start-up screen
 
+**Armed**:
+Of a way of waking a sleeping meter: the chip has been set to wake it that way. There are three, each armed before a sleep: the controls, the timer and the power switch. The chip can refuse to arm one, and a way that is not armed does not wake the meter.
+_Avoid_: Enabled, set (a set value is something else)
+
+**Restart**:
+What the meter does in place of sleeping when no way of waking it can be armed: it starts again as the board's Reset button would start it, as it was last stored, and shows the switch-on picture. It is not waking, which never shows that picture.
+_Avoid_: Reboot, crash
+
 **Settings**:
 The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration, the firmware's version or commit and the way to the diagnostics screen.
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
-The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on two pages that a click of the knob turns between. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. No control changes a setting on either page, and the settings button leaves it.
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on two pages that a click of the knob turns between. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter, or in that line's place that the meter's last store failed. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. No control changes a setting on either page, and the settings button leaves it.
 _Avoid_: Debug screen, test mode, service menu, self-test
 
 **Row**:

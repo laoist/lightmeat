@@ -8,6 +8,8 @@ Read at review, and for the docs sweep before a commit. Each rule here is a judg
 
 Everything the meter does belongs in `lib/`, where it runs on a computer and has tests. `src/main.cpp` reads pins and does what `lib/` asks: no decisions, no wording, no timing. A review treats a condition, a string shown to the user or a time limit in `src/` as misplaced. See ADR 0003.
 
+What to do when a part refuses is behaviour too. `src/main.cpp` looks at what each call to a part answers and says so across the seam; what follows from a store that failed, a sensor that did not answer or a sleep the chip would not arm is decided in `lib/`, and tested against the fake parts, which can be made to fail. An answer that is dropped in `src/` has a comment saying why nothing could be done with it. See ADR 0004.
+
 A new behaviour arrives with a test that failed before the code was written. A test that passed first time proves nothing until it is shown to fail.
 
 ## One copy of each behaviour

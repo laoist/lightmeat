@@ -26,6 +26,7 @@
 //   hold read     the reading button is pressed, and kept pressed: a reading
 //                 it begins is still being taken
 //   wait 1200     it is left alone for that many milliseconds
+//   memory fails  from here on the board's memory stores nothing, and says so
 //   shot          print the screen
 //
 // A screen is printed as how many dots wide and tall it is, its rows of dots,
@@ -189,6 +190,8 @@ int main() {
       holdFor(*meter, kReadingButtonDown, kPressMs);
     } else if (what == "wait") {
       holdFor(*meter, kUntouched, std::stoul(value));
+    } else if (line == "memory fails") {
+      parts->storesToFail = kEveryStore;
     } else if (what == "shot") {
       printScreen(parts->shown);
     } else {

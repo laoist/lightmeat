@@ -61,14 +61,20 @@ class Page final : public Parts {
     std::memcpy(bytes, block.data(), block.size());
     return block.size();
   }
+  // The page's memory keeps whatever it is given, so the answer that the
+  // block was stored is a true one: load gives it back.
   bool store(const char* name, const void* bytes, size_t length) override {
     const uint8_t* from = static_cast<const uint8_t*>(bytes);
     stored_[name].assign(from, from + length);
     return true;
   }
 
-  // Never asked: the chip stands in front of the page and keeps this for itself.
-  void sleep(const SleepOrder&) override {}
+  // The chip in front of the page plays the sleep, and wakes by whatever this
+  // says is armed. Nothing here can refuse to be: every way an order names.
+  Armed arm(const SleepOrder& order) override { return everyWayOf(order); }
+  // Never asked: the chip keeps these two for itself.
+  void sleep() override {}
+  void restart() override {}
 
  private:
   // The light an ideal tube would put on the sensor for that scene, which an

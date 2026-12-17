@@ -229,6 +229,38 @@ void test_it_says_what_woke_the_meter(void) {
   }
 }
 
+// A meter whose last store failed says so, where a builder will see it: in
+// the first page's last line, in place of what woke the meter, for as long as
+// that is so (docs/spec-v1.md, "Screen and controls"). The screen is told how
+// each store went, and answers whether that changes what it shows. A store
+// that worked changes nothing on a meter that had none fail. One that failed
+// puts "Store failed" there, and a second that failed changes nothing more.
+// Opening the screen again keeps it, as it keeps what woke the meter. The
+// sensor's page has its own last line, and nothing told to the screen while
+// that page shows changes it. A store that then works gives the first page's
+// last line back to what woke the meter.
+void test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  assertRow("Woken by", "power-up", screenText(meter).rows[2]);
+
+  TEST_ASSERT_TRUE(meter.diagnostics.seeStore(false));
+  assertRow("Store", "failed", screenText(meter).rows[2]);
+  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(false));
+
+  pressSettingsButton(meter);
+  click(meter);  // opened again
+  assertRow("Store", "failed", screenText(meter).rows[2]);
+
+  click(meter);  // the sensor's page
+  assertRow("By rule", "...", screenText(meter).rows[2]);
+  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  assertRow("By rule", "...", screenText(meter).rows[2]);
+  click(meter);  // and back
+  assertRow("Woken by", "power-up", screenText(meter).rows[2]);
+}
+
 // Its own readings of the light are taken one after another for as long as it
 // shows, and it says when the next is due. The first is due as it opens,
 // whatever the time. Each one after is due a second after the one before came
@@ -564,6 +596,7 @@ int main(void) {
   RUN_TEST(test_it_counts_the_knobs_clicks_from_when_it_was_opened);
   RUN_TEST(test_it_shows_the_light_in_lux_and_the_ev_it_makes);
   RUN_TEST(test_it_says_what_woke_the_meter);
+  RUN_TEST(test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter);
   RUN_TEST(test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in);
   RUN_TEST(test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either);
   RUN_TEST(test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity_they_were_taken_at);

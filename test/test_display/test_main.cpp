@@ -397,7 +397,8 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
 // The diagnostics screen, with each of its four lines at the longest it can
 // be (docs/spec-v1.md, "Screen and controls"). Every control is closed, and
 // the knob has been turned back as many clicks as are counted, 99. The last
-// line says each of the five things that can have woken the meter.
+// line says each of the five things that can have woken the meter, and what
+// takes their place when the meter's last store failed.
 //
 // The top line says each thing it can. Its longest is the most lux that is
 // written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
@@ -429,6 +430,14 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
     text = screenText(meter);
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
   }
+  // In that line's place, a meter whose last store failed says so.
+  meter.diagnostics.seeStore(false);
+  text = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("Store failed", rowWords(text.rows[2]).c_str());
+  TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+  meter.diagnostics.seeStore(true);
+  text = screenText(meter);
+  drawScreen(&display, text);
   show("the diagnostics screen, before its first reading");
   TEST_ASSERT_EQUAL(0, litInColumn(0));
   TEST_ASSERT_EQUAL(0, litInColumn(127));

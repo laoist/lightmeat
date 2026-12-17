@@ -42,6 +42,12 @@ Preferences memory;  // the board's flash, which keeps its contents with no batt
 // The sensor is spoken to directly, with no library between: a command code,
 // and a 16-bit word with its low byte first. What is sent to it, and what its
 // counts mean, are in lib/sensor. Answers whether the sensor took it.
+//
+// What Wire.write answers is not looked at, here or in readSensor: it only
+// puts a byte in the bus's buffer, and fails only when the buffer is full,
+// which three bytes do not make it, or the bus has none, as when it never
+// started. endTransmission then answers 4, which is looked at (the Arduino
+// core for ESP32, 4.0.0: libraries/Wire/src/Wire.cpp).
 bool writeSensor(const SensorWrite& write) {
   Wire.beginTransmission(kSensorAddress);
   Wire.write(write.command);
@@ -51,15 +57,29 @@ bool writeSensor(const SensorWrite& write) {
 }
 
 // Reads a 16-bit word from the sensor, in the same exchange as it is asked
-// for, with no stop between: two bytes, the low one first. Fewer is no answer.
+// for, with no stop between: two bytes, the low one first. It is an answer
+// only if every step of it was: the choice of which register to read, and
+// both bytes. Anything else is no answer, and nothing is made of the bytes.
+//
+// In the core this is built with, the choice is not sent when it is made.
+// endTransmission(false) puts nothing on the bus: it marks the exchange as
+// unfinished and answers 0, or 4 when the bus has no buffer to send from.
+// requestFrom then sends the choice and reads the bytes as one exchange, and
+// gives no bytes if either half of it failed (the Arduino core for ESP32,
+// 4.0.0: endTransmission and requestFrom in libraries/Wire/src/Wire.cpp, and
+// i2cWriteReadNonStop in cores/esp32/esp32-hal-i2c-ng.c). Both answers are
+// looked at all the same, so that this does not lean on how one core happens
+// to work: in one that sent the choice at once, a choice the sensor did not
+// take would be followed by two bytes of whichever register it was last
+// asked for.
 bool readSensor(uint8_t command, uint16_t& value) {
   Wire.beginTransmission(kSensorAddress);
   Wire.write(command);
-  Wire.endTransmission(false);
-  bool answered = Wire.requestFrom(kSensorAddress, static_cast<uint8_t>(2)) == 2;
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(kSensorAddress, static_cast<uint8_t>(2)) != 2) return false;
   uint8_t low = Wire.read();
   value = word(Wire.read(), low);
-  return answered;
+  return true;
 }
 
 Knob knob;
@@ -79,12 +99,12 @@ int takeTurned() {
   return clicks;
 }
 
-// Lets a control wake the board. The pull-up that holds its pin high has to
-// stay powered through the sleep.
-uint64_t waker(uint8_t pin) {
-  rtc_gpio_pullup_en(static_cast<gpio_num_t>(pin));
-  rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(pin));
-  return 1ULL << pin;
+// Sets how a pin is pulled through a sleep: up or not at all, and never down.
+// Answers whether the chip took both.
+bool pulled(uint8_t pin, bool up) {
+  gpio_num_t gpio = static_cast<gpio_num_t>(pin);
+  esp_err_t pullUp = up ? rtc_gpio_pullup_en(gpio) : rtc_gpio_pullup_dis(gpio);
+  return pullUp == ESP_OK && rtc_gpio_pulldown_dis(gpio) == ESP_OK;
 }
 
 // What woke the board; nothing after a power-up or reset.
@@ -137,28 +157,69 @@ class Board final : public Parts {
   size_t load(const char* name, void* bytes, size_t length) override {
     return memory.getBytes(name, bytes, length);
   }
+  // putBytes answers how many bytes it stored: all of them, or none when the
+  // block could not be written or the write could not be made to last, and
+  // when the memory was never opened (the Arduino core for ESP32, 4.0.0:
+  // libraries/Preferences/src/Preferences.cpp, which answers 0 when
+  // nvs_set_blob or nvs_commit refuses). What a store that failed leads to is
+  // the meter's to say (Run::store, in lib/).
   bool store(const char* name, const void* bytes, size_t length) override {
     return memory.putBytes(name, bytes, length) == length;
   }
 
-  // Waking restarts the program from setup(), so this never returns.
-  void sleep(const SleepOrder& order) override {
-    detachInterrupt(digitalPinToInterrupt(kKnobA));
-    detachInterrupt(digitalPinToInterrupt(kKnobB));
-    oled.setPowerSave(1);
-    writeSensor(kSensorShutDown);
+  // Sets the chip to wake by the ways an order names, and answers which of
+  // them it armed. Each is a call the chip can refuse, and what to do about
+  // one it does refuse is the meter's to say (Run::sleepBy, in lib/): nothing
+  // here decides, and nothing here sleeps.
+  //
+  // What each call answers is Espressif's own account of it, for the ESP-IDF
+  // this core carries, v6.1.1: the comments on each in esp_sleep.h and
+  // driver/rtc_io.h, as installed with the core, and "Sleep Modes" in its
+  // Programming Guide for the ESP32-S3
+  // (https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/api-reference/system/sleep_modes.html).
+  // Each answers ESP_OK or an error: for a pin that is not one of the chip's
+  // RTC pins, GPIO 0 to 21, for a level or an option that is not one, and
+  // from the timer for a time out of its range. The pins and the levels here
+  // are fixed and are right, and the meter asks for a time of seconds, so
+  // none is expected to refuse. The answers are looked at against a pin moved
+  // in this file to one that cannot wake the board, and a chip or a core that
+  // is not this one. Why it
+  // matters is on that page: "It is also possible to enter sleep modes with
+  // no wakeup sources configured. In this case, the chip will be in sleep
+  // modes indefinitely until external reset is applied."
+  Armed arm(const SleepOrder& order) override {
+    // Each order is armed afresh. The chip adds an order's pins to those it
+    // was given before, so what an order before this one armed is taken away
+    // first. Neither answer says anything of this order: the first refuses
+    // only when nothing was armed, and the second only a pin that is not one
+    // of the chip's RTC pins, and it is given none (esp_sleep.h).
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+    esp_sleep_disable_ext1_wakeup_io(0);
 
-    // A control wakes the board by joining its pin to GND.
+    // A control wakes the board by joining its pin to GND. The pull-up that
+    // holds its pin high has to stay powered through the sleep, so the
+    // controls are armed only if every one of those was taken.
+    bool pulledUp = esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON) == ESP_OK;
     uint64_t wakers = 0;
-    if (order.readingButton) wakers |= waker(kReadingButton);
-    if (order.knobPush) wakers |= waker(kKnobPush);
-    if (order.knobA) wakers |= waker(kKnobA);
-    if (order.knobB) wakers |= waker(kKnobB);
-    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-    if (wakers != 0) esp_sleep_enable_ext1_wakeup_io(wakers, ESP_EXT1_WAKEUP_ANY_LOW);
-    if (order.wakeAfterSeconds != 0) {
-      esp_sleep_enable_timer_wakeup(order.wakeAfterSeconds * 1000000ULL);
+    const struct {
+      bool named;
+      uint8_t pin;
+    } controls[] = {
+        {order.readingButton, kReadingButton},
+        {order.knobPush,      kKnobPush     },
+        {order.knobA,         kKnobA        },
+        {order.knobB,         kKnobB        },
+    };
+    for (const auto& control : controls) {
+      if (!control.named) continue;
+      pulledUp = pulled(control.pin, true) && pulledUp;
+      wakers |= 1ULL << control.pin;
     }
+    Armed armed{};
+    armed.controls = wakers != 0 && pulledUp &&
+                     esp_sleep_enable_ext1_wakeup_io(wakers, ESP_EXT1_WAKEUP_ANY_LOW) == ESP_OK;
+    armed.timer = order.wakeAfterSeconds != 0 &&
+                  esp_sleep_enable_timer_wakeup(order.wakeAfterSeconds * 1000000ULL) == ESP_OK;
     // The power switch wakes the board by being moved from where the meter
     // last saw it: to 3V3 from off, to GND from on. The controls wake it
     // together on one level, so the switch has the chip's other way of waking
@@ -169,16 +230,31 @@ class Board final : public Parts {
     // where a pull-up draws nothing, so that a board with nothing on the pin
     // takes itself to be switched on. Through an off it has none: at GND a
     // pull-up would draw current for as long as the meter stayed off.
-    gpio_num_t powerSwitch = static_cast<gpio_num_t>(kPowerSwitch);
-    if (order.switchedOff) {
-      rtc_gpio_pullup_dis(powerSwitch);
-    } else {
-      rtc_gpio_pullup_en(powerSwitch);
-    }
-    rtc_gpio_pulldown_dis(powerSwitch);
-    esp_sleep_enable_ext0_wakeup(powerSwitch, order.switchedOff ? HIGH : LOW);
+    armed.powerSwitch = pulled(kPowerSwitch, !order.switchedOff) &&
+                        esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(kPowerSwitch),
+                                                     order.switchedOff ? HIGH : LOW) == ESP_OK;
+    return armed;
+  }
+
+  // Sleeps, to be woken by what was last armed. Waking restarts the program
+  // from setup(), so this never returns: esp_deep_sleep_start "does not do a
+  // return (no rejection)" (esp_sleep.h).
+  void sleep() override {
+    detachInterrupt(digitalPinToInterrupt(kKnobA));
+    detachInterrupt(digitalPinToInterrupt(kKnobB));
+    oled.setPowerSave(1);
+    // Whether the sensor took this is not looked at. There is nothing left to
+    // do about it: the meter sleeps either way, and a sensor that did not
+    // answer is found missing at the next reading.
+    writeSensor(kSensorShutDown);
     esp_deep_sleep_start();
   }
+
+  // Starts the program again from setup(), as the board's Reset button does:
+  // esp_restart "does not return", and what then started the board is not a
+  // sleep ending, so whatWoke says it was powered up. The chip's pins are not
+  // reset by it (esp_system.h): setup() sets each afresh, as it does on waking.
+  void restart() override { ESP.restart(); }
 };
 
 Board board;
@@ -188,6 +264,9 @@ Run run(board);
 
 void setup() {
   Woke woke = whatWoke();
+  // rtc_gpio_deinit refuses only a pin that is not one of the chip's RTC pins
+  // (driver/rtc_io.h), and such a pin was never taken for a sleep, so there
+  // is nothing its answer would change.
   for (uint8_t pin : kWakingPins) {
     rtc_gpio_deinit(static_cast<gpio_num_t>(pin));  // hand the pin back after sleep
     pinMode(pin, INPUT_PULLUP);
@@ -196,6 +275,29 @@ void setup() {
   rtc_gpio_deinit(static_cast<gpio_num_t>(kPowerSwitch));
   pinMode(kPowerSwitch, INPUT_PULLUP);
 
+  // Three parts are started here, and no answer of theirs stops the meter:
+  // with any of them missing it still reads its controls and sleeps on time,
+  // and waking runs this again. What each answers is from the code built in:
+  // the Arduino core for ESP32, 4.0.0, and U8g2, 2.36.18.
+  //
+  // Wire.begin answers whether the bus was started (libraries/Wire/src/
+  // Wire.cpp): false when it could not make its lock or its buffers, or the
+  // chip's own I2C driver refused. The screen and the sensor are both on that
+  // bus. With no bus every exchange fails, so the meter finds no sensor, and
+  // has no screen to say so on.
+  //
+  // oled.begin always answers true (U8g2lib.h). It sends the screen its
+  // settings and never learns whether a screen took them: the call that ends
+  // each exchange has its answer dropped inside the library
+  // (u8x8_byte_arduino_hw_i2c, in U8x8lib.cpp). So there is nothing to look
+  // at, and a screen that did not start cannot say that it did not.
+  //
+  // memory.begin answers whether the board's memory was opened
+  // (libraries/Preferences/src/Preferences.cpp). The memory keeps that answer
+  // itself: unopened, it gives no block and stores none, and says so each
+  // time it is asked. So the meter starts as new, every store answers that it
+  // failed, and the meter does what it does with any store that fails: it
+  // tries again, and its diagnostics screen says "Store failed" (lib/meter).
   Wire.begin();
   oled.begin();
   memory.begin("lightmeat");

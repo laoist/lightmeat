@@ -2,6 +2,7 @@
 
 #include "run.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
@@ -16,24 +17,54 @@ const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is wai
 const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
 const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
-// When every control that can wake the meter is stuck closed as it sleeps.
+// A store that fails is tried again, and how soon is set by what a try may
+// cost. The board's memory is a log in flash, five pages of 126 entries, and a
+// page is erased when the log has filled it; a store of the settings adds 9
+// entries, so a page is erased once in about fourteen stores, and flash is
+// commonly good for 100,000 erases of a page (docs/adr/0009, which has these
+// from Espressif's account of the memory and from the core's table of
+// partitions). Espressif does not say what a store that fails leaves behind,
+// so each is counted here as the most it could cost, an erase of a page.
+// Tried again at every look, a hundred times a second, a memory that had
+// stopped storing would then be through a page's 100,000 in 17 minutes.
+//
+// So the first try after a failure waits 10 seconds, and each failure after
+// it doubles the wait: 10, 20, 40 seconds and on. A fault that passes is
+// caught soon: Espressif names a weak battery as one, whose erases "may
+// occasionally fail to complete" (the same account, "Unstable Power
+// Conditions"). A memory that never stores again is tried less and less:
+// three times in the minute a meter is awake, 3, 13 and 33 seconds after the
+// last touch, with one more as it sleeps; five times and one more in the five
+// minutes it stays awake where it is being checked; and about thirty times
+// in a year for a meter that is never let sleep. At four tries a waking, a
+// meter woken a hundred times a day takes 250 days to make the 100,000 tries
+// that, at the worst, one page is good for.
+const uint32_t kStoreAgainMs = 10000;
+// The wait is doubled this many times at most, which is 30 days: twice that
+// would not fit in the millisecond count.
+const int kMostDoublings = 18;
+// How long a meter sleeps before it wakes by itself to look again: when every
+// control that can wake it is stuck closed as it sleeps, and when a way of
+// waking it could not be armed (sleepBy).
 const uint32_t kLookAgainSeconds = 10;
 
 // The settings button cannot wake the meter, so it does not count.
 bool everyWakingControlClosed(const ControlStates& now) {
   return now.readingButton && now.knobPush && now.knobA && now.knobB;
 }
+bool noWakingControlClosed(const ControlStates& now) {
+  return !(now.readingButton || now.knobPush || now.knobA || now.knobB);
+}
 
 // The board's memory wears a little with each write, so a block is written
-// only if it is not what the memory holds under that name already. Whether
-// the write worked is not looked at yet.
+// only if it is not what the memory holds under that name already. Answers
+// whether the memory now holds it: it did already, or the store worked.
 template <class Block>
-void storeIfChanged(Parts& parts, const char* name, const Block& block) {
+bool storeIfChanged(Parts& parts, const char* name, const Block& block) {
   Block stored;
-  if (parts.load(name, &stored, sizeof stored) != sizeof stored ||
-      std::memcmp(&block, &stored, sizeof block) != 0) {
-    parts.store(name, &block, sizeof block);
-  }
+  return (parts.load(name, &stored, sizeof stored) == sizeof stored &&
+          std::memcmp(&block, &stored, sizeof block) == 0) ||
+         parts.store(name, &block, sizeof block);
 }
 }  // namespace
 
@@ -55,16 +86,28 @@ void Run::start(Woke woke, uint32_t nowMs) {
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = nowMs;
   reading_ = unstored_ = picture_ = lightBegun_ = false;
+  storesFailed_ = 0;
 
   ControlStates now = parts_.controls();
   // A meter that starts switched off is off at once, without lighting the
   // screen, whatever started it: the battery being joined, or the switch being
   // turned off as it slept.
+  //
+  // Neither this nor the timed wake below stores anything: nothing has
+  // changed since the meter was last stored. Both can come round every 10
+  // seconds for as long as a meter lies in a bag, and a memory that had
+  // stopped storing would be tried each time.
   if (now.switchedOff) return switchOff();
 
-  // A timed wake that finds every control still closed sleeps again at once,
-  // without lighting the screen.
-  if (woke == Woke::Timer && everyWakingControlClosed(now)) return sleep(now);
+  // A timed wake is the meter looking again by itself, and lights the screen
+  // only for someone using it. With every control still closed it sleeps
+  // again at once, to look again. With none closed it sleeps again at once
+  // too, on its controls: they have been let go, or could not be armed before
+  // and are tried again (sleepBy). With some closed and some not it wakes,
+  // as a control would have woken it.
+  if (woke == Woke::Timer && (everyWakingControlClosed(now) || noWakingControlClosed(now))) {
+    return sleep(now);
+  }
 
   // The reading button wakes the meter and takes a reading in the same press.
   if (woke == Woke::ReadingButton) return beginReading(nowMs);
@@ -79,8 +122,12 @@ void Run::step(uint32_t nowMs) {
   // Looked at even when they are to be ignored, so that turns made meanwhile
   // are dropped and not kept for later.
   ControlStates now = parts_.controls();
-  // Switched off, it is off at once, wherever it is.
-  if (now.switchedOff) return switchOff();
+  // Switched off, it is off at once, wherever it is. What has changed is
+  // stored first, with one try: a store that fails does not hold it up.
+  if (now.switchedOff) {
+    store(nowMs);
+    return switchOff();
+  }
   if (reading_) {
     // With no sensor the reading fails: it ends by the clock, with no result.
     if (hasSensor_) {
@@ -163,8 +210,19 @@ void Run::step(uint32_t nowMs) {
     if (readingPressed && !readingOnlyShown) return beginReading(nowMs);
   }
 
-  if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs) store();
-  if (meter_.sleeps && nowMs - lastTouchedMs_ >= secondsBeforeSleep(meter_) * 1000u) sleep(now);
+  // A meter cannot wait on a memory that does not store: one that never slept
+  // would flatten its battery. It is stored as it sleeps, whatever wait a
+  // failed store was in, and sleeps whether or not that worked. It then wakes
+  // as it was last stored.
+  if (meter_.sleeps && nowMs - lastTouchedMs_ >= secondsBeforeSleep(meter_) * 1000u) {
+    store(nowMs);
+    return sleep(now);
+  }
+  // After a store that failed, the next waits its turn as well (kStoreAgainMs).
+  bool storeDue = storesFailed_ == 0 ||
+                  nowMs - storeTriedMs_ >=
+                      kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
+  if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs && storeDue) store(nowMs);
 }
 
 // Each switch starts again from the state it is in, and one that is pressed
@@ -274,28 +332,70 @@ void Run::readForDiagnostics(uint32_t nowMs) {
 // there is the figure that was last set, so its block is written only when
 // the calibration is set to another figure: storing a camera's settings,
 // sleeping and switching off never write it.
-void Run::store() {
-  unstored_ = false;
-  storeIfChanged(parts_, kSettingsName, saveMeter(meter_));
+//
+// The memory says whether it stored each, and the meter is as stored only
+// when it holds both. Until then it is tried again, when step says. The
+// diagnostics screen is told how it went, and is shown again if it is
+// showing and that changes what it says.
+void Run::store(uint32_t nowMs) {
+  bool stored = storeIfChanged(parts_, kSettingsName, saveMeter(meter_));
   if (meter_.calibrationStops) {
-    storeIfChanged(parts_, kCalibrationName, saveCalibration(*meter_.calibrationStops));
+    // Tried whatever became of the settings: each block is stored by itself.
+    stored = storeIfChanged(parts_, kCalibrationName, saveCalibration(*meter_.calibrationStops)) &&
+             stored;
+  }
+  unstored_ = !stored;
+  storesFailed_ = stored ? 0 : storesFailed_ + 1;
+  storeTriedMs_ = nowMs;
+  if (meter_.diagnostics.seeStore(stored) && meter_.settings.where() == Where::Diagnostics) {
+    parts_.show(screenText(meter_));
   }
 }
 
 // Off is a sleep that only the power switch ends: no control is named, and no
 // time (docs/adr/0006).
 void Run::switchOff() {
-  store();
   SleepOrder order = {};
   order.switchedOff = true;
-  parts_.sleep(order);
+  sleepBy(order);
 }
 
 void Run::sleep(const ControlStates& now) {
-  store();
   // A control that is closed already (a button pressed in a bag) would wake the
   // meter at once, so it is left out. With all of them closed, look again later.
   SleepOrder order = {!now.readingButton, !now.knobPush, !now.knobA, !now.knobB, 0, false};
   if (everyWakingControlClosed(now)) order.wakeAfterSeconds = kLookAgainSeconds;
-  parts_.sleep(order);
+  sleepBy(order);
+}
+
+// The meter never sleeps with nothing to wake it: only the Reset button,
+// inside the case, would bring it back. The chip can refuse each way of
+// waking, so it is asked which of the order's it armed.
+//
+// The timer stands in for whatever was refused, at the time the meter looks
+// again after. In place of the controls, a meter that is asleep then wakes by
+// itself, finds whether one is held, and if none is tries them again (start).
+// In place of the power switch it finds for itself which way the switch is.
+// An order that named the timer already has nothing to put in its place.
+//
+// The meter then sleeps if anything at all is armed, since something can
+// wake it. With nothing armed it restarts instead, which sets the chip's
+// pins and its ways of waking up afresh. A meter that restarts is awake, and
+// one that did so every time it would have slept is no worse off than one
+// set never to sleep: it shows the switch-on picture at each, which says so.
+// Switched off it has nowhere to wait, and restarts over and over with its
+// screen dark until it is switched on: that flattens the battery, where a
+// sleep nothing can end would keep the battery and lose the meter.
+void Run::sleepBy(SleepOrder order) {
+  Armed asked = everyWayOf(order);
+  Armed armed = parts_.arm(order);
+  bool everyWay = armed.controls == asked.controls && armed.timer == asked.timer &&
+                  armed.powerSwitch == asked.powerSwitch;
+  if (!everyWay && order.wakeAfterSeconds == 0) {
+    if (!armed.controls) order.readingButton = order.knobPush = order.knobA = order.knobB = false;
+    order.wakeAfterSeconds = kLookAgainSeconds;
+    armed = parts_.arm(order);
+  }
+  if (armed.controls || armed.timer || armed.powerSwitch) return parts_.sleep();
+  parts_.restart();
 }

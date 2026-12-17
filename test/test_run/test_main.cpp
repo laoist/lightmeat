@@ -69,12 +69,14 @@ void test_switched_on_it_shows_the_switch_on_picture_for_a_second_and_then_the_m
   }
 }
 
-// Waking never shows it. Woken by the knob, or by the timer with nothing stuck,
-// the meter shows its main screen at once; woken by the reading button, the
-// reading it is taking.
+// Waking never shows it. Woken by the knob, or by the timer with a control
+// held, here the knob left between clicks, the meter shows its main screen at
+// once; woken by the reading button, the reading it is taking. The timer with
+// no control held shows nothing: the meter sleeps again.
 void test_woken_from_sleep_it_never_shows_the_switch_on_picture(void) {
   for (Woke woke : {Woke::OtherControl, Woke::Timer, Woke::ReadingButton}) {
     FakeParts parts;
+    if (woke == Woke::Timer) parts.now = closed({&ControlStates::knobA});
     RunDriver run(parts);
     run.start(woke);
     TEST_ASSERT_FALSE(parts.shown.mark);
@@ -610,6 +612,45 @@ void test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor(
   run.look();
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL(1, static_cast<int>(parts.sensitivities.size()) - 1);  // set once for each reading
+}
+
+// A read from the sensor is a reading only if every step of it answered:
+// choosing which of the sensor's registers to read, and both of its bytes.
+// The board's adapter says so in one answer (src/main.cpp), and anything else
+// is no answer. This sensor is there all along, and takes the sensitivity it
+// is set to: it answers the write. The read of its counts is not answered,
+// though counts are handed over, as a bus that nobody checked would hand over
+// whatever it held. No reading is made of them: the meter says "no sensor"
+// for a second and a half, and keeps the reading before, 1/125 at f/16 in
+// sunny 16, though the counts were of a dim light that would have given a
+// time of seconds.
+void test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives_no_reading(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  parts.lux = 0.5f;
+  parts.countsSilent = true;
+  holdFor(run, kReadingButtonDown, 100);
+  holdFor(run, kUntouched, kPressCountsMs + kReadingMs - 100 - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL(1, static_cast<int>(parts.sensitivities.size()) - 1);  // it was set, and took it
+
+  holdFor(run, kUntouched, 1490);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  // The diagnostics screen's own readings are held to the same.
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 500);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.topRight.c_str());
 }
 
 // A sensor that is there and does not take what it is set to is no better: it
@@ -2041,7 +2082,9 @@ void test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched(void) {
 // The run is told what woke the meter as it starts, and the diagnostics screen
 // says it on its last line: the battery being joined, the power switch, the
 // reading button, the knob or the timer. Each meter is left for 1.1 seconds
-// first: the switch-on picture's second, or the reading its waking took.
+// first: the switch-on picture's second, or the reading its waking took. The
+// timer wakes a meter to its screen only with a control held, so the knob is
+// between clicks as that one starts, and is then let go.
 void test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter(void) {
   const struct {
     Woke woke;
@@ -2055,6 +2098,7 @@ void test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter(void)
   };
   for (const auto& cause : causes) {
     FakeParts parts;
+    if (cause.woke == Woke::Timer) parts.now = closed({&ControlStates::knobA});
     RunDriver run(parts);
     run.start(cause.woke);
     holdFor(run, kUntouched, 1100);
@@ -2369,6 +2413,562 @@ void test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither
   }
 }
 
+// A store that fails (docs/spec-v1.md, "Power and memory"). The memory says
+// whether it stored a block, and the meter is as stored only when it did.
+//
+// Here the memory fails once. The knob is turned a click, from f/8 to f/9,
+// and the store 3 seconds after the turn fails. The next try is 10 seconds
+// after that one, 13 seconds after the turn and not a look sooner, and it
+// works. Nothing more is written after that, to the meter's sleep 60 seconds
+// after the turn or at it, and it wakes at f/9.
+void test_a_store_that_fails_is_tried_again_10_seconds_later(void) {
+  FakeParts parts;
+  parts.storesToFail = 1;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+
+  holdFor(run, kUntouched, 9990);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+  holdFor(run, kUntouched, 10);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+
+  holdFor(run, kUntouched, 47000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+namespace {
+
+// Sets the meter never to sleep, from the main screen, and goes back to it: a
+// click on the sleep row of the settings flips it.
+void setNeverToSleep(RunDriver& run) {
+  pressSettingsButton(run);
+  turnTo(run, "Sleep");
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("never", run.parts.shown.rows[1].value.c_str());
+  pressSettingsButton(run);
+}
+
+}  // namespace
+
+// A memory that never stores again must not be worn out by being tried, so
+// each try that fails puts the next off for twice as long: 10 seconds after
+// the first, 20 after the second, 40 after the third. The meter is set never
+// to sleep, so that nothing but the waits is seen, and then turned a click.
+// The tries come 3 seconds after the turn, and 13, 33 and 73 seconds after
+// it, each at its look and none between.
+void test_a_store_that_goes_on_failing_is_tried_after_10_seconds_then_20_then_40(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  setNeverToSleep(run);
+  turn(run, 1);
+
+  const struct {
+    uint32_t wait;  // from the look before, in milliseconds
+    int failed;     // how many tries have failed by then
+  } looks[] = {
+      { 2990, 0}, {10, 1},  //  3 s after the turn
+      { 9990, 1}, {10, 2},  // 13 s
+      {19990, 2}, {10, 3},  // 33 s
+      {39990, 3}, {10, 4},  // 73 s
+  };
+  for (const auto& look : looks) {
+    holdFor(run, kUntouched, look.wait);
+    TEST_ASSERT_EQUAL(look.failed, parts.failedWrites);
+  }
+  TEST_ASSERT_EQUAL(0, parts.writes);
+  TEST_ASSERT_FALSE(parts.asleep);
+}
+
+// The wait stops doubling after 18 doublings, at 2,621,440 seconds, a little
+// over 30 days: twice that, in milliseconds, is more than the millisecond
+// count holds, and would come round to a wait of about 11 days. So a memory
+// that never stores is tried every 30 days from then on, and never sooner.
+//
+// The test's own clock is moved on to two looks before each try is due,
+// since 60 days of looks would take hours: no try is made at the look before
+// it is due, and one is at the look it is due. The waits are doubled here from
+// 10 seconds until they reach that most, and five more tries follow at it.
+// The clock wraps round to zero every 49 days, and so several times here.
+void test_the_wait_between_tries_stops_doubling_at_30_days(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  setNeverToSleep(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+
+  const uint32_t kMostMs = 2621440000u;
+  uint32_t waitMs = 10000;
+  int failed = 1;
+  for (int atTheMost = 0; atTheMost < 6;) {
+    run.nowMs += waitMs - 2 * kLookMs;
+    run.look();
+    TEST_ASSERT_EQUAL(failed, parts.failedWrites);
+    run.look();
+    TEST_ASSERT_EQUAL(++failed, parts.failedWrites);
+    if (waitMs == kMostMs) {
+      atTheMost++;
+    } else {
+      waitMs *= 2;
+    }
+  }
+  TEST_ASSERT_EQUAL(1 + 18 + 6, failed);  // the first, one after each doubling, and six at the most
+  TEST_ASSERT_EQUAL(0, parts.writes);
+}
+
+// A touch does not bring a try forward. The first try fails 3 seconds after
+// a turn, so the next is due 10 seconds later, 13 seconds after that turn.
+// The knob is turned again at 5 seconds. Three seconds after that, at 8, the
+// meter has been left alone as long as a store asks, and still does not try:
+// it tries at 13, and stores both turns, f/8 to f/10.
+void test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward(void) {
+  FakeParts parts;
+  parts.storesToFail = 1;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+
+  holdFor(run, kUntouched, 1990);
+  turn(run, 1);  // 5 s after the first turn
+  holdFor(run, kUntouched, 7990);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+  run.look();  // 13 s
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  parts.now = kUntouched;
+  run.start(Woke::PowerSwitch);
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL(1, parts.writes);
+}
+
+// A meter cannot wait for ever on a memory that does not store: one that
+// never slept would flatten its battery. So when it is time to sleep it tries
+// once more, whatever wait it was in, and sleeps whether that worked or not.
+// Turned a click, its tries are 3, 13 and 33 seconds after the turn, and the
+// fourth is the one as it sleeps, at 60. It then wakes as it was last stored,
+// and a block is stored whole or not at all (docs/adr/0009): here nothing
+// ever was, so it wakes a new meter, at f/8 and not the f/9 it was turned to.
+void test_a_meter_whose_store_has_not_worked_tries_once_more_as_it_sleeps_and_sleeps(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+  holdFor(run, kUntouched, 59990);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL(3, parts.failedWrites);
+  holdFor(run, kUntouched, 10);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(4, parts.failedWrites);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+}
+
+// Switching off takes effect at once, and a store that has not worked does
+// not hold it up. Turned a click, the meter's first try is 3 seconds after
+// the turn. It is switched off 2 seconds later, well inside the 10 it would
+// have waited: it tries once more and is off.
+void test_switched_off_with_a_store_that_has_not_worked_it_tries_once_more_and_is_off(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 5000);
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_EQUAL(2, parts.failedWrites);
+  TEST_ASSERT_EQUAL(0, parts.writes);
+}
+
+// The settings and the calibration are two blocks, and each is stored or not
+// by itself. A meter is turned a click, to f/9, calibrated to -0.7, and
+// turned a click more, to f/10, with a memory that stores one of its two
+// blocks and not the other. 3 seconds after that last turn the one is stored
+// and the other fails. The meter is not as stored, so 10 seconds later it
+// tries again: the block that failed, and that one alone, since the other is
+// in the memory already and is not written twice. The memory is then mended,
+// and the try 20 seconds after that stores the block, once. Woken, the meter
+// has both: f/10, and -0.7.
+void test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once(void) {
+  const struct {
+    const char* failing;
+    const char* stored;
+  } cases[] = {
+      {"calibration", "meter"      },
+      {"meter",       "calibration"},
+  };
+  for (const auto& one : cases) {
+    FakeParts parts;
+    parts.storesToFail = kEveryStore;
+    parts.onlyFailing = one.failing;
+    RunDriver run(parts);
+    powerUp(run);
+    turn(run, 1);
+    calibrateBy(run, -7);
+    turn(run, 1);
+    holdFor(run, kUntouched, 3000);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
+    TEST_ASSERT_EQUAL_MESSAGE(0, parts.writesTo[one.failing], one.failing);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.failedWrites, one.failing);
+
+    holdFor(run, kUntouched, 10000);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
+    TEST_ASSERT_EQUAL_MESSAGE(2, parts.failedWrites, one.failing);
+
+    parts.storesToFail = 0;
+    holdFor(run, kUntouched, 20000);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.failing], one.failing);
+    holdFor(run, kUntouched, 27000);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_EQUAL_MESSAGE(2, parts.writes, one.failing);
+
+    run.start(Woke::OtherControl);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("f/10", parts.shown.middleLeft.c_str(), one.failing);
+    holdFor(run, kUntouched, kPressMs);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("-0.7", settingShown(run, "Calibrate").c_str(), one.failing);
+  }
+}
+
+// The run tells the diagnostics screen how each store went, and the screen is
+// shown again when that changes its last line. The memory fails twice. The
+// click that opens the screen is a touch, 30 ms into its press, and the meter
+// has never been stored, so its first try is 3 seconds after that and fails:
+// the last line says "Store failed" from that look. The try 10 seconds later
+// fails too, and the one 20 seconds after that works, which gives the line
+// back to what woke the meter. There is no sensor here, so that the screen is
+// not shown again each second for its light.
+void test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works(void) {
+  FakeParts parts;
+  parts.sensor = false;
+  parts.storesToFail = 2;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);  // 170 ms after the touch
+  holdFor(run, kUntouched, 2820);
+  TEST_ASSERT_EQUAL_STRING("Woken by", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("power-up", parts.shown.rows[2].value.c_str());
+  int shows = parts.shows;
+
+  run.look();  // 3 s
+  TEST_ASSERT_EQUAL(1, parts.failedWrites);
+  TEST_ASSERT_EQUAL_STRING("Store", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("failed", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+
+  holdFor(run, kUntouched, 10000);  // 13 s
+  TEST_ASSERT_EQUAL(2, parts.failedWrites);
+  TEST_ASSERT_EQUAL_STRING("Store", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);  // nothing new to show
+
+  holdFor(run, kUntouched, 19990);
+  TEST_ASSERT_EQUAL_STRING("Store", parts.shown.rows[2].name.c_str());
+  run.look();  // 33 s
+  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL_STRING("Woken by", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("power-up", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL(shows + 2, parts.shows);
+}
+
+// A memory that could not be opened gives no block and stores none, which is
+// how the board's answers (src/main.cpp). The meter that was stored at f/9
+// starts as a new one, at f/8, with no calibration. It is not told why, and
+// does not need to be: its first store fails, as every one after it does, and
+// its diagnostics screen says so. The store is 3 seconds after the click that
+// opens that screen, with nothing turned, since a meter that finds nothing
+// stored has itself to store.
+void test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_store_failed(void) {
+  FakeParts parts;
+  leaveACalibratedMeter(parts);
+  TEST_ASSERT_EQUAL(2, parts.writes);
+
+  parts.memory.clear();
+  parts.storesToFail = kEveryStore;
+  RunDriver run = switchedOn(parts);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 3000);
+  TEST_ASSERT_EQUAL_STRING("Store", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("failed", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL(2, parts.writes);
+}
+
+// A sleep that cannot be armed (docs/spec-v1.md, "Power and memory"). The
+// chip can refuse each way of waking, and a meter asleep with none armed is
+// woken only by the Reset button inside its case. So the run is told which
+// were armed, and never sleeps with none.
+//
+// Here the controls cannot be armed. The timer is armed in their place, for
+// the 10 seconds it looks again after: the second order names no control and
+// that time, and the meter sleeps on it, with the power switch armed too.
+//
+// The timer then wakes it. Nobody is using it, so it sleeps again at once,
+// without lighting the screen and without storing, and tries the controls
+// again: they are refused again, and the timer is armed again. A control that
+// is held when it looks is someone waking it: it wakes, and shows its screen.
+void test_when_the_controls_cannot_be_armed_the_timer_is_armed_in_their_place(void) {
+  FakeParts parts;
+  parts.controlsArm = false;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, kUntouched, 60000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.restarted);
+  TEST_ASSERT_EQUAL(2, parts.arms);
+  TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                    parts.order.knobB);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_FALSE(parts.order.switchedOff);
+  TEST_ASSERT_TRUE(parts.armed.timer);
+  TEST_ASSERT_TRUE(parts.armed.powerSwitch);
+
+  int shows = parts.shows;
+  int writes = parts.writes;
+  run.start(Woke::Timer);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(4, parts.arms);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+
+  parts.now = kKnobPushed;
+  run.start(Woke::Timer);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
+// A timed wake is the meter looking again by itself, and it lights the screen
+// only for someone using it. On a chip that arms everything, every control
+// was closed as the meter slept, so the timer was armed, and all were let go
+// before it woke: it sleeps again at once, without lighting the screen, and
+// this time on its controls, all four, with no timer.
+//
+// It stores nothing as it does: nothing has changed since it last slept. The
+// memory here never stores, and holds nothing, so a store would be tried if
+// one were asked for, and with every control stuck closed that would be a try
+// every 10 seconds for as long as the meter lay in its bag.
+void test_a_timed_wake_with_no_control_closed_sleeps_again_at_once_and_stores_nothing(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  run.start(Woke::Timer);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(0, parts.shows);
+  TEST_ASSERT_TRUE(parts.order.readingButton && parts.order.knobPush && parts.order.knobA &&
+                   parts.order.knobB);
+  TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_EQUAL(0, parts.failedWrites);
+
+  parts.now = kAllClosed;
+  run.start(Woke::Timer);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_EQUAL(0, parts.failedWrites);
+
+  // Nor does a meter that starts switched off: it is off at once.
+  parts.now = switchedOff(kUntouched);
+  run.start(Woke::PowerSwitch);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_EQUAL(0, parts.failedWrites);
+}
+
+// The timer is armed only when every control is closed as the meter sleeps,
+// since none of them could then wake it. If it cannot be armed either, the
+// power switch is all there is, and the meter sleeps on that: something can
+// still wake it. One order is armed, since there is nothing to put in the
+// timer's place.
+void test_when_the_timer_cannot_be_armed_it_sleeps_on_the_power_switch_alone(void) {
+  FakeParts parts;
+  parts.timerArms = false;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, kAllClosed, 69900);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.restarted);
+  TEST_ASSERT_EQUAL(1, parts.arms);
+  TEST_ASSERT_FALSE(parts.armed.controls || parts.armed.timer);
+  TEST_ASSERT_TRUE(parts.armed.powerSwitch);
+  TEST_ASSERT_FALSE(parts.order.switchedOff);
+}
+
+// The power switch wakes a sleeping meter when it is moved to off, so that
+// the meter ends up off. If the switch cannot be armed the controls still
+// wake the meter, and the timer is armed beside them, so that it looks every
+// 10 seconds and finds the switch at off for itself.
+void test_when_the_power_switch_cannot_be_armed_the_timer_is_armed_beside_the_controls(void) {
+  FakeParts parts;
+  parts.switchArms = false;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, kUntouched, 60000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.restarted);
+  TEST_ASSERT_EQUAL(2, parts.arms);
+  TEST_ASSERT_TRUE(parts.order.readingButton && parts.order.knobPush && parts.order.knobA &&
+                   parts.order.knobB);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_TRUE(parts.armed.controls && parts.armed.timer);
+  TEST_ASSERT_FALSE(parts.armed.powerSwitch);
+}
+
+// Switched off, only the power switch is to wake the meter. If it cannot be
+// armed the timer is armed in its place, and the meter is off all the same:
+// the order still says so, and names no control. Each time the timer wakes it
+// and it finds the switch still at off, it is off again at once and lights
+// nothing. When it finds the switch at on, nobody is using a control, so it
+// sleeps as a meter left alone does, where a control wakes it.
+void test_switched_off_when_the_power_switch_cannot_be_armed_the_timer_is_armed_in_its_place(
+    void) {
+  FakeParts parts;
+  parts.switchArms = false;
+  RunDriver run(parts);
+  powerUp(run);
+  int shows = parts.shows;
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.restarted);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_FALSE(parts.order.readingButton || parts.order.knobPush || parts.order.knobA ||
+                    parts.order.knobB);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_TRUE(parts.armed.timer);
+
+  run.start(Woke::Timer);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.order.switchedOff);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+
+  parts.now = kUntouched;
+  run.start(Woke::Timer);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_FALSE(parts.order.switchedOff);
+  TEST_ASSERT_TRUE(parts.armed.controls);
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+}
+
+// Every way a chip can refuse, for each of the three sleeps there are: a
+// meter left alone, which asks for its four controls and the power switch;
+// one with every control closed, which asks for the timer and the power
+// switch; and one switched off, which asks for the power switch alone. The
+// rule is the spec's: the timer is asked for in place of whatever was not
+// armed, unless it was asked for already; the meter then sleeps on whatever
+// is armed, and restarts only with nothing armed. Each row says which ways
+// the chip will arm, and what follows: how many orders are armed, whether
+// the meter sleeps or restarts, and what is armed as it does. A way the
+// sleep never asks for makes no difference, so its two rows are alike.
+void test_whatever_cannot_be_armed_the_meter_sleeps_on_what_can_and_restarts_with_nothing(void) {
+  enum Sleep { LeftAlone, AllClosed, Off };
+  const struct {
+    Sleep sleep;
+    bool controlsArm, timerArms, switchArms;
+    int arms;
+    bool sleeps;
+    Armed armed;
+  } rows[] = {
+      // the sleep  what the chip arms   orders  sleeps  controls timer  switch
+      {LeftAlone,   true,  true,  true,  1,      true,   {true,   false, true }},
+      {LeftAlone,   false, true,  true,  2,      true,   {false,  true,  true }},
+      {LeftAlone,   true,  false, true,  1,      true,   {true,   false, true }},
+      {LeftAlone,   true,  true,  false, 2,      true,   {true,   true,  false}},
+      {LeftAlone,   false, false, true,  2,      true,   {false,  false, true }},
+      {LeftAlone,   false, true,  false, 2,      true,   {false,  true,  false}},
+      {LeftAlone,   true,  false, false, 2,      true,   {true,   false, false}},
+      {LeftAlone,   false, false, false, 2,      false,  {false,  false, false}},
+      {AllClosed,   true,  true,  true,  1,      true,   {false,  true,  true }},
+      {AllClosed,   false, true,  true,  1,      true,   {false,  true,  true }},
+      {AllClosed,   true,  false, true,  1,      true,   {false,  false, true }},
+      {AllClosed,   false, false, true,  1,      true,   {false,  false, true }},
+      {AllClosed,   true,  true,  false, 1,      true,   {false,  true,  false}},
+      {AllClosed,   false, true,  false, 1,      true,   {false,  true,  false}},
+      {AllClosed,   true,  false, false, 1,      false,  {false,  false, false}},
+      {AllClosed,   false, false, false, 1,      false,  {false,  false, false}},
+      {Off,         true,  true,  true,  1,      true,   {false,  false, true }},
+      {Off,         false, true,  true,  1,      true,   {false,  false, true }},
+      {Off,         true,  false, true,  1,      true,   {false,  false, true }},
+      {Off,         false, false, true,  1,      true,   {false,  false, true }},
+      {Off,         true,  true,  false, 2,      true,   {false,  true,  false}},
+      {Off,         false, true,  false, 2,      true,   {false,  true,  false}},
+      {Off,         true,  false, false, 2,      false,  {false,  false, false}},
+      {Off,         false, false, false, 2,      false,  {false,  false, false}},
+  };
+  int row = 0;
+  for (const auto& one : rows) {
+    const std::string which = "row " + std::to_string(++row);
+    FakeParts parts;
+    parts.controlsArm = one.controlsArm;
+    parts.timerArms = one.timerArms;
+    parts.switchArms = one.switchArms;
+    RunDriver run(parts);
+    powerUp(run);
+    if (one.sleep == LeftAlone) holdFor(run, kUntouched, 60000);
+    if (one.sleep == AllClosed) holdFor(run, kAllClosed, 69900);
+    if (one.sleep == Off) holdFor(run, switchedOff(kUntouched), kLookMs);
+
+    TEST_ASSERT_EQUAL_MESSAGE(one.arms, parts.arms, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(one.sleeps, parts.asleep, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(!one.sleeps, parts.restarted, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(one.armed.controls, parts.armed.controls, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(one.armed.timer, parts.armed.timer, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(one.armed.powerSwitch, parts.armed.powerSwitch, which.c_str());
+    TEST_ASSERT_EQUAL_MESSAGE(one.sleep == Off, parts.order.switchedOff, which.c_str());
+  }
+}
+
+// With nothing armed the meter does not sleep: it restarts, which is a fresh
+// start told that it was powered up. It tries the timer first, in place of
+// what was refused, and that is refused too. It is so for a meter left alone
+// and for one switched off, and each has stored what changed before it does:
+// the click from f/8 to f/9, which the meter that starts again shows.
+void test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep(void) {
+  for (bool off : {false, true}) {
+    FakeParts parts;
+    parts.controlsArm = parts.timerArms = parts.switchArms = false;
+    RunDriver run(parts);
+    powerUp(run);
+    turn(run, 1);
+    holdFor(run, off ? switchedOff(kUntouched) : kUntouched, off ? kLookMs : 60000);
+    TEST_ASSERT_FALSE(parts.asleep);
+    TEST_ASSERT_TRUE(parts.restarted);
+    TEST_ASSERT_EQUAL(2, parts.arms);
+    TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+    TEST_ASSERT_EQUAL(off, parts.order.switchedOff);
+    TEST_ASSERT_EQUAL(1, parts.writes);
+
+    parts.now = kUntouched;
+    run.start(Woke::PowerUp);
+    TEST_ASSERT_TRUE(parts.shown.mark);  // the switch-on picture
+    holdFor(run, kUntouched, 1100);
+    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
@@ -2392,6 +2992,7 @@ int main(void) {
   RUN_TEST(test_a_light_that_never_steadies_says_unsteady_after_fourteen_counts);
   RUN_TEST(test_a_reading_that_gave_no_light_is_not_stored_and_the_meter_wakes_with_no_reading);
   RUN_TEST(test_a_sensor_that_stops_answering_while_a_reading_is_taken_says_no_sensor);
+  RUN_TEST(test_a_sensor_that_takes_its_sensitivity_and_does_not_answer_the_read_gives_no_reading);
   RUN_TEST(test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor);
   RUN_TEST(test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped);
   RUN_TEST(test_a_reading_puts_the_knob_back_on_the_set_value);
@@ -2442,5 +3043,21 @@ int main(void) {
   RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
   RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);
   RUN_TEST(test_a_held_reading_goes_with_the_settings_and_the_calibration_with_neither);
+  RUN_TEST(test_a_store_that_fails_is_tried_again_10_seconds_later);
+  RUN_TEST(test_a_store_that_goes_on_failing_is_tried_after_10_seconds_then_20_then_40);
+  RUN_TEST(test_the_wait_between_tries_stops_doubling_at_30_days);
+  RUN_TEST(test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward);
+  RUN_TEST(test_a_meter_whose_store_has_not_worked_tries_once_more_as_it_sleeps_and_sleeps);
+  RUN_TEST(test_switched_off_with_a_store_that_has_not_worked_it_tries_once_more_and_is_off);
+  RUN_TEST(test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once);
+  RUN_TEST(test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works);
+  RUN_TEST(test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_store_failed);
+  RUN_TEST(test_when_the_controls_cannot_be_armed_the_timer_is_armed_in_their_place);
+  RUN_TEST(test_a_timed_wake_with_no_control_closed_sleeps_again_at_once_and_stores_nothing);
+  RUN_TEST(test_when_the_timer_cannot_be_armed_it_sleeps_on_the_power_switch_alone);
+  RUN_TEST(test_when_the_power_switch_cannot_be_armed_the_timer_is_armed_beside_the_controls);
+  RUN_TEST(test_switched_off_when_the_power_switch_cannot_be_armed_the_timer_is_armed_in_its_place);
+  RUN_TEST(test_whatever_cannot_be_armed_the_meter_sleeps_on_what_can_and_restarts_with_nothing);
+  RUN_TEST(test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep);
   return UNITY_END();
 }

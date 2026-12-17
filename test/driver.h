@@ -32,12 +32,17 @@ inline void driverFailed(const std::string& why);
 // The fake that stands in for the real parts: the controls, the sensor, the
 // screen, the board's memory and the chip's sleep. In test_run a test plays the
 // chip: after a sleep it starts the run again. In test_chip the Chip from lib/
-// is put in front of the fake and does that itself, so the fake is never told
-// to sleep there.
+// is put in front of the fake and does that itself. There the fake is still
+// asked to arm each sleep, so that a test can have it fail to, and is never
+// told to sleep or to restart.
 struct FakeParts final : Parts {
   ControlStates now{};  // as the controls are held; clicks wait until looked at
   bool sensor = true;
   bool sensorDeaf = false;  // it is there, and does not take what it is set to
+  // It is there and takes what it is set to, and a read of its counts is not
+  // answered. The counts are handed over all the same, as a bus that nobody
+  // checked would hand over whatever it held.
+  bool countsSilent = false;
   bool whiteSilent = false;  // it is there, and does not answer for its white channel
   // The light on the sensor, which the fake sensor counts as an ideal one
   // would (countsFor, in lib/sensor). A new fake's is sunny 16: 862.0 lux is
@@ -65,8 +70,24 @@ struct FakeParts final : Parts {
   std::map<std::string, std::vector<uint8_t>> memory;
   int writes = 0;                       // how many times a block was stored, whichever it was
   std::map<std::string, int> writesTo;  // and how many times the block of each name was
+  // A memory that fails: the next so many stores are not stored, and answer
+  // so. With a name, only stores of that block are among them, and every
+  // other is stored. kEveryStore is a memory that never stores again; with
+  // nothing in it either, that is a memory that could not be opened, which on
+  // the board gives no block and stores none (src/main.cpp).
+  int storesToFail = 0;
+  std::string onlyFailing;
+  int failedWrites = 0;  // how many stores were not stored
   bool asleep = false;
+  // The last order a sleep was armed for, what of it was armed, and how many
+  // orders have been.
   SleepOrder order{};
+  Armed armed{};
+  int arms = 0;
+  // A chip that cannot arm a way of waking: the controls, the timer or the
+  // power switch. It answers so, and that way is then not armed.
+  bool controlsArm = true, timerArms = true, switchArms = true;
+  bool restarted = false;  // told to restart, in place of a sleep
 
   ControlStates controls() override {
     ControlStates looked = now;
@@ -87,7 +108,7 @@ struct FakeParts final : Parts {
       return false;
     }
     counts = unsteady ? unsteadyCounts() : countsFor(lux, sensitivities.back());
-    return sensor;
+    return sensor && !countsSilent;
   }
   bool sensorWhiteCounts(uint16_t& counts) override {
     if (sensitivities.empty()) {
@@ -118,17 +139,32 @@ struct FakeParts final : Parts {
       driverFailed("stored after it was sent to sleep");
       return false;
     }
+    if (storesToFail > 0 && (onlyFailing.empty() || onlyFailing == name)) {
+      storesToFail--;
+      failedWrites++;
+      return false;
+    }
     const uint8_t* from = static_cast<const uint8_t*>(bytes);
     memory[name].assign(from, from + length);
     writes++;
     writesTo[name]++;
     return true;
   }
-  void sleep(const SleepOrder& asked) override {
-    asleep = true;
+  Armed arm(const SleepOrder& asked) override {
     order = asked;
+    arms++;
+    armed = everyWayOf(asked);
+    armed.controls = armed.controls && controlsArm;
+    armed.timer = armed.timer && timerArms;
+    armed.powerSwitch = armed.powerSwitch && switchArms;
+    return armed;
   }
+  void sleep() override { asleep = true; }
+  void restart() override { restarted = true; }
 };
+
+// More stores than any test makes: a memory that never stores again.
+const int kEveryStore = 1 << 30;
 
 // The controls' states, built by name: those named are closed, and every other
 // is at rest. closed({&ControlStates::readingButton, &ControlStates::knobPush})
@@ -264,16 +300,17 @@ class RunDriver final : public Driver {
   // The meter is powered up, switched on or woken, now. Waking restarts the
   // board, so each start is a new Run on the same parts.
   void start(Woke woke) {
-    parts.asleep = false;
+    parts.asleep = parts.restarted = false;
     run_.emplace(parts);
     run_->start(woke, nowMs);
   }
 
  private:
-  // Nothing is asked of a run that has sent the parts to sleep.
+  // Nothing is asked of a run that has sent the parts to sleep, or told them
+  // to restart.
   void step() override {
     if (!run_) return driverFailed("the meter was driven before it was started");
-    if (!parts.asleep) run_->step(nowMs);
+    if (!parts.asleep && !parts.restarted) run_->step(nowMs);
   }
 
   std::optional<Run> run_;

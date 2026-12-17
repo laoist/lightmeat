@@ -280,14 +280,69 @@ void test_the_fake_parts_fail_when_stored_to_after_being_sent_to_sleep(void) {
   parts.store("a block", &byte, 1);
   TEST_ASSERT_EQUAL(1, parts.writes);
 
-  parts.sleep(SleepOrder{});
+  parts.sleep();
   assertSays("stored after it was sent to sleep",
              failure([&] { parts.store("a block", &byte, 1); }));
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
 
+// The fake's memory can be made to fail, as a real one can: the next so many
+// stores answer that they did not store, and leave what was there. With a
+// name, only that block's stores fail. Here block "a" is stored as 1, the
+// next two stores are to fail, and only of "a": a store of "b" is kept and
+// uses up neither, two of "a" fail and leave the 1, and the third is kept.
+void test_the_fake_memory_fails_as_many_stores_as_it_is_told_to_and_only_of_the_block_named(void) {
+  FakeParts parts;
+  const uint8_t one = 1, two = 2;
+  uint8_t held = 0;
+  TEST_ASSERT_TRUE(parts.store("a", &one, 1));
+  parts.storesToFail = 2;
+  parts.onlyFailing = "a";
+  TEST_ASSERT_TRUE(parts.store("b", &two, 1));
+  TEST_ASSERT_FALSE(parts.store("a", &two, 1));
+  TEST_ASSERT_FALSE(parts.store("a", &two, 1));
+  TEST_ASSERT_EQUAL(1, parts.load("a", &held, 1));
+  TEST_ASSERT_EQUAL(1, held);
+  TEST_ASSERT_EQUAL(2, parts.failedWrites);
+  TEST_ASSERT_EQUAL(2, parts.writes);
+
+  TEST_ASSERT_TRUE(parts.store("a", &two, 1));
+  parts.load("a", &held, 1);
+  TEST_ASSERT_EQUAL(2, held);
+}
+
+// The fake's chip arms every way of waking an order names, and answers so,
+// unless it is told that one cannot be armed. This order names two controls
+// and no time, so the timer is not armed whatever the chip can do. It keeps
+// the order, and counts how many it was asked to arm.
+void test_the_fake_chip_arms_what_an_order_names_but_for_what_it_is_told_it_cannot(void) {
+  FakeParts parts;
+  SleepOrder order{};
+  order.readingButton = order.knobPush = true;
+  Armed armed = parts.arm(order);
+  TEST_ASSERT_TRUE(armed.controls);
+  TEST_ASSERT_FALSE(armed.timer);
+  TEST_ASSERT_TRUE(armed.powerSwitch);
+
+  parts.controlsArm = false;
+  order.wakeAfterSeconds = 10;
+  armed = parts.arm(order);
+  TEST_ASSERT_FALSE(armed.controls);
+  TEST_ASSERT_TRUE(armed.timer);
+  TEST_ASSERT_TRUE(armed.powerSwitch);
+  TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
+  TEST_ASSERT_EQUAL(2, parts.arms);
+
+  parts.timerArms = parts.switchArms = false;
+  armed = parts.arm(order);
+  TEST_ASSERT_FALSE(armed.controls || armed.timer || armed.powerSwitch);
+  TEST_ASSERT_FALSE(parts.asleep || parts.restarted);  // arming is neither
+}
+
 int main(void) {
   UNITY_BEGIN();
+  RUN_TEST(test_the_fake_memory_fails_as_many_stores_as_it_is_told_to_and_only_of_the_block_named);
+  RUN_TEST(test_the_fake_chip_arms_what_an_order_names_but_for_what_it_is_told_it_cannot);
   RUN_TEST(test_a_row_of_the_settings_is_reached_by_its_name);
   RUN_TEST(test_a_film_is_reached_by_its_name_and_loaded);
   RUN_TEST(test_asked_for_a_row_that_is_not_there_it_fails_and_says_its_name);

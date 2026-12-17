@@ -37,7 +37,7 @@ What the board's memory promises is from Espressif's own account of it [1] and h
 
 A later change that stores each setting by name would need: an order of writing, or a number written last, that keeps the tied values together through a cut; a check for each value; the sweep over which names are there; and the decision on carrying settings. It would not need the seam changed.
 
-Whether a store that fails is noticed and tried again is not decided here ([#63](https://github.com/laoist/lightmeat/issues/63)). The seam says whether it worked, and nothing asks yet.
+Whether a store that fails is noticed and tried again was not decided here. It has been since ([#63](https://github.com/laoist/lightmeat/issues/63)): the meter takes itself to be stored only when the memory says it holds both blocks, a store that failed is tried again after a wait that doubles, and the diagnostics screen says when the last one failed. Each block is tried by itself, so a calibration that would not store is tried again while the settings, once stored, are not written twice. What a store that fails leaves behind is not in Espressif's account [1], so the waits are worked out from the figures above as if each failed try cost the most it could, an erase of a page; the sums are beside the waits, in `lib/meter/run.cpp`.
 
 ## Sources
 

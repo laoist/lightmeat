@@ -42,7 +42,7 @@ class Diagnostics {
   // The settings open it. It starts afresh each time: on its first page, with
   // nothing seen of the controls, no click counted, its light still to be
   // read, and the sensor read by the meter's own rule. What woke the meter is
-  // kept. Nothing of it is stored.
+  // kept, and so is how the last store went. Nothing of it is stored.
   void open();
 
   // The knob, while it shows. The settings hand both on. Neither changes a
@@ -69,6 +69,12 @@ class Diagnostics {
   // it shows has changed. The knob's clicks are not counted here: they come
   // as turns.
   bool seeControls(const ControlStates& now);
+  // How a store of the meter went: whether the board's memory now holds the
+  // meter as it is. One that failed is said on the first page, in the place
+  // of what woke the meter, until one works. Answers whether what it shows
+  // has changed. A memory that could not be opened stores nothing, so its
+  // first store is one that failed.
+  bool seeStore(bool worked);
   // Its own readings of the light, one after another for as long as it
   // shows: whether the next is to begin now. The first is due as it opens,
   // and each one after a second after the one before came in, or found no
@@ -99,7 +105,7 @@ class Diagnostics {
 
  private:
   enum class Page {
-    Controls,  // the first: the light, each control, and what woke the meter
+    Controls,  // the first: the light, each control, and what woke the meter or that a store failed
     Sensor,    // the light, and the sensor's own figures for it
   };
   void topLine(ScreenText& screen, float calibrationStops) const;
@@ -107,6 +113,7 @@ class Diagnostics {
   void sensorPage(ScreenText& screen) const;
 
   Woke woke_ = Woke::PowerUp;
+  bool storeFailed_ = false;  // the meter's last store failed
   Page page_ = Page::Controls;
   ControlStates controls_{};  // as they were at the last look
   int clicks_ = 0;  // the knob's, turned on the first page since it was opened: on adds and back takes away

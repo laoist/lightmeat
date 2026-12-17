@@ -141,6 +141,17 @@ or `ChipDriver`, the same way:
   &ControlStates::knobPush})` is those two pressed and every other at rest.
   The adapters in `src/main.cpp` and `web/sim.cpp` name each control as they
   fill its state in.
+- **Make a part fail through the fake.** What the meter does when a part
+  refuses is behaviour, and is tested like any other: the fake parts can be
+  told to fail. `parts.storesToFail = 1` is a memory that fails once,
+  `kEveryStore` one that never stores again, and `parts.onlyFailing` names
+  the one block that fails. `parts.countsSilent` is a sensor that takes its
+  sensitivity and does not answer a read. `parts.controlsArm`, `timerArms` and
+  `switchArms`, made false, are a chip that will not arm that way of waking;
+  `ChipDriver` then wakes the meter only by what was armed, and restarts it
+  if it asks to be restarted. The board's adapter only reports what each
+  part answered, so that everything that follows from an answer is in `lib/`
+  and can be tested so.
 
 The simulator's page has a driver of its own,
 [`web/driver.js`](web/driver.js), and the same rules hold for it. The page
@@ -385,7 +396,8 @@ sensor is read for it. The meter has one, `meter.diagnostics`, and nothing of
 it is stored. Three other modules touch it, each in one way:
 
 - **The run feeds it** (`lib/meter/run.cpp`): what woke the meter, the
-  controls at each look, and each of its own readings of the light. The run
+  controls at each look, each of its own readings of the light, and how each
+  store of the meter went. The run
   asks it when the next reading is due, whether the sensor is to be held at a
   sensitivity for it, and whether the white channel's counts are wanted.
 - **The settings open it and hand it the knob** (`lib/meter/settings.cpp`). It
