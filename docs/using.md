@@ -143,12 +143,26 @@ The built-in films are in alphabetical order, with the four custom films after t
 
 Loading a different film puts the rated ISO at the new film's box speed. Compensation stays.
 
-Some makers ask for more than a longer time, and the meter gives only the time. Nothing on the screen says so:
+Some makers ask for more than a longer time, and the meter gives only the time. Nothing on the screen says so. What each asks, as it prints it:
 
-- **Velvia 50, Velvia 100 and Provia 100F.** Fuji names a colour filter for each of its long times, and its figures count the light the filter takes. With the filter fitted, set no compensation for it.
-- **E100.** Kodak asks for a CC10R filter at 120 seconds.
-- **Tri-X.** Kodak asks for less development as well: 10% less at 1 second, 20% at 10 and 30% at 100. Its figures for Tri-X are also its average for most of its black-and-white films, and a measured test found the film to need much less, so the meter's long times on Tri-X may be longer than the film needs.
-- **Ilford's films.** Ilford warns that contrast may rise in a long exposure, and that less development may be needed. It gives no figure.
+| Film | What its maker asks beside the time | Where it says so |
+|---|---|---|
+| Velvia 50 | A magenta filter when the exposure lasts 4 seconds or more: 5M at 4 seconds, 7.5M at 8, 10M at 16 and 12.5M at 32. 64 seconds is "not recommended". | Fujifilm's data sheet AF3-0221E2, "Long exposure compensation" |
+| Velvia 100 | A 2.5M filter at 2, 4 and 8 minutes. | Fujifilm's data sheet AF3-202E, "Long and multiple exposure compensation" |
+| Provia 100F | A 2.5G filter at 4 minutes. 8 minutes is "not recommended". | Fujifilm's data sheet AF3-036E, "Long and multiple exposure compensation" |
+| E100 | A CC10R filter at 120 seconds, in daylight. Kodak gives no longer time to go with it: past 10 seconds it says "make tests under your conditions", so the meter lengthens nothing and shows the doubt mark. | Kodak's E-4000 of August 2018, "Adjustments for long and short exposures" |
+| Tri-X 320 and Tri-X 400 | Less development: 10% less at a metered 1 second, 20% at 10 and 30% at 100. And 10% more at 1/1000. | Kodak's F-4017, "Exposure and development adjustments for long and short exposures" |
+| Ilford's nine films, Kentmere 100 and Kentmere 400 | Nothing with a figure. Contrast may rise in a long exposure, and "pulling the development may be required". | Ilford's "Film Reciprocity Failure Compensation" of December 2023 |
+| Portra 160, Portra 400 and Portra 800, Ektar 100, Gold 200 | Past 1 second: "make tests under your conditions". Kodak gives no figure, so the meter lengthens nothing and shows [the doubt mark](#the-doubt-mark). | Each film's Kodak data sheet |
+
+Four things to know in reading it:
+
+- **Fuji's times are how long the exposure lasts**, which is the time the meter gives, and its figures count the light the filter takes. With the filter fitted, set no compensation for it.
+- **Fuji's "not recommended" times are times like any other to the meter.** It gives a time there, with the doubt mark. On Velvia 50 it reaches them soon: a metered 32 seconds is already past a minute.
+- **Kodak's figures for Tri-X** are its average for most of its black-and-white films, and a measured test found the film to need much less, so the meter's long times on Tri-X may be longer than the film needs.
+- **A film that is not in the table** is one whose maker was found to ask for nothing beside the time. That is what was found in the data sheets, not a promise that the film needs nothing.
+
+The films' names are their makers', and are used here only to say which film is meant.
 
 Each maker's own words are in the [record of the films' figures](research/film-reciprocity.md).
 
