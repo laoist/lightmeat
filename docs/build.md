@@ -151,7 +151,7 @@ Nothing in this first model clamps the sensor, the board or the battery, and the
 
 ## Calibration
 
-Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another. It is stored on the meter and survives a flat battery.
+Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another or its firmware is updated across a change that moves its readings, which the release's change list says ([After a change](#after-a-change)). It is stored on the meter and survives a flat battery.
 
 Calibration is one figure, in tenths of a stop from −5 to +5, which the meter adds to every EV it works out. It is set by reading one surface with the meter and with a **reference**: another meter, which is trusted. The meter can be no better than its reference, so choose the reference first.
 
@@ -374,11 +374,19 @@ The record is what a later change is checked against. Not its EVs, which belong 
 
 | What changed | What to do |
 |---|---|
-| The firmware, in the sum from lux to EV or in how the sensor is read | Stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
+| The firmware, in the sum from lux to EV or in how the sensor is read | Calibrate again, and write down the new figure. Then stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
 | The firmware, elsewhere | Nothing to read again. Look at the "Calibrate" row, as below |
 | The tube | Calibrate again, write down the new figure, then stations 1 and 7 |
 | The sensor board | Calibrate again, and check the meter from the start |
 | The reference | Station 3 with the old reference and with the new, to know how far apart they are |
+
+**The release's change list says when an update of the firmware moves a reading.** A meter is calibrated to one firmware, and a change to the sum from lux to EV, or to how the sensor is read, can move its readings with nothing on the screen to say so. A change that does is listed first in its release's change list, as a breaking change, with how far a reading moves and the words to calibrate again. The change list is [`CHANGELOG.md`](../CHANGELOG.md), and each release's page has its own part of it.
+
+- **Read every release from the firmware in the record to the new one**, not only the last.
+- **The version's number does not say.** While it is under 1.0.0 such a release raises the middle number, as a new feature does.
+- **A firmware built from a commit between two releases has no change list.** There the commits say, as `git log` shows them: a breaking change has a `!` before the colon of its title, and its message says how far a reading moves.
+
+No release has had such a change yet. The rule that makes a change say so is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#a-change-that-moves-a-reading).
 
 **After any update of the firmware, compare the "Calibrate" row with the figure on the tape in the lid.** A firmware that stores the meter's settings in a new layout does not read the old ones: the meter starts as new, with calibration at +0.0, and nothing on the screen says so. A release that does this is marked as a breaking change in its change list. Set the figure again from the tape. Whether an ordinary update keeps the settings has not been seen on a board either.
 

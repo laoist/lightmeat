@@ -321,6 +321,83 @@ To raise one:
    ([`docs/research/calibration.md`](docs/research/calibration.md)), and the
    commit says so.
 
+## A change that moves a reading
+
+A calibrated meter is calibrated to one firmware. Its calibration figure is
+what makes the EV that firmware works out agree with a reference. A change
+after which the same light gives another EV leaves every calibrated meter
+wrong by that much, and nothing on its screen says so.
+
+Two places can do it, and both are the project's own code:
+
+- **The sum from lux to EV**: `evFromLux` in `lib/exposure`, and its constant.
+- **How the sensor is read**, in `lib/sensor`: what a count is worth in lux,
+  the correction for bright light, which sensitivity a reading ends at, and
+  the fewest counts that are read at all.
+
+A test holds them still.
+[`test/test_readings/`](test/test_readings/test_main.cpp) has a table of the
+sensor's counts at each sensitivity, with the EV each gives, worked by hand
+from the sensor maker's figures. A change that moves one of them fails it, and
+the failure names this rule. It needs no built meter. When one has been built
+and checked, the stations of its record join the table
+([#7](https://github.com/laoist/lightmeat/issues/7)); none is there yet.
+
+The test sees the sums and not the sensor. The rest after a change of
+sensitivity, and what is sent to the sensor, are how the sensor is read too,
+and a change to either can move a reading on a real meter while every row of
+the table stays where it is. Such a change keeps the rule below as far as it
+can, and its commit says that a reading has to be checked again on a built
+meter ([`docs/research/calibration.md`](docs/research/calibration.md)).
+
+A change that fails it without meaning to is wrong. One that is meant to move
+a reading does four things, in one commit:
+
+1. **It says how far a reading moves, in stops, at three lights**: a bright
+   one, a middling one and a dim one, such as EV 17, EV 12 and EV 2. The
+   commit's message gives the three figures, each as higher or lower, and
+   says so if "too dark" now begins at another light.
+2. **It is marked as a breaking change**, however little a reading moves: a
+   `!` before the colon of its title, which is a `feat` or a `fix`.
+3. **It tells whoever has a calibrated meter what to do**, in one line of its
+   message that starts `BREAKING CHANGE: `, says how far a reading moves and
+   says to calibrate again.
+4. **It changes the test's table on purpose, and says why.** The new EVs are
+   worked by hand in the table's comment, as the ones there are, and are
+   never copied from what the test printed. The commit's message gives the
+   reason.
+
+As it would be written for a count that had been 0.0036 lux and became 0.0042:
+
+```
+fix!: take a count as the data sheet's 0.0042 lux
+
+Every reading is higher: by 0.25 stop at EV 17, by 0.22 at EV 12 and by 0.22
+at EV 2. "Too dark" begins at the same counts, which were EV 1.0 and are now
+EV 1.3.
+
+BREAKING CHANGE: every reading is 0.22 stop higher, and 0.25 in full sun. Calibrate the meter again.
+```
+
+What the `!` does to the release, as
+[release-please](https://github.com/googleapis/release-please) reads a commit:
+
+- **The change is listed first in the release's change list**, under a heading
+  for breaking changes, and again under "New" or "Fixed". Under that heading
+  it is the `BREAKING CHANGE: ` line that is listed. Without the line it is
+  the title's sentence, which then has to say it all.
+- **The line is one line**, however long, in the last paragraph of the
+  message. When a pull request is squashed, see that it is in the message of
+  the squashed commit.
+- **The version's number does not say.** Under 1.0.0 a breaking change raises
+  the middle number, as a `feat` does; from 1.0.0 on it raises the first. So
+  the change list is where to look, and the build guide sends a builder
+  there: [`docs/build.md`](docs/build.md#after-a-change).
+
+Nothing checks the `!` or the line: the test only sees that a reading has
+moved. No release has yet had such a change in it, so how its change list
+reads is from release-please's code and has not been seen.
+
 ## A commit's title
 
 Every commit on `main` says in its title what kind of change it is: a kind, a
@@ -359,7 +436,8 @@ way: the first was "Add a settings button, and retire holding the knob".
 - **A `!` before the colon** marks a change that breaks something for a meter
   already in use, such as one after which it starts as new because what it
   stored has a new layout: `feat!: store a camera's fastest speed`. The change
-  list puts it first.
+  list puts it first. A change that moves a calibrated meter's readings is
+  one: see [A change that moves a reading](#a-change-that-moves-a-reading).
 - **Only the form is checked.** `tools/title.py` is the one copy of the rule,
   and says what is wrong with a title it refuses. The `commit-msg` hook runs
   it on a commit's title, and the Title workflow on a pull request's.
