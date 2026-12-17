@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 
 #include "meter.h"
@@ -43,6 +44,31 @@ struct ScreenText {
   bool mark;
   Piece highlighted;
   int highlightedRow;  // which of the rows, when the highlight is on a row or its value
+};
+
+// The pieces of a screen other than its rows and the mark, in the order they
+// are read out. The one list of them: a new piece goes in here, and what
+// compares two screens, what says a screen in words and what draws the guide's
+// pictures (tools/draw_screens.cpp) all find it. lib/display, which gives each
+// piece its place and its size, counts them and will not build until it has
+// placed the new one.
+//
+// Each has the name of its field, which is what a picture's label calls it,
+// and where the highlight is when the knob is on it. The knob is never on the
+// result or on what is beside it.
+struct ScreenPiece {
+  const char* name;
+  std::string ScreenText::* text;
+  std::optional<Piece> knobPlace;
+};
+inline constexpr ScreenPiece kScreenPieces[] = {
+    {"topLeft",     &ScreenText::topLeft,     Piece::TopLeft    },
+    {"topRight",    &ScreenText::topRight,    Piece::TopRight   },
+    {"middleLeft",  &ScreenText::middleLeft,  Piece::MiddleLeft },
+    {"middleRight", &ScreenText::middleRight, Piece::MiddleRight},
+    {"large",       &ScreenText::large,       std::nullopt      },
+    {"leftover",    &ScreenText::leftover,    std::nullopt      },
+    {"resultMark",  &ScreenText::resultMark,  std::nullopt      },
 };
 
 // Whether two screens show the same: every piece, and the highlight.

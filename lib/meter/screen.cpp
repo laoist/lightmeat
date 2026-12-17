@@ -1,6 +1,5 @@
 #include "screen.h"
 
-#include <array>
 #include <cmath>
 
 #include "scales.h"
@@ -222,12 +221,6 @@ ScreenText diagnosticsText(const Meter& meter) {
   return screen;
 }
 
-// Every piece of a screen but its rows, in the order it is read out. The one
-// list of them: a new piece goes in here to be compared and to be said.
-std::array<std::string, 7> pieces(const ScreenText& screen) {
-  return {screen.topLeft, screen.topRight, screen.middleLeft,     screen.middleRight,
-          screen.large,   screen.leftover, screen.resultMark};
-}
 }  // namespace
 
 ScreenText screenText(const Meter& meter) {
@@ -308,8 +301,11 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
       return false;
     }
   }
-  return pieces(one) == pieces(other) && one.mark == other.mark &&
-         one.highlighted == other.highlighted && one.highlightedRow == other.highlightedRow;
+  for (const ScreenPiece& piece : kScreenPieces) {
+    if (one.*piece.text != other.*piece.text) return false;
+  }
+  return one.mark == other.mark && one.highlighted == other.highlighted &&
+         one.highlightedRow == other.highlightedRow;
 }
 
 std::string rowWords(const Row& row) {
@@ -322,8 +318,8 @@ std::string screenWords(const ScreenText& screen) {
   // no words.
   if (screen.mark) return screen.large + ", " + kCommitName + " " + screen.topRight + ", ";
   std::string words;
-  for (const std::string& piece : pieces(screen)) {
-    if (!piece.empty()) words += piece + ", ";
+  for (const ScreenPiece& piece : kScreenPieces) {
+    if (!(screen.*piece.text).empty()) words += screen.*piece.text + ", ";
   }
   for (int i = 0; i < kRowCount; i++) {
     const Row& row = screen.rows[i];

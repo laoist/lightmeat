@@ -100,24 +100,10 @@ void printScreen(const ScreenText& shown) {
     std::putchar('\n');
   }
 
-  // Each piece by the name it has in a ScreenText, and where the highlight is
-  // when the knob is on it. The knob is never on the result or what is beside it.
-  const struct {
-    const char* name;
-    std::string ScreenText::* piece;
-    std::optional<Piece> knobPlace;
-  } kPieces[] = {
-      {"topLeft",         &ScreenText::topLeft,         Piece::TopLeft},
-      {"topRight",        &ScreenText::topRight,        Piece::TopRight},
-      {"middleLeft",      &ScreenText::middleLeft,      Piece::MiddleLeft},
-      {"middleRight",     &ScreenText::middleRight,     Piece::MiddleRight},
-      {"large",           &ScreenText::large,           std::nullopt},
-      {"leftover",        &ScreenText::leftover,        std::nullopt},
-      {"resultMark",      &ScreenText::resultMark,      std::nullopt},
-  };
-  for (const auto& each : kPieces) {
-    printPiece(each.name, shown.*each.piece,
-               alone(shown, each.piece, each.knobPlace == shown.highlighted));
+  // Each piece by the name the screen gives it (kScreenPieces).
+  for (const ScreenPiece& each : kScreenPieces) {
+    printPiece(each.name, shown.*each.text,
+               alone(shown, each.text, each.knobPlace == shown.highlighted));
   }
   if (shown.mark) {
     ScreenText one{};

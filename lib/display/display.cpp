@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <iterator>
 #include <string>
 
 #include "mark_dots.h"
@@ -74,6 +75,9 @@ bool row(u8g2_t* display, int baseline, const Row& text, bool lit, bool valueLit
   return fit(name, value);
 }
 }  // namespace
+
+// Each piece is placed by name below. A new one in the list is placed here too.
+static_assert(std::size(kScreenPieces) == 7, "a new piece of the screen has no place yet");
 
 bool drawScreen(u8g2_t* display, const ScreenText& text) {
   u8g2_ClearBuffer(display);
