@@ -1,5 +1,7 @@
 # Power switch research: off with no draw, and charging either way
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-16 to answer one question: can the meter have a power switch that leaves no continual draw on the cell when off, and still charge over USB whether the switch is off or on. It is research only. Nothing here is built, and nothing here has been tried on real parts.
 
 How the claims were checked. Every claim about the board comes from a document opened on the day: Seeed's schematic for the board, looked at as pictures and read as extracted text [2], Seeed's data sheet for the XIAO ESP32-S3 series [3], its wiki page [1] and its picture of the pads under the board [4]. Chips are from their makers' data sheets, cited by page or table [5][6][7][12][13][14][22], and cells from cell makers' data sheets [9][10][11]. Pages read through a summarising fetch or only as search snippets are marked in the sources list. Sums marked "my sum" are mine, and so is anything marked "my reading" or "my reasoning". What [`hardware.md`](hardware.md) and [`addons.md`](addons.md) already establish about the board and its free pins is used, not repeated.

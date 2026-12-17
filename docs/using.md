@@ -1,5 +1,7 @@
 # Using a lightmeat
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 What the meter's screen means and what each control does, for someone picking the meter up. The rules behind it are in the [spec](spec-v1.md), and the words are the ones in [`GLOSSARY.md`](../GLOSSARY.md). The meter can be tried in the [simulator](https://laoist.github.io/lightmeat/), which runs its own code.
 
 ## The controls

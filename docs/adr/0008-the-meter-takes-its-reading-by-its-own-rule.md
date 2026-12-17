@@ -1,5 +1,7 @@
 # The meter takes its reading by its own rule, and by no sensor library
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 How the light is taken from the sensor is the project's own code, in `lib/sensor`: which gain and integration time to start at, when to go to another, how long to rest the sensor after a change, when its counts are a reading, the sum from counts to lux and the correction for bright light. Each is written from the sensor maker's papers, Vishay's data sheet and its application note, with the page of each figure beside it, and is tested on a computer against a stand-in for the sensor. The board speaks to the sensor a 16-bit word at a time, and no sensor library is built in. We chose this because how a reading is taken decides how true it is, and that is what the meter is for ([#45](https://github.com/laoist/lightmeat/issues/45)).
 
 The meter first read through Adafruit's library, in its automatic mode. [`docs/research/calibration.md`](../research/calibration.md) found that it could read the sensor at once after changing its sensitivity, before the sensor had counted at the new one; that it turned counts into lux with an older figure than the data sheet's, 0.22 stop lower; and that none of how it chose a sensitivity could be tested here, since it ran only on the board.

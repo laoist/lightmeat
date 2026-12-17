@@ -1,5 +1,7 @@
 # Contributing
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Help is welcome, whether or not you write code. Useful things to do:
 
 - **Try the [simulator](https://laoist.github.io/lightmeat/)** and say what is
@@ -49,6 +51,9 @@ git config core.hooksPath .githooks
 
 Other tools:
 
+- `tools/licences.py` checks that every file states its licence, and that it
+  is the one its place takes: see [Licences](#licences). `tools/check.sh` runs
+  it.
 - `tools/workflows.py` checks that the workflows are safe against a pull
   request from outside: what it looks for is at the top of the file, and
   `tools/check.sh` runs it.
@@ -223,7 +228,8 @@ maker's figures.
 ## Raising a version
 
 Every version the build uses is exact: the libraries and the board's platform
-in `platformio.ini`, and PlatformIO and Emscripten in the workflows. A library
+in `platformio.ini`, and PlatformIO, Emscripten and the REUSE tool in the
+workflows. A library
 that brings others with it has those named there too, so that they are exact
 as well; none does today. A build today and a build next year fetch the same
 things.
@@ -379,5 +385,93 @@ Things to know:
   `CHANGELOG.md` says what the firmware did then, and its tag and its release
   on GitHub were made by hand. release-please gathers from there on.
 
+## Licences
+
 By contributing you agree that your work is released under the project's
-[licences](README.md#licence).
+[licences](README.md#licence). There are three, and every file says which it
+is under. A new file takes its licence from where it goes, by the first row
+here that fits:
+
+| Where the file goes | Licence | Stated as |
+|---|---|---|
+| `case/`, and the three files in `docs/` that are the design written out and drawn: `build.md`, `wiring.svg` and `case.png` | CERN Open Hardware Licence Version 2, Strongly Reciprocal | `CERN-OHL-S-2.0` |
+| The rest of `docs/`, a Markdown file at the root, and a picture anywhere else | Creative Commons Attribution-ShareAlike 4.0 International | `CC-BY-SA-4.0` |
+| `src/`, `lib/`, `web/`, `test/`, `tools/`, `.github/`, `.githooks/`, and the build's own files at the root: `platformio.ini`, `.gitignore`, `REUSE.toml`, `version.txt` and release-please's two | GNU General Public License, version 3 or, at your option, any later version | `GPL-3.0-or-later` |
+
+Where the edges are, and why:
+
+- **`case/` is the design of the case, all of it**: the models, the scripts
+  that make the print files and the pictures from them, the trial's notes and
+  its pictures. The hardware licence takes as a design's source whatever can
+  be used to make the thing or to test it.
+- **The build guide is the design written out**: what to buy, the wiring, the
+  assembly, and the calibration and check of a built meter. A file has one
+  licence, so all of `docs/build.md` is under the hardware licence. The spec,
+  which has the wiring as a table, and the research are documents.
+- **A script that draws a picture is a tool, and the picture follows what it
+  shows.** `tools/draw_wiring.py` is under the GPL, and `docs/wiring.svg`,
+  which it draws, is the design of the wiring. `docs/case.png` is the design
+  of the case. Every other picture is a picture: the guide's pictures of the
+  screen, the picture of the simulator, the mark.
+- **The simulator's page**, `web/index.html`, is the simulator. `web/card.png`
+  beside it is a picture.
+- **What is in `.github/` goes with the workflows**: the issue forms, and the
+  words a pull request starts from.
+- **A place the table does not name has no licence.** The check refuses a file
+  there until its place is given one, here and in `tools/licences.py`.
+
+<!-- REUSE-IgnoreStart -->
+
+### Stating a file's licence
+
+The form is the [REUSE specification](https://reuse.software/spec-3.3/)'s.
+
+- **In the file, where its kind can hold a comment.** The line is the first of
+  the file, with an empty line after it. It goes second where the first has to
+  be a `#!` line or `<!DOCTYPE html>`, and in a Markdown file it goes under
+  the title, so that the title stays first.
+
+  ```
+  // SPDX-License-Identifier: GPL-3.0-or-later      C++, JavaScript, OpenSCAD
+  # SPDX-License-Identifier: GPL-3.0-or-later       Python, a shell script, YAML
+  ; SPDX-License-Identifier: GPL-3.0-or-later       platformio.ini
+  <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->    Markdown, HTML, SVG
+  ```
+
+- **In [`REUSE.toml`](REUSE.toml), where it cannot**: a picture that is not
+  text, JSON, and a file whose words a tool writes or copies whole, which are
+  release-please's `CHANGELOG.md` and `version.txt` and the pull request's
+  starting words. The file is named there by its whole path. No pattern gives
+  a licence to a folder, so no file has one that nobody chose.
+- **A file that a tool draws gets its line from the tool**, which takes it
+  from `tools/licences.py`: the pictures in `docs/` and
+  `lib/display/mark_dots.h`.
+- **A file that holds the mark says so under its line**, in the README's
+  words: its licence is for the file, and the name and the mark are not
+  licensed. `tools/brand.py` has the words for a file that is drawn.
+- **No file names the copyright holder.** `REUSE.toml` gives one holder to
+  every file, and the README's "Licence" says the same. To change the holder,
+  change the name in those two files, in every table of the first and the
+  last line of the second. The check fails until they agree.
+- **The licences' texts are kept twice**: at the root, where GitHub reads
+  which licences the repo has, and in `LICENSES/`, where the REUSE
+  specification has them, each named by what the files state. The check fails
+  if the two copies of one differ.
+- **A line that only shows what a notice looks like**, as the four above do,
+  goes between two comments, `REUSE-IgnoreStart` and `REUSE-IgnoreEnd`, or
+  the REUSE tool reads it as the file's own.
+
+<!-- REUSE-IgnoreEnd -->
+
+### The check
+
+`python3 tools/licences.py` fails, naming the file, if a file git tracks
+states no licence, states one that is not its place's, or is in a place the
+table above does not name. `tools/check.sh` runs it, so the hook and the
+workflows do.
+
+The REUSE specification's own tool reads the same lines, with `reuse lint`.
+The Tests workflow installs it, at an exact version, and `tools/check.sh` runs
+it wherever it is installed. Where it is not, the check says so and gives the
+command that installs it. It reads every file in the folder that git does not
+ignore, tracked or not.

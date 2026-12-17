@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 // The scales values sit on (see docs/spec-v1.md), and everything that depends
 // on where a scale's markings are: stepping a value along it as the knob

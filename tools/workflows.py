@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Checks that the workflows in .github/workflows/ are safe against anything a
 pull request from outside could try. It fails, naming the file and the line, if:
 

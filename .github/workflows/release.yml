@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: Release
 
 # Keeps the release pull request up to date with what has landed on main and,

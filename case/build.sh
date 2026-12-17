@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+
 # Exports the case's four parts for printing, and a picture of how they go
 # together. Needs OpenSCAD on the path, and python3 and ImageMagick for the
 # picture's colours. The print files go in case/print/,

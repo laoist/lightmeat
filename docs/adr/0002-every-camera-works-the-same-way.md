@@ -1,5 +1,7 @@
 # Every camera works the same way; there is no pinhole kind
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 The meter was first designed with two kinds of camera: a pinhole camera with one exact f-number and exact times, and a lens camera with standard scales. We dropped the split. Every camera has a set value, the aperture or the time, and is given the other, on one aperture scale in thirds of a stop from f/1 to f/1024. The reading and the sums were already the same for both kinds, so the split only added a second screen layout, a second way to enter an aperture and extra settings.
 
 ## Considered Options

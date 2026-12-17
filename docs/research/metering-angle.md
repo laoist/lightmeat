@@ -1,5 +1,7 @@
 # Metering angle research: 20°, 30° or 45°
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-17 for the issue on the metering angle. It answers one question: what would a 20°, a 30° and a 45° **metering angle** each mean in use, what does each cost on this meter, and what is standard among meters. It is research only. Nothing in the firmware, the case model or the spec was changed.
 
 **The owner chose 30° after this was written.** On 2026-12-17 the meter's metering angle became 30°, with a 45° tube as the documented second ([#37](https://github.com/laoist/lightmeat/issues/37)): the other way round from the recommendation in section 6, on the answers to the first three questions in section 7. The 30° tube keeps the 6 mm bore and is 11.2 mm long, and the firmware's 4.12 became 5.25. What is said here is otherwise as it was found.

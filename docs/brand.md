@@ -1,5 +1,7 @@
 # How lightmeat looks and sounds
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 lightmeat is a serious, well-made tool with a silly name. The look is plain and has few parts. The joke is told once, in the mark, and nowhere else.
 
 This is the direction called "Round bone", chosen on 2026-12-16 from three that were proposed.
@@ -14,6 +16,7 @@ A cut of meat, with a round bone where the meter has its tube: the meter's front
 - **At the size of a tab's icon** the bone is drawn larger and the line of fat is left out, so that it still reads.
 - **In one colour**, where there is only one, the bone is cut out of the slab, and so is the line of fat.
 - **On the meter's screen in one place**: the switch-on picture, which shows for a second when the meter is switched on ([`spec-v1.md`](spec-v1.md), "Screen and controls"). There it is in one colour, 44 dots by 37, above the name. It is on no other screen of the meter, so it is never inside a picture of the meter in use.
+- **It is not licensed, and nor is the name.** They may be used to say where this work came from, and not as the name or the mark of anything else ([README](../README.md#licence)). A file that holds the mark is under its licence as a file, and says this under the line that states it: `mark.svg`, `tools/brand.py`, `tools/draw_mark.py`, `lib/display/mark_dots.h`, `web/index.html` and the guide's picture of the switch-on picture. `web/card.png` cannot hold words, so `REUSE.toml` says it.
 - **The emoji pair, 💡🥩, is for plain text**, where a drawing cannot go, such as the repo's description. Every system draws emoji differently, so it is not the mark.
 
 ## Colours

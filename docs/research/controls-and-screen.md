@@ -1,5 +1,7 @@
 # Controls and screen research: how to make the meter easy to use
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-16 for issue #15. It answers one question: what arrangement of controls and screen would make the meter natural to use, with nothing about today's controls treated as fixed. It is research only. Nothing in the firmware, the simulator's page or the case was changed.
 
 How it was checked:

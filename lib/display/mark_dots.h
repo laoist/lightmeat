@@ -1,3 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file holds the lightmeat mark. The licence above is for the file. The
+// name "lightmeat" and the mark are not licensed: they may be used to say where
+// this work came from, and not as the name or the mark of anything else.
+
 #pragma once
 #include <cstdint>
 

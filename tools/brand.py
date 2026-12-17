@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This file holds the lightmeat mark, as its shapes. The licence above is for
+# the file. The name "lightmeat" and the mark are not licensed: they may be used
+# to say where this work came from, and not as the name or the mark of anything
+# else (README.md, "Licence").
+
 """The project's look, for the tools that draw its pictures. docs/brand.md says
 what each colour and the mark are for.
 
@@ -15,6 +22,8 @@ from there, so the page and the pictures cannot drift apart.
 import pathlib
 import re
 import sys
+
+from licences import notice
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "web/index.html"
@@ -53,6 +62,12 @@ def blend(one, other, share):
     mix = (round(int(one[i:i + 2], 16) * (1 - share) + int(other[i:i + 2], 16) * share) for i in (1, 3, 5))
     return "#%02x%02x%02x" % tuple(mix)
 
+
+# What a drawn file that holds the mark says of it, under the line that states its licence. It is
+# what the top of this file says, and the README's "Licence".
+KEPT_BACK = ('This file holds the lightmeat mark. The licence above is for the file. The name "lightmeat" '
+             "and the mark are not licensed: they may be used to say where this work came from, and not as "
+             "the name or the mark of anything else.")
 
 # The mark: a cut of meat with one straight cut along the top, a round bone
 # where the meter has its tube, and a line of fat. In a box 96 by 96.
@@ -139,6 +154,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--tone"]:
         sys.exit(print(blend(p["case"], p["edge"], float(sys.argv[2]))))
     (ROOT / "docs/mark.svg").write_text(
+        "<!-- %s\n\n%s -->\n" % (notice("docs/mark.svg"), KEPT_BACK) +
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" '
         'aria-label="lightmeat">%s</svg>\n' % mark(p["pink"], p["bone"]))
     print("wrote docs/mark.svg")

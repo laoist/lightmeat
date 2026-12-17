@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Saves pictures of the simulator page in a few states, to be looked at before
 a change to the page or to what the screen shows is pushed.
 

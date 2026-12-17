@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Runs the check before every commit. Turn it on once per clone:
 #   git config core.hooksPath .githooks
 exec tools/check.sh

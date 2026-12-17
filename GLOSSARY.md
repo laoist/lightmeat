@@ -1,5 +1,7 @@
 # lightmeat
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 An open-source, physical light meter for film photographers, covering both lens cameras and pinhole cameras.
 
 ## Language

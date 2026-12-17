@@ -1,5 +1,7 @@
 # More films for 120 and 4x5: sizes, box speeds and makers' published reciprocity figures
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Collected 2026-12-16. This file records, for 34 films that might join the built-in films, whether each is sold in 120 or 4x5, its box speed, and what its maker publishes about reciprocity failure. It follows `docs/research/film-reciprocity.md`: nothing here is fitted, interpolated or estimated. Formulas and tables are transcribed as published, and the fitting is left to `tools/fit_films.py`.
 
 How the figures were checked: every document was downloaded from the maker's own site on 2026-12-16. Each section says whether the passage on reciprocity failure was read from a rendered image of the page or by text extraction only. No figure comes from a forum, a blog, an app or a third-party chart; I did not look for any.

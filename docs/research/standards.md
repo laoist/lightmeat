@@ -1,5 +1,7 @@
 # Standards research: what the meter should be designed to, and whether it is
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-17 for the issue on standards. It answers one question: which standards should the **meter** be designed to, and does it follow them. It is research only. Nothing in the firmware, the case model, the spec or the guides was changed.
 
 **Nothing here has been built, tested or measured.** No meter exists yet.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "chip.h"
 
 void Chip::powerUp(uint32_t nowMs) {

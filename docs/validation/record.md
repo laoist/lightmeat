@@ -1,5 +1,7 @@
 # Record of a meter's calibration and check
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 A blank record, to copy and fill in. The steps are in the build guide, under ["Calibration"](../build.md#calibration) and ["Checking the meter"](../build.md#checking-the-meter).
 
 - **Copy this file**, and name the copy by the date and the meter, such as `2027-01-16-first-meter.md`. Or print it and fill it in with a pen.

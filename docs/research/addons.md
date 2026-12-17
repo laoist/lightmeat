@@ -1,5 +1,7 @@
 # Add-ons research: what the board's spare pins are worth
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-16 for [issue 20](https://github.com/laoist/lightmeat/issues/20), to answer one question: is there anything worth adding to the meter on the pins it does not use. It is research only. Nothing here is built, and nothing here has been tried on real parts.
 
 The bar, from the issue: an add-on has to answer a need this meter's users have, it must not be something the screen and the knob could do as well, its cost has to be small beside what it gives, and it must not get in the way of taking a reading. Most ideas should be turned down.

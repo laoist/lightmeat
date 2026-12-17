@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // The firmware: it stands the real reading button, knob, settings button,
 // power switch, sensor, screen and memory behind Parts, for the meter in lib/
 // to drive. Everything the meter does, including the order it wakes, reads,

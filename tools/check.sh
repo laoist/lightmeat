@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # The one check: what the workflows run, and what to run before a commit.
 #
 #   tools/check.sh        the tests; a compiler warning in our own code fails it
@@ -20,6 +22,20 @@ python3 tools/commit.py test > /dev/null
 # The workflows: safe against anything a pull request from outside could try (tools/workflows.py).
 python3 tools/workflows.py test > /dev/null
 python3 tools/workflows.py
+
+# The licences: every file states its own, and it is the one its place takes (tools/licences.py).
+python3 tools/licences.py test > /dev/null
+python3 tools/licences.py
+# And the REUSE specification's own tool reads them the same. The Tests workflow installs it.
+if command -v reuse > /dev/null; then
+  reuse lint --lines
+elif [ -n "$GITHUB_ACTIONS" ]; then
+  echo "check: the REUSE tool is not installed, and a workflow that runs this check installs it"
+  exit 1
+else
+  echo "check: the REUSE tool is not installed, so only tools/licences.py checked the licences." \
+    "To install it: pip install '$(grep -o "reuse\[[^']*" .github/workflows/test.yml)'"
+fi
 
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check

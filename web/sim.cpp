@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // The meter in a browser: the firmware's own code compiled to WebAssembly, with
 // the page standing in for the reading button, the knob, the settings button,
 // the power switch, the sensor, the screen and the board's memory. The meter in

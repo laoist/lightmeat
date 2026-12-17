@@ -1,5 +1,7 @@
 # Trial models of the case
 
+<!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
+
 **These are trials, not the meter's case.** They belong to the investigation in [`docs/research/case-design.md`](../../docs/research/case-design.md), which says what they are for and what they showed. The case that builds is [`../lightmeat.scad`](../lightmeat.scad), and nothing here replaces it. Nothing here has been printed, and the bought parts' sizes are from makers' drawings, not from parts measured in the hand.
 
 | File | What it is |

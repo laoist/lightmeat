@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Draws the pictures in docs/screens/: the meter's screen with its pieces
 labelled, for the guide in docs/using.md.
 
@@ -36,7 +38,8 @@ import sys
 import tempfile
 import textwrap
 
-from brand import ROOT, SANS, palette, ratio
+from brand import KEPT_BACK, ROOT, SANS, palette, ratio
+from licences import notice
 
 GUIDE = ROOT / "docs/using.md"
 FOLDER = ROOT / "docs/screens"
@@ -371,7 +374,12 @@ def draw(picture, shown):
         y = lowest + MARGIN
 
     width = glass_x + glass_w + right_gutter + MARGIN
-    head = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %g %g" width="%g" height="%g" role="img" '
+    # The picture's licence. A picture that labels the mark holds it, and says of it what the mark's own files do.
+    said = notice("docs/screens/%s.svg" % name)
+    if any(piece == "mark" for _, labels in scenes for piece, _, _ in labels):
+        said += "\n\n" + KEPT_BACK
+    head = ["<!-- %s -->" % said,
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %g %g" width="%g" height="%g" role="img" '
             'aria-labelledby="%s-title %s-desc">' % (width, y, width, y, name, name),
             '<title id="%s-title">%s</title>' % (name, html.escape(what)),
             '<desc id="%s-desc">%s</desc>' % (name, html.escape(alt_text(picture, shown))),

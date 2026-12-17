@@ -1,5 +1,7 @@
 ## Agent skills
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 ### Issue tracker
 
 Issues live in this repo's GitHub Issues, via the `gh` CLI. See `docs/agents/issue-tracker.md`.

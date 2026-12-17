@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Who holds the copyright in every file, and the licence of each file that
+# cannot say its own. The form is the REUSE specification's
+# (https://reuse.software/spec-3.3/). CONTRIBUTING.md, "Licences", has the rule
+# for which licence a file takes; tools/licences.py and the REUSE tool check it.
+version = 1
+
+# Every file: who holds the copyright. No file names the holder itself. The
+# name is written in this file and in the README's "Licence", and nowhere else.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 lightmeat contributors"
+
+# The tables below give a licence to the files that cannot hold a line of their
+# own: a picture, JSON, and a file that a tool writes whole. Each file is named
+# by its whole path, so that none is covered without being decided. Only the
+# last table that names a file counts for it, so each says the holder again.
+
+# The design of the case, as pictures.
+[[annotations]]
+path = [
+  "case/trials/deck-apart.png",
+  "case/trials/deck-back.png",
+  "case/trials/deck-inside.png",
+  "docs/case.png",
+]
+SPDX-FileCopyrightText = "2026 lightmeat contributors"
+SPDX-License-Identifier = "CERN-OHL-S-2.0"
+
+# The other pictures, and the change list, which release-please writes.
+# web/card.png holds the lightmeat mark and the name. Its licence is for the
+# file: the name and the mark are not licensed, and may be used to say where
+# this work came from, and not as the name or the mark of anything else.
+[[annotations]]
+path = [
+  "CHANGELOG.md",
+  "docs/simulator.png",
+  "web/card.png",
+]
+SPDX-FileCopyrightText = "2026 lightmeat contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# The build's own files: release-please's, two of them JSON and one it writes,
+# and the words every pull request starts from, which GitHub copies into each.
+[[annotations]]
+path = [
+  ".github/pull_request_template.md",
+  ".release-please-manifest.json",
+  "release-please-config.json",
+  "version.txt",
+]
+SPDX-FileCopyrightText = "2026 lightmeat contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

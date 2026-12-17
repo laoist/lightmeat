@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: Title
 
 # Checks that a pull request's title is in the form CONTRIBUTING.md gives. A

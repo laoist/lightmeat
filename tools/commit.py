@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What a build is known by, which the meter shows in a row of its
 settings and on its switch-on picture: its version if it was made at a release,
 and otherwise its commit.

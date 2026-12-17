@@ -1,5 +1,7 @@
 # Security
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 ## Reporting a problem
 
 Please report a security problem privately, not in a public issue: on the

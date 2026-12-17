@@ -1,5 +1,7 @@
 # The power switch is read by the firmware, and does not cut the battery off
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 The meter's power switch is a changeover switch on pin D9, with its two ends on 3V3 and ground. The firmware reads it as it reads the other controls. Switched off, the meter stores what has changed, darkens the screen and sleeps so that only the switch can wake it. So off is sleep: the cell stays joined to the board, which goes on drawing what it draws asleep, about 18 µA by Seeed's data sheet, or about 3% of a 400 mAh cell a month.
 
 Someone who opens the case will expect the switch to cut the power. It does not, because the owner wanted two things, nothing drawn from the cell when off and charging whether off or on, and on this board those pull against each other. The battery's pad and the charger's output are one point on the board, by Seeed's schematic, so a switch that keeps the cell from the board keeps the charger from the cell. Nothing on the board shuts it down with the cell still joined. We chose charging either way, and an off that the firmware keeps. The research is in [`docs/research/power-switch.md`](../research/power-switch.md).

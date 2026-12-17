@@ -1,5 +1,7 @@
 # How accurate the corrected times are, film by film
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 2026-12-17: acted on in [#41](https://github.com/laoist/lightmeat/issues/41). A built-in film now holds its maker's figures as points ([ADR 0007](../adr/0007-a-film-holds-its-makers-figures-as-points.md)), the mark asked for here is the doubt mark, "R?", and `tools/fit_films.py` is now `tools/films.py`. What follows is as it was written, and describes the meter before that.
 
 Gathered on 2026-12-17 for the issue on the accuracy of **reciprocity correction**. It answers one question: how accurate and how correct are the meter's **corrected times**, film by film, and what would make them as accurate as they can be. It is research only. Nothing in the firmware, the tools, the tests or the spec was changed.

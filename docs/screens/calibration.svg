@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 242.5" width="856" height="242.5" role="img" aria-labelledby="calibration-title calibration-desc">
 <title id="calibration-title">The settings with calibration open, after a reading.</title>
 <desc id="calibration-desc">The settings with calibration open, after a reading. Sleep, &quot;Sleep after 60s&quot;: Whether the meter sleeps when left alone. Firmware, &quot;Firmware 1234abc&quot;: The firmware&#x27;s version, or the commit it was built from. EV of the held reading, &quot;EV 14.6&quot;: It follows as the knob is turned. Calibration, open, &quot;+0.3&quot;: Only the value is highlighted. Turning the knob changes it.</desc>

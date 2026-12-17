@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Fails if the firmware built for the board could start its radio.
 
 The board has a WiFi and Bluetooth radio, and the meter uses neither

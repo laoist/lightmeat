@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Builds the browser simulator into the folder given (default: _site).
 # Needs Emscripten's emcc on the path, python3, and the screen library fetched
 # by PlatformIO: pio pkg install -e native

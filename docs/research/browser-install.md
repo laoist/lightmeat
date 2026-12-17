@@ -1,5 +1,7 @@
 # Browser install research: putting the firmware on the board from a web page
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-17 to answer one question: can a builder install the firmware on the Seeed XIAO ESP32-S3 from a web page, with no PlatformIO and no command line, and what would it take to offer that from this repo's Pages site, safely and correctly. It is research only. Nothing here is built, and nothing here has been tried on a board.
 
 How the claims were checked. Each tool is described from its own repo, read as raw files on the day: its readme, its `package.json`, its licence and the source files named in the sources list [2][6]. Versions and dates are from the npm registry and from GitHub's record of each repo [3][4][7]. What Espressif, Seeed, Mozilla, Google, Microsoft and GitHub say is from their own pages, read as text extracted from the page [9] to [24]. What PlatformIO does for this board is from the pinned packages on this computer, read as source and, for esptool, run [26]. Two things were observed, not read: the headers GitHub sends with a release's file and with a Pages file [25], and a merge of a build made on this computer [26]. Anything marked "my reading" or "my reasoning" is mine. Every address in the sources list was read on 2026-12-17.

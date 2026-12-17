@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: Simulator
 
 # Builds the browser simulator from the firmware's own code and checks it

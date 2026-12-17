@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This file draws the lightmeat mark, as dots. The licence above is for the
+# file. The name "lightmeat" and the mark are not licensed: they may be used to
+# say where this work came from, and not as the name or the mark of anything
+# else (README.md, "Licence").
+
 """Draws the mark as dots for the meter's own screen, which shows it in the
 switch-on picture (docs/spec-v1.md, "Screen and controls").
 
@@ -17,8 +24,10 @@ import math
 import pathlib
 import re
 import sys
+import textwrap
 
 import brand
+from licences import notice
 
 TABLE = brand.ROOT / "lib/display/mark_dots.h"
 # How many dots tall. The name stands under the mark in the large text, whose
@@ -92,6 +101,10 @@ def table(rows):
     dots, with the dots themselves in the comment beside it."""
     width = len(rows[0])
     lines = [
+        "// " + notice(TABLE.relative_to(brand.ROOT).as_posix()),
+        "//",
+        *("// " + line for line in textwrap.wrap(brand.KEPT_BACK, 77)),
+        "",
         "#pragma once",
         "#include <cstdint>",
         "",

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 1268" width="890" height="1268" role="img" aria-labelledby="wiring-title wiring-desc">
 <title id="wiring-title">Wiring the lightmeat meter</title>
 <desc id="wiring-desc">Three pictures of the XIAO ESP32-S3 board from above. The screen and the light sensor each join GND, 3V3, D5 (SCL) and D4 (SDA). The reading button joins D0 and GND. The knob joins D1, D3, D8 and GND. The settings button joins D7 and GND. The power switch joins D9 by its middle leg, and 3V3 and GND by its two ends. The battery joins the two pads under the board.</desc>

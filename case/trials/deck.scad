@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CERN-OHL-S-2.0
+
 // TRIAL MODEL. This is not the meter's case, and nothing here has been printed.
 // It belongs to docs/research/case-design.md, which says what it is for. The
 // case that builds is ../lightmeat.scad.

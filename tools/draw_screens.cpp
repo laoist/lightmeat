@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // The meter, run on this computer for tools/draw_screens.py, which builds this
 // and draws the pictures in docs/screens/ from what it prints.
 //

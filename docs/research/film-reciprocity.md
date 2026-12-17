@@ -1,5 +1,7 @@
 # Film reciprocity data: makers' published figures
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Collected 2026-12-15; eight more films were added on 2026-12-16, and seventeen more later the same day. On 2026-12-17 the fits that had been made from the makers' tables gave way to the tables themselves ([#41](https://github.com/laoist/lightmeat/issues/41)). This file records, for thirty-eight films, the box speed and the reciprocity-failure data that each maker publishes in its own technical documents. Nothing in the makers' sections is fitted, interpolated or estimated: formulas and tables are transcribed as published. How the meter holds each film's figures, and how a maker's rows were read wherever that was a choice, is in one section, [Points](#points). `tools/films.py` has the same rows and fails unless the meter's tables are made of them.
 
 How the figures were checked: every PDF was downloaded from the maker's site on 2026-12-15 (on 2026-12-16 for the films added then) and the reciprocity passage was read from a rendered image of the page, unless a section says "text extraction only". For the seventeen films added last, the box speed was read from the rendered page as well. No figure in this file comes from a secondary source.

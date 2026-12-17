@@ -1,5 +1,7 @@
 # Hardware research: sensors, boards and screens
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-15, before the parts were chosen, to answer one question: which off-the-shelf sensor, board and screen suit a small light meter that reads down to about EV -2. It is kept as it was reported then. The choices it led to are in the Build table of [`docs/spec-v1.md`](../spec-v1.md).
 
 Figures marked as estimates, as from memory, or as unverified are exactly that. Prices and stock were as listed on the day.

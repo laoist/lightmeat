@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: Tests
 
 # Runs the hardware-free tests and builds the firmware for the board. Each
@@ -41,6 +43,9 @@ jobs:
           python-version: '3.14'
       - name: Install PlatformIO Core
         run: pip install platformio==6.2.0
+      # With a reader of a file's encoding of its own, so that it asks nothing of the runner.
+      - name: Install the REUSE tool
+        run: pip install 'reuse[charset-normalizer]==6.3.0'
       - name: Run the hardware-free tests
         run: tools/check.sh
 

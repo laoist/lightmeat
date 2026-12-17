@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Refuses a commit whose title is not in the form CONTRIBUTING.md gives: a kind,
 # a colon, a space and a sentence. git hands this the file that holds the
 # message, and the title is its first line once git has taken out the comments

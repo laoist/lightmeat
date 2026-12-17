@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Drives the built simulator the way the page does and checks what it shows.
 // The page cannot be published without passing this.
 //

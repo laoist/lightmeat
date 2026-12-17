@@ -1,5 +1,7 @@
 # Coding standards
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Read at review, and for the docs sweep before a commit. Each rule here is a judgement call that no automatic check can make; anything a check can make is in `tools/check.sh` instead. Each one came from a mistake that a review found.
 
 ## Behaviour lives in `lib/`, with a test that was seen failing

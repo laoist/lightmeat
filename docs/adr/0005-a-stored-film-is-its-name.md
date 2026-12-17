@@ -1,5 +1,7 @@
 # A stored film is its name
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 When the meter stores which film a camera has loaded, it stores the film's name: "Fomapan 400", or "Custom 2". On waking, `lib/films` finds the film of that name. We chose this because the list of built-in films grows by pull request, and whatever identifies a stored film has to mean the same film after the list has changed.
 
 The first version stored the film's place in the list. Adding a film moved the places, the stored block still passed its check, and a camera woke with a different film loaded and the rated ISO of the old one.

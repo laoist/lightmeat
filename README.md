@@ -1,5 +1,6 @@
 # <img src="docs/mark.svg" width="34" height="34" alt=""> lightmeat
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
 [![Tests](https://github.com/laoist/lightmeat/actions/workflows/test.yml/badge.svg)](https://github.com/laoist/lightmeat/actions/workflows/test.yml)
 [![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
@@ -142,18 +143,28 @@ A security problem goes in a private report: see [`SECURITY.md`](SECURITY.md).
 
 The firmware, the simulator, the tests and the tools are under the GNU General
 Public License, version 3 or, at your option, any later version: see
-[`LICENSE`](LICENSE).
+[`LICENSE`](LICENSE). So are the workflows, the hooks and the build's own
+files.
 
 The design of the case and the wiring are under the CERN Open Hardware Licence
 Version 2, Strongly Reciprocal: see
-[`LICENSE-CERN-OHL-S-2.0.txt`](LICENSE-CERN-OHL-S-2.0.txt).
+[`LICENSE-CERN-OHL-S-2.0.txt`](LICENSE-CERN-OHL-S-2.0.txt). That is everything
+in [`case/`](case), the wiring diagram, the picture of the case and the
+[build guide](docs/build.md).
 
-The documents and the pictures are under Creative Commons
+The other documents and pictures are under Creative Commons
 Attribution-ShareAlike 4.0 International: see
 [`LICENSE-CC-BY-SA-4.0.txt`](LICENSE-CC-BY-SA-4.0.txt).
 
+Every file says which of the three it is under: in a line near its top or, if
+it cannot hold one, in [`REUSE.toml`](REUSE.toml). Which licence a file takes
+by where it is, and the check that keeps every file to it, are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#licences). [`LICENSES/`](LICENSES) has the
+three texts again, each under the name the files state.
+
 The name "lightmeat", and any mark that goes with it, are not licensed. They
 may be used to say where this work came from, and not as the name or the mark
-of anything else.
+of anything else. A file that holds the mark is under its licence as a file,
+and says this too.
 
 Copyright © 2026 lightmeat contributors.

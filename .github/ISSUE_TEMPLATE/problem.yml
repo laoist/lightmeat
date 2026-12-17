@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: Something is wrong
 description: The meter, the simulator, the case or the docs do not do what they should.
 labels: [bug, needs-triage]

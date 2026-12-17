@@ -1,5 +1,7 @@
 # Reading darker research: how dark the meter needs to read, how dark its sensor can, and what would read darker
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-17. It answers one question: how dark does a **meter** like this need to read, how dark can its sensor truly read behind its **tube**, and if that is not enough, what is the most accurate way to read darker: the same sensor used better, another sensor, or optics in front of it. It is research only. Nothing in the firmware, the case model, the spec or the guides was changed.
 
 **Nothing here has been built or measured.** No meter exists yet. Every figure about this meter is a sum, shown so that it can be checked by hand, or a maker's figure for a part.

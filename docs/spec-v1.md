@@ -1,5 +1,7 @@
 # lightmeat v1 spec
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 What v1 is, how it behaves and what it is built from, as agreed on 2026-12-15. Terms in **bold** are defined in [`GLOSSARY.md`](../GLOSSARY.md).
 
 ## Goal
@@ -346,7 +348,7 @@ The model is [`case/lightmeat.scad`](../case/lightmeat.scad): four parts, which 
 
 How to build one, step by step, with what to buy and what it costs, is in [`build.md`](build.md).
 
-Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring; CC BY-SA 4.0 for the documents and the pictures.
+Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the tools; CERN OHL-S 2.0 for the design of the case and the wiring, which takes in the build guide; CC BY-SA 4.0 for the other documents and pictures. Every file states its own, and `tools/check.sh` fails if one does not: the rule is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#licences).
 
 ## Known risks
 

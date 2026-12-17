@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Writes the summary page of a workflow run on GitHub.
 
   python3 tools/summary.py tests report.json    from pio test --json-output-path

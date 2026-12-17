@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: An idea
 description: Something the meter could do, or do better.
 labels: [enhancement, needs-triage]

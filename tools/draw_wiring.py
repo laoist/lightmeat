@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Draws docs/wiring.svg: how the parts are wired to the board.
 
 Run it from the repo root:
@@ -17,6 +19,7 @@ import re
 import sys
 
 from brand import MONO, SANS, blend, palette, ratio
+from licences import notice
 
 # The pin each control is on, by the name src/main.cpp gives it. The picture is
 # laid out by hand for these pins: the corners of its wires are worked out for
@@ -246,6 +249,7 @@ def battery(px, by):
 
 
 W, H = 890, 1268
+add("<!-- %s -->" % notice("docs/wiring.svg"))
 add('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
     'role="img" aria-labelledby="wiring-title wiring-desc">' % (W, H, W, H))
 add('<title id="wiring-title">Wiring the lightmeat meter</title>')

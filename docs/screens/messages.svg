@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 516 837" width="516" height="837" role="img" aria-labelledby="messages-title messages-desc">
 <title id="messages-title">The five things the main screen can say in place of a result.</title>
 <desc id="messages-desc">The five things the main screen can say in place of a result. No reading yet, &quot;--&quot;: Press the reading button. A reading is being taken, &quot;...&quot;: Wait. In the dark it takes about 2.5 seconds. No sensor was found, &quot;no sensor&quot;: Check the sensor&#x27;s wiring. Too dark to read, &quot;too dark&quot;: The scene is darker than the sensor can read. Over 24 hours, &quot;too long&quot;: The time is longer than the meter gives.</desc>

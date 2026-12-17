@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Checks the films' tables in lib/films/films.cpp against their makers' figures.
 
 Run: python3 tools/films.py

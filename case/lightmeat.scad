@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CERN-OHL-S-2.0
+
 // The lightmeat case. Units are millimetres. See docs/spec-v1.md, "Case".
 //
 // The meter is a flat slab. Its front face (z = 0) points at the scene and

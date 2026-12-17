@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Whether a title is in the project's form: a kind, a colon, a space and a
 sentence. It is Conventional Commits (https://www.conventionalcommits.org/en/v1.0.0/)
 with no scope, and CONTRIBUTING.md says which kind is which.

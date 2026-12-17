@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+
 # TRIAL. The worked example for docs/research/case-design.md: one bought
 # part's numbers are changed, nothing else, and the model says what follows.
 # The last one is meant to fail, to show what a failed check says.

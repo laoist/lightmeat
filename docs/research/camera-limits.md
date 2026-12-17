@@ -1,5 +1,7 @@
 # Camera limits research: what a stored camera should know about its shutter and lens
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-16 for issue #16, to answer one question: when the meter gives a result the camera cannot set, such as 1/8000 on a shutter that stops at 1/500, what should it show, and what should a stored camera know about its own limits. It is research only. Nothing here changes the firmware, [`docs/spec-v1.md`](../spec-v1.md) or an ADR. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md).
 
 How the sources were checked: every document cited was opened on 2026-12-16. Scanned manuals were read from a rendered image of the page; where a figure came from extracted text only, the entry says so. What a maker says and what users say are kept apart and marked. Sums that are mine are marked as such. The proposed screens were drawn with the meter's own drawing code (`lib/display/display.cpp`) in a scratch program, the same check `test/test_display` makes, and "fits" below means that check passed.

@@ -1,5 +1,7 @@
 # Case design research: clean, printable without supports, easy to build, and following its parts
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-16 for [issue 19](https://github.com/laoist/lightmeat/issues/19). It answers one question: what should the physical meter be, so that it looks modern and clean, prints on an ordinary printer without supports, goes together easily, is no bulkier than it has to be, and is modelled so that a slightly different part is a change of a few numbers. It is research only. [`case/lightmeat.scad`](../../case/lightmeat.scad) and the build guide are as they were. The rough models are in [`case/trials/`](../../case/trials/), marked as trials.
 
 **Nothing here has been printed, and no part has been measured in the hand.** Every size of a bought part is from its maker's drawing, or is marked as not known.

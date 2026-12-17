@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+
 # TRIAL. Makes the trial model's print files and pictures again, as
 # ../build.sh does for the case itself. Needs OpenSCAD on the path, and
 # ImageMagick for the pictures' ground. The print files go in print/ here,

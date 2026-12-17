@@ -1,5 +1,7 @@
 # Building a lightmeat
 
+<!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
+
 How to build one meter: what to buy, how to wire it, how to put the firmware on it, how to print and close the case, how to calibrate it, and how to check that the calibration holds.
 
 **Nobody has built one from this guide yet.** It is written from the design: the firmware in `src/`, the case model in `case/` and the makers' own pages. What still has to be checked against real parts is listed in [Not yet checked](#not-yet-checked); until that list is empty, expect to adjust as you go, and please report what you find in [issue 6](https://github.com/laoist/lightmeat/issues/6).

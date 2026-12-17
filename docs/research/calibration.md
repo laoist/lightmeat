@@ -1,5 +1,7 @@
 # Calibration research: what to calibrate against, how close, and how to check it
 
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+
 Gathered on 2026-12-17 for the issue on calibration. It answers one question: how should the **meter** be calibrated, and how is its accuracy checked. It is research only. Nothing in the firmware, the spec or the build guide was changed.
 
 **Nothing here has been built or measured.** No meter exists yet. Every figure about this meter is a sum, shown so that it can be checked by hand, or a maker's figure for a part.
