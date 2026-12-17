@@ -26,11 +26,6 @@ $fn = 64;
 include <../../parts/parts.scad>
 include <../mock.scad>
 
-// This layout was drawn round the 1100 mAh cell that was ordered first, and
-// leans on its size for the room it gives the power switch, so it keeps that
-// cell whatever ../../parts/parts.scad has now.
-cell = [48.0, 30.0, 7.0];
-
 dial_d = 15;
 well_d = dial_d + 2;   // the hollow in the back face that the dial stands in
 space = 3;             // the face left between one control and the next
@@ -63,7 +58,7 @@ lengths = [["the screen, the board and the buttons in a line", a_btn1 + space], 
 a_dial0 = max([for (l = lengths) l[1]]);
 sets_length = [for (l = lengths) if (l[1] == a_dial0) l[0]][0];
 L = a_dial0 + well_d + 2 * gap;
-widths = [["the cell", cell.y + 2 * gap], ["the screen", scr[1] + 2 * gap], ["the board", board_pcb.x + gap], ["the dial", well_d + 2 * gap]];
+widths = [["the cell", cell.y + 2 * gap], ["the screen", scr[1] + 2 * gap], ["the board beside the power switch", board_pcb.x + switch_body.z + switch_pins + gap], ["the dial", well_d + 2 * gap]];
 C = max([for (w = widths) w[1]]);
 sets_width = [for (w = widths) if (w[1] == C) w[0]][0];
 

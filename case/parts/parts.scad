@@ -45,8 +45,9 @@ switch_pins = 1.5;                   // its legs behind the body, once bent over
 switch_lever = [2.0, 2.1, 2.0];      // along the travel, across it, tall
 switch_travel = 2.5;
 
-/* [Battery: a 502025 cell, about 250 mAh. Not ordered] */
-cell = [25.0, 20.0, 5.0];            // long, wide, thick: from the cell's name, which is its thickness, width and length; not measured
+/* [Battery: a 602030 cell, 300 mAh, settled on 2026-12-18. Not ordered] */
+cell = [32.0, 20.0, 6.0];            // long, wide, thick: from the cell's name, which is its thickness, width and length,
+                                     // but 32 long and not 30, as some sellers give it (README.md); not measured
 
 /* [Tube] */
 tube_angle = 30;                     // the metering angle, as a full cone (decided in issue 37)

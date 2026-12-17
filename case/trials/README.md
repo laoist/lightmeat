@@ -4,32 +4,40 @@
 
 **These are trials, not the meter's case.** The case that builds is [`../lightmeat.scad`](../lightmeat.scad), and nothing here replaces it. Nothing here has been printed, and the bought parts' sizes are from makers' drawings, not from parts measured in the hand ([`../parts/`](../parts/)).
 
-Each trial is one way of laying the same parts out, in a folder of its own: its model, and the three pictures [`build.sh`](build.sh) draws of it. The sizes below are what each came to on 2026-12-18, with the 30 degree tube. The parts in `../parts/parts.scad` now have a small cell, of about 250 mAh. Three trials were drawn round the 1100 mAh cell ordered first and keep it, because their layouts lean on its size.
+Each trial is one way of laying the same parts out, in a folder of its own: its model, and the three pictures [`build.sh`](build.sh) draws of it. The sizes below are what each came to on 2026-12-18 with the parts as `../parts/parts.scad` has them: the 300 mAh cell settled on that day, 32 x 20 x 6 mm, and the 30 degree tube. Every trial follows whatever cell that file has.
 
-| Trial | The idea | Cell | Outside, mm | Where it stands |
-|---|---|---|---|---|
-| [`pocket/`](pocket/) | As small as the parts allow, and no wider than the screen. The back face is the screen and a dial let in under it; the buttons are on the edges; behind the screen the parts are stacked four deep | 250 mAh | 34 x 49.5 x 22.6 | A mock-up, drawn face first. The newest, and the one to take further |
-| [`deck/`](deck/) | The cell, the board and the sensor lie side by side on a plate across the middle of the case, and the knob stands in a column of its own | 250 mAh | 58.4 x 47.2 x 23.3 | Drawn in full, down to print files and a fit test: the concept [`docs/research/case-design.md`](../../docs/research/case-design.md) recommends |
-| [`slab/`](slab/) | The cell lies flat in a layer of its own under the front face, over everything but the tube. The screen, the board, the knob and the buttons all lie behind the back face | 250 mAh | 66.5 x 40.3 x 21.3 | A mock-up only: boxes in a shell, with the same checks. Not printable |
-| [`corner/`](corner/) | The knob leaves the back face: it stands on the top edge as a dial, in a step cut out of the top right corner, as a camera's does. The screen is at the top left and the two buttons along the bottom | 1100 mAh | 72 x 44.4 x 19.6 | A mock-up, drawn face first |
-| [`portrait/`](portrait/) | Tall and narrow, for the hand, on one centre line: the screen, the two buttons, and a dial let into the face under the thumb | 1100 mAh | 35 x 83.5 x 19.6 | A mock-up, drawn face first |
-| [`bar/`](bar/) | The portrait laid on its side: the screen at the left and the dial at the right | 1100 mAh | 83 x 35 x 19.6 | A mock-up, drawn face first. It is the portrait's model with one number changed |
+| Trial | The idea | Outside, mm | Where it stands |
+|---|---|---|---|
+| [`pocket/`](pocket/) | As small as the parts allow. The back face is the screen and a dial let in under it; the buttons are on the edges; behind the screen the parts are stacked four deep | 34 x 53.7 x 23.6 | A mock-up, drawn face first. The newest, and the one to take further |
+| [`deck/`](deck/) | The cell, the board and the sensor lie side by side on a plate across the middle of the case, and the knob stands in a column of its own | 58.4 x 47.2 x 23.3 | Drawn in full, down to print files and a fit test: the concept [`docs/research/case-design.md`](../../docs/research/case-design.md) recommends |
+| [`slab/`](slab/) | The cell lies flat in a layer of its own under the front face, over everything but the tube. The screen, the board, the knob and the buttons all lie behind the back face | 66.5 x 40.3 x 21.3 | A mock-up only: boxes in a shell, with the same checks. Not printable |
+| [`corner/`](corner/) | The knob leaves the back face: it stands on the top edge as a dial, in a step cut out of the top right corner, as a camera's does. The screen is at the top left and the two buttons along the bottom | 69.6 x 44.4 x 18.8 | A mock-up, drawn face first |
+| [`portrait/`](portrait/) | Tall and narrow, for the hand, on one centre line: the screen, the two buttons, and a dial let into the face under the thumb | 33 x 83.5 x 18.6 | A mock-up, drawn face first |
+| [`bar/`](bar/) | The portrait laid on its side: the screen at the left and the dial at the right | 83 x 33 x 18.6 | A mock-up, drawn face first. It is the portrait's model with one number changed |
 
 ## What the pocket showed
 
 The others are wide because each is two flat layers, the parts behind the back face side by side and the cell over them, and with these parts a flat layer is about 60 mm one way. The screen is then lost on the face. The pocket stacks instead.
 
-- **It is 34 mm wide, and the screen's window is 24 mm of that.** The others are 66 to 83 mm the long way.
-- **It is the thickest of the mock-ups, at 22.6 mm, and only the deck is thicker**, which is what the stack costs: the screen, the board, the sensor's board and the cell, 18.2 mm in all.
-- **The dial stands 6 mm out of the back face**, with the knob's 15 mm shaft. Nothing lies behind the dial but the knob, so it can be let in as far as wanted; 1.9 mm is left behind it.
-- **The tube is a barrel at last, 6.2 mm out of the front face**, because the sensor's board is third in the stack and so near the front.
-- **The width is set by the knob between the settings button and the power switch**, 30 mm inside, and not by the screen, which needs 28.3 mm.
+- **The cell sets how wide and how tall it is, and nothing else does until the cell is small.** The cell stands beside the tube behind the screen, so the case is as wide as the two together and as tall as the cell above the knob's row. [`../parts/README.md`](../parts/README.md) has its size with each of seven cells, and why 300 mAh was chosen:
+
+  | Cell | Outside, mm |
+  |---|---|
+  | 200 mAh, 25 x 20 x 5 | 34 x 49.5 x 22.6 |
+  | 300 mAh, 32 x 20 x 6 | 34 x 53.7 x 23.6 |
+  | 400 mAh, 35 x 25 x 5 | 38.6 x 56.7 x 22.6 |
+  | 500 mAh, 30 x 25 x 6 | 38.6 x 51.7 x 23.6 |
+
+- **With a cell 20 mm wide or less it is 34 mm wide**, which the knob sets, between the settings button and the power switch. The screen needs 28.3 mm inside, and its window is 24 mm.
+- **It is thick, 23.6 mm**, which is what the stack costs: the screen, the board, the sensor's board and the cell, 19.2 mm in all. No other trial is thicker.
+- **The dial stands 6 mm out of the back face**, with the knob's 15 mm shaft. Nothing lies behind the dial but the knob, so it can be let in as far as wanted; 2.9 mm is left behind it.
+- **The tube is a barrel, 5.2 mm out of the front face**, because the sensor's board is third in the stack and so near the front.
 - **The buttons are on the edges, which the spec does not have**: the reading button on the top edge and the settings button on the left side. Whether that is wanted is a question for the owner.
 - **Still to be drawn**: what holds each layer off the next. Four boards and a cell are stacked with half a millimetre between them and nothing drawn to carry them, and the board's joints, the sensor's board and the cell each want keeping apart.
 
 ## What the three drawn face first showed
 
-The deck and the slab were packed first and given a face afterwards, and the slab's face shows it: nothing on it lines up, and the knob is a tall cap in a corner. These three were laid out on the back face first, and the parts packed behind.
+These three were first drawn with the 1100 mAh cell, and the figures in this list are from then; the table above has them as they are now. The deck and the slab were packed first and given a face afterwards, and the slab's face shows it: nothing on it lines up, and the knob is a tall cap in a corner. These three were laid out on the back face first, and the parts packed behind.
 
 - **All three are 19.6 mm thick, 2 mm less than the slab was with the same cell**, because the knob is no longer under the cell: it is let into the face beside the cell, or lies on its side under the top edge.
 - **None is thin.** A body of 15 or 16 mm was hoped for and is not to be had with these parts: the cell and the board under it are 7 and 6.5 mm, and the two faces and the plate are 5.6 mm more. Only a thinner cell, or a board that is not under the cell, changes that.

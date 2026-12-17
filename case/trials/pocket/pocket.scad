@@ -36,11 +36,15 @@ edge_box = button_body.x + 2.4;                   // the room a button in an edg
 switch_reach = switch_body.z + switch_pins;       // how far the power switch reaches in from its wall
 
 // Plan. The knob's row is at the bottom, and the screen's above it.
-widths = [["the screen", screen_pcb.x + 2 * gap], ["the knob between the settings button and the power switch", knob_body.x + 2 * (switch_reach + gap)]];
+widths = [["the screen", screen_pcb.x + 2 * gap], ["the knob between the settings button and the power switch", knob_body.x + 2 * (switch_reach + gap)],
+          ["the cell beside the tube", tube_d + 0.2 + cell.y + 2 * gap]];
 Win = max([for (w = widths) w[1]]);
 sets_width = [for (w = widths) if (w[1] == Win) w[0]][0];
 row = max(knob_body.y + 2 * gap, well_d + 1.2 + gap);   // the knob's row: the hollow is against the bottom wall, and has a wall of its own under the screen
-Hin = row + screen_pcb.y + 2 * gap;
+heights = [["the screen above the knob", screen_pcb.y + 2 * gap], ["the cell above the knob", cell.x + 2 * gap]];
+above = max([for (h = heights) h[1]]);           // the room above the knob's row
+sets_height = [for (h = heights) if (h[1] == above) h[0]][0];
+Hin = row + above;
 W = Win + 2 * wall;
 H = Hin + 2 * wall;
 corner_r = 5;
@@ -62,7 +66,7 @@ knob_proud = dial_out - 1.2;                      // what is left of the knob's 
 knob_sink = knob_shaft.y - back_t - knob_proud;   // so the knob is let this far into the back face
 
 dial_at = [Win / 2, max(well_d / 2, knob_body.y / 2 + gap)];
-glass_at = [Win / 2, row + gap + screen_pcb.y / 2 + screen_glass_up];
+glass_at = [Win / 2, Hin - gap - screen_pcb.y / 2 + screen_glass_up];
 tube_at = [tube_d / 2 + 0.2, row + (Hin - row) / 2];          // against the left wall, half way up the screen
 read_u = Win - gap - edge_box / 2;                // the reading button, at the right of the top edge
 read_d = d_scr + foam + edge_box / 2;
@@ -72,7 +76,7 @@ sw_d = knob_sink + 1.2;                           // the power switch, in the ri
 usb_v = row + gap + board_pcb.y / 2;              // the USB socket, in the right side
 
 behind_face = [
-  box("the screen", Win / 2 - screen_pcb.x / 2, row + gap, 0, Win / 2 + screen_pcb.x / 2, Hin - gap, d_scr),
+  box("the screen", Win / 2 - screen_pcb.x / 2, Hin - gap - screen_pcb.y, 0, Win / 2 + screen_pcb.x / 2, Hin - gap, d_scr),
   box("the reading button", read_u - edge_box / 2, Hin - button_stack, read_d - edge_box / 2, read_u + edge_box / 2, Hin, read_d + edge_box / 2),
   box("the settings button", 0, set_v - edge_box / 2, set_d - edge_box / 2, button_stack, set_v + edge_box / 2, set_d + edge_box / 2),
   box("the power switch", Win - switch_reach, dial_at.y - switch_body.x / 2, sw_d, Win, dial_at.y + switch_body.x / 2, sw_d + switch_body.y),
@@ -91,7 +95,7 @@ assert(knob_sink >= 0, "CASE CHECK: the dial is set to stand further out than th
 echo(str("SIZE: ", r1(W), " x ", r1(H), " x ", r1(T), " mm. The dial stands ", r1(dial_out), " mm out of the back face, and the barrel ", r1(barrel_proud), " mm out of the front face."));
 echo(str("THICKNESS is set by the stack behind the screen: the screen, the board, the sensor's board and the cell, ", r1(D), " mm in all."));
 echo(str("WIDTH is set by ", sets_width, "."));
-echo(str("HEIGHT is set by the screen above the knob."));
+echo(str("HEIGHT is set by ", sets_height, "."));
 echo(str("FOLLOWS: ", r1(D - knob_sink - knob_stack), " mm is left behind the knob."));
 
 function z_of(d) = T - back_t - d;                // a depth, as a height in the drawing

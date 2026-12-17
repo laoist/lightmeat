@@ -22,11 +22,6 @@ $fn = 64;
 include <../../parts/parts.scad>
 include <../mock.scad>
 
-// This layout was drawn round the 1100 mAh cell that was ordered first, and
-// leans on its size for the room it gives the power switch, so it keeps that
-// cell whatever ../../parts/parts.scad has now.
-cell = [48.0, 30.0, 7.0];
-
 dial_d = 16;
 dial_above = 2.5;              // how far the dial stands above the top edge
 step_w = dial_d + 3;           // the step in the corner: across, and
@@ -60,7 +55,7 @@ widths = [["the cell beside the dial's corner", cell.x + 2 * gap + reach], ["the
 main_w = max([for (w = widths) w[1]]);
 sets_width = [for (w = widths) if (w[1] == main_w) w[0]][0];
 Win = main_w + knob_col;
-heights = [["the cell under the tube", cell.y + 2 * gap + strip], ["the screen", screen_pcb.y + 2 * gap]];
+heights = [["the cell under the tube", cell.y + 2 * gap + strip], ["the screen above the power switch", screen_pcb.y + switch_body.x + 2 * gap]];
 Hin = max([for (h = heights) h[1]]);
 sets_height = [for (h = heights) if (h[1] == Hin) h[0]][0];
 W = Win + 2 * wall;
