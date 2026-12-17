@@ -6,10 +6,16 @@
 [![Simulator](https://github.com/laoist/lightmeat/actions/workflows/simulator.yml/badge.svg)](https://laoist.github.io/lightmeat/)
 [![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
 
-An open-source physical light meter for film photographers. It is built for
-long exposures: very small apertures, very long times, and reciprocity
-correction for the film that is loaded, which small shoe-mount meters leave
-out. So it serves pinhole cameras as well as lens cameras.
+An open-source physical light meter for film photographers that knows the
+film and the camera. Each of its thirty-eight films has its maker's own
+reciprocity correction, so a long exposure comes out as the time to give and
+not the time metered. It holds four cameras, each with its own film and its
+own limits. And it reaches as far as a pinhole camera needs: apertures to
+f/1024 and times to 24 hours.
+
+Small shoe-mount meters reach that far already. None of those this project
+read knows a film or corrects for reciprocity: that is left to phone apps
+([`docs/research/controls-and-screen.md`](docs/research/controls-and-screen.md)).
 
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
 code running in your browser, with a knob to turn, buttons to press and a

@@ -6,7 +6,9 @@ What v1 is, how it behaves and what it is built from, as agreed on 2026-12-15. T
 
 ## Goal
 
-An open-source physical light **meter** for film photographers that handles what shoe-mount meters such as KEKS do not: very small apertures, very long times and **reciprocity correction**. It must serve pinhole cameras as well as cameras with a lens.
+An open-source physical light **meter** for film photographers that knows the film and the camera: each film's **reciprocity correction** as its maker publishes it, and several cameras, each with its own film and limits. It reaches very small apertures and very long times, and so must serve pinhole cameras as well as cameras with a lens.
+
+What sets it apart is the films, the cameras and the correction, not the reach. Of the shoe-mount meters read in December 2026, two already reach f/1024 and times of an hour or more, and others stop at f/128 and 30 seconds. None knows a film or corrects for reciprocity, which is left to phone apps ([`docs/research/controls-and-screen.md`](research/controls-and-screen.md), section 1).
 
 v1 is done when one working unit exists and someone else could build it from this repo alone.
 
