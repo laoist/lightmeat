@@ -1,6 +1,6 @@
 # Building a lightmeat
 
-How to build one meter: what to buy, how to wire it, how to put the firmware on it, how to print and close the case, and how to calibrate it.
+How to build one meter: what to buy, how to wire it, how to put the firmware on it, how to print and close the case, how to calibrate it, and how to check that the calibration holds.
 
 **Nobody has built one from this guide yet.** It is written from the design: the firmware in `src/`, the case model in `case/` and the makers' own pages. What still has to be checked against real parts is listed in [Not yet checked](#not-yet-checked); until that list is empty, expect to adjust as you go, and please report what you find in [issue 6](https://github.com/laoist/lightmeat/issues/6).
 
@@ -141,7 +141,7 @@ Solder the wiring with every part loose on the bench, wires about 60 mm long so 
 3. Lay the sensor face down in its pocket inside the tray, the sensor itself over the end of the tube.
 4. Lay the board between its rails, USB-C port in the opening in the left wall.
 5. Lay the battery flat, its length running up the case, between the low fence and the two right-hand corner posts.
-6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case. The lid has no hole for the settings button yet (see [Not yet checked](#not-yet-checked)). Until it has, the button stays on its wires inside the case, so load the films and calibrate before closing the lid, or make a hole for it. The case has no slot for the power switch yet either: leave it switched on inside the case, or make a slot for it.
+6. On the lid, push the screen onto the four printed pegs with its glass in the pocket, and fix it with a drop of glue on each peg. Put the knob's shaft through its hole and tighten its nut on the outside. Glue the reading button's body into its fence: nothing is behind it, so a press would otherwise push it into the case. The lid has no hole for the settings button yet (see [Not yet checked](#not-yet-checked)). Until it has, the button stays on its wires inside the case, so load the films, calibrate the meter and check it before closing the lid, or make a hole for it. The case has no slot for the power switch yet either: leave it switched on inside the case, or make a slot for it.
 7. Upload the firmware a last time if it has changed.
 8. Close the lid and drive a screw into each corner. Push the cap onto the knob.
 
@@ -151,20 +151,232 @@ Nothing in this first model clamps the sensor, the board or the battery, and the
 
 Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another. It is stored on the meter and survives a flat battery.
 
-The meter is calibrated to K = 12.5, the usual constant for a meter that reads reflected light, and the EV it shows is the EV at ISO 100. A reference built to K = 14 reads about a sixth of a stop apart from one built to 12.5 before either is wrong, so it is worth knowing which yours is.
+Calibration is one figure, in tenths of a stop from −5 to +5, which the meter adds to every EV it works out. It is set by reading one surface with the meter and with a **reference**: another meter, which is trusted. The meter can be no better than its reference, so choose the reference first.
 
-1. On a phone, open a metering app that shows the EV at ISO 100. If it shows only an aperture and a time, set it to ISO 100 and use EV = log2(aperture² ÷ time): f/8 at 1/125 s is EV 13, and each stop more light is one EV more.
-2. Find an evenly lit, plain wall, larger than both the meter and the phone can see, and stand so that no shadow of yours falls on it.
-3. Press the settings button to open the settings. Turn the knob back three clicks, so that "Calibrate" is highlighted, and click it to open that row: its value is then highlighted.
-4. Point the front face of the meter at the wall and press the reading button. "EV" and a figure appear at the top right of the screen.
-5. Point the phone at the same part of the wall from the same place and read its EV.
-6. Turn the knob until the meter's EV agrees with the phone's. Each click is a tenth of a stop, and the figure follows as you turn; there is no need to take another reading.
-7. Take a second reading of a brighter or darker wall to see that the two still agree.
-8. Press the settings button twice to leave the settings: once closes the row, and once more goes back to the main screen.
+**Nobody has calibrated a meter by these steps yet.** They are written from [`research/calibration.md`](research/calibration.md), which measured nothing: every figure it has for this meter is a sum.
 
-While "Calibrate" is open the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and open "Calibrate" again, and the reading and the adjustment are as they were.
+### What the meter is calibrated to
 
-The adjustment runs from −5 to +5 stops. With the 45° tube it should come out about 1.1 stops lower than with the 30° tube. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
+The meter is calibrated to K = 12.5, and the EV it shows is the EV at ISO 100.
+
+K is the constant that ties how bright a surface is to the exposure a meter gives for it: 2^EV = luminance × ISO ÷ K, with the luminance in candelas per square metre. The standard for hand-held meters, ISO 2720, lets a maker choose K between 10.6 and 13.4, and asks the maker to state it. So two good meters can differ before either is wrong.
+
+Every lightmeat is calibrated to K = 12.5, whatever its reference was built to. [The reference's constant](#the-references-constant) says how.
+
+### The reference
+
+Use the best of these that you have. They are ranked, best first.
+
+| | Reference | Trust it to | What to know |
+|---|---|---|---|
+| 1 | A hand-held meter known to be good, reading reflected light | 0.1 to 0.3 stop | It shows the EV in tenths. Use its mode for reflected light, not its white dome, which reads the light falling on the subject. A spot meter will do, since the surface is even. An old meter with a selenium or cadmium cell, or one never checked against anything, is not known to be good |
+| 2 | A camera's own meter | About a third of a stop | It shows thirds or halves of a stop, so it can be read only to a sixth of a stop either way. It reads through its lens, so it includes the light the lens loses |
+| 3 | A phone metering app | A stop either way | The last choice, and only when there is nothing else. Read the warning below first |
+
+**A phone app is the weakest of the three, and may be badly out.** The research found one test of phone apps against a real meter, of two phones: one was two thirds of a stop under the meter, and the other two stops over. A second test, of apps that show lux, found errors of up to 113%, with no pattern to them: an app set right at one light level was not right at another. No app maker's figure for accuracy was found. A meter calibrated against an app is as far out as that phone is, and nothing in this guide can tell you how far that is. If an app is all there is, write "phone app" and the phone in the record, and calibrate again when a better reference can be borrowed. An app becomes usable once it has itself been set against a hand-held meter or a camera on the same surface.
+
+How to read each as an EV:
+
+- **A hand-held meter.** Set it to ISO 100 and read its EV.
+- **A camera.** Set it to ISO 100, never to auto-ISO, to its averaging or centre-weighted pattern, and to one aperture. Point it at the surface so that nothing else is in the frame; it need not be in focus. Read the time it gives. EV = log2(aperture² ÷ time). At f/8, 1 second is EV 6 and each halving of the time is one EV more: 1/2 s is EV 7, 1/30 s is EV 11 and 1/125 s is EV 13. A time a third of a stop shorter is a third of an EV more.
+- **A phone app.** Set it to ISO 100 and read its EV. If it shows only an aperture and a time, use the camera's sum.
+
+### The reference's constant
+
+Look in the reference's manual for its constant, K. The correction is log2(the reference's K ÷ 12.5), in stops, and it is **added to the reference's EV** before the two meters are compared.
+
+| The reference's manual states | Add to the reference's EV | Why |
+|---|---|---|
+| K = 12.5 | 0 | It is the meter's own constant. Sekonic states it for its L-308X |
+| K = 14 | 0.16 | log2(14 ÷ 12.5) = 0.16. Kenko states it for its KFM-1100 |
+| Another K | log2(K ÷ 12.5) | Positive when K is over 12.5, and negative when it is under |
+| No constant | 0 | Nothing can be allowed for. Write "not stated" in the record. The meter then takes on the reference's constant, whatever it is, and the two that makers state are 0.16 stop apart |
+
+Most makers state none: of the seven hand-held meters the research read, only those two do. It read no camera maker's statement. A secondary source gives 12.5 for Canon and Nikon and 14 for Pentax, which is not confirmed, so write "not stated" unless the camera's own manual says.
+
+Why the correction is added: for the same surface, a meter built to K = 14 shows a lower EV than one built to 12.5, and so gives 0.16 stop more exposure. A lightmeat calibrated to 12.5 must therefore show 0.16 EV more than a reference built to 14. It then gives 0.16 stop less exposure than that reference, and that is not a fault in either.
+
+A worked example. The reference's manual states K = 14, and on the surface the reference shows EV 11.3. The meter shows EV 10.7, and its calibration figure is +0.0.
+
+- The correction is log2(14 ÷ 12.5) = log2(1.12) = 0.16.
+- The meter should show 11.3 + 0.16 = 11.46.
+- The change is 11.46 − 10.7 = 0.76, which is 0.8 to the nearest tenth.
+- The new calibration figure is 0.0 + 0.8 = +0.8.
+
+With +0.8 set, the meter shows EV 11.5 where the reference shows 11.3. At ISO 100 and f/8 the reference's 11.3 is 1/39 s, and the 11.46 the meter was set to is 1/44 s: the shorter time, so less exposure, by 0.16 stop. The knob moves in tenths, so 0.04 stop of the 0.8 is rounding.
+
+One doubt remains about K = 14. It is outside the 10.6 to 13.4 the standard allows. The standard has a second constant, 1.26 times the first, for film speeds on the DIN scale, and 14 is inside its limits. Which of the two a maker that states 14 means was not found ([`research/standards.md`](research/standards.md), section 4). The 0.16 takes it to be the first. The record keeps the constant as the manual states it, so the figure can be worked again if that is settled.
+
+### What calibration needs
+
+- **The reference**, with a fresh battery.
+- **One matt, neutral surface.** A sheet of matt white mounting board about 60 × 80 cm is best, because it can be carried from place to place for [checking the meter](#checking-the-meter). A matt white or grey wall will do. A grey card will do if the meter and the reference can each be held 15 cm from it.
+- **A copy of the [record sheet](validation/record.md)**, and a pen.
+
+### A fair comparison
+
+Every reading in calibration, and in checking the meter, keeps these rules.
+
+- **The surface more than fills what each meter sees.** The meter reads a circle about half as wide as the meter is far from the surface: 27 cm across from half a metre, and 8 cm across from 15 cm. Nobody has measured how sharp the circle's edge is, so keep it well inside the surface. A camera with a wide lens sees much more: go nearer until nothing else is in its frame. The two need not be at the same distance, because an even matt surface is as bright from one metre as from two.
+- **Matt.** No shine on it: a painted matt wall, white mounting board or a grey card.
+- **Neutral.** White or grey. The sensor, a camera and a film each see colours a little differently, so a coloured wall makes them disagree for a reason that is not calibration.
+- **Evenly lit.** With the meter on the diagnostics screen, tilt it about 5° to each side and watch the EV. If it moves by more than 0.1, the surface is not evenly lit, or something else is in view.
+- **Steady light.** An overcast sky, open shade, or a room lit by a window with no sun on the surface. Not sun through moving cloud. After dark, a filament lamp: a cheap LED lamp or a fluorescent tube can flicker faster than the eye sees.
+- **No shadow and no light of your own.** Stand so that neither the meter, your hand nor your body shades the surface. In a dim room, keep a phone's screen and pale clothing from lighting it.
+- **The same part of the surface, square on, one meter straight after the other.** Seconds apart, not minutes.
+- **The reference at ISO 100, and read as an EV.** The EV on the meter's diagnostics screen is the EV at ISO 100 whatever film or camera is set.
+
+### The steps
+
+The readings are taken on the [diagnostics screen](using.md#the-diagnostics-screen), where the meter reads the light again about once a second and no control changes anything. The "Calibrate" row is opened only to set the figure.
+
+1. Fill in the top of the record: the date, the meter, its tube, the surface, and the reference with its constant and the correction that goes with it.
+2. Press the settings button to open the settings. Turn the knob back two clicks, to "Firmware", and write down the version or commit it shows. Turn back one more click, to "Calibrate", and write down its figure. A new meter shows "+0.0".
+3. Turn the knob on two clicks, to "Diagnostics", and click it. The screen shows the light in lux at the top left and the EV at the top right.
+4. Find daylight in which the reference shows about EV 11 to 12 on the surface: beside a window on a bright day with no sun on the surface, or outdoors in open shade. Move the surface nearer the window or further from it until the reference shows that.
+5. Check that the surface is evenly lit, by the tilt in the rules above.
+6. Point the meter's front face square at the surface and write down the EV it shows. Read the same part of the surface with the reference straight afterwards, and write down its EV.
+7. Add the correction for the reference's constant to the reference's EV. That is the EV the meter should show.
+8. Take the EV the meter shows from the EV it should show, and round the answer to the nearest tenth. Add that to the calibration figure from step 2. That is the new figure. The worked example under [The reference's constant](#the-references-constant) does this step and the one before it.
+9. Press the settings button, which goes back to the settings, on "Diagnostics". Turn the knob back two clicks, to "Calibrate", and click to open the row: its value is then highlighted. Turn the knob until it shows the new figure; each click is a tenth of a stop. Click again to close the row.
+10. Turn the knob on two clicks, to "Diagnostics", and click. Read the surface again with the meter and with the reference. The meter should now show the reference's EV plus the correction, within 0.1. If it does not, the light has changed or a reading was wrong: go back to step 6.
+11. Write the new figure in the record. Write it on a strip of tape inside the lid as well, with the date and the tube it is for.
+12. If the meter is to be checked now, stay on the diagnostics screen and go on to [Checking the meter](#checking-the-meter). If not, press the settings button twice to go back to the main screen.
+
+Four things to know:
+
+- **Take no notice of an EV at the top right while "Calibrate" is open.** It is the EV of the last reading taken with the reading button, which may be an old one. The readings that count here are the diagnostics screen's.
+- **The meter stays awake for 5 minutes untouched** on the diagnostics screen and while "Calibrate" is open, not its usual 60 seconds. If it does sleep, nothing is lost: wake it with the knob and open the diagnostics screen again.
+- **What figure to expect.** With the 30° tube, somewhere between about −0.5 and +1.0. That is the research's judgement, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
+- **A rough check in clear sun.** Pointed at an ordinary sunlit scene with no sky in it, a calibrated meter should show about EV 15. If it shows 13 or 17, something is wrong that calibration should not be asked to hide.
+
+## Checking the meter
+
+Calibration makes the meter agree with the reference at one light level. Checking finds out whether it agrees at the others. The surface is read at nine **stations**, from full sun to as dark as the meter reads, in daylight and in tungsten light. A station is one place and one light: the surface, lit one way, read by the meter and by the reference.
+
+It takes about an hour and a half, in three sittings on one day: half an hour around midday, twenty minutes in dim daylight or at dusk, and half an hour after dark.
+
+**Nobody has run this yet.** The stations' EVs are sums and not readings, and whether a meter can meet the pass mark has not been tried. A meter that fails may be showing a fault in the design and not in the build, so [report](https://github.com/laoist/lightmeat/issues/6) what you find either way.
+
+### The pass mark
+
+At each station the **difference** is the meter's EV less the reference's EV, with the correction for the reference's constant already added to the reference's. A positive difference means the meter reads brighter than the reference, so its result gives less exposure.
+
+| Stations | The reference's EV | The station passes when the difference is |
+|---|---|---|
+| 1 to 7, in daylight | Over 16 | Written down, and not marked |
+| 1 to 7, in daylight | 4 to 16: the main range | Between −0.3 and +0.3 |
+| 1 to 7, in daylight | Under 4, down to where the meter says "too dark": the dark end | Between −0.5 and +0.5 |
+| 8 and 9, in tungsten light | Any | Between −0.5 and +0.5 |
+
+- **0.3 is as tight as a builder's reference can show.** Two good meters differ by about a third of a stop before either is wrong, so a tighter mark could not be told from the reference's own error. It will be tightened when a better reference allows.
+- **0.5 at the dark end.** In the dark the sensor reports a little light that is not there, and one adjustment cannot remove it. On a typical sensor it makes the meter read about 0.03 stop high at EV 4, and about 0.3 stop high at the darkest it reads, which is about EV 1.2.
+- **0.5 in tungsten light.** The sensor does not see a filament lamp as it sees other light. By its maker's chart it reads one about 0.14 stop higher than a white LED lamp that is as bright to the eye. The reference has a colour response of its own.
+- **Over EV 16** is a white surface in full sun. It is read and written down, and not marked.
+- **Against a phone app, a pass says the meter agrees with that phone**, and no more.
+
+### What checking needs
+
+- **The calibrated meter**, charged, and with the firmware it will be used with.
+- **The reference and the surface used for calibration.** One board carried from station to station is better than a different wall at each.
+- **A filament lamp**: a halogen bulb in a plain holder, with no dimmer. Dimming a filament changes its colour, so move the lamp instead. A warm white LED bulb will not do in its place: it looks the same colour, and the sensor reads it about 0.06 stop low where it reads a filament about 0.14 high.
+- **Black tape**, or a thumb, to cover the tube.
+- **The record** begun at calibration. A thermometer, if there is one.
+
+### At each station
+
+Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diagnostics screen. From calibrating to the end of the last station the "Calibrate" row is not opened.
+
+1. Move the surface, or wait for the light, until the reference shows about the EV the station aims for.
+2. Check that the surface is evenly lit, by the tilt.
+3. Point the meter square at the surface, hold it still, and write down the lux and the EV it shows. Count ten seconds and write both down again. Count ten more and write them down a third time. The screen reads again by itself, so there is nothing to press. In the dark a reading takes about 4 seconds, and ten seconds is long enough for a new one at any station.
+4. Read the same part of the surface with the reference, straight afterwards, and write down its EV.
+5. Add the correction for the reference's constant to the reference's EV.
+6. Of the meter's three EVs, take the middle one in size, and take the answer to step 5 from it. That is the station's difference.
+7. Mark the station "pass" or "fail". It passes when its difference is inside [the pass mark](#the-pass-mark) and its three readings agree: within 0.1 of each other where the reference's EV is 4 or more, and within 0.2 below that.
+
+| | Station | Light | Aim for about | Its mark, if the EV is as aimed |
+|---|---|---|---|---|
+| 1 | The surface in full sun, outdoors | Daylight | EV 16 to 17 | Not marked |
+| 2 | Outdoors in open shade, or under an overcast sky | Daylight | EV 12 to 14 | Within 0.3 |
+| 3 | Indoors beside a window, where it was calibrated | Daylight | EV 11 to 12 | Within 0.3 |
+| 4 | Indoors, across the room from the window | Daylight | EV 6 to 8 | Within 0.3 |
+| 5 | Indoors with the curtains nearly closed, or at dusk | Daylight | EV 5 to 6 | Within 0.3 |
+| 6 | Darker still | Daylight | EV 3 to 4 | Within 0.5 |
+| 7 | As dark as still gives an EV and not "too dark" | Daylight, or whatever there is | EV 1.5 to 2.5 | Within 0.5 |
+| 8 | At night, the filament lamp about a metre from the surface, and no other light | Tungsten | EV 6 to 8 | Within 0.5 |
+| 9 | The same lamp moved well back, or turned to bounce off the ceiling | Tungsten | EV 4 to 5 | Within 0.5 |
+
+- **The aims are what the reference should show on the surface.** They were worked out for a white surface, from a table of the light in everyday places: a living room is about 50 lux, an overcast day 1000, and daylight out of the sun 10 000 to 25 000. A grey card is about two stops darker than a white board in the same place, so it wants brighter places.
+- **The mark goes by the EV the reference really shows**, not by the station's number. A station 5 that comes out at EV 3.8 is marked as the dark end.
+- **Station 7** is a room at night with its own light off and a door a little open onto a lit hall. Open the door until the meter gives an EV and not "too dark", and then a little more.
+- **Stations 4 to 6 are where the sensor changes how it reads**, from the way it reads daylight to the way it reads the dark. If two stations next to each other disagree, take one more between them.
+- **Tungsten against daylight.** Take station 4's difference from station 8's, and station 5's from station 9's, and write both down. That is how much higher this meter reads in tungsten light than in daylight. It is not marked.
+
+### The covered reading
+
+In a dim room, with the meter on the diagnostics screen, cover the tube completely with the tape or a thumb. Write down the lux ten times, ten seconds apart.
+
+The screen should say "too dark" beside every one. An EV there means light is leaking in. A steady 0.01 lux is what the sensor's maker gives as typical. Figures that hop between 0.00 and 0.01 or more are what the maker's own picture of a sensor in the dark shows.
+
+Nothing is done with these ten figures yet. They are how it will be known whether the meter should one day store a dark reading and take it off every reading: that is worth doing only if a built meter's covered readings are steady.
+
+### If the reference cannot read that dark
+
+With its 30° tube the meter reads down to about EV 1.2. Of the hand-held meters the research read, the Sekonic and the Gossen read down to EV 0 and the KEKS and the Voigtländer to EV 1, though those two makers do not say at which ISO. That is far enough. The Kenko stops at EV 2.5, which is not. How dark a camera's own meter reads is in its manual. Where the reference shows nothing, or its own low-light warning, write "no reference" for the station. That is neither a pass nor a fail.
+
+A digital camera in manual mode can stand in, because the meter's own result can be tried on it. **This is the research's own method, and nobody has tried it.** It rests on a camera's sensor answering in step with the time it is open, which was not checked against a source.
+
+1. Put the camera on a tripod, in manual, at ISO 100 and one aperture that never changes, such as f/2.8, with the surface filling the frame and out of focus.
+2. On the meter's main screen, load a custom film left at no correction, with the rated ISO at 100 and no compensation, and set that aperture. The time the meter gives after a press of the reading button is then the metered time. Where it is a shutter speed with a leftover, allow for the leftover on the camera.
+3. At station 4, where the meter and the reference agree, take a picture at the meter's time. Look at its histogram and note where the hump sits.
+4. At the dark station, take a picture at the meter's time, one a third of a stop longer and one a third of a stop shorter.
+5. The picture whose hump sits where station 4's did is the right exposure. If it is the one at the meter's time, the difference is 0. If it is the one a third longer, the meter reads 0.3 high there, and the difference is +0.3. If it is the one a third shorter, the difference is −0.3.
+
+It tells thirds of a stop and no finer. If none of the three matches, the meter is more than a third of a stop out there, and this method cannot say whether it is inside the half: write down what was seen, and leave the station at "no reference".
+
+### Whether the meter passes
+
+The meter passes when all of these hold:
+
+| Check | Passes when |
+|---|---|
+| Each marked station | It is marked "pass" |
+| Stations next to each other in the same light: 2 and 3, 3 and 4, 4 and 5, 5 and 6, 6 and 7, 8 and 9 | Their differences are within 0.3 of each other |
+| The calibration figure | The "Calibrate" row shows the same figure at the end as was set |
+
+Station 1 is not marked, and a station at "no reference" neither passes nor fails. Say in the record which those were.
+
+What a failure points to:
+
+| What the record shows | What it points to | What to do |
+|---|---|---|
+| Every difference out by about the same amount | The calibration was set on a bad reading | Calibrate again and read the stations again |
+| The differences climb or fall steadily from station 3 to station 1 | The sensor's correction for bright light does not fit this one | Write it down and report it. It is a finding for the firmware |
+| The meter reads higher and higher below station 5 | The light the sensor reports that is not there | Write it down with the covered readings. Together they decide whether the meter should store a dark reading |
+| A jump between two stations next to each other | The sensor changing how it reads | Find the EV at which it jumps, with readings in between, and report it |
+| Only stations 8 and 9 are out, reading high | The sensor's answer to tungsten light, expected at about 0.14 stop | Write down how much. In use it is a compensation of that size, for more exposure, set by hand in tungsten light |
+| The three readings at a station do not agree | Light that is not steady, a lamp that flickers, or at stations 6 and 7 the sensor itself | Find steadier light and read again |
+
+### The record
+
+One record is kept for each meter: the [record sheet](validation/record.md), filled in. It says which firmware, which tube and which reference the figures belong to, and a calibration figure means nothing without them.
+
+- **The project's own meters' records go in [`docs/validation/`](validation/)**, one file for each run, named by its date and the meter, such as `2027-01-16-first-meter.md`.
+- **Other builders post theirs in [issue 6](https://github.com/laoist/lightmeat/issues/6)**, and keep a copy.
+- **The calibration figure goes on the meter too**: the strip of tape inside the lid, from step 11 of the calibration.
+
+### After a change
+
+The record is what a later change is checked against. Not its EVs, which belong to the light on the day, but its differences.
+
+| What changed | What to do |
+|---|---|
+| The firmware, in the sum from lux to EV, in how the sensor is read, or in the version of the sensor library | Stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
+| The firmware, elsewhere | Nothing |
+| The tube | Calibrate again, write down the new figure, then stations 1 and 7 |
+| The sensor board | Calibrate again, and check the meter from the start |
+| The reference | Station 3 with the old reference and with the new, to know how far apart they are |
 
 ## If the meter will not wake
 
@@ -191,7 +403,10 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **The tube.** None has been printed, and the metering angle has not been measured. How to measure it with one lamp is in [`research/metering-angle.md`](research/metering-angle.md).
 - **A test print**, and whether the parts go together in the order above. The print files join the repo once they fit.
 - **A photo of a finished build.**
-- **Calibration on a real meter**, and how far the adjustment has to go.
+- **Calibration on a real meter**, and how far the adjustment has to go. Nobody has followed [Calibration](#calibration) or [Checking the meter](#checking-the-meter) with a meter in the hand.
+- **Whether a meter can meet the pass mark.** It is a sum until the nine stations have been read. The first filled record goes in [`docs/validation/`](validation/).
+- **What the covered reading shows.** It decides whether the meter should store a dark reading.
+- **Calibrating with the lid open.** Until the lid has a hole for the settings button, the diagnostics screen is reached with the case open. Whether light then gets to the sensor from behind has not been looked at.
 
 The known risks in the [spec](spec-v1.md), such as the low-light floor and battery life, are measured under [issue 7](https://github.com/laoist/lightmeat/issues/7).
 

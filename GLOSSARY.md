@@ -137,7 +137,7 @@ The second screen, opened with the settings button, for what is changed rarely. 
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
-The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting: the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. No control does anything else there, and the settings button leaves it.
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting: the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. No control does anything else there, and the settings button leaves it. It is where a meter is read against a reference, for calibration and for the check of it.
 _Avoid_: Debug screen, test mode, service menu, self-test
 
 **Row**:
@@ -165,8 +165,20 @@ A commit on `main` that has a number, its version, such as 0.3.0. It is the comm
 _Avoid_: Build, version
 
 **Calibration**:
-The adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface. It is made once for a meter and its tube, and again if the tube is changed for another.
+The adjustment, in stops, that makes a particular meter agree with a reference when both read the same evenly lit surface, after the reference's constant is allowed for: every meter is calibrated to K = 12.5. It is made once for a meter and its tube, and again if the tube is changed for another.
 _Avoid_: Offset, trim, tuning
+
+**Reference**:
+The other meter that a meter is calibrated against and checked against: a hand-held meter known to be good, a camera's own meter or, last, a phone metering app, which the one test found was up to two stops out. The meter can be no better than it.
+_Avoid_: Standard, master, ground truth
+
+**Station**:
+One place and one light in the check of a calibrated meter: a surface, lit one way, read by the meter and by the reference. The check has nine, from full sun to the dark end.
+_Avoid_: Test point, checkpoint, step
+
+**Record**:
+The sheet filled in for one meter when it is calibrated and checked: its firmware, its tube, its reference and the reference's constant, its calibration figure, and each station with whether it passed.
+_Avoid_: Report, log, certificate
 
 **Box speed**:
 The ISO the manufacturer gives a film. A property of the film, never changed by the user.

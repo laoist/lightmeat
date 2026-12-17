@@ -129,7 +129,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake. It costs battery |
-| Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built |
+| Calibrate | The meter's calibration, in tenths of a stop | Once, when the meter is built, and again if its tube is changed |
 | Firmware | The firmware's version, such as "v0.3.0", if it was built at a release, and otherwise the commit it was built from. It cannot be opened | When reporting a problem |
 | Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
 
@@ -184,7 +184,11 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 
 ![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
-While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. It is the EV at ISO 100, and the meter is calibrated to K = 12.5, the usual constant for reflected light. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
+The Calibrate row holds the meter's calibration: one figure, in tenths of a stop, which the meter adds to every EV. The meter is calibrated to K = 12.5, the usual constant for reflected light, against a reference: a hand-held meter known to be good, or failing that a camera's own meter. A phone app is the last choice, and the build guide says, under ["The reference"](build.md#the-reference), how far such apps were found to be out.
+
+The steps are in the build guide, under ["Calibration"](build.md#calibration), and how to find out whether a calibrated meter can be trusted is under ["Checking the meter"](build.md#checking-the-meter). The readings for both are taken on the [diagnostics screen](#the-diagnostics-screen), where a turn of the knob changes nothing. This row is opened only to set the figure.
+
+While the row is open, the EV of the held reading shows at the top right, and nowhere else. It is the EV at ISO 100, and it follows as the knob is turned. With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
 
 ### The diagnostics screen
 
@@ -200,6 +204,8 @@ The last row, Diagnostics, opens a screen for building and checking a meter, not
 No control does anything else there. The reading button takes no reading, a click does nothing, a turn changes nothing but the count, and the result on the main screen is as it was when you leave. The settings button goes back to the settings, as everywhere; it leaves as it is pressed, so its star shows only for a moment. The power switch is not shown, and still switches the meter off at once. The meter stays awake there for 5 minutes untouched, as with Calibrate open; a press or a click is a touch, and keeping a control pressed is not.
 
 What each control should show on a newly wired meter, and what to do when one does not, is in the build guide, under ["Checking the wiring"](build.md#checking-the-wiring).
+
+It is also where a meter is read against a reference, for [calibration](build.md#calibration) and for [checking the meter](build.md#checking-the-meter). The EV there is the EV at ISO 100, with the calibration in it, and it is read again without a press.
 
 ## Switching on, asleep and switched off
 
