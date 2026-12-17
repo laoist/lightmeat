@@ -14,6 +14,10 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Running agents
+
+Handing a ticket to an agent in a worktree, and landing its commit: `docs/agents/running-agents.md`. The agent's own steps: `docs/agents/worktree.md`.
+
 ## Spec
 
 The v1 scope, behaviour and build choices are in `docs/spec-v1.md`.
@@ -28,6 +32,6 @@ Every commit carries its own docs. Before committing, run the docs sweep in `COD
 
 ## Check
 
-`tools/check.sh` is the one check, and what the workflows run. Run it before every commit. `--sanitized` adds the tests again under the sanitizers, and `--all` adds that, the board and the simulator.
+`tools/check.sh` is the one check, and what the workflows run. The commit hook runs it at every commit, so a run by hand before one is a second run. `--sanitized` adds the tests again under the sanitizers, and `--all` adds that, the board and the simulator: `tools/land.sh` runs `--all`, then pushes and waits for the workflows.
 
 `tools/screenshots.py` saves pictures of the simulator page. Look at them before pushing a change to the page or to what the screen shows.

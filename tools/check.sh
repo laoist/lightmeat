@@ -4,6 +4,7 @@
 # The one check: what the workflows run, and what to run before a commit.
 #
 #   tools/check.sh              the tests; a compiler warning in our own code fails it
+#                               (on a Mac with Homebrew's GCC, a warning from that too)
 #   tools/check.sh --sanitized  also the tests again, built with the compiler's address and
 #                               undefined-behaviour sanitizers; a report from either fails it
 #   tools/check.sh --all        also that, the board build, and the simulator build and its
@@ -111,6 +112,27 @@ if [ -n "$ours" ]; then
 fi
 if [ -n "$GITHUB_STEP_SUMMARY" ]; then
   echo "No compiler warnings in the project's own code." >> "$GITHUB_STEP_SUMMARY"
+fi
+
+# A Mac builds the tests with clang, and GitHub builds them with GCC, which warns of things clang
+# does not. Where Homebrew has put a GCC beside clang, the code in lib/ is compiled with that as
+# well, so that such a warning is found here and not after a push. Where the tests were built with
+# GCC already, as on GitHub, there is nothing more to learn.
+if ! c++ --version 2> /dev/null | grep -q "Free Software Foundation"; then
+  gcc=""
+  for candidate in /opt/homebrew/bin/g++-[0-9]* /usr/local/bin/g++-[0-9]*; do
+    if [ -x "$candidate" ]; then gcc=$candidate; fi
+  done
+  if [ -n "$gcc" ]; then
+    includes=""
+    for folder in lib/*/; do includes="$includes -I$folder"; done
+    for source in lib/*/*.cpp; do
+      # shellcheck disable=SC2086  # the list is meant to split into separate words
+      "$gcc" -std=gnu++17 -Wall -Wextra -Werror -O2 '-DLIGHTMEAT_COMMIT="1234abc+"' $includes \
+        -I.pio/libdeps/native/U8g2/src -c "$source" -o /dev/null ||
+        { echo "check: GCC, which GitHub builds with, warns of $source"; exit 1; }
+    done
+  fi
 fi
 
 # The guide's pictures of the screen: each is the one tools/draw_screens.py draws from the meter's own

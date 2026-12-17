@@ -36,7 +36,9 @@ tools/check.sh
 ```
 
 That runs the tests (`pio test -e native`) and fails on a compiler warning in
-the project's own code. The workflows run the same script.
+the project's own code. The workflows run the same script. A Mac builds the
+tests with clang and GitHub builds them with GCC, which warns of other things,
+so where Homebrew's GCC is installed the check compiles `lib/` with that too.
 
 `tools/check.sh --sanitized` also runs the tests again, built with the
 compiler's address and undefined-behaviour sanitizers
@@ -47,6 +49,10 @@ compiler's address and undefined-behaviour sanitizers
 with [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
 installed, builds the simulator, checks that the notices name every library
 it links, and checks it behaves.
+
+`tools/land.sh` is for whoever may push to `main`: it runs `--all`, pushes,
+waits for the workflows GitHub starts for the commit and prints how each
+ended. Given a commit, it puts that commit on `main` first.
 
 To have the check run before every commit, and a commit refused whose title
 is not in [the form](#a-commits-title), turn on the hooks once per clone:
