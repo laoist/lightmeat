@@ -57,7 +57,9 @@ require(built)().then((sim) => {
   // Loading the page switches the meter on, so it shows the switch-on picture:
   // the mark, the name and the commit or the version, for a second from the
   // first look, and then a new meter's main screen.
-  const known = [commit, version].find((text) => screen().includes(`lightmeat, Firmware ${text}`));
+  // A build from a checkout with changed files has a + after its commit
+  // (tools/commit.py), which is every build made by the check before a commit.
+  const known = [`${commit}+`, commit, version].find((text) => screen().includes(`lightmeat, Firmware ${text}`));
   assert.ok(known, `a page just loaded shows its commit or its version: got "${screen()}"`);
   assert.ok(litDots() > 300, 'the switch-on picture is drawn');
   // The mark is in the top left corner, a dot in from the edge, with its bone
