@@ -315,12 +315,13 @@ Things to know:
   GitHub Actions to create and approve pull requests", under the repo's
   Settings, Actions, General. Without it release-please cannot open its pull
   request.
-- **The release pull request has no checks on it.** release-please opens it
-  with the token GitHub gives the workflow, and GitHub starts no workflow for
-  what is done with that token, so Tests, Simulator and Title do not run on
-  it. It changes only the version and the change list, and every commit it
-  lists was checked when it landed. Running them would mean keeping an access
-  token as a secret.
+- **The release pull request has no checks on it.** It changes only
+  `CHANGELOG.md`, `version.txt` and `.release-please-manifest.json`, and the
+  Tests, Simulator and Title workflows leave out a pull request that changes
+  nothing else. Every commit it lists was checked when it landed. Without
+  that, GitHub would start those workflows and then hold each run for the
+  owner's approval, every time release-please updated the pull request, since
+  it is opened with the token GitHub gives the workflow.
 - **The three jobs of the Release workflow are kept apart.** The one that
   builds the firmware fetches a compiler and libraries from outside, so it
   can only read. release-please, and the attaching of the file, each run in a

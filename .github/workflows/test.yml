@@ -5,7 +5,14 @@ name: Tests
 on:
   push:
     branches: [main]
+  # Not for a pull request that changes only the release's own files. That is
+  # release-please's pull request: it holds no code, every commit it lists was
+  # checked as it landed, and GitHub would hold each run on it for approval.
   pull_request:
+    paths-ignore:
+      - CHANGELOG.md
+      - version.txt
+      - .release-please-manifest.json
   workflow_dispatch:
 
 permissions:

@@ -4,8 +4,14 @@ name: Title
 # pull request is squashed into one commit when it is merged, and its title
 # becomes that commit's, which is what the change list is gathered from.
 on:
+  # Not for release-please's own pull request, which changes only the release's
+  # files: its title is set by a pattern, and GitHub would hold the run for approval.
   pull_request:
     types: [opened, edited, reopened, synchronize]  # edited: the title can change with no new commit
+    paths-ignore:
+      - CHANGELOG.md
+      - version.txt
+      - .release-please-manifest.json
 
 permissions:
   contents: read
