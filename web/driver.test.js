@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The test of the simulator's driver, on a made-up meter: no build of the
+// simulator is needed. tools/check.sh runs it where node is installed.
+//
+//   node web/driver.test.js
+//
+// It needs node 20.4 or newer, for the test runner's clock.
+const assert = require('node:assert');
+const { test } = require('node:test');
+
+const createDriver = require('./driver.js');
+
+// A made-up meter in place of the built simulator. It shows one list, named
+// "Settings", with every row of it on the screen, and the knob moves the
+// highlight. It keeps the arguments of every look, in `looks`. `joins` is
+// whether the list joins at its ends, as the meter's lists do; `on` is the row
+// the highlight starts on, and -1 puts it on no row, as on the main screen.
+// With `closes`, the first turn takes the highlight off the rows for good.
+function madeUpMeter(rows, { joins = true, on = 0, closes = false } = {}) {
+  const looks = [];
+  const calls = {
+    sim_step(...controls) {
+      looks.push(controls);
+      const before = on;
+      if (on >= 0) {
+        const to = on + controls[3];
+        on = joins ? ((to % rows.length) + rows.length) % rows.length
+                   : Math.min(Math.max(to, 0), rows.length - 1);
+        if (closes && controls[3] !== 0) on = -1;
+      }
+      return on !== before ? 1 : 0;
+    },
+    sim_scene() {},
+    sim_screen: () =>
+      'Settings, ' + rows.map((row, at) => row + (at === on ? ' (highlighted)' : '') + ', ').join(''),
+    sim_dots: () => 0,
+  };
+  return { cwrap: (name) => calls[name], HEAPU8: new Uint8Array(1024), looks };
+}
+
+// The rows of a new meter's settings, with a value where a row has one
+// (docs/spec-v1.md).
+const settingsRows = ['Film Acros II', 'Set aperture', 'Lock off', 'Fastest 1/8000', 'Aperture f/8',
+                      'Custom films', 'Sleep after 60s', 'Calibrate +0.0', 'Firmware 1234abc',
+                      'Diagnostics'];
+
+test('a turn to a row by its name ends with the highlight on it', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.turnTo('Lock');
+  assert.match(meter.words(), /Lock off \(highlighted\)/);
+  meter.turnTo('Custom films');  // a row with no value, and a space in its name
+  assert.match(meter.words(), /Custom films \(highlighted\)/);
+});
+
+test('a turn to a row goes back through the list when asked to', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.turnTo('Diagnostics', -1);
+  assert.match(meter.words(), /Diagnostics \(highlighted\)/);
+  // The count is what this is about: the list joins at its ends, so the last
+  // row is one click back from the first.
+  assert.deepStrictEqual(sim.looks.map((controls) => controls[3]), [-1]);
+});
+
+test('a turn to a row fails, saying the name and the list, when no row has the name', () => {
+  // Round a list that joins at its ends, and at the end of one that does not.
+  for (const joins of [true, false]) {
+    const meter = createDriver(madeUpMeter(settingsRows, { joins }), 0);
+    assert.throws(() => meter.turnTo('Shutter'), /no row named "Shutter" in the list "Settings"/);
+  }
+});
+
+test('a turn to a row fails when the highlight is on no row of a list', () => {
+  const meter = createDriver(madeUpMeter(settingsRows, { on: -1 }), 0);
+  assert.throws(() => meter.turnTo('Lock'), /turn to "Lock" with the highlight on no row/);
+});
+
+test('a turn to a row fails in the driver\'s own words if the highlight leaves the rows on the way', () => {
+  const meter = createDriver(madeUpMeter(settingsRows, { closes: true }), 0);
+  assert.throws(() => meter.turnTo('Lock'), /no row named "Lock" in the list "Settings"/);
+});
+
+test('a row is not taken for another whose name only starts the same', () => {
+  const meter = createDriver(madeUpMeter(['Film Acros II', 'Locked', 'Lock off']), 0);
+  meter.turnTo('Lock');
+  assert.match(meter.words(), /Lock off \(highlighted\)/);
+});
+
+// What a look tells the meter is in the order web/sim.cpp's sim_step takes it:
+// the time, the reading button, the knob's push, the knob's clicks, the
+// settings button, and the power switch at off. Each control is 1 while it is
+// closed. These pick one of them out of every look so far.
+const time = 0, readingButton = 1, knobPush = 2, knobClicks = 3, settingsButton = 4, switchedOff = 5;
+const each = (sim, control) => sim.looks.map((controls) => controls[control]);
+
+test('a check keeps the clock: each look is 10 ms after the last, from the time given', () => {
+  const sim = madeUpMeter(settingsRows);
+  createDriver(sim, 3000).wait(30);
+  assert.deepStrictEqual(each(sim, time), [3010, 3020, 3030]);
+});
+
+test('a press holds its own control closed for 150 ms, and no other', () => {
+  const presses = { pressReadingButton: readingButton, click: knobPush, pressSettingsButton: settingsButton };
+  for (const [press, pressed] of Object.entries(presses)) {
+    const sim = madeUpMeter(settingsRows);
+    const meter = createDriver(sim, 0);
+    meter[press]();
+    meter.wait(200);
+    // Of the 20 looks, the 14 at 10 to 140 ms are inside the press's 150 ms.
+    for (const control of [readingButton, knobPush, settingsButton, switchedOff]) {
+      const closed = each(sim, control).filter((state) => state === 1).length;
+      assert.strictEqual(closed, control === pressed ? 14 : 0, `${press}, control ${control}`);
+    }
+    assert.deepStrictEqual(each(sim, pressed).slice(13, 15), [1, 0], `${press} is let go at 150 ms`);
+  }
+});
+
+test('the knob is pushed for as long as it is held', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.holdKnob(true);
+  meter.wait(300);
+  meter.holdKnob(false);
+  meter.wait(10);
+  assert.deepStrictEqual(each(sim, knobPush), Array(30).fill(1).concat(0));
+});
+
+test('turns of the knob are passed on at the next look, once, as one number', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.turn(2);
+  meter.turn(1);
+  meter.wait(20);
+  meter.turn(-1);
+  meter.wait(10);
+  assert.deepStrictEqual(each(sim, knobClicks), [3, 0, -1]);
+});
+
+test('the power switch stays where it is put, and says where that is', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.wait(10);
+  assert.strictEqual(meter.flipPowerSwitch(), true, 'flipped once, it is at off');
+  meter.wait(20);
+  assert.strictEqual(meter.flipPowerSwitch(), false, 'and flipped again, at on');
+  meter.wait(10);
+  assert.deepStrictEqual(each(sim, switchedOff), [0, 1, 1, 0]);
+});
+
+test('the scene is passed on, and the dots are the screen\'s 1024 bytes', () => {
+  const sim = madeUpMeter(settingsRows);
+  let scene;
+  const calls = { sim_scene: (ev) => { scene = ev; }, sim_dots: () => 16 };
+  const cwrap = sim.cwrap;
+  sim.cwrap = (name) => calls[name] || cwrap(name);
+  sim.HEAPU8 = new Uint8Array(2048);
+  sim.HEAPU8[16] = 255;
+  sim.HEAPU8[16 + 1023] = 1;
+  const meter = createDriver(sim, 0);
+  meter.scene(13.5);
+  assert.strictEqual(scene, 13.5);
+  assert.strictEqual(meter.dots().length, 1024);
+  assert.deepStrictEqual([meter.dots()[0], meter.dots()[1023]], [255, 1]);
+});
+
+test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told what happened', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let now = 5000.5;
+  t.mock.method(performance, 'now', () => now);
+  const pass = (ms) => {
+    for (; ms > 0; ms--) {
+      now += 1;
+      t.mock.timers.tick(1);
+    }
+  };
+
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim);
+  const heard = [];
+  meter.start({ changed: () => heard.push('changed'), turned: (clicks) => heard.push(clicks) });
+  pass(10);
+  assert.deepStrictEqual(heard, [], 'nothing has happened yet');
+  meter.turn(1);
+  assert.deepStrictEqual(heard, [1], 'the page is told of a turn at once');
+  pass(10);
+  assert.deepStrictEqual(heard, [1, 'changed'], 'and of the changed screen at the next look');
+  // A press lasts 150 ms from when it is made, by the browser's clock, and not
+  // from the last look: 4 ms after that here, so the 15 looks from 6 to 146 ms
+  // into it are inside it, and the one at 156 ms is not.
+  pass(4);
+  meter.pressReadingButton();
+  pass(156);
+  assert.deepStrictEqual(each(sim, time).slice(0, 3), [5010.5, 5020.5, 5030.5]);
+  assert.deepStrictEqual(each(sim, readingButton), [0, 0].concat(Array(15).fill(1), 0));
+  // A turn to a row is a turn like any other: the page hears of each click.
+  // The one turn above left the highlight on the second row, "Set", and
+  // "Fastest" is the fourth: two clicks on, the screen changed by each.
+  heard.length = 0;
+  meter.turnTo('Fastest');
+  assert.deepStrictEqual(heard, [1, 'changed', 1, 'changed']);
+  assert.throws(() => meter.wait(10), /browser's clock/);
+  assert.throws(() => createDriver(sim, 0).start({}), /keeps its own/);
+});

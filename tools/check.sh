@@ -37,6 +37,11 @@ else
     "To install it: pip install '$(grep -o "reuse\[[^']*" .github/workflows/test.yml)'"
 fi
 
+# The simulator's driver: its own test, on a made-up meter, where node is installed (GitHub's runners have it).
+if command -v node > /dev/null; then
+  driver=$(node web/driver.test.js 2>&1) || { echo "$driver"; echo "check: the simulator's driver failed its test (which needs node 20.4 or newer)"; exit 1; }
+fi
+
 # The page's colours: each pair readable, and none written twice (docs/brand.md).
 python3 tools/brand.py --check
 

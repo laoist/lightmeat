@@ -12,7 +12,7 @@ A new behaviour arrives with a test that failed before the code was written. A t
 
 ## One copy of each behaviour
 
-The simulator in `web/` is the firmware's own code, compiled for the browser. A rule re-implemented in the page's script (a time limit, what a press means, what the screen says) is a second copy that will drift. The page reports what the controls are doing and draws what it is given.
+The simulator in `web/` is the firmware's own code, compiled for the browser. A rule re-implemented in the page's script (a time limit, what a press means, what the screen says) is a second copy that will drift. The page reports what the controls are doing and draws what it is given. How it reports them is one copy too: `web/driver.js`, which the page, its check and the tool that takes its pictures all work the meter through.
 
 The same goes inside `lib/`: a scale, a limit or a time is written once and named, and everything else refers to it.
 

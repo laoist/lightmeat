@@ -132,8 +132,29 @@ or `ChipDriver`, the same way:
   The adapters in `src/main.cpp` and `web/sim.cpp` name each control as they
   fill its state in.
 
-`tools/screenshots.py` is the exception: it works the simulator's page in a
-real browser, as a person would.
+The simulator's page has a driver of its own,
+[`web/driver.js`](web/driver.js), and the same rules hold for it. The page
+works the meter through it, and so do the page's check, `web/smoke.js`, and
+`tools/screenshots.py`, which takes the page's pictures:
+
+- **What the page tells the meter is written there once**: what a look at the
+  controls passes on and in what order, how long a press lasts, and how often
+  the controls are looked at. The page, the check and the tool do not call the
+  built simulator themselves.
+- **Go to a row by its name.** `meter.turnTo("Fastest")` turns the knob until
+  the screen's words say the highlight is on that row, and fails, saying the
+  name, if the list has no such row. `meter.turnTo("Diagnostics", -1)` goes
+  back through the list, to the same row. A turn is counted only where the
+  count is what is meant, as six clicks from f/8 to f/16, and a comment says
+  so.
+- **The check keeps the driver's own clock.** `meter.wait(900)` leaves the
+  meter alone for that long, and nothing else moves the time on. The page's
+  clock is the browser's.
+
+`tools/screenshots.py` works the page in a real browser, as a person would,
+with its buttons. Only its turns to a row go through the page's driver.
+`web/driver.test.js` is the driver's own test, on a made-up meter, and
+`tools/check.sh` runs it where node is installed.
 
 ### Adding a row to the settings
 

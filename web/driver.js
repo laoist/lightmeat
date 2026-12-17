@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The driver of the simulator: how the page (index.html), its check (smoke.js)
+// and the tool that takes its pictures (tools/screenshots.py) work the meter.
+// It is to them what test/driver.h is to the tests. It keeps to itself what a
+// look tells the meter and in what order (sim_step, in sim.cpp), how long a
+// press lasts, how often the controls are looked at, and how a row of a list
+// is found. driver.test.js is its test.
+//
+// A browser loads this file with a <script>, and node with require(). `sim` is
+// the built simulator, as createSim() gives it.
+//
+//   const meter = createDriver(sim);        on a page: the clock is the browser's,
+//   meter.start({ changed, turned });       and the meter is looked at from here on
+//
+//   const meter = createDriver(sim, 3000);  in a check: the clock is the driver's own. It
+//   meter.wait(900);                        starts at that time and moves only in wait()
+//
+// What the meter does with a press or a turn, and when it sleeps, is the
+// meter's own code's to say. The driver only says what the controls are doing.
+function createDriver(sim, startMs) {
+  const step = sim.cwrap('sim_step', 'number',
+                         ['number', 'number', 'number', 'number', 'number', 'number']);
+  const setScene = sim.cwrap('sim_scene', null, ['number']);
+  // The screen as words: the line the page gives a screen reader.
+  const words = sim.cwrap('sim_screen', 'string', []);
+  const dotsStart = sim.cwrap('sim_dots', 'number', []);
+
+  const lookMs = 10;    // the controls are looked at this often
+  const pressMs = 150;  // a press lasts this long. The meter does the same whatever the length
+
+  const ownClock = startMs !== undefined;
+  let clock = startMs;  // the driver's own clock: the time of its last look
+  const now = () => (ownClock ? clock : performance.now());
+
+  let page = { changed() {}, turned() {} };  // what the page asked to be told, in start()
+  let readUntil = 0;      // a press of the reading button lasts until then
+  let pushUntil = 0;      // the same for a press of the knob
+  let settingsUntil = 0;  // and for the settings button
+  let knobHeld = false;   // the knob is held down, for as long as it is
+  let clicks = 0;         // turns of the knob not yet passed on
+  let switchedOff = false;
+
+  // One look at the controls as they are. The driver's own clock moves on by
+  // the time between two looks at each.
+  function look() {
+    if (ownClock) clock += lookMs;
+    const at = now();
+    // Each control is 1 while it is closed, and the power switch while it is at off.
+    const changed = step(at, at < readUntil ? 1 : 0, knobHeld || at < pushUntil ? 1 : 0, clicks,
+                         at < settingsUntil ? 1 : 0, switchedOff ? 1 : 0);
+    clicks = 0;
+    if (changed) page.changed();
+  }
+
+  // Turns the knob by whole clicks: forwards, or back if `by` is under 0.
+  function turn(by) {
+    clicks += by;
+    page.turned(by);
+  }
+
+  // The row of a list that the highlight is on, as the screen's words give it:
+  // its name and then its value, if it has one. Undefined on a screen with the
+  // highlight on no row.
+  const highlightWords = ' (highlighted)';  // what the words put after that row (docs/spec-v1.md)
+  function highlightedRow() {
+    const row = words().split(', ').find((piece) => piece.endsWith(highlightWords));
+    return row && row.slice(0, -highlightWords.length);
+  }
+
+  return {
+    words,
+
+    // The screen's dots, as sim_dots draws them: 8 bands of 128 bytes, each
+    // byte a column of 8 dots with its lowest bit at the top.
+    dots() {
+      const start = dotsStart();
+      return sim.HEAPU8.subarray(start, start + 1024);
+    },
+
+    // Sets the scene in front of the sensor, as an EV.
+    scene: setScene,
+
+    // One press of a control, which is let go by itself. A click is a press
+    // of the knob.
+    pressReadingButton() { readUntil = now() + pressMs; },
+    click() { pushUntil = now() + pressMs; },
+    pressSettingsButton() { settingsUntil = now() + pressMs; },
+
+    // Holds the knob down, or lets it go: a press that lasts as long as a
+    // finger does.
+    holdKnob(held) { knobHeld = held; },
+
+    turn,
+
+    // Moves the power switch to its other end, where it stays. Answers
+    // whether it is now at off.
+    flipPowerSwitch() {
+      switchedOff = !switchedOff;
+      return switchedOff;
+    },
+
+    // Turns the knob, a click at a time, until the highlight is on the row of
+    // that name: a row of the settings, a film in the list of films, or a
+    // custom film. The name is the one the screen gives the row. `direction`
+    // is 1 to go forwards through the list and -1 to go back: either way ends
+    // on the same row, with the page's knob turned the way a person would
+    // turn it. It fails if the highlight is on no row of a list, and if it
+    // comes all the way round the list, or stops at an end of it, without
+    // finding the name.
+    //
+    // shortcut: the screen's words run a row's name and its value together,
+    // so a row named "Lock off" would be taken for the row named "Lock" if the
+    // knob met it first. No two rows are named so; if two ever are, sim.cpp
+    // has to give a row's name by itself.
+    turnTo(name, direction = 1) {
+      const first = words();
+      if (highlightedRow() === undefined) {
+        throw new Error(`asked to turn to "${name}" with the highlight on no row of a list: ` +
+                        `the screen says "${first}"`);
+      }
+      const onIt = () => {
+        const row = highlightedRow() || '';
+        return row === name || row.startsWith(name + ' ');
+      };
+      while (!onIt()) {
+        const before = words();
+        turn(direction);
+        look();
+        if (words() === first || words() === before) {
+          throw new Error(`there is no row named "${name}" in the list "${first.split(', ')[0]}"`);
+        }
+      }
+    },
+
+    // For a page. Looks at the controls from now on, by the browser's clock.
+    // `toTell.changed()` is called when the screen, or what is said in its
+    // place, has changed, and `toTell.turned(clicks)` whenever the knob is
+    // turned, by the page or by turnTo, so that the page can show both.
+    start(toTell) {
+      if (ownClock) throw new Error('start() looks by the browser\'s clock, and this driver keeps its own');
+      page = toTell;
+      setInterval(look, lookMs);
+    },
+
+    // For a check, with the driver's own clock. Leaves the controls as they
+    // are for that long, looked at as often as a page's are.
+    wait(ms) {
+      if (!ownClock) throw new Error('wait() moves the driver\'s own clock, and this one is on the browser\'s clock');
+      for (let gone = 0; gone < ms; gone += lookMs) look();
+    },
+  };
+}
+
+if (typeof module === 'object') module.exports = createDriver;

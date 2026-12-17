@@ -16,7 +16,12 @@ Needs Playwright and its browser, once:
   .venv/bin/playwright install chromium
 
 It is for looking, not a check: web/smoke.js is the check. It fails only if the
-page does not load or reports an error.
+page does not load or reports an error, or a list has no row of a name it goes to.
+
+It works the page as a person would, with its buttons, but for one thing: it
+goes to a row of a list by the row's name, through the page's own driver
+(web/driver.js, turnTo), and never by counting clicks. So a row or a film can
+be added and each picture is still of what its name says.
 """
 import base64
 import functools
@@ -85,10 +90,12 @@ def main():
         page.click("#click")
         shot("4-knob-on-next-value")
 
-        def turn(button, clicks):
-            for _ in range(clicks):
-                page.click(button)
-                page.wait_for_timeout(100)
+        def turn_to(name, back=False):
+            # The page's driver turns the knob until the highlight is on the row of that name,
+            # and fails if the list has no such row. Forwards or back ends on the same row: back
+            # is for a row just behind, as a person would turn to it, and the knob's picture shows it.
+            page.evaluate("([name, direction]) => meter.turnTo(name, direction)", [name, -1 if back else 1])
+            page.wait_for_timeout(100)
 
         def click():
             page.click("#click")
@@ -103,27 +110,27 @@ def main():
         # opens the row it is on or flips it.
         press_settings()
         shot("5-settings")
-        turn("#left", 1)  # back from the first row to the last, the diagnostics, under the commit
+        turn_to("Diagnostics", back=True)  # the last row as the list is today, under the firmware's
         shot("6-settings-last-rows")
         click()  # the diagnostics screen, which reads the scene itself
         page.wait_for_timeout(600)
         page.click("#read")
         shot("6b-diagnostics-read-pressed", wait=50)  # while the page still presses the button
         press_settings()  # back to the settings, on the diagnostics' row
-        turn("#left", 2)
+        turn_to("Calibrate", back=True)
         click()  # calibration, open: its value is highlighted, with the EV beside it
         shot("7-settings-row-open")
         click()
-        turn("#right", 3)
+        turn_to("Film")
         click()  # the film row opens the list of films
         shot("8-film-list")
-        turn("#right", 9)  # Fomapan 400, the longest name
+        turn_to("Fomapan 400")  # the longest name
         shot("9-film-list-longest-name")
         press_settings()  # back to the settings, with the film as it was
 
-        # The custom films, five rows on from the film: their row opens the
-        # list of the four, and a click on one opens its three numbers.
-        turn("#right", 5)
+        # The custom films: their row opens the list of the four, and a click
+        # on one opens its three numbers.
+        turn_to("Custom films")
         click()
         shot("10-custom-films")
         click()
@@ -133,7 +140,7 @@ def main():
         press_settings()  # and to the settings, on the custom films' row
 
         # A locked camera after a reading: the knob is on compensation.
-        turn("#left", 3)  # the lock is three rows before, past the aperture and the fastest speed
+        turn_to("Lock", back=True)
         click()
         shot("12-settings-lock-on")
         press_settings()
@@ -175,7 +182,8 @@ def main():
             page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
             page.goto("http://127.0.0.1:%d/" % server.server_port)
             page.wait_for_function("document.getElementById('spoken').textContent !== ''")
-            # The first turn ends the switch-on picture, and counts like the rest.
+            # The first turn ends the switch-on picture, and counts like the rest. The turns
+            # are counted, since a click of the knob is a third of a stop: six from f/8 to f/16.
             for _ in range(6):
                 page.click("#right")
             scene(1.5)
