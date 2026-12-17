@@ -66,7 +66,8 @@ std::string luxText(float lux) {
   const float kMostLux = 999999.0f;  // six digits, which is all a light is given room for
   if (!(lux > 0.0f)) lux = 0.0f;     // and one that is not a number
   if (lux > kMostLux) lux = kMostLux;
-  char text[16];
+  // Room for any two longs, which is what the compiler counts, not the six digits kept to.
+  char text[48];
   long hundredths = std::lround(lux * 100.0f);
   long tenths = std::lround(lux * 10.0f);
   if (hundredths < 1000) {
