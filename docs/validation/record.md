@@ -51,7 +51,7 @@ The difference is the middle one of the meter's three EVs, less the reference's 
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | The surface in full sun, outdoors | Daylight | EV 16 to 17 | | | | | | | Not marked |
 | 2 | Outdoors in open shade, or under an overcast sky | Daylight | EV 12 to 14 | | | | | | | |
-| 3 | Indoors beside a window, where it was calibrated | Daylight | EV 11 to 12 | | | | | | | |
+| 3 | Indoors beside a window, where it was calibrated | Daylight | EV 12 to 13 | | | | | | | |
 | 4 | Indoors, across the room from the window | Daylight | EV 6 to 8 | | | | | | | |
 | 5 | Indoors with the curtains nearly closed, or at dusk | Daylight | EV 5 to 6 | | | | | | | |
 | 6 | Darker still | Daylight | EV 3 to 4 | | | | | | | |

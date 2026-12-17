@@ -233,7 +233,7 @@ The readings are taken on the [diagnostics screen](using.md#the-diagnostics-scre
 1. Fill in the top of the record: the date, the meter, its tube, the surface, and the reference with its constant and the correction that goes with it.
 2. Press the settings button to open the settings. Turn the knob back two clicks, to "Firmware", and write down the version or commit it shows. Turn back one more click, to "Calibrate", and write down its figure. A new meter shows "+0.0".
 3. Turn the knob on two clicks, to "Diagnostics", and click it. The screen shows the light in lux at the top left and the EV at the top right.
-4. Find daylight in which the reference shows about EV 11 to 12 on the surface: beside a window on a bright day with no sun on the surface, or outdoors in open shade. Move the surface nearer the window or further from it until the reference shows that.
+4. Find daylight in which the reference shows about EV 12 to 13 on the surface: beside a window on a bright day with no sun on the surface, or outdoors in open shade. Move the surface nearer the window or further from it until the reference shows that.
 5. Check that the surface is evenly lit, by the tilt in the rules above.
 6. Point the meter's front face square at the surface and write down the EV it shows. Read the same part of the surface with the reference straight afterwards, and write down its EV.
 7. Add the correction for the reference's constant to the reference's EV. That is the EV the meter should show.
@@ -247,7 +247,7 @@ Four things to know:
 
 - **Take no notice of an EV at the top right while "Calibrate" is open.** It is the EV of the last reading taken with the reading button, which may be an old one. The readings that count here are the diagnostics screen's.
 - **The meter stays awake for 5 minutes untouched** on the diagnostics screen and while "Calibrate" is open, not its usual 60 seconds. If it does sleep, nothing is lost: wake it with the knob and open the diagnostics screen again.
-- **What figure to expect.** With the 30° tube, somewhere between about −0.5 and +1.0. That is the research's judgement, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
+- **What figure to expect.** With the 30° tube, somewhere between about −0.7 and +0.8. That is the research's judgement of −0.5 to +1.0, less the 0.2 stop it allowed for the lux figure of the sensor library the meter then read through, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
 - **A rough check in clear sun.** Pointed at an ordinary sunlit scene with no sky in it, a calibrated meter should show about EV 15. If it shows 13 or 17, something is wrong that calibration should not be asked to hide.
 
 ## Checking the meter
@@ -270,7 +270,7 @@ At each station the **difference** is the meter's EV less the reference's EV, wi
 | 8 and 9, in tungsten light | Any | Between −0.5 and +0.5 |
 
 - **0.3 is as tight as a builder's reference can show.** Two good meters differ by about a third of a stop before either is wrong, so a tighter mark could not be told from the reference's own error. It will be tightened when a better reference allows.
-- **0.5 at the dark end.** In the dark the sensor reports a little light that is not there, and one adjustment cannot remove it. On a typical sensor it makes the meter read about 0.03 stop high at EV 4, and about 0.3 stop high at the darkest it reads, which is about EV 1.2.
+- **0.5 at the dark end.** In the dark the sensor reports a little light that is not there, and one adjustment cannot remove it. On a typical sensor it makes the meter read about 0.03 stop high at EV 4, and about 0.3 stop high at the darkest it reads, which is about EV 1.3.
 - **0.5 in tungsten light.** The sensor does not see a filament lamp as it sees other light. By its maker's chart it reads one about 0.14 stop higher than a white LED lamp that is as bright to the eye. The reference has a colour response of its own.
 - **Over EV 16** is a white surface in full sun. It is read and written down, and not marked.
 - **Against a phone app, a pass says the meter agrees with that phone**, and no more.
@@ -289,7 +289,7 @@ Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diag
 
 1. Move the surface, or wait for the light, until the reference shows about the EV the station aims for.
 2. Check that the surface is evenly lit, by the tilt.
-3. Point the meter square at the surface, hold it still, and write down the lux and the EV it shows. Count ten seconds and write both down again. Count ten more and write them down a third time. The screen reads again by itself, so there is nothing to press. In the dark a reading takes about 4 seconds, and ten seconds is long enough for a new one at any station.
+3. Point the meter square at the surface, hold it still, and write down the lux and the EV it shows. Count ten seconds and write both down again. Count ten more and write them down a third time. The screen reads again by itself, so there is nothing to press. In the dark a reading takes about two and a half seconds, and ten seconds is long enough for a new one at any station.
 4. Read the same part of the surface with the reference, straight afterwards, and write down its EV.
 5. Add the correction for the reference's constant to the reference's EV.
 6. Of the meter's three EVs, take the middle one in size, and take the answer to step 5 from it. That is the station's difference.
@@ -299,7 +299,7 @@ Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diag
 |---|---|---|---|---|
 | 1 | The surface in full sun, outdoors | Daylight | EV 16 to 17 | Not marked |
 | 2 | Outdoors in open shade, or under an overcast sky | Daylight | EV 12 to 14 | Within 0.3 |
-| 3 | Indoors beside a window, where it was calibrated | Daylight | EV 11 to 12 | Within 0.3 |
+| 3 | Indoors beside a window, where it was calibrated | Daylight | EV 12 to 13 | Within 0.3 |
 | 4 | Indoors, across the room from the window | Daylight | EV 6 to 8 | Within 0.3 |
 | 5 | Indoors with the curtains nearly closed, or at dusk | Daylight | EV 5 to 6 | Within 0.3 |
 | 6 | Darker still | Daylight | EV 3 to 4 | Within 0.5 |
@@ -310,7 +310,7 @@ Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diag
 - **The aims are what the reference should show on the surface.** They were worked out for a white surface, from a table of the light in everyday places: a living room is about 50 lux, an overcast day 1000, and daylight out of the sun 10 000 to 25 000. A grey card is about two stops darker than a white board in the same place, so it wants brighter places.
 - **The mark goes by the EV the reference really shows**, not by the station's number. A station 5 that comes out at EV 3.8 is marked as the dark end.
 - **Station 7** is a room at night with its own light off and a door a little open onto a lit hall. Open the door until the meter gives an EV and not "too dark", and then a little more.
-- **Stations 4 to 6 are where the sensor changes how it reads**, from the way it reads daylight to the way it reads the dark. If two stations next to each other disagree, take one more between them.
+- **Between stations 3 and 6 the sensor changes its sensitivity six times**, at about EV 11, 10, 8, 7, 6 and 5, from the way it reads daylight to the way it reads the dark. Each of those moves by the meter's calibration figure: with +0.5 set, they are at 11.5, 10.5 and so on. Nobody has yet seen whether a reading jumps at a change. If two stations next to each other disagree, take more between them, one on each side of each change that lies there.
 - **Tungsten against daylight.** Take station 4's difference from station 8's, and station 5's from station 9's, and write both down. That is how much higher this meter reads in tungsten light than in daylight. It is not marked.
 
 ### The covered reading
@@ -323,7 +323,7 @@ Nothing is done with these ten figures yet. They are how it will be known whethe
 
 ### If the reference cannot read that dark
 
-With its 30° tube the meter reads down to about EV 1.2. Of the hand-held meters the research read, the Sekonic and the Gossen read down to EV 0 and the KEKS and the Voigtländer to EV 1, though those two makers do not say at which ISO. That is far enough. The Kenko stops at EV 2.5, which is not. How dark a camera's own meter reads is in its manual. Where the reference shows nothing, or its own low-light warning, write "no reference" for the station. That is neither a pass nor a fail.
+With its 30° tube the meter reads down to about EV 1.3. Of the hand-held meters the research read, the Sekonic and the Gossen read down to EV 0 and the KEKS and the Voigtländer to EV 1, though those two makers do not say at which ISO. That is far enough. The Kenko stops at EV 2.5, which is not. How dark a camera's own meter reads is in its manual. Where the reference shows nothing, or its own low-light warning, write "no reference" for the station. That is neither a pass nor a fail.
 
 A digital camera in manual mode can stand in, because the meter's own result can be tried on it. **This is the research's own method, and nobody has tried it.** It rests on a camera's sensor answering in step with the time it is open, which was not checked against a source.
 
@@ -372,7 +372,7 @@ The record is what a later change is checked against. Not its EVs, which belong 
 
 | What changed | What to do |
 |---|---|
-| The firmware, in the sum from lux to EV, in how the sensor is read, or in the version of the sensor library | Stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
+| The firmware, in the sum from lux to EV or in how the sensor is read | Stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
 | The firmware, elsewhere | Nothing |
 | The tube | Calibrate again, write down the new figure, then stations 1 and 7 |
 | The sensor board | Calibrate again, and check the meter from the start |
