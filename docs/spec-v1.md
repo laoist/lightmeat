@@ -320,7 +320,7 @@ None of these has been measured on real parts.
 
 ## Sources
 
-The comparison of sensors, boards and screens behind the Build table is in [`docs/research/hardware.md`](research/hardware.md). The ways of adding a power switch, and what the board draws asleep, are in [`docs/research/power-switch.md`](research/power-switch.md).
+The comparison of sensors, boards and screens behind the Build table is in [`docs/research/hardware.md`](research/hardware.md). The ways of adding a power switch, and what the board draws asleep, are in [`docs/research/power-switch.md`](research/power-switch.md). Which standards the meter's scales, its calibration constant and its shoe foot follow is in [`docs/research/standards.md`](research/standards.md).
 
 - VEML7700 datasheet: https://www.vishay.com/docs/84286/veml7700.pdf
 - VEML7700 application note: https://www.vishay.com/docs/84323/designingveml7700.pdf

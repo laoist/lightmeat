@@ -17,7 +17,7 @@ float correct(float seconds, float thresholdSeconds, float exponent) {
 
 // The scales' markings are nominal: 1/125 is really 1/128 s, and f/5.6 really
 // f/5.66. A marking the user sets is taken at face value all the same: the
-// error is under a tenth of a stop, too small to show on film.
+// error is at most 0.14 stop, at f/1.2, too small to show on film.
 Exposure expose(float ev, const Camera& camera) {
   Exposure exposure{};
   const Reciprocity& film = camera.reciprocity;

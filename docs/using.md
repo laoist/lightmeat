@@ -144,7 +144,7 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 
 ![The settings with calibration open, after a reading. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
-While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
+While the Calibrate row is open, the EV of the held reading shows at the top right, and nowhere else. It is the EV at ISO 100, and the meter is calibrated to K = 12.5, the usual constant for reflected light. Turn the knob until it agrees with a trusted reference. The steps are in the [build guide](build.md#calibration). With the row open the meter stays awake for 5 minutes untouched. A reading taken in the settings leaves them as they are, and "..." or "no sensor" shows at the top right meanwhile.
 
 ### The diagnostics screen
 

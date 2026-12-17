@@ -61,6 +61,8 @@ The power switch does not cut the battery off. The meter reads it, and switched 
 
 The battery's plug is cut off and its two wires are soldered to the pads. Cut and solder one wire at a time, so the bare ends can never touch. Getting the two the wrong way round can destroy the board.
 
+A cell on a plug would be better: a lead with a socket to match the cell's plug is soldered to the pads, and the cell is plugged in last. Nobody then solders a live cell, and a tired cell can be replaced. The guide will change to that with the next case ([#27](https://github.com/laoist/lightmeat/issues/27)). Whoever does it sooner should check with a multimeter which way round the lead's wires are before plugging the cell in, since sellers differ.
+
 If the knob turns the wrong way, swap the wires on D1 and D3.
 
 ## Putting the firmware on the board
@@ -138,6 +140,8 @@ Nothing in this first model clamps the sensor, the board or the battery, and the
 ## Calibration
 
 Each meter needs calibration once. It is stored on the meter and survives a flat battery.
+
+The meter is calibrated to K = 12.5, the usual constant for a meter that reads reflected light, and the EV it shows is the EV at ISO 100. A reference built to K = 14 reads about a sixth of a stop apart from one built to 12.5 before either is wrong, so it is worth knowing which yours is.
 
 1. On a phone, open a metering app that shows the EV at ISO 100. If it shows only an aperture and a time, set it to ISO 100 and use EV = log2(aperture² ÷ time): f/8 at 1/125 s is EV 13, and each stop more light is one EV more.
 2. Find an evenly lit, plain wall, larger than both the meter and the phone can see, and stand so that no shadow of yours falls on it.
