@@ -69,7 +69,7 @@ Films whose maker prints a formula with no end to it never show "R?": Ilford's, 
 
 ### When there is no result
 
-![The seven things the main screen can say in place of a result. No reading in this waking, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Too bright to read, "too bright": More light than the sensor can count. The light kept changing, "unsteady": Hold the meter still and press again. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
+![The seven things the main screen can say in place of a result. No reading yet, "--": Press the reading button. A reading is being taken, "...": Wait. In the dark it takes about 2.5 seconds. No sensor was found, "no sensor": Check the sensor's wiring. Too dark to read, "too dark": The scene is darker than the sensor can read. Too bright to read, "too bright": More light than the sensor can count. The light kept changing, "unsteady": Hold the meter still and press again. Over 24 hours, "too long": The time is longer than the meter gives.](screens/messages.svg)
 
 | The screen says | What it means | What to do |
 |---|---|---|
