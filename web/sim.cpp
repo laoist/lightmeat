@@ -82,7 +82,12 @@ uint8_t noHardware(u8x8_t*, uint8_t, uint8_t, void*) { return 1; }
 // Powering up, as the board's setup() does. The page's power switch starts at
 // on, so each time the page loads the meter is switched on, and shows its
 // switch-on picture.
-int main() { chip.powerUp(0); }
+int main() {
+  chip.powerUp(0);
+  // Only a function named main may end without saying what it returns, and
+  // the adapter's tests build this one under another name (test/test_sim).
+  return 0;
+}
 
 extern "C" {
 

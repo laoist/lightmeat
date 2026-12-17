@@ -2,8 +2,9 @@
 
 name: Tests
 
-# Runs the hardware-free tests and builds the firmware for the board. Each
-# action is pinned to a commit, with its version beside it; Dependabot moves both.
+# Runs the hardware-free tests, plainly and again under the sanitizers, and
+# builds the firmware for the board. Each action is pinned to a commit, with
+# its version beside it; Dependabot moves both.
 on:
   push:
     branches: [main]
@@ -33,7 +34,7 @@ jobs:
   native:
     name: Hardware-free tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15  # the tests are built and run twice
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -46,8 +47,11 @@ jobs:
       # With a reader of a file's encoding of its own, so that it asks nothing of the runner.
       - name: Install the REUSE tool
         run: pip install 'reuse[charset-normalizer]==6.3.0'
-      - name: Run the hardware-free tests
-        run: tools/check.sh
+      # Plainly, and then again built with the address and undefined-behaviour sanitizers,
+      # where a report from either fails the step (CONTRIBUTING.md, "The tests under the
+      # sanitizers").
+      - name: Run the hardware-free tests, plainly and under the sanitizers
+        run: tools/check.sh --sanitized
 
   board:
     name: Firmware build

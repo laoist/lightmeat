@@ -36,10 +36,15 @@ tools/check.sh
 ```
 
 That runs the tests (`pio test -e native`) and fails on a compiler warning in
-the project's own code. It is the same check the workflows run.
+the project's own code. The workflows run the same script.
 
-`tools/check.sh --all` also builds the firmware for the board and, with
-[Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
+`tools/check.sh --sanitized` also runs the tests again, built with the
+compiler's address and undefined-behaviour sanitizers
+(`pio test -e sanitized`). This is how the Tests workflow runs it: see
+[The tests under the sanitizers](#the-tests-under-the-sanitizers).
+
+`tools/check.sh --all` does that too, builds the firmware for the board and,
+with [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)
 installed, builds the simulator and checks it behaves.
 
 To have the check run before every commit, and a commit refused whose title
@@ -155,6 +160,55 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
 with its buttons. Only its turns to a row go through the page's driver.
 `web/driver.test.js` is the driver's own test, on a made-up meter, and
 `tools/check.sh` runs it where node is installed.
+
+The simulator's adapter, `web/sim.cpp`, has tests of its own, in
+[`test/test_sim/`](test/test_sim). They run with the rest, on any computer,
+with Emscripten or without: the adapter is built there with a stand-in for
+Emscripten's header, which is beside the tests. They test what the adapter
+does that nothing else does: it keeps what the meter stores and gives it
+back, starts the meter's clock at the first look, passes each control on as
+itself, says whether the screen changed, and gives the screen as dots and as
+words. They call the adapter's four functions themselves, since those are
+what they test, and nothing inside it; they hold, press and turn through the
+driver in `test/driver.h`, as every suite does. One meter serves the whole
+suite, as one serves a page, so those tests run in the order they are written
+in. A test there works the meter only as far as it takes to see the adapter's
+part. What the meter does with a control belongs in the suites for `lib/`,
+and that the browser's build behaves is for `web/smoke.js`.
+
+### The tests under the sanitizers
+
+The tests are run twice: built plainly, and built again with the compiler's
+address and undefined-behaviour sanitizers, which is the `sanitized`
+environment in `platformio.ini`. Built so, a test's program stops at a read or
+a write outside what is its own, and at much of what the language leaves
+undefined, such as a sum too big for its type. The run fails there, and the
+sanitizer's report says what it was, in which file and on which line. They do
+not find everything: a value read before it was set is not looked for.
+
+```sh
+tools/check.sh --sanitized   # the check, and then the tests again under the sanitizers
+pio test -e sanitized -v     # those tests alone; without -v the report is not shown
+```
+
+- **The second run is not in place of the first.** The plain build is the one
+  the firmware is nearest to, and the one whose compiler warnings count.
+- **A report is a failure**, and is fixed. The suite it is in shows as
+  errored, and PlatformIO says the program "received signal" `SIGABRT` or
+  `SIGHUP`: it reads the number a stopped program ends with as a signal's.
+  The sanitizer's own lines, above that, say what happened.
+- **Nothing is silenced in the project's own code.** A report from inside a
+  library the project did not write, U8g2 or Unity, may be silenced for that
+  one thing alone, with what was reported, where, and why written beside the
+  line that silences it. None is today.
+- **What is reported depends on the computer.** GitHub's runner is Linux with
+  GCC. There memory that is never given back fails the run, and so does
+  handing `memcpy` or one of its like an empty pointer, even to copy nothing.
+  A Mac reports neither: its compiler does not look for the first, and its
+  headers do not mark those pointers. So tests that are clean on a Mac can
+  still fail on the pull request.
+- **Only the tests are built so.** The firmware and the simulator are built
+  as they were.
 
 ### Adding a row to the settings
 
@@ -461,6 +515,7 @@ way: the first was "Add a settings button, and retire holding the knob".
   pull request's title, so the commits inside one do not need tidying. The
   Title workflow checks the title.
 - `tools/check.sh` passes. The same check runs on the pull request, with the
+  tests again under the sanitizers (`tools/check.sh --sanitized`), the
   firmware build and the simulator.
 
 ### What a pull request can and cannot do

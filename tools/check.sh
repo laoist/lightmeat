@@ -3,11 +3,23 @@
 
 # The one check: what the workflows run, and what to run before a commit.
 #
-#   tools/check.sh        the tests; a compiler warning in our own code fails it
-#   tools/check.sh --all  also the board build, and the simulator build and its
-#                         check when Emscripten is installed
+#   tools/check.sh              the tests; a compiler warning in our own code fails it
+#   tools/check.sh --sanitized  also the tests again, built with the compiler's address and
+#                               undefined-behaviour sanitizers; a report from either fails it
+#   tools/check.sh --all        also that, the board build, and the simulator build and its
+#                               check when Emscripten is installed
 set -e
 cd "$(dirname "$0")/.."
+all=""
+sanitized=""
+for asked in "$@"; do
+  case "$asked" in
+    --all) all=1 sanitized=1 ;;
+    --sanitized) sanitized=1 ;;
+    # Refused, so that a misspelling is not taken for the plain check, and passed.
+    *) echo "check: $asked is not --sanitized or --all"; exit 2 ;;
+  esac
+done
 export PLATFORMIO_SETTING_ENABLE_TELEMETRY=No
 
 # The shell scripts themselves, where shellcheck is installed (GitHub's runners have it).
@@ -56,17 +68,27 @@ python3 tools/films.py > /dev/null
 
 log=$(mktemp)
 report=$(mktemp)
-status=0
-pio test -e native --json-output-path "$report" > "$log" 2>&1 || status=$?
-grep -E "FAILED|ERRORED|error:|test cases" "$log" || true
-# On GitHub the run's summary page gets a table of the tests, pass or fail.
-if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -s "$report" ]; then
-  python3 tools/summary.py tests "$report"
-fi
-if [ "$status" -ne 0 ]; then
-  echo "check: the tests failed"
-  exit 1
-fi
+# Runs every test, built as one of platformio.ini's environments builds them: the environment,
+# what a failure there is called, and anything more for pio test.
+run_tests() {
+  environment=$1
+  failure=$2
+  shift 2
+  status=0
+  : > "$report"  # so that a run which writes no report does not show the one before as its own
+  pio test -e "$environment" "$@" --json-output-path "$report" > "$log" 2>&1 || status=$?
+  # What failed and why, a sanitizer's report and the calls that led to it among them.
+  grep -E "FAILED|ERRORED|:FAIL|error:|Sanitizer|^ +#[0-9]+ 0x|test cases" "$log" || true
+  # On GitHub the run's summary page gets a table of the tests, pass or fail.
+  if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -s "$report" ]; then
+    python3 tools/summary.py tests "$report"
+  fi
+  if [ "$status" -ne 0 ]; then
+    echo "check: $failure"
+    exit 1
+  fi
+}
+run_tests native "the tests failed"
 
 # Warnings from libraries we did not write are theirs to fix. Ours are not allowed.
 ours=$(grep "warning:" "$log" | grep -v "^\.pio/" || true)
@@ -89,7 +111,18 @@ fi
 # the screen library it draws with.
 python3 tools/draw_screens.py --check
 
-if [ "$1" = "--all" ]; then
+# The tests again, built with the sanitizers: the sanitized environment in platformio.ini, which
+# says what they stop at. As well as the plain run and not in its place, and why is in
+# CONTRIBUTING.md, "The tests under the sanitizers". With -v, since only then does PlatformIO
+# show what a test's program printed, and the sanitizer's report is in that.
+if [ -n "$sanitized" ]; then
+  if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+    printf '\n## The tests again, under the address and undefined-behaviour sanitizers\n\n' >> "$GITHUB_STEP_SUMMARY"
+  fi
+  run_tests sanitized "the tests failed under the sanitizers" -v
+fi
+
+if [ -n "$all" ]; then
   pio run -e xiao > "$log" 2>&1 || { grep -E "error|FAILED" "$log"; echo "check: the board build failed"; exit 1; }
   grep -E "Flash:|SUCCESS" "$log"
   # The board has a radio the meter does not use: the firmware links nothing that could start it.
@@ -99,7 +132,8 @@ if [ "$1" = "--all" ]; then
     web/build.sh "$site" > /dev/null
     node web/smoke.js "$site/sim.js"
   else
-    echo "check: Emscripten is not installed, so the simulator was not built"
+    echo "check: Emscripten is not installed, so the simulator was not built." \
+      "Its adapter, web/sim.cpp, was tested with the rest (test/test_sim)"
   fi
 fi
 echo "check: passed"
