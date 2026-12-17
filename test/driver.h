@@ -81,7 +81,8 @@ struct FakeParts final : Parts {
   }
   size_t load(void* bytes, size_t length) override {
     size_t held = memory.size() < length ? memory.size() : length;
-    std::memcpy(bytes, memory.data(), held);
+    // Nothing stored yet has no bytes to point at, and copying none from nowhere is not allowed.
+    if (held != 0) std::memcpy(bytes, memory.data(), held);
     return held;
   }
   void store(const void* bytes, size_t length) override {

@@ -51,7 +51,8 @@ class Page final : public Parts {
 
   size_t load(void* bytes, size_t length) override {
     size_t held = stored_.size() < length ? stored_.size() : length;
-    std::memcpy(bytes, stored_.data(), held);
+    // Nothing stored yet has no bytes to point at, and copying none from nowhere is not allowed.
+    if (held != 0) std::memcpy(bytes, stored_.data(), held);
     return held;
   }
   void store(const void* bytes, size_t length) override {
