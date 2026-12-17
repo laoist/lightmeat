@@ -11,9 +11,10 @@
 // the screen only has to place them.
 //
 // Every word the meter shows, and every choice of what to show, is made in
-// here, but for a row of the settings, whose name and value come with the row
-// from lib/meter/settings. Only the writing of a number is left to
-// lib/screen_text.
+// here, but for two things. A row of the settings has its name and value come
+// with the row, from lib/meter/settings. And the diagnostics screen comes
+// whole from lib/meter/diagnostics, which has everything that screen is. Only
+// the writing of a number is left to lib/screen_text.
 enum class Piece {
   TopLeft,
   TopRight,
@@ -88,11 +89,13 @@ ScreenText waitingText(const Meter& meter, bool sensorFound);
 // under them.
 ScreenText switchOnText();
 
-// Words that a row of the settings shares with the rest of the screen. The
-// rows themselves, each with its name and its value, are in lib/meter/settings.
+// Words that a row of the settings, or the diagnostics screen, shares with the
+// rest of the screen. The rows themselves, each with its name and its value,
+// are in lib/meter/settings.
 //
 // What stands where there is nothing to show: a result before the first
-// reading, and a camera's aperture in the settings while its time is set.
+// reading, a camera's aperture in the settings while its time is set, and the
+// sensor's figures on the diagnostics screen when there is no sensor.
 constexpr const char* kNothingToShow = "--";
 // What the commit or version is called: its row of the settings, and how it is
 // said for the switch-on picture, which shows it with no name.
@@ -101,6 +104,16 @@ constexpr const char* kCommitName = "Firmware";
 // short hash, or its version if the build gave that in the commit's place, or
 // "unknown".
 std::string commitText();
+
+// What stands for a reading: while one is being taken, when there is no sensor
+// to take it, and when the light is too dark to read reliably. The main
+// screen, the lists and the diagnostics screen all say them.
+constexpr const char* kBeingTaken = "...";
+constexpr const char* kNoSensor = "no sensor";
+constexpr const char* kTooDark = "too dark";
+// An EV, as it is shown wherever it is: with calibration open, and on the
+// diagnostics screen.
+std::string evPiece(float ev);
 
 // A row in words: its name, and then its value if it has one.
 std::string rowWords(const Row& row);

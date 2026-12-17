@@ -84,7 +84,7 @@ Written down, and not marked.
 
 ## The covered reading
 
-The lux with the tube covered, ten times, ten seconds apart. Say beside any that showed an EV and not "too dark".
+The counts with the tube covered, ten times, ten seconds apart, on the diagnostics screen's second page with the sensor held at gain 2 and 800 ms ("Held at x2 800ms"). Say beside any that showed an EV and not "too dark".
 
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|

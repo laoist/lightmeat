@@ -116,6 +116,8 @@ bool operator==(Sensitivity one, Sensitivity other) {
   return one.gain == other.gain && one.time == other.time;
 }
 
+int milliseconds(IntegrationTime time) { return of(time).ms; }
+
 // "For each shorter integration time by half, the resolution value is
 // doubled. The same principle is valid for the gain." ([AN] page 5)
 float luxACount(Sensitivity sensitivity) {
@@ -169,7 +171,10 @@ bool SensorReading::take(uint16_t counts) {
   Gain& gain = sensitivity_.gain;
   IntegrationTime& time = sensitivity_.time;
   taken_++;
-  if (taken_ >= kMostCountsTaken) {
+  counts_ = counts;
+  if (heldAt_) {
+    // Held, for the diagnostics screen: these counts are the reading, as they stand.
+  } else if (taken_ >= kMostCountsTaken) {
     // The light has not steadied: these counts are the reading, as they stand.
   } else if (counts <= kTooFewCounts) {
     // More gain first, a step at a time to 2, and then more time, a step at a
@@ -213,4 +218,9 @@ uint16_t countsFor(float lux, Sensitivity sensitivity) {
   float counts = std::round(byTable / luxACount(sensitivity));
   if (counts >= 65535.0f) return 65535;
   return counts > 0.0f ? static_cast<uint16_t>(counts) : 0;  // a light that is not a number counts as none
+}
+
+uint16_t whiteCountsFor(float lux, Sensitivity sensitivity) {
+  uint32_t twice = 2u * countsFor(lux, sensitivity);
+  return twice > 65535u ? 65535 : static_cast<uint16_t>(twice);
 }

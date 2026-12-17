@@ -99,7 +99,8 @@ Each control has a star after its name while it is closed and a dash while it is
 |---|---|---|
 | Nothing, with the knob resting in a click | A dash after every name: `Read -`, `Settings -`, `Push - A - B -` | A star with nothing pressed is a pin joined to GND: a short, or a wire on the wrong leg. On A or B it can also be the knob resting between clicks |
 | Hold the reading button | `Read *`, for as long as it is held | Check its wires to D0 and GND. A star after another name is two wires swapped |
-| Hold the knob pushed in | `Push *` | Check its wires to D8 and GND |
+| Push the knob in and let it go | The screen's second page, with "Counts" on its second line: a click of the knob turns the page | Check its wires to D8 and GND |
+| Push the knob in again, and hold it | The first page again, with `Push *` for as long as it is held | The same |
 | Turn the knob one click clockwise, slowly | A star after A and after B, one after the other, both gone again at the click, and the number at the right one more than it was | If the number goes down, swap the wires on D1 and D3. If only one of A and B ever has a star, check the other's wire, and the knob's middle leg to GND. If the number moves once for every two clicks, the knob is the kind with a click every half pulse; see [Parts](#parts) |
 | Point the tube at a lamp, then cover it | A number of lux and an EV at the top, both larger at the lamp, following within a second or two | "no sensor" means the board did not find the sensor: check its four wires, and that SDA and SCL are not swapped. The screen looks for the sensor again each second. A number that does not follow is a sensor facing the wrong way, or covered |
 | Press the settings button | The settings again, on "Diagnostics" | It worked if it opened the settings. `Settings *` staying on the screen is a button that was closed already: stuck, or D7 joined to GND |
@@ -110,7 +111,7 @@ The last line says what woke the meter, which checks the pins that wake the boar
 Three things to know while checking:
 
 - **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes about two and a half seconds, and the light on the screen is the last one until the next is in.
-- **No control does anything else on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. The settings button is the way out.
+- **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, and a click turns back. The settings button is the way out, from either page.
 - **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
 
 More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen).
@@ -233,7 +234,7 @@ Every reading in calibration, and in checking the meter, keeps these rules.
 
 ### The steps
 
-The readings are taken on the [diagnostics screen](using.md#the-diagnostics-screen), where the meter reads the light again about once a second and no control changes anything. The "Calibrate" row is opened only to set the figure.
+The readings are taken on the first page of the [diagnostics screen](using.md#the-diagnostics-screen), where the meter reads the light again about once a second and no control changes anything. The "Calibrate" row is opened only to set the figure.
 
 1. Fill in the top of the record: the date, the meter, its tube, the surface, and the reference with its constant and the correction that goes with it.
 2. Press the settings button to open the settings. Turn the knob back two clicks, to "Firmware", and write down the version or commit it shows. Turn back one more click, to "Calibrate", and write down its figure. A new meter shows "+0.0".
@@ -248,8 +249,9 @@ The readings are taken on the [diagnostics screen](using.md#the-diagnostics-scre
 11. Write the new figure in the record. Write it on a strip of tape inside the lid as well, with the date and the tube it is for.
 12. If the meter is to be checked now, stay on the diagnostics screen and go on to [Checking the meter](#checking-the-meter). If not, press the settings button twice to go back to the main screen.
 
-Four things to know:
+Five things to know:
 
+- **Read on the first page**, the one with "Read" and "Settings" on its second line. A click of the knob there turns to the sensor's page, where a turn can hold the sensor at one sensitivity. If the second line says "Counts", click once: the first page comes back, and it is always read by the meter's own rule.
 - **Take no notice of an EV at the top right while "Calibrate" is open.** It is the EV of the last reading taken with the reading button, which may be an old one. The readings that count here are the diagnostics screen's.
 - **The meter stays awake for 5 minutes untouched** on the diagnostics screen and while "Calibrate" is open, not its usual 60 seconds. If it does sleep, nothing is lost: wake it with the knob and open the diagnostics screen again.
 - **What figure to expect.** With the 30° tube, somewhere between about −0.7 and +0.8. That is the research's judgement of −0.5 to +1.0, less the 0.2 stop it allowed for the lux figure of the sensor library the meter then read through, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
@@ -290,7 +292,7 @@ At each station the **difference** is the meter's EV less the reference's EV, wi
 
 ### At each station
 
-Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diagnostics screen. From calibrating to the end of the last station the "Calibrate" row is not opened.
+Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the first page of the diagnostics screen. From calibrating to the end of the last station the "Calibrate" row is not opened.
 
 1. Move the surface, or wait for the light, until the reference shows about the EV the station aims for.
 2. Check that the surface is evenly lit, by the tilt.
@@ -320,11 +322,27 @@ Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the diag
 
 ### The covered reading
 
-In a dim room, with the meter on the diagnostics screen, cover the tube completely with the tape or a thumb. Write down the lux ten times, ten seconds apart.
+In a dim room, cover the tube completely with the tape or a thumb. With the meter on the diagnostics screen, click the knob to turn to its second page, the sensor's, and turn the knob one click back. The bottom line then says "Held at x2 800ms": the sensor is kept at its most sensitive setting, gain 2 and 800 ms. Write down the counts ten times, ten seconds apart. They are read again about every two seconds.
 
-The screen should say "too dark" beside every one. An EV there means light is leaking in. A steady 0.01 lux is what the sensor's maker gives as typical. Figures that hop between 0.00 and 0.01 or more are what the maker's own picture of a sensor in the dark shows.
+The screen should say "too dark" at the top right beside every one. An EV there means light is leaking in. A steady 3 counts is what the sensor's maker gives as typical. Counts that hop between 0 and 2, 3 or 4 are what the maker's own picture of a sensor in the dark shows.
 
 Nothing is done with these ten figures yet. They are how it will be known whether the meter should one day store a dark reading and take it off every reading: that is worth doing only if a built meter's covered readings are steady.
+
+Click the knob when it is done. That turns back to the first page, and puts the sensor back to being read by the meter's own rule.
+
+### The sensor's own figures
+
+The second page of the diagnostics screen shows what the sensor itself gave: its counts, the counts of its white channel, and the gain and integration time they were taken at. A click of the knob on the diagnostics screen turns to it, and a click turns back. On it a turn of the knob holds the sensor at one sensitivity, which the bottom line names, as "Held at x2 800ms". Turned to "By rule", the meter chooses as it does for a reading. More about the page is in [Using a lightmeat](using.md#the-diagnostics-screen).
+
+Three more checks use it. **Nobody has run them.** None is marked, and the meter passes or fails without them. They answer questions the design still has, so write down what you find and [report](https://github.com/laoist/lightmeat/issues/6) it. Why each is asked is in [`research/reading-darker.md`](research/reading-darker.md), section 7.
+
+| Check | Hold the sensor at | Do this | Write down |
+|---|---|---|---|
+| Whether the counts halve when the light halves | "x2 800ms": gain 2 and 800 ms | In a dark room, with one small steady lamp and the meter on a table, find the distance at which it counts about 80. Move the lamp to 1.41 times that distance, which halves the light, and again, until it counts about 5 | The distance and the counts at each step, and the counts with the tube covered. Less the covered counts, they should halve at each step. Where they stop halving is as dark as this sensor reads |
+| Which lux a count is | "x2 100ms": gain 2 and 100 ms | Put the bare sensor board, with no tube, beside a lux meter in even light of about 50 lux | The lux meter's figure and the counts. At 50 lux the figure the meter uses makes about 1490 counts, and the sensor maker's older figure about 1740 |
+| The white channel in three lights | "By rule" | Read daylight, a white LED bulb and a halogen lamp, one after another | "Counts" and "White" in each. The maker says that a light with much infrared in it, such as a halogen lamp, counts over twice as much on the white channel as other lights of the same lux. It shows no daylight |
+
+Held at a sensitivity, the lux and the EV at the top are still worked out from the counts. They are the light only where the counts are neither very few nor 65535, which is as many as the sensor counts.
 
 ### If the reference cannot read that dark
 
@@ -421,6 +439,7 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **Calibration on a real meter**, and how far the adjustment has to go. Nobody has followed [Calibration](#calibration) or [Checking the meter](#checking-the-meter) with a meter in the hand.
 - **Whether a meter can meet the pass mark.** It is a sum until the nine stations have been read. The first filled record goes in [`docs/validation/`](validation/).
 - **What the covered reading shows.** It decides whether the meter should store a dark reading.
+- **The sensor's own figures on a real sensor.** Holding the sensor at one sensitivity, and reading its white channel, have run only against a stand-in for the sensor. Whether the white channel's counts follow the gain and the integration time as the ordinary ones do is taken from the maker's charts and not from its words.
 - **Calibrating with the lid open.** Until the lid has a hole for the settings button, the diagnostics screen is reached with the case open. Whether light then gets to the sensor from behind has not been looked at.
 
 The known risks in the [spec](spec-v1.md), such as the low-light floor and battery life, are measured under [issue 7](https://github.com/laoist/lightmeat/issues/7).

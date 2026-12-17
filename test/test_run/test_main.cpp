@@ -1263,11 +1263,12 @@ void test_on_the_diagnostics_screen_each_control_shows_as_it_is(void) {
   TEST_ASSERT_EQUAL_STRING("-2", parts.shown.rows[1].value.c_str());
 }
 
-// A control that is shown there does nothing else. The reading button takes
-// no reading of the meter's own: the held reading stays, the knob is not put
-// back where it rests, and the screen stays. A click of the knob moves
-// nothing, and a turn changes nothing. And nothing is written to the board's
-// memory, since nothing has changed.
+// A control that is shown there changes nothing of the meter's. The reading
+// button takes no reading of the meter's own: the held reading stays, the
+// knob is not put back where it rests, and the screen stays. A click of the
+// knob turns the page, to the sensor's and back, and a turn on the first page
+// is counted: neither changes a setting. And nothing is written to the
+// board's memory, since nothing has changed.
 //
 // Sunny 16 again: 862.0 lux is EV 15, and ISO 100 at f/16 wants 1/125. The
 // light is then a quarter of that, which is EV 13 and would want 1/30: 215
@@ -1276,7 +1277,7 @@ void test_on_the_diagnostics_screen_each_control_shows_as_it_is(void) {
 // highlighted; a reading would put it back on the set value. Each press of the
 // settings button on the way out goes back one level: to the list, still on
 // the diagnostics' row, and to the main screen.
-void test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_shown(void) {
+void test_on_the_diagnostics_screen_no_control_changes_anything_of_the_meters(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
@@ -1298,7 +1299,9 @@ void test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_sho
   TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
 
-  click(run);
+  click(run);  // the sensor's page
+  TEST_ASSERT_EQUAL_STRING("Counts", parts.shown.rows[0].name.c_str());
+  click(run);  // and the first again
   TEST_ASSERT_EQUAL_STRING("Push - A - B -", parts.shown.rows[1].name.c_str());
   turn(run, 4);
   TEST_ASSERT_EQUAL_STRING("+4", parts.shown.rows[1].value.c_str());
@@ -1460,6 +1463,301 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
   run.look();
   TEST_ASSERT_EQUAL(4, parts.readingsBegun);
+}
+
+// A click of the knob on the diagnostics screen turns to the sensor's page,
+// which shows the sensor's own figures for the light on its top line: its
+// counts, the counts of its white channel, and the gain and integration time
+// they were taken at. No reading is under way here as the page is turned, so
+// one is begun for it at once, and the figures are in 150 ms after the click
+// counts (test/driver.h).
+//
+// 400 counts at gain 1/8 and 100 ms are 400 x 0.5376 = 215.04 lx by Vishay's
+// table and 219.2107 with its correction for bright light (test_sensor), so
+// a light of 219.21 lux is 400 counts there, and that is where the rule ends
+// a reading of it. 219.21 x 38.01 = 8332 and 2^13 = 8192: EV 13.0. The fake
+// sensor's white channel counts twice its ordinary one: 800.
+//
+// The white channel is read only for this page: not for a reading of the
+// meter's own, not for the first page, and once for each of this page's
+// readings, which go on a second after each comes in, 1.15 s apart.
+void test_on_the_diagnostics_screen_a_click_turns_to_the_sensors_page_with_its_own_figures(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 219.21f;
+  pressReadingButton(run);
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 2500);
+  TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL(0, parts.whiteCountsTaken);
+
+  holdFor(run, kKnobPushed, kPressCountsMs);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("Counts", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.rows[0].value.c_str());
+  holdFor(run, kUntouched, kReadingMs - 10);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(0, parts.whiteCountsTaken);
+  run.look();
+  TEST_ASSERT_EQUAL(1, parts.whiteCountsTaken);
+  TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("Counts", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("400", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("White", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("800", parts.shown.rows[1].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/8 100ms", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(2, parts.shown.highlightedRow);
+
+  holdFor(run, kUntouched, 1000 + kReadingMs);
+  TEST_ASSERT_EQUAL(2, parts.whiteCountsTaken);
+
+  click(run);  // the first page again
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
+  holdFor(run, kUntouched, 2500);
+  TEST_ASSERT_EQUAL(2, parts.whiteCountsTaken);
+}
+
+// On the sensor's page a turn of the knob holds the sensor at one
+// sensitivity: each of the nine a reading can end at, a click on to each from
+// the rule, least sensitive first. The sensor is set to that sensitivity and
+// to no other for as long as it is held, the counts are those it gives there,
+// and the page still shows the lux and the EV those counts make. Each is left
+// for 1.1 s, which is long enough for the longest rest, of 800 ms.
+//
+// The light is 10.0128 lux, which is 149 counts at gain 1 and 100 ms
+// (test_sensor): 149 x 0.0672. At gain 2 it is twice that, 298, and twice
+// again for each doubling of the time: 596, 1192 and 2384. Each of those is
+// 10.0128 lux by the table, written as "10.0", and 10.0128 x 38.01 = 380.6
+// is 2^8.57: EV 8.6.
+//
+// At the two low gains the stand-in sensor takes off Vishay's correction for
+// bright light, which here is the 1.0023 it starts with and 0.008 more:
+// 10.0128 lux is 9.9817 by the table. That is 9.9817 / 2.1504 = 4.64 counts
+// at gain 1/8 and 25 ms, so 5; 9.28 at 50 ms, so 9; 18.57 at 100 ms, so 19;
+// and at gain 1/4 and 100 ms 37.13, so 37. Whole counts, so the lux they
+// make is a little off the light's:
+//    5 x 2.1504 = 10.7520, corrected 10.7767 + 0.0094 = 10.786: "10.8", EV 8.7
+//    9 x 1.0752 =  9.6768, corrected  9.6991 + 0.0076 =  9.707: "9.71", EV 8.5
+//   19 x 0.5376 = 10.2144, corrected 10.2379 + 0.0085 = 10.246: "10.2", EV 8.6
+//   37 x 0.2688 =  9.9456, corrected  9.9685 + 0.0081 =  9.977: "9.98", EV 8.6
+// (10.786 x 38.01 = 410.0 is 2^8.68, and 9.707 x 38.01 = 369.0 is 2^8.53.)
+//
+// The white channel's counts are twice the ordinary ones on the fake sensor.
+// A tenth click on is the rule again, which reads this light at gain 1.
+void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_and_shows_its_counts(
+    void) {
+  const struct {
+    Sensitivity sensitivity;
+    const char *words, *counts, *white, *lux, *ev;
+  } held[] = {
+      {kEighth25,   "x1/8 25ms",  "5",    "10",   "10.8 lux", "EV 8.7"},
+      {kEighth50,   "x1/8 50ms",  "9",    "18",   "9.71 lux", "EV 8.5"},
+      {kEighth100,  "x1/8 100ms", "19",   "38",   "10.2 lux", "EV 8.6"},
+      {kQuarter100, "x1/4 100ms", "37",   "74",   "9.98 lux", "EV 8.6"},
+      {kOne100,     "x1 100ms",   "149",  "298",  "10.0 lux", "EV 8.6"},
+      {kTwo100,     "x2 100ms",   "298",  "596",  "10.0 lux", "EV 8.6"},
+      {kTwo200,     "x2 200ms",   "596",  "1192", "10.0 lux", "EV 8.6"},
+      {kTwo400,     "x2 400ms",   "1192", "2384", "10.0 lux", "EV 8.6"},
+      {kTwo800,     "x2 800ms",   "2384", "4768", "10.0 lux", "EV 8.6"},
+  };
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 10.0128f;
+  openDiagnostics(run);
+  click(run);
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1 100ms", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("149", parts.shown.rows[0].value.c_str());
+
+  for (const auto& each : held) {
+    size_t before = parts.sensitivities.size();
+    turn(run, 1);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("Held at", parts.shown.rows[2].name.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING(each.words, parts.shown.rows[2].value.c_str());
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("...", parts.shown.rows[0].value.c_str(), each.words);
+    holdFor(run, kUntouched, 1100);
+    TEST_ASSERT_TRUE_MESSAGE(parts.sensitivities.size() > before, each.words);
+    for (size_t set = before; set < parts.sensitivities.size(); set++) {
+      TEST_ASSERT_TRUE_MESSAGE(each.sensitivity == parts.sensitivities[set], each.words);
+    }
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(each.counts, parts.shown.rows[0].value.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(each.white, parts.shown.rows[1].value.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(each.lux, parts.shown.topLeft.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(each.ev, parts.shown.topRight.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("Held at", parts.shown.rows[2].name.c_str(), each.words);
+    TEST_ASSERT_EQUAL_STRING(each.words, parts.shown.rows[2].value.c_str());
+  }
+
+  turn(run, 1);
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1 100ms", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("149", parts.shown.rows[0].value.c_str());
+}
+
+// A choice takes effect at once: a reading being taken the other way is given
+// up, and one is begun the way now chosen in the same look. Here the light is
+// 0.5 lux, which the rule takes two and a half seconds to read, through seven
+// sensitivities. Half a second after the sensor's page opens the rule is part
+// way through them, and the knob is turned a click back, to gain 2 and
+// 800 ms: the sensor is set to that at once, and its counts are in after
+// that one rest, 1060 ms after it was set (1044 ms of rest, counted from the
+// look after, and seen at the next look), not after the rest of the rule's
+// reading and then another.
+//
+// 0.5 lux at gain 2 and 800 ms is 0.5 / 0.0042 = 119 counts, which are
+// 119 x 0.0042 = 0.4998 lux (test_sensor), written "0.50".
+void test_on_the_sensors_page_a_turn_gives_up_the_reading_under_way_and_begins_one_as_chosen(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 0.5f;
+  openDiagnostics(run);
+  click(run);
+  holdFor(run, kUntouched, 500);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_FALSE(kTwo800 == parts.sensitivities.back());
+
+  turn(run, -1);
+  TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
+  TEST_ASSERT_EQUAL_STRING("Held at", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x2 800ms", parts.shown.rows[2].value.c_str());
+  holdFor(run, kUntouched, 1050);
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("0.50 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("119", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("238", parts.shown.rows[1].value.c_str());
+}
+
+// A held sensitivity is for the diagnostics screen alone, and never reaches a
+// reading of the meter's own. Sunny 16: 862.0 lux is EV 15, and ISO 100 at
+// f/16 wants 1/125, six clicks on from a new meter's f/8.
+//
+// On the sensor's page the sensor is then held at gain 2 and 800 ms, where
+// this light is more than its 16 bits count: 65 535 counts, which are
+// 65 535 x 0.0042 = 275.2 lux. That is EV 13.4, under two stops less than the
+// light, and would want 1/40. The main screen's result is as it was when the
+// screen is left, 1/125. And a press of the reading button then reads by the
+// rule: the sensor is set where every reading starts, gain 1/8 and 100 ms,
+// which is where this light is read, and the result is 1/125 again.
+//
+// It holds when the screen is left with a held reading still being taken,
+// too: the knob is turned back to gain 2 and 800 ms, and the settings button
+// pressed at once. And the choice is not kept: opened again, the sensor's
+// page reads by the rule.
+void test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_not_kept(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 6);
+  parts.lux = 862.0f;
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  openDiagnostics(run);
+  click(run);
+  turn(run, -1);
+  holdFor(run, kUntouched, 1100);
+  TEST_ASSERT_EQUAL_STRING("Held at", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x2 800ms", parts.shown.rows[2].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("65535", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("275 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
+
+  pressSettingsButton(run);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("f/16", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  int begun = parts.readingsBegun;
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL(begun + 1, parts.readingsBegun);
+  TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities.back());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+
+  openDiagnostics(run);
+  click(run);
+  holdFor(run, kUntouched, 300);
+  TEST_ASSERT_EQUAL_STRING("By rule", parts.shown.rows[2].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("x1/8 100ms", parts.shown.rows[2].value.c_str());
+  turn(run, -1);
+  TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
+  pressSettingsButton(run);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+  begun = parts.readingsBegun;
+  pressReadingButton(run);
+  TEST_ASSERT_EQUAL(begun + 1, parts.readingsBegun);
+  TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities.back());
+  TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
+}
+
+// The first page never shows a light read at a held sensitivity: not even one
+// that was still being taken as the page was turned back. Sunny 16 again:
+// 862.0 lux is EV 15, and held at gain 2 and 800 ms it is all the sensor
+// counts, which would read as 275 lux (worked above). On the sensor's page
+// the knob is turned back to that, and clicked at once, while its counts are
+// still a second off. The held reading is given up as the page turns: the
+// sensor is set where the rule starts, the first page shows "..." and then,
+// 150 ms after the click counted, the light by the rule. It still shows that
+// when the held counts would have come in, 1060 ms after the turn, and the
+// white channel was not read again for it.
+void test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  parts.lux = 862.0f;
+  openDiagnostics(run);
+  click(run);
+  int whiteCountsTaken = parts.whiteCountsTaken;
+  turn(run, -1);
+  TEST_ASSERT_TRUE(kTwo800 == parts.sensitivities.back());
+
+  holdFor(run, kKnobPushed, kPressCountsMs);
+  TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
+  TEST_ASSERT_TRUE(kEighth100 == parts.sensitivities.back());
+  holdFor(run, kUntouched, kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("862 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.topRight.c_str());
+  holdFor(run, kUntouched, 900);
+  TEST_ASSERT_EQUAL_STRING("862 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL(whiteCountsTaken, parts.whiteCountsTaken);
+}
+
+// The white channel's counts are read in an exchange of their own, straight
+// after the ordinary counts. A sensor that answers for the one and not for
+// the other has stopped answering part way: the page says "no sensor", as it
+// does of one that stops answering while it is read, and shows no figures.
+// It is looked for again a second later, and read once it answers.
+void test_on_the_sensors_page_a_sensor_that_does_not_answer_for_its_white_counts_is_said_to_be_missing(
+    void) {
+  FakeParts parts;
+  parts.lux = 219.21f;
+  parts.whiteSilent = true;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());  // the first page asks for none
+
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.rows[1].value.c_str());
+
+  parts.whiteSilent = false;
+  holdFor(run, kUntouched, 1000 + kReadingMs);
+  TEST_ASSERT_EQUAL_STRING("219 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("400", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("800", parts.shown.rows[1].value.c_str());
 }
 
 // With no sensor the diagnostics screen says so where the light goes, in the
@@ -1686,10 +1984,16 @@ int main(void) {
   RUN_TEST(test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it);
   RUN_TEST(test_started_while_switched_off_it_is_off_at_once_and_lights_nothing);
   RUN_TEST(test_on_the_diagnostics_screen_each_control_shows_as_it_is);
-  RUN_TEST(test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_shown);
+  RUN_TEST(test_on_the_diagnostics_screen_no_control_changes_anything_of_the_meters);
   RUN_TEST(test_on_the_diagnostics_screen_the_settings_button_is_shown_and_leaves);
   RUN_TEST(test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened_takes_no_reading);
   RUN_TEST(test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_reading);
+  RUN_TEST(test_on_the_diagnostics_screen_a_click_turns_to_the_sensors_page_with_its_own_figures);
+  RUN_TEST(test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_and_shows_its_counts);
+  RUN_TEST(test_on_the_sensors_page_a_turn_gives_up_the_reading_under_way_and_begins_one_as_chosen);
+  RUN_TEST(test_a_held_sensitivity_never_reaches_a_reading_of_the_meters_own_and_is_not_kept);
+  RUN_TEST(test_the_first_page_never_shows_a_light_read_at_a_held_sensitivity);
+  RUN_TEST(test_on_the_sensors_page_a_sensor_that_does_not_answer_for_its_white_counts_is_said_to_be_missing);
   RUN_TEST(test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows);
   RUN_TEST(test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading);
   RUN_TEST(test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched);

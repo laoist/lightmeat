@@ -368,7 +368,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   openDiagnostics(meter);
   ControlStates everyControl = kAllClosed;
   everyControl.settingsButton = true;
-  seeControls(meter, everyControl);
+  meter.diagnostics.seeControls(everyControl);
   turn(meter, -250);
   ScreenText text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("Read *", text.rows[0].name.c_str());
@@ -378,7 +378,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
 
   for (Woke woke : {Woke::PowerUp, Woke::PowerSwitch, Woke::ReadingButton, Woke::OtherControl,
                     Woke::Timer}) {
-    meter.woke = woke;
+    meter.diagnostics.wokenBy(woke);
     text = screenText(meter);
     TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
   }
@@ -387,7 +387,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_EQUAL(0, litInColumn(127));
 
   meter.calibrationStops = 5.0f;
-  seeLight(meter, 999999.0f);
+  meter.diagnostics.seeLight(figuresOf(999999.0f), 0);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
@@ -396,21 +396,79 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 
   meter.calibrationStops = -5.0f;
-  seeLight(meter, 0.07f);
+  meter.diagnostics.seeLight(figuresOf(0.07f), 0);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("0.07 lux", text.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV -3.6", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
 
-  seeLight(meter, 0.05f);
+  meter.diagnostics.seeLight(figuresOf(0.05f), 0);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("too dark", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
 
-  seeNoSensor(meter);
+  meter.diagnostics.seeNoSensor(0);
   text = screenText(meter);
   fits = drawScreen(&display, text);
   show("the diagnostics screen, with no sensor");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+}
+
+// The sensor's page of the diagnostics screen, with each of its lines at the
+// longest it can be. The top line is the first page's, at its longest: the
+// most lux that is written, and with the most calibration EV 30.2 (worked
+// above). Both channels count the most their 16 bits hold, 65 535. The last
+// line says how the sensor is read, with the sensitivity: by the rule, at
+// each sensitivity a reading can end at, and held at each. Those are walked
+// as lib/sensor lists them, so this follows the list. The longest are gains
+// 1/8 and 1/4 at 100 ms, "x1/8 100ms", which with "Held at" or "By rule" fill
+// the line's 17 characters.
+//
+// It fits before its first reading and with no sensor, too. Only the last
+// line's value is highlighted, so the left edge is dark and the right is lit.
+void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
+  Meter meter = newMeter();
+  meter.calibrationStops = 5.0f;
+  openDiagnostics(meter);
+  click(meter);
+  ScreenText text = screenText(meter);
+  bool fits = drawScreen(&display, text);
+  show("the sensor's page, before its first reading");
+  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+
+  // By the rule, ended at each sensitivity.
+  for (Sensitivity sensitivity : kReadingSensitivities) {
+    meter.diagnostics.seeLight({999999.0f, 65535, sensitivity, 65535}, 0);
+    text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("By rule", text.rows[2].name.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
+  }
+
+  // Held at each: a click on from the rule to the first, and on to each after.
+  for (Sensitivity sensitivity : kReadingSensitivities) {
+    turn(meter, 1);
+    text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("Held at", text.rows[2].name.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());  // counts still to come
+    meter.diagnostics.seeLight({999999.0f, 65535, sensitivity, 65535}, 0);
+    text = screenText(meter);
+    fits = drawScreen(&display, text);
+    if (text.rows[2].value == "x1/8 100ms") {
+      show("the sensor's page, at its longest");
+      TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
+      TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
+      TEST_ASSERT_EQUAL_STRING("65535", text.rows[0].value.c_str());
+      TEST_ASSERT_EQUAL_STRING("65535", text.rows[1].value.c_str());
+      TEST_ASSERT_EQUAL(0, litInColumn(0));
+      TEST_ASSERT_GREATER_THAN(0, litInColumn(127));
+    }
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+  }
+
+  meter.diagnostics.seeNoSensor(0);
+  text = screenText(meter);
+  fits = drawScreen(&display, text);
+  show("the sensor's page, with no sensor");
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 }
 
@@ -503,6 +561,7 @@ int main(void) {
   RUN_TEST(test_the_waiting_screens_fit);
   RUN_TEST(test_the_list_of_custom_films_and_each_ones_numbers_fit);
   RUN_TEST(test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highlighted);
+  RUN_TEST(test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest);
   RUN_TEST(test_the_switch_on_picture_shows_the_mark_with_the_bone_cut_out_over_the_name);
   RUN_TEST(test_the_longest_version_fits_its_row_and_the_switch_on_picture);
   return UNITY_END();

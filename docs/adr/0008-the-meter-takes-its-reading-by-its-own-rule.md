@@ -18,4 +18,6 @@ The seam to the parts carries what the sensor does, set and counts, in place of 
 
 The project now owns Vishay's figures, and has to notice when Vishay changes them. Where its papers disagree with each other the spec says which was followed and why ([`docs/spec-v1.md`](../spec-v1.md), "The light from the sensor"). Two things in the rule are the project's and not Vishay's, both for a light that changes while it is read.
 
+The rule can be stood aside for one purpose. The second page of the diagnostics screen can hold the sensor at any one of the nine sensitivities a reading ends at, and show its counts as they come, so that a builder can check the rule's own figures on a built meter: what a count is worth, whether the counts halve with the light, what the sensor counts in the dark. No reading the meter gives a result from is taken that way ([#55](https://github.com/laoist/lightmeat/issues/55)).
+
 None of it has run on a sensor. The rule is tested against Vishay's papers, and a stand-in built from the same papers cannot show where a real sensor differs from them: the rest after a change is the first thing to check on a built meter.

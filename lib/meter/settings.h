@@ -61,8 +61,8 @@ class Settings {
 // of settings a turn moves the highlight, through the rows and round to the
 // first again, and a click does what the row the knob is on says. In a list of
 // films a turn only moves through it: no film is loaded until a click. On the
-// diagnostics screen the knob is only shown: a turn is counted for that screen
-// and changes nothing else, and a click does nothing.
+// diagnostics screen both are handed on to that screen, which says what they
+// do there (lib/meter/diagnostics): nothing that changes a setting.
 void turnInSettings(Meter& meter, int clicks);
 void clickInSettings(Meter& meter);
 

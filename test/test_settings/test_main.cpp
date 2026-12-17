@@ -204,8 +204,9 @@ void test_the_knob_goes_round_the_list_of_settings_in_as_many_clicks_as_it_has_r
 }
 
 // The last row, "Diagnostics", has no value of its own, and a click on it
-// opens the diagnostics screen (docs/spec-v1.md, "Screen and controls"). There
-// the knob is only shown: a click and a turn leave the meter where it is, and
+// opens the diagnostics screen (docs/spec-v1.md, "Screen and controls"). What
+// the knob does there is that screen's to say (test/test_diagnostics): a click
+// and a turn leave the meter on that screen, whichever of its pages shows, and
 // change nothing of the selected camera's. A new meter is at f/8, with the
 // knob on it. The settings button is the way back, one level as everywhere: to
 // the list of settings, on that row.

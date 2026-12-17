@@ -4,8 +4,8 @@
 
 // What the parts say of the controls, and of what woke the meter. The run is
 // given both across its seam (lib/meter/run.h). They are here, apart from it,
-// so that the meter can be told of them for its diagnostics screen without
-// knowing of the parts.
+// so that the diagnostics screen (lib/meter/diagnostics) can be told of them
+// without knowing of the parts.
 
 // The controls as they are at one moment.
 struct ControlStates {

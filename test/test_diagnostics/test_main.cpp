@@ -1,0 +1,510 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include <unity.h>
+
+#include <string>
+
+#include "diagnostics.h"
+#include "driver_unity.h"
+#include "meter.h"
+#include "screen.h"
+
+// The diagnostics screen, at its own interface (lib/meter/diagnostics): what
+// it shows of what it is fed, what the knob does while it shows, and when its
+// next reading of the light is due. Behaviour is as docs/spec-v1.md, "Screen
+// and controls", describes it.
+//
+// A bare meter is worked here, with the driver (test/driver.h): the settings
+// open the screen and hand it the knob, as on a real meter, and the test
+// feeds it what the run would. That the run does feed it, from the parts and
+// by its clock, is tested in test/test_run. The times here are the run's
+// clock, in milliseconds, and each test says what they are counted from.
+
+void setUp(void) {}
+void tearDown(void) {}
+
+namespace {
+
+void assertRow(const char* name, const char* value, const Row& row) {
+  TEST_ASSERT_EQUAL_STRING(name, row.name.c_str());
+  TEST_ASSERT_EQUAL_STRING(value, row.value.c_str());
+}
+
+// The nine sensitivities a reading can end at, least sensitive first
+// (docs/spec-v1.md, "The light from the sensor"), each as the screen writes
+// it: the gain as a multiplier and the integration time in milliseconds.
+const struct {
+  Sensitivity sensitivity;
+  const char* words;
+} kEachSensitivity[] = {
+    {kEighth25,   "x1/8 25ms" },
+    {kEighth50,   "x1/8 50ms" },
+    {kEighth100,  "x1/8 100ms"},
+    {kQuarter100, "x1/4 100ms"},
+    {kOne100,     "x1 100ms"  },
+    {kTwo100,     "x2 100ms"  },
+    {kTwo200,     "x2 200ms"  },
+    {kTwo400,     "x2 400ms"  },
+    {kTwo800,     "x2 800ms"  },
+};
+
+// The sensitivity the screen holds the sensor at, which the test expects it
+// to be holding one.
+Sensitivity heldAt(const Meter& meter) {
+  TEST_ASSERT_TRUE_MESSAGE(meter.diagnostics.heldAt().has_value(), "the sensor is not held");
+  return meter.diagnostics.heldAt().value_or(Sensitivity{});
+}
+
+}  // namespace
+
+// The screen has four lines and nothing highlighted. Under the light, each
+// control has its name and after it "-" while it is open and "*" while it is
+// closed: the reading button and the settings button on one line, and on the
+// next the knob's push, its two turning contacts and the clicks it has been
+// turned. The last line says what woke the meter. As it opens nothing has
+// been seen: every control is open and no click is counted.
+//
+// It is told how the controls are, and answers whether that changes what it
+// shows: the same states a second time change nothing.
+void test_it_shows_each_control_open_or_closed(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  ScreenText screen = screenText(meter);
+  assertRow("Read -", "Settings -", screen.rows[0]);
+  assertRow("Push - A - B -", "0", screen.rows[1]);
+  assertRow("Woken by", "power-up", screen.rows[2]);
+  // Nothing is highlighted: the highlight is on a piece that says nothing.
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
+  TEST_ASSERT_EQUAL_STRING("", screen.middleLeft.c_str());
+
+  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::readingButton})));
+  assertRow("Read *", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_FALSE(diagnostics.seeControls(closed({&ControlStates::readingButton})));
+
+  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::settingsButton})));
+  assertRow("Read -", "Settings *", screenText(meter).rows[0]);
+  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobPush})));
+  assertRow("Read -", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push * A - B -", "0", screenText(meter).rows[1]);
+  // A knob left between clicks has a turning contact closed, and no click.
+  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobA})));
+  assertRow("Push - A * B -", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobB})));
+  assertRow("Push - A - B *", "0", screenText(meter).rows[1]);
+
+  TEST_ASSERT_TRUE(diagnostics.seeControls(kAllClosed));
+  assertRow("Read *", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push * A * B *", "0", screenText(meter).rows[1]);
+  TEST_ASSERT_TRUE(diagnostics.seeControls(kUntouched));
+  TEST_ASSERT_EQUAL_STRING("..., Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+                           screenWords(screenText(meter)).c_str());
+}
+
+// A turn of the knob changes nothing there, and is counted: clicks on add and
+// clicks back take away, so the count says which way the knob goes. It stops
+// at 99 either way, which is as much as its place on the screen holds. Each
+// time the screen is opened the count starts from none, and the controls from
+// open, until it is told otherwise. A new meter is at f/8.
+void test_it_counts_the_knobs_clicks_from_when_it_was_opened(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  turn(meter, 3);
+  TEST_ASSERT_EQUAL_STRING("+3", screenText(meter).rows[1].value.c_str());
+  turn(meter, -5);
+  TEST_ASSERT_EQUAL_STRING("-2", screenText(meter).rows[1].value.c_str());
+  turn(meter, 2);
+  TEST_ASSERT_EQUAL_STRING("0", screenText(meter).rows[1].value.c_str());
+  turn(meter, 250);
+  TEST_ASSERT_EQUAL_STRING("+99", screenText(meter).rows[1].value.c_str());
+  turn(meter, -1);
+  TEST_ASSERT_EQUAL_STRING("+98", screenText(meter).rows[1].value.c_str());
+  turn(meter, -250);
+  TEST_ASSERT_EQUAL_STRING("-99", screenText(meter).rows[1].value.c_str());
+
+  meter.diagnostics.seeControls(kAllClosed);
+  pressSettingsButton(meter);
+  click(meter);  // the same row, so the screen again
+  assertRow("Read -", "Settings -", screenText(meter).rows[0]);
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+}
+
+// The top line is the light on the sensor: in lux at the left, and at the
+// right the EV it makes, with the calibration in it as everywhere and no film,
+// rated ISO or compensation. Until the first of the screen's own readings is
+// in, "..." stands there, as it does for any reading being taken, and with no
+// sensor "no sensor" does. A light too dark to read reliably has its lux, and
+// "too dark" where the EV would be.
+//
+// 862.0 lux is EV 15, so a quarter of it is EV 13. That is 215.5 lux, on the
+// edge between two ways of writing it, so the light here is 215 lux, which is
+// EV 13.0 as well: 215 x 38.01 = 8172, and 2^13 = 8192. With three tenths of
+// a stop of calibration it is EV 13.3. The meter calls anything
+// under 0.063 lux too dark, which is 15 of the sensor's counts at its most
+// sensitive setting (test_sensor).
+//
+// These readings are the screen's own. The held reading stays as it was: here
+// there is none, before and after, and the main screen still shows "--".
+void test_it_shows_the_light_in_lux_and_the_ev_it_makes(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+
+  diagnostics.seeLight(figuresOf(215.0f), 0);
+  TEST_ASSERT_EQUAL_STRING("215 lux", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 13.0", screenText(meter).topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING(
+      "215 lux, EV 13.0, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+      screenWords(screenText(meter)).c_str());
+
+  meter.calibrationStops = 0.3f;
+  TEST_ASSERT_EQUAL_STRING("EV 13.3", screenText(meter).topRight.c_str());
+
+  diagnostics.seeLight(figuresOf(0.03f), 0);
+  TEST_ASSERT_EQUAL_STRING("0.03 lux", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).topRight.c_str());
+
+  TEST_ASSERT_TRUE(diagnostics.seeNoSensor(0));
+  TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  TEST_ASSERT_FALSE(diagnostics.seeNoSensor(0));  // told again, nothing on the screen changes
+
+  TEST_ASSERT_FALSE(meter.hasReading);
+  pressSettingsButton(meter);
+  click(meter);  // opened again, its light is still to be read
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("--", screenText(meter).large.c_str());
+}
+
+// The last line says what woke the meter, as the run was told when it started
+// (docs/spec-v1.md, "Power and memory"): the battery being joined or the board
+// reset, the power switch, the reading button, the knob, which is the only
+// other control that can, or the timer, when every control was closed as the
+// meter slept. The reading button goes by the name it has two lines above.
+// Opening the screen starts everything else on it afresh, and keeps this.
+void test_it_says_what_woke_the_meter(void) {
+  const struct {
+    Woke woke;
+    const char* words;
+  } causes[] = {
+      {Woke::PowerUp,       "power-up"},
+      {Woke::PowerSwitch,   "switch"  },
+      {Woke::ReadingButton, "Read"    },
+      {Woke::OtherControl,  "knob"    },
+      {Woke::Timer,         "timer"   },
+  };
+  for (const auto& cause : causes) {
+    Meter meter = newMeter();
+    meter.diagnostics.wokenBy(cause.woke);
+    openDiagnostics(meter);
+    assertRow("Woken by", cause.words, screenText(meter).rows[2]);
+    pressSettingsButton(meter);
+    click(meter);  // opened again
+    assertRow("Woken by", cause.words, screenText(meter).rows[2]);
+  }
+}
+
+// Its own readings of the light are taken one after another for as long as it
+// shows, and it says when the next is due. The first is due as it opens,
+// whatever the time. Each one after is due a second after the one before came
+// in, and not a millisecond sooner: here that is at 5000 ms, so at 6000. With
+// no sensor it is looked for again a second after it was found missing: at
+// 7000 ms here, so at 8000. Opened again, the first is due at once.
+//
+// Times are subtracted, never compared, so the millisecond count wrapping
+// round to zero makes no difference: a reading in 300 ms before the wrap is
+// followed by the next 700 ms after it.
+void test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  TEST_ASSERT_TRUE(diagnostics.readingDue(0));
+  TEST_ASSERT_TRUE(diagnostics.readingDue(123456));
+
+  diagnostics.seeLight(figuresOf(215.0f), 5000);
+  TEST_ASSERT_FALSE(diagnostics.readingDue(5000));
+  TEST_ASSERT_FALSE(diagnostics.readingDue(5999));
+  TEST_ASSERT_TRUE(diagnostics.readingDue(6000));
+
+  diagnostics.seeNoSensor(7000);
+  TEST_ASSERT_FALSE(diagnostics.readingDue(7999));
+  TEST_ASSERT_TRUE(diagnostics.readingDue(8000));
+
+  diagnostics.seeLight(figuresOf(215.0f), 0u - 300u);
+  TEST_ASSERT_FALSE(diagnostics.readingDue(699));
+  TEST_ASSERT_TRUE(diagnostics.readingDue(700));
+
+  pressSettingsButton(meter);
+  click(meter);
+  TEST_ASSERT_TRUE(diagnostics.readingDue(701));
+}
+
+// The screen has two pages, and a click of the knob turns the page: to the
+// sensor's page, and back. It opens on the first. The second has the light on
+// its top line as the first does, and under it the sensor's counts, the
+// counts of its white channel, and how the sensor is being read.
+//
+// A click there changes no setting: the meter is still on the diagnostics
+// screen, and a new meter's camera is as it was, at f/8 and ISO 100 with the
+// knob on its set value. The settings button leaves from either page, one
+// level as everywhere, to the list of settings on the diagnostics' row.
+void test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  TEST_ASSERT_EQUAL_STRING("Read -", screenText(meter).rows[0].name.c_str());
+
+  click(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+  TEST_ASSERT_EQUAL_STRING("Counts", screenText(meter).rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("White", screenText(meter).rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("By rule", screenText(meter).rows[2].name.c_str());
+
+  click(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+  TEST_ASSERT_EQUAL_STRING("Read -", screenText(meter).rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Woken by", screenText(meter).rows[2].name.c_str());
+
+  click(meter);  // the sensor's page again
+  pressSettingsButton(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::SettingsList);
+  TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+  click(meter);  // opened again, it is on its first page
+  TEST_ASSERT_EQUAL_STRING("Read -", screenText(meter).rows[0].name.c_str());
+  pressSettingsButton(meter);
+  TEST_ASSERT_TRUE(meter.settings.where() == Where::SettingsList);
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("f/8", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("100", screenText(meter).topRight.c_str());
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleLeft);
+}
+
+// The sensor's page shows the sensor's own figures for the light on its top
+// line: its counts, the counts of its white channel, and the gain and
+// integration time they were taken at, which is the sensitivity the reading
+// ended at. The gain is written as a multiplier and the time in
+// milliseconds. Read by the meter's own rule, as everywhere else, the last
+// line says so: "By rule". Its value is highlighted, since the knob is on it
+// there, and the words for a screen reader say it is open, as they do of
+// anything a turn changes.
+//
+// Each is shown as it was fed. 149 counts at gain 1 and 100 ms are
+// 149 x 0.0672 = 10.0128 lux (test_sensor), which is written to a tenth, and
+// 10.0128 x 38.01 = 380.6 is 2^8.57: EV 8.6. The white channel's counts are
+// the sensor's own and no sum of the others: 431 here.
+//
+// Until the first reading is in, "..." stands for each figure, as it does for
+// the light.
+void test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity_they_were_taken_at(
+    void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  click(meter);
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("...", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());
+  assertRow("Counts", "...", screen.rows[0]);
+  assertRow("White", "...", screen.rows[1]);
+  assertRow("By rule", "...", screen.rows[2]);
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(2, screen.highlightedRow);
+
+  meter.diagnostics.seeLight({10.0128f, 149, kOne100, 431}, 0);
+  screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("10.0 lux", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 8.6", screen.topRight.c_str());
+  assertRow("Counts", "149", screen.rows[0]);
+  assertRow("White", "431", screen.rows[1]);
+  assertRow("By rule", "x1 100ms", screen.rows[2]);
+  TEST_ASSERT_TRUE(screen.highlighted == Piece::RowValue);
+  TEST_ASSERT_EQUAL(2, screen.highlightedRow);
+  TEST_ASSERT_EQUAL_STRING("10.0 lux, EV 8.6, Counts 149, White 431, By rule x1 100ms (open), ",
+                           screenWords(screen).c_str());
+
+  // Each gain and each integration time, as it is written.
+  for (const auto& each : kEachSensitivity) {
+    meter.diagnostics.seeLight({10.0128f, 149, each.sensitivity, 431}, 0);
+    assertRow("By rule", each.words, screenText(meter).rows[2]);
+  }
+
+  // The most its 16 bits hold, on both channels.
+  meter.diagnostics.seeLight({10.0128f, 65535, kOne100, 65535}, 0);
+  assertRow("Counts", "65535", screenText(meter).rows[0]);
+  assertRow("White", "65535", screenText(meter).rows[1]);
+}
+
+// On the sensor's page a turn of the knob chooses how the sensor is read: by
+// the meter's own rule, or held at one sensitivity. It starts at the rule. A
+// click on holds the sensor at the first of the nine sensitivities a reading
+// can end at, the least sensitive, and each click on from there at the next,
+// and after the ninth it is the rule again. A click back from the rule is the
+// ninth, the most sensitive, which is where the dark is checked.
+//
+// The page says which way it is being read: "Held at", and the sensitivity,
+// at once, before any counts are in. What was read the other way is gone
+// from the page, with "..." in its place until a reading taken this way is
+// in, and that reading is due at once: here a second has not passed since
+// the last came in, at 5000 ms. Held, the page still shows the lux and the
+// EV those counts make: 48 counts at gain 2 and 800 ms are 0.2016 lux
+// (test_sensor), and 0.2016 x 38.01 = 7.663 is 2^2.94: EV 2.9.
+//
+// A turn there is not a click counted on the first page.
+void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_turn(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  click(meter);
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+
+  for (const auto& each : kEachSensitivity) {
+    diagnostics.seeLight({10.0128f, 149, kOne100, 431}, 5000);
+    TEST_ASSERT_FALSE(diagnostics.readingDue(5100));
+    turn(meter, 1);
+    TEST_ASSERT_TRUE(each.sensitivity == heldAt(meter));
+    ScreenText screen = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING("...", screen.topLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());
+    assertRow("Counts", "...", screen.rows[0]);
+    assertRow("White", "...", screen.rows[1]);
+    assertRow("Held at", each.words, screen.rows[2]);
+    TEST_ASSERT_TRUE(screen.highlighted == Piece::RowValue);
+    TEST_ASSERT_EQUAL(2, screen.highlightedRow);
+    TEST_ASSERT_TRUE(diagnostics.readingDue(5100));
+  }
+  turn(meter, 1);  // the tenth: round to the rule
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+  assertRow("By rule", "...", screenText(meter).rows[2]);
+
+  turn(meter, -1);
+  TEST_ASSERT_TRUE(kTwo800 == heldAt(meter));
+  diagnostics.seeLight({0.2016f, 48, kTwo800, 96}, 6000);
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("0.20 lux", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 2.9", screen.topRight.c_str());
+  assertRow("Counts", "48", screen.rows[0]);
+  assertRow("White", "96", screen.rows[1]);
+  assertRow("Held at", "x2 800ms", screen.rows[2]);
+  TEST_ASSERT_EQUAL_STRING("0.20 lux, EV 2.9, Counts 48, White 96, Held at x2 800ms (open), ",
+                           screenWords(screen).c_str());
+  TEST_ASSERT_FALSE(diagnostics.readingDue(6999));  // and from then on, a second after each
+  TEST_ASSERT_TRUE(diagnostics.readingDue(7000));
+
+  turn(meter, -3);  // three more back: gain 2 at 400, 200 and 100 ms
+  TEST_ASSERT_TRUE(kTwo100 == heldAt(meter));
+
+  click(meter);  // the first page: none of those turns was counted
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+}
+
+// The choice is not kept. Turning the page back to the first goes back to
+// the rule, so the light on the first page is never one read at a held
+// sensitivity: what was read so is gone from the screen, and a reading by the
+// rule is due at once. Leaving the screen goes back to the rule too: opened
+// again, and turned to the sensor's page, it reads by the rule.
+//
+// The clicks counted on the first page are kept while the pages are turned,
+// and start from none when the screen is opened again.
+void test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_the_screen_is_left(
+    void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  turn(meter, 2);
+  click(meter);
+  turn(meter, -1);
+  diagnostics.seeLight({0.2016f, 48, kTwo800, 96}, 5000);
+  TEST_ASSERT_TRUE(kTwo800 == heldAt(meter));
+
+  click(meter);  // back to the first page
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+  TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+  assertRow("Push - A - B -", "+2", screenText(meter).rows[1]);
+  TEST_ASSERT_TRUE(diagnostics.readingDue(5100));
+  click(meter);
+  assertRow("By rule", "...", screenText(meter).rows[2]);
+
+  turn(meter, 4);
+  TEST_ASSERT_TRUE(kQuarter100 == heldAt(meter));
+  pressSettingsButton(meter);  // leaves, to the list of settings
+  click(meter);                // and opens it again
+  TEST_ASSERT_FALSE(diagnostics.heldAt().has_value());
+  assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
+  click(meter);
+  assertRow("By rule", "...", screenText(meter).rows[2]);
+}
+
+// The white channel's counts are wanted only while the sensor's page shows:
+// the run reads them for that page and for nothing else. A turn of the page
+// starts the light afresh, with "..." until a reading taken for the page now
+// showing is in, which is due at once: on the first page that reading had no
+// white counts with it.
+void test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  Diagnostics& diagnostics = meter.diagnostics;
+  TEST_ASSERT_FALSE(diagnostics.wantsWhiteCounts());
+  diagnostics.seeLight({10.0128f, 149, kOne100, 0}, 5000);
+  TEST_ASSERT_FALSE(diagnostics.readingDue(5100));
+
+  click(meter);
+  TEST_ASSERT_TRUE(diagnostics.wantsWhiteCounts());
+  TEST_ASSERT_TRUE(diagnostics.readingDue(5100));
+  assertRow("White", "...", screenText(meter).rows[1]);
+  turn(meter, 1);
+  TEST_ASSERT_TRUE(diagnostics.wantsWhiteCounts());
+
+  click(meter);
+  TEST_ASSERT_FALSE(diagnostics.wantsWhiteCounts());
+  pressSettingsButton(meter);
+  click(meter);
+  TEST_ASSERT_FALSE(diagnostics.wantsWhiteCounts());
+}
+
+// With no sensor the sensor's page says so where the light goes, as the first
+// page does, and has nothing to show for its figures: "--". Held, it still
+// says what the sensor would be held at.
+void test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures(void) {
+  Meter meter = newMeter();
+  openDiagnostics(meter);
+  click(meter);
+  TEST_ASSERT_TRUE(meter.diagnostics.seeNoSensor(0));
+  ScreenText screen = screenText(meter);
+  TEST_ASSERT_EQUAL_STRING("no sensor", screen.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());
+  assertRow("Counts", "--", screen.rows[0]);
+  assertRow("White", "--", screen.rows[1]);
+  assertRow("By rule", "--", screen.rows[2]);
+  TEST_ASSERT_EQUAL_STRING("no sensor, Counts --, White --, By rule -- (open), ",
+                           screenWords(screen).c_str());
+
+  turn(meter, -1);
+  meter.diagnostics.seeNoSensor(0);
+  assertRow("Counts", "--", screenText(meter).rows[0]);
+  assertRow("Held at", "x2 800ms", screenText(meter).rows[2]);
+}
+
+int main(void) {
+  UNITY_BEGIN();
+  RUN_TEST(test_it_shows_each_control_open_or_closed);
+  RUN_TEST(test_it_counts_the_knobs_clicks_from_when_it_was_opened);
+  RUN_TEST(test_it_shows_the_light_in_lux_and_the_ev_it_makes);
+  RUN_TEST(test_it_says_what_woke_the_meter);
+  RUN_TEST(test_its_next_reading_is_due_as_it_opens_and_a_second_after_each_comes_in);
+  RUN_TEST(test_a_click_of_the_knob_turns_the_page_and_the_settings_button_leaves_from_either);
+  RUN_TEST(test_the_sensors_page_shows_its_counts_its_white_counts_and_the_sensitivity_they_were_taken_at);
+  RUN_TEST(test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_in_turn);
+  RUN_TEST(test_the_sensor_is_read_by_the_rule_again_when_the_page_is_turned_back_or_the_screen_is_left);
+  RUN_TEST(test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows);
+  RUN_TEST(test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures);
+  return UNITY_END();
+}

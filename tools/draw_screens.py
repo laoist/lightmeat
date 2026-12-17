@@ -75,6 +75,11 @@ FASTEST_SPEED_OPEN = MAIN_SCREEN + [
     "turn 4",                           # 1/4000, 1/2000, 1/1000, 1/500
 ]
 
+# The sensor's page of the diagnostics screen, in daylight: the screen, which a
+# click on its row opens and which takes its own readings, and a second click,
+# which turns to that page and reads the light afresh for it.
+SENSOR_PAGE = MAIN_SCREEN + ["sensor 530", "settings", "to Diagnostics", "click", "click"]
+
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
@@ -212,6 +217,24 @@ PICTURES = [
             ("row3", "What woke the meter", "Here the power switch: it was switched on."),
             ("topRight", "The EV it makes", "With the calibration, and before any film or camera."),
             ("row2Value", "Clicks turned", "Three on, since the screen opened. Back takes away."),
+        ]),
+    ]),
+    ("diagnostics-sensor", "The sensor's page of the diagnostics screen: read by the meter's own rule in daylight, and held at one sensitivity in a dim room.", 2, [
+        (SENSOR_PAGE, [
+            ("topLeft", "The light on the sensor", "As on the first page, with its EV at the right."),
+            ("row1", "Counts", "The number the sensor gave for that light."),
+            ("row2", "White channel", "The counts of the sensor's second channel."),
+            ("row3", "How the sensor is read", "By the meter's own rule, as for every reading."),
+            ("row3Value", "Gain and integration time", "What the counts were taken at. It is highlighted, so turning the knob changes it."),
+        ]),
+        (SENSOR_PAGE + [
+            "sensor 0.5388",  # a dim room
+            "turn -1",        # one click back from the rule: held at the most sensitive
+            "wait 1200",      # long enough for its counts, which take a little over a second
+        ], [
+            ("row3", "Held at one sensitivity", "One click back from the rule: the sensor stays at gain 2 and 800 ms."),
+            ("row1Value", "Counts", "Its counts there, whatever the light, for checking a built meter."),
+            ("topRight", "The EV they make", "Still shown, from those counts."),
         ]),
     ]),
     ("switch-on", "The switch-on picture, which shows for a second when the meter is switched on.", 3, [

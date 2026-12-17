@@ -103,8 +103,7 @@ require(built)().then((sim) => {
   // counted, and changes nothing. With the scene's slider moved to EV 13 the
   // screen follows within its second or so. Behind the 30 degree tube one lux
   // is EV 5.25, and the page's scene is turned into lux by that number, so
-  // EV 13 is 2^(13 - 5.25) = 2^7.75 = 215.3 lux. The settings button leaves,
-  // back to the list.
+  // EV 13 is 2^(13 - 5.25) = 2^7.75 = 215.3 lux.
   meter.turnTo('Diagnostics');
   meter.click();
   meter.wait(750);
@@ -121,6 +120,33 @@ require(built)().then((sim) => {
   meter.scene(13);
   meter.wait(3000);
   shows('215 lux, EV 13.0', 'the light follows the scene');
+
+  // A click of the knob turns to the screen's second page, the sensor's: its
+  // counts, the counts of its white channel, and the gain and integration
+  // time they were taken at. The rule reads this light at gain 1/8 and
+  // 100 ms, where a count is 0.5376 lux and Vishay's correction for bright
+  // light is taken off first: 393 counts are 393 x 0.5376 = 211.3 lux by its
+  // table, and corrected 211.8 + 3.6 - 0.1 = 215.3. The simulator's sensor is
+  // a stand-in, and its white channel counts twice its ordinary one: 786.
+  press(meter.click);
+  shows('215 lux, EV 13.0, Counts 393, White 786, By rule x1/8 100ms (open)',
+        'a click turns to the sensor\'s page');
+  // There a turn holds the sensor at one sensitivity. One click back from the
+  // rule is gain 2 and 800 ms, where a count is 0.0042 lux: 215.27 / 0.0042 =
+  // 51 255 counts, which are in a little over a second after the turn. Twice
+  // that is more than the white channel's 16 bits hold, so it counts 65 535.
+  meter.turn(-1);
+  meter.wait(110);
+  shows('Held at x2 800ms (open)', 'a turn there holds the sensor at one sensitivity');
+  meter.wait(1200);
+  shows('215 lux, EV 13.0, Counts 51255, White 65535, Held at x2 800ms (open)',
+        'and its counts there are shown');
+  // A click turns back to the first page, which is read by the rule again
+  // and has kept its count of clicks. The settings button leaves, back to the
+  // list.
+  press(meter.click);
+  shows('215 lux, EV 13.0, Read - Settings -, Push - A - B - +2',
+        'a click turns back to the first page');
   meter.scene(15);
   press(meter.pressSettingsButton);
   shows('Diagnostics (highlighted)', 'the settings button leaves the diagnostics screen');

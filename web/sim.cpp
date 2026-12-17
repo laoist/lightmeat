@@ -38,9 +38,11 @@ class Page final : public Parts {
     return true;
   }
   bool sensorCounts(uint16_t& counts) override {
-    // The light an ideal tube would put on the sensor for that scene, as an
-    // ideal sensor would count it.
-    counts = countsFor(std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)), sensitivity_);
+    counts = countsFor(sceneLux(), sensitivity_);
+    return true;
+  }
+  bool sensorWhiteCounts(uint16_t& counts) override {
+    counts = whiteCountsFor(sceneLux(), sensitivity_);
     return true;
   }
 
@@ -64,6 +66,10 @@ class Page final : public Parts {
   void sleep(const SleepOrder&) override {}
 
  private:
+  // The light an ideal tube would put on the sensor for that scene, which an
+  // ideal sensor then counts.
+  float sceneLux() const { return std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)); }
+
   Sensitivity sensitivity_{};    // as the sensor was last set
   std::vector<uint8_t> stored_;  // what the board's memory holds
 };

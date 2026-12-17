@@ -2,8 +2,6 @@
 
 #include "settings.h"
 
-#include <algorithm>
-
 #include "meter.h"
 #include "scales.h"
 #include "screen.h"
@@ -110,10 +108,9 @@ void turnCalibration(Meter& meter, int clicks) {
 std::string commitValue(const Meter&) { return commitText(); }
 
 // The diagnostics. Their row has no value either: it leads to the diagnostics
-// screen, which starts afresh each time: nothing seen of the controls, no
-// click counted and its light still to be read.
+// screen, which starts afresh each time it is opened (lib/meter/diagnostics).
 Where toDiagnostics(Meter& meter) {
-  meter.diagnostics = {};
+  meter.diagnostics.open();
   return Where::Diagnostics;
 }
 
@@ -198,12 +195,9 @@ void turnInSettings(Meter& meter, int clicks) {
     case Where::CustomFilmNumbers:
       turnCustomNumber(meter, settings.customFilm_, settings.customNumber_, clicks);
       break;
-    case Where::Diagnostics: {
-      // The knob is only shown there: a turn is counted, and changes nothing else.
-      int& counted = meter.diagnostics.clicks;
-      counted = std::max(-kMostClicksCounted, std::min(kMostClicksCounted, counted + clicks));
+    case Where::Diagnostics:
+      meter.diagnostics.turn(clicks);  // what a turn does there is that screen's to say
       break;
-    }
   }
 }
 
@@ -243,7 +237,8 @@ void clickInSettings(Meter& meter) {
           around(static_cast<int>(settings.customNumber_), 1, kCustomNumberCount));
       break;
     case Where::Diagnostics:
-      break;  // the knob is only shown there: the settings button is the way back
+      meter.diagnostics.click();  // and a click: the settings button is the way back
+      break;
   }
 }
 

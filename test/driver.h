@@ -37,6 +37,7 @@ struct FakeParts final : Parts {
   ControlStates now{};  // as the controls are held; clicks wait until looked at
   bool sensor = true;
   bool sensorDeaf = false;  // it is there, and does not take what it is set to
+  bool whiteSilent = false;  // it is there, and does not answer for its white channel
   // The light on the sensor, which the fake sensor counts as an ideal one
   // would (countsFor, in lib/sensor). A new fake's is sunny 16: 862.0 lux is
   // EV 15 behind the 30 degree tube (test_exposure works the sum), and a
@@ -47,6 +48,10 @@ struct FakeParts final : Parts {
   // (Vishay's application note, document 84323, page 20). In a steady light
   // that is once a reading.
   int readingsBegun = 0;
+  // How many times the white channel's counts were taken. The fake's white
+  // channel counts twice what its ordinary one does (whiteCountsFor, in
+  // lib/sensor).
+  int whiteCountsTaken = 0;
   ScreenText shown;
   int shows = 0;
   std::vector<uint8_t> memory;
@@ -74,6 +79,15 @@ struct FakeParts final : Parts {
     }
     counts = countsFor(lux, sensitivities.back());
     return sensor;
+  }
+  bool sensorWhiteCounts(uint16_t& counts) override {
+    if (sensitivities.empty()) {
+      driverFailed("the sensor's white counts were taken before it was set");
+      return false;
+    }
+    whiteCountsTaken++;
+    counts = whiteCountsFor(lux, sensitivities.back());
+    return sensor && !whiteSilent;
   }
   void show(const ScreenText& text) override {
     shown = text;
@@ -110,6 +124,25 @@ inline ControlStates closed(std::initializer_list<bool ControlStates::*> control
 inline ControlStates switchedOff(ControlStates states) {
   states.switchedOff = true;
   return states;
+}
+
+// The nine sensitivities a reading can end at, by the names the tests use.
+inline constexpr Sensitivity kEighth25   = {Gain::Eighth,  IntegrationTime::Ms25 };
+inline constexpr Sensitivity kEighth50   = {Gain::Eighth,  IntegrationTime::Ms50 };
+inline constexpr Sensitivity kEighth100  = {Gain::Eighth,  IntegrationTime::Ms100};
+inline constexpr Sensitivity kQuarter100 = {Gain::Quarter, IntegrationTime::Ms100};
+inline constexpr Sensitivity kOne100     = {Gain::One,     IntegrationTime::Ms100};
+inline constexpr Sensitivity kTwo100     = {Gain::Two,     IntegrationTime::Ms100};
+inline constexpr Sensitivity kTwo200     = {Gain::Two,     IntegrationTime::Ms200};
+inline constexpr Sensitivity kTwo400     = {Gain::Two,     IntegrationTime::Ms400};
+inline constexpr Sensitivity kTwo800     = {Gain::Two,     IntegrationTime::Ms800};
+
+// One of the diagnostics screen's readings, of that light and no more: for a
+// test of its first page, which shows nothing else of a reading.
+inline SensorFigures figuresOf(float lux) {
+  SensorFigures figures{};
+  figures.lux = lux;
+  return figures;
 }
 
 inline const ControlStates kUntouched{};

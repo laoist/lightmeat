@@ -11,8 +11,6 @@ const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is wai
 const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
 const uint32_t kNoSensorMs = 1500;  // how long "no sensor" shows
 const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
-// How long after one of the diagnostics screen's readings comes in the next begins.
-const uint32_t kDiagnosticsReadingMs = 1000;
 // When every control that can wake the meter is stuck closed as it sleeps.
 const uint32_t kLookAgainSeconds = 10;
 
@@ -29,7 +27,7 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   Saved stored;
   meter_ = restoreMeter(&stored, parts_.load(&stored, sizeof stored));
-  meter_.woke = woke;  // which its diagnostics screen says
+  meter_.diagnostics.wokenBy(woke);
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
@@ -129,7 +127,7 @@ void Run::step(uint32_t nowMs) {
   bool diagnosing = meter_.settings.where() == Where::Diagnostics;
   bool readingOnlyShown = readingPressed && (wasDiagnosing || diagnosing);
   bool touched = now.knobClicks != 0 || clicked || settingsPressed || readingOnlyShown;
-  bool changed = diagnosing && seeControls(meter_, now);
+  bool changed = diagnosing && meter_.diagnostics.seeControls(now);
   if (touched) {
     lastTouchedMs_ = nowMs;
     unstored_ = true;
@@ -162,7 +160,9 @@ void Run::beginReading(uint32_t nowMs) {
   readingBeganMs_ = nowMs;
   restKnob(meter_);  // at the press, so a reading that fails does it too
   parts_.show(waitingText(meter_, hasSensor_));
-  if (hasSensor_) beginSensorReading();
+  // By the meter's own rule, always: a sensitivity the diagnostics screen
+  // holds the sensor at is for that screen's readings and never for this one.
+  if (hasSensor_) beginSensorReading(SensorReading());
 }
 
 // Taking the light from the sensor, by its maker's rule (lib/sensor): the
@@ -170,9 +170,10 @@ void Run::beginReading(uint32_t nowMs) {
 // until the rule has the light. beginSensorReading starts it, and
 // takeFromSensor is asked at every look until it is over, when it gives the
 // light, or the sensor does not answer. Nothing waits: a look that finds the
-// sensor still resting is over at once.
-void Run::beginSensorReading() {
-  sensorReading_ = SensorReading();
+// sensor still resting is over at once. The reading handed over is a new one:
+// by the rule, or for the diagnostics screen one held at a sensitivity.
+void Run::beginSensorReading(const SensorReading& reading) {
+  sensorReading_ = reading;
   setSensor();
 }
 
@@ -206,35 +207,41 @@ Run::Taking Run::takeFromSensor(uint32_t nowMs, float& lux) {
 }
 
 // The diagnostics screen's own readings of the light, one after another for as
-// long as it shows: the first as it opens, and each one after a second after
-// the one before came in. They are told to the meter for that screen alone, so
-// the held reading stays as it was, and the controls go on being looked at
-// and shown while one is taken. The time is counted from a reading coming in,
-// and not from its beginning, so that there is a second between one reading
-// and the next however long each takes. A sensor that stops answering while
-// it is read is said to be missing, and is looked for again a second later.
+// long as it shows. When each is due, and how the sensor is read for it, by
+// the rule or held at one sensitivity, are that screen's to say
+// (lib/meter/diagnostics). Each is told to it alone, so the held reading
+// stays as it was, and the controls go on being looked at and shown while one
+// is taken. A sensor that stops answering while it is read is said to be
+// missing, and is looked for again when the next reading is due.
+//
+// The white channel's counts are read only when that screen wants them, and
+// only once the reading is over: straight after the counts it ended on, with
+// nothing sent to the sensor between, so they are of the same sensitivity,
+// and the reading is over before they are asked for.
 void Run::readForDiagnostics(uint32_t nowMs) {
+  Diagnostics& diagnostics = meter_.diagnostics;
+  // The knob has chosen another way to read the sensor since this one began:
+  // it is given up, and one is begun as chosen in this same look.
+  if (lightBegun_ && !(sensorReading_.heldAt() == diagnostics.heldAt())) lightBegun_ = false;
   if (lightBegun_) {
     float lux;
     Taking taking = takeFromSensor(nowMs, lux);
     if (taking == Taking::UnderWay) return;
     lightBegun_ = false;
-    lightMs_ = nowMs;
-    if (taking == Taking::Over) {
-      seeLight(meter_, lux);
+    uint16_t white = 0;
+    if (taking == Taking::Over && (!diagnostics.wantsWhiteCounts() || parts_.sensorWhiteCounts(white))) {
+      diagnostics.seeLight({lux, sensorReading_.counts(), sensorReading_.sensitivity(), white}, nowMs);
     } else {
-      seeNoSensor(meter_);
+      diagnostics.seeNoSensor(nowMs);
     }
     parts_.show(screenText(meter_));
     return;
   }
-  bool first = meter_.diagnostics.light == Light::Awaited;
-  if (!first && nowMs - lightMs_ < kDiagnosticsReadingMs) return;
-  lightMs_ = nowMs;  // with no sensor, when it was last looked for
+  if (!diagnostics.readingDue(nowMs)) return;
   if (parts_.hasSensor()) {
-    beginSensorReading();
+    beginSensorReading(SensorReading(diagnostics.heldAt()));
     lightBegun_ = true;
-  } else if (seeNoSensor(meter_)) {
+  } else if (diagnostics.seeNoSensor(nowMs)) {
     parts_.show(screenText(meter_));
   }
 }

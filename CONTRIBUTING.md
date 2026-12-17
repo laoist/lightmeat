@@ -249,7 +249,8 @@ The same file holds where the meter is in its settings: the main screen, the
 list, an open row, the list of films, the list of custom films, a custom
 film's numbers or the diagnostics screen. The screen, the run and the tests
 ask it (`where()`, `calibrating`, `secondsBeforeSleep`); none of them works it
-out.
+out. What the diagnostics screen is, once the meter is there, is not in that
+file: it is [below](#the-diagnostics-screen-and-showing-a-part-on-it).
 
 ### A camera's rules, and adding a value to a camera
 
@@ -298,6 +299,63 @@ To give a camera a new value:
    layout number changes.
 6. If the user changes it in the settings, it has a row, as above, which calls
    the operation.
+
+### The diagnostics screen, and showing a part on it
+
+The diagnostics screen is one class, `Diagnostics`, in
+[`lib/meter/diagnostics.h`](lib/meter/diagnostics.h): what it has been told of
+the parts, its two pages and their words, what a turn and a click of the knob
+do while it shows, when its next reading of the light is due, and how the
+sensor is read for it. The meter has one, `meter.diagnostics`, and nothing of
+it is stored. Three other modules touch it, each in one way:
+
+- **The run feeds it** (`lib/meter/run.cpp`): what woke the meter, the
+  controls at each look, and each of its own readings of the light. The run
+  asks it when the next reading is due, whether the sensor is to be held at a
+  sensitivity for it, and whether the white channel's counts are wanted.
+- **The settings open it and hand it the knob** (`lib/meter/settings.cpp`). It
+  is a level of the settings, `Where::Diagnostics`, which the settings button
+  leaves.
+- **The screen asks it for its text** (`lib/meter/screen.cpp`), in one line.
+
+Two rules about it are kept where they are carried out, and not in the class.
+That the reading button takes no reading while it shows is in the run, which
+is what takes one. That the meter waits longer there before it sleeps is
+`secondsBeforeSleep`, in the settings.
+
+A held sensitivity cannot reach a reading the meter gives a result from: that
+reading is begun in one place, `beginReading` in `lib/meter/run.cpp`, always
+by the rule, and only the diagnostics screen's own readings ask the class how
+the sensor is to be read.
+
+To show one more part on it:
+
+1. If the part does not cross the seam yet, give `Parts` a call for it in
+   `lib/meter/run.h`, and carry it out in each of the three adapters: the
+   board (`src/main.cpp`), the simulator's page (`web/sim.cpp`) and the fake
+   (`test/driver.h`). The stand-in chip passes it on (`lib/meter/chip.h`).
+   What the controls report crosses already, in `ControlStates`, and needs
+   none of this.
+2. Give `Diagnostics` a member for what was seen of it, and a function for
+   the run to tell it through, beside `seeControls` and `seeLight`.
+3. Put its words on one of the screen's two pages: `controlsPage` or
+   `sensorPage`, in `lib/meter/diagnostics.cpp`. A line holds 17 characters of
+   the small text, and both are full, so something has to make room.
+4. Have the run feed it, in `lib/meter/run.cpp`: one line, where the controls
+   are fed or where a reading comes in.
+5. Add its tests to `test/test_diagnostics/`, at the class's own interface,
+   and see them fail first. Add one to `test/test_run/` that the run feeds it
+   from the parts, and its longest words to the test in `test/test_display/`
+   that draws its page.
+
+`Meter`, the settings and the screen code do not learn of the part. A made-up
+battery voltage was shown this way as a trial: nine places in eight files,
+five of them the seam, its three adapters and the stand-in chip, which any
+part new to the seam costs.
+
+Then put right what says the screen in words: the spec, the glossary, the
+guide and its picture, and the build guide's table of what the screen should
+show.
 
 ## Adding a film
 

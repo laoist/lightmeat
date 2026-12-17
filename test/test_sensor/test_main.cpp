@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <initializer_list>
+#include <iterator>
 #include <vector>
 
 #include "sensor.h"
@@ -218,6 +219,103 @@ void test_the_sensor_is_shut_down_by_bit_0_of_command_code_0(void) {
 void test_the_sensor_is_at_address_0x10_and_its_counts_are_command_code_4(void) {
   TEST_ASSERT_EQUAL_HEX8(0x10, kSensorAddress);
   TEST_ASSERT_EQUAL_HEX8(0x04, kSensorCountsCommand);
+}
+
+// The sensor has a second channel, "called the white channel, which offers a
+// much higher responsivity for a much wider wavelength spectrum" ([AN] page
+// 12). Its counts are command code 5, read as the ordinary counts are ([DS]
+// page 7, "Command register format", and page 8, table 6: "Command code
+// address = 05h. To access 16 bit WHITE output, it is suitable to follow read
+// protocol to read from command code 05 16 bits register").
+void test_the_white_channels_counts_are_command_code_5(void) {
+  TEST_ASSERT_EQUAL_HEX8(0x05, kSensorWhiteCountsCommand);
+}
+
+// The sensitivities a reading ends at in a steady light, least sensitive
+// first: the flow chart's own steps ([AN] page 21, Fig. 23, and page 9). It
+// starts at gain 1/8 and 100 ms, comes down to 50 and 25 ms for too many
+// counts, and for too few goes up through gains 1/4, 1 and 2 and then, at
+// gain 2, through 200, 400 and 800 ms. Nine, and they are what the
+// diagnostics screen can hold the sensor at.
+//
+// And they are those the rule does end at: lights from 0.001 lx to over
+// 500 000, each a tenth more than the last, end at each of the nine and at
+// nothing else.
+void test_a_steady_reading_ends_at_one_of_nine_sensitivities(void) {
+  const Sensitivity expected[] = {kEighth25, kEighth50, kEighth100, kQuarter100, kOne100,
+                                  kTwo100,   kTwo200,   kTwo400,    kTwo800};
+  TEST_ASSERT_EQUAL(9, std::size(kReadingSensitivities));
+  for (int i = 0; i < 9; i++) TEST_ASSERT_TRUE(expected[i] == kReadingSensitivities[i]);
+
+  bool endedAt[9] = {};
+  for (float lux = 0.001f; lux < 500000.0f; lux *= 1.1f) {
+    Sensitivity last = take(SteadyLight{lux}).at.back();
+    bool known = false;
+    for (int i = 0; i < 9; i++) {
+      if (!(expected[i] == last)) continue;
+      known = endedAt[i] = true;
+    }
+    TEST_ASSERT_TRUE_MESSAGE(known, "a reading ended at a sensitivity that is not one of the nine");
+  }
+  for (bool ended : endedAt) TEST_ASSERT_TRUE(ended);
+}
+
+// For the diagnostics screen the sensor can be held at one sensitivity: the
+// first counts are then the reading, whatever they are, and the sensitivity
+// is never changed. A reading by the rule is not held.
+//
+// At gain 2 and 800 ms, 48 counts would be read by the rule only after six
+// other sensitivities: held there they are 48 x 0.0042 = 0.2016 lx at once.
+// At gain 1/8 and 25 ms, 3 counts are far too few for the rule, which would
+// go on to more gain: held, they are 3 x 2.1504 = 6.4512 lx by the table,
+// and with the correction 0.0000 - 0.0000 + 0.0034 + 6.4660 = 6.4694. And at
+// gain 1 and 100 ms, 3000 counts are 201.6 lx, more than the rule keeps that
+// gain to: held, they are the reading all the same.
+void test_held_at_one_sensitivity_the_first_counts_are_the_reading_whatever_they_are(void) {
+  TEST_ASSERT_FALSE(SensorReading().heldAt().has_value());
+
+  SensorReading dark(kTwo800);
+  TEST_ASSERT_TRUE(dark.heldAt().has_value() && *dark.heldAt() == kTwo800);
+  TEST_ASSERT_TRUE(dark.sensitivity() == kTwo800);
+  TEST_ASSERT_TRUE(dark.take(48));
+  TEST_ASSERT_TRUE(dark.sensitivity() == kTwo800);
+  TEST_ASSERT_EQUAL_FLOAT(0.2016f, dark.lux());
+
+  SensorReading few(kEighth25);
+  TEST_ASSERT_TRUE(few.take(3));
+  TEST_ASSERT_TRUE(few.sensitivity() == kEighth25);
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 6.4694f, few.lux());
+
+  SensorReading bright(kOne100);
+  TEST_ASSERT_TRUE(bright.take(3000));
+  TEST_ASSERT_TRUE(bright.sensitivity() == kOne100);
+  TEST_ASSERT_EQUAL_FLOAT(201.6f, bright.lux());
+}
+
+// A reading says the counts it ended on, for the diagnostics screen: held,
+// the only ones, and by the rule the last. 40 lx by the table is 74 counts at
+// gain 1/8 and 149 at gain 1/4 (worked above).
+void test_a_reading_says_the_counts_it_ended_on(void) {
+  SensorReading atOneSensitivity(kTwo800);
+  atOneSensitivity.take(48);
+  TEST_ASSERT_EQUAL_UINT16(48, atOneSensitivity.counts());
+
+  SensorReading byRule;
+  TEST_ASSERT_FALSE(byRule.take(74));
+  TEST_ASSERT_TRUE(byRule.take(149));
+  TEST_ASSERT_EQUAL_UINT16(149, byRule.counts());
+  TEST_ASSERT_TRUE(byRule.sensitivity() == kQuarter100);
+}
+
+// An integration time in milliseconds, as the diagnostics screen writes it
+// ([DS] page 7, table 1, ALS_IT).
+void test_each_integration_time_says_its_milliseconds(void) {
+  TEST_ASSERT_EQUAL(25, milliseconds(IntegrationTime::Ms25));
+  TEST_ASSERT_EQUAL(50, milliseconds(IntegrationTime::Ms50));
+  TEST_ASSERT_EQUAL(100, milliseconds(IntegrationTime::Ms100));
+  TEST_ASSERT_EQUAL(200, milliseconds(IntegrationTime::Ms200));
+  TEST_ASSERT_EQUAL(400, milliseconds(IntegrationTime::Ms400));
+  TEST_ASSERT_EQUAL(800, milliseconds(IntegrationTime::Ms800));
 }
 
 // After it is switched on the sensor needs "a wait time of 2.5 ms before the
@@ -508,6 +606,26 @@ void test_a_stand_in_sensor_counts_no_more_than_its_16_bits_hold_and_no_fewer_th
   TEST_ASSERT_EQUAL_UINT16(0, countsFor(-5.0f, kTwo800));
 }
 
+// The stand-in has a white channel too. Vishay gives no sum for it, only a
+// chart: at 100 lx, gain 1 and 100 ms, where the ordinary channel counts
+// 100 / 0.0672 = 1488, ten sensors count about 2400 to 3200 on the white
+// channel under three kinds of white LED, and about 5200 to 6900 under a
+// halogen lamp ([AN] page 14, Fig. 16, read from its bars by eye). "Light
+// sources with strong infrared content deliver about > 2 times higher output
+// data at the white channel than all other light sources, which show a
+// maximum factor of about 2" ([AN] page 14). So the stand-in's is twice its
+// ordinary counts, as under a white LED: 10.0128 lx at gain 1 and 100 ms is
+// 149 counts, and 298 white.
+//
+// It is 16 bits as well. 200 lx at gain 2 and 800 ms is 200 / 0.0042 = 47 619
+// counts, and twice that is more than 65 535.
+void test_a_stand_in_sensors_white_channel_counts_twice_its_ordinary_counts(void) {
+  TEST_ASSERT_EQUAL_UINT16(298, whiteCountsFor(10.0128f, kOne100));
+  TEST_ASSERT_EQUAL_UINT16(47619, countsFor(200.0f, kTwo800));
+  TEST_ASSERT_EQUAL_UINT16(65535, whiteCountsFor(200.0f, kTwo800));
+  TEST_ASSERT_EQUAL_UINT16(0, whiteCountsFor(0.0f, kEighth100));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_count_is_worth_the_lux_in_vishays_table_at_every_sensitivity);
@@ -520,6 +638,11 @@ int main(void) {
   RUN_TEST(test_the_gain_and_the_time_are_set_in_one_word);
   RUN_TEST(test_the_sensor_is_shut_down_by_bit_0_of_command_code_0);
   RUN_TEST(test_the_sensor_is_at_address_0x10_and_its_counts_are_command_code_4);
+  RUN_TEST(test_the_white_channels_counts_are_command_code_5);
+  RUN_TEST(test_a_steady_reading_ends_at_one_of_nine_sensitivities);
+  RUN_TEST(test_held_at_one_sensitivity_the_first_counts_are_the_reading_whatever_they_are);
+  RUN_TEST(test_a_reading_says_the_counts_it_ended_on);
+  RUN_TEST(test_each_integration_time_says_its_milliseconds);
   RUN_TEST(test_the_sensor_is_rested_after_a_change_for_its_start_and_1_3_integration_times);
   RUN_TEST(test_fewer_than_15_counts_at_the_most_sensitive_setting_are_too_dark);
   RUN_TEST(test_a_reading_starts_at_gain_an_eighth_and_100_ms_and_ends_there_in_ordinary_light);
@@ -542,5 +665,6 @@ int main(void) {
   RUN_TEST(test_a_stand_in_sensor_counts_vishays_5581_for_the_light_of_its_example);
   RUN_TEST(test_a_stand_in_sensor_counts_by_the_table_alone_at_gains_1_and_2);
   RUN_TEST(test_a_stand_in_sensor_counts_no_more_than_its_16_bits_hold_and_no_fewer_than_none);
+  RUN_TEST(test_a_stand_in_sensors_white_channel_counts_twice_its_ordinary_counts);
   return UNITY_END();
 }

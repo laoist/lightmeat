@@ -74,6 +74,14 @@ _Avoid_: Range, mode, configuration
 The time the meter leaves the sensor alone after setting its sensitivity, before its counts are those of the new sensitivity.
 _Avoid_: Delay, wait, settle time
 
+**White channel**:
+The sensor's second channel, which answers a wider range of colours than the one the meter reads the light from. Its counts are shown on the diagnostics screen's second page, for checking a built meter. No reading uses them.
+_Avoid_: Clear channel, infrared channel, broadband
+
+**Held sensitivity**:
+The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
+_Avoid_: Manual mode, fixed range, locked gain (the lock is a camera's)
+
 **EV**:
 The single brightness figure a reading produces, before rated ISO, aperture or compensation are applied. The figure compared against a reference during calibration.
 _Avoid_: Light value, LV, brightness
@@ -159,7 +167,7 @@ The second screen, opened with the settings button, for what is changed rarely. 
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
-The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting: the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. No control does anything else there, and the settings button leaves it. It is where a meter is read against a reference, for calibration and for the check of it.
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on two pages that a click of the knob turns between. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. No control changes a setting on either page, and the settings button leaves it.
 _Avoid_: Debug screen, test mode, service menu, self-test
 
 **Row**:

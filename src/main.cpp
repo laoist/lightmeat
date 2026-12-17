@@ -50,6 +50,18 @@ bool writeSensor(const SensorWrite& write) {
   return Wire.endTransmission() == 0;
 }
 
+// Reads a 16-bit word from the sensor, in the same exchange as it is asked
+// for, with no stop between: two bytes, the low one first. Fewer is no answer.
+bool readSensor(uint8_t command, uint16_t& value) {
+  Wire.beginTransmission(kSensorAddress);
+  Wire.write(command);
+  Wire.endTransmission(false);
+  bool answered = Wire.requestFrom(kSensorAddress, static_cast<uint8_t>(2)) == 2;
+  uint8_t low = Wire.read();
+  value = word(Wire.read(), low);
+  return answered;
+}
+
 Knob knob;
 volatile int turned = 0;  // clicks of the knob not yet acted on
 
@@ -110,16 +122,11 @@ class Board final : public Parts {
     for (const SensorWrite& write : writesToSet(sensitivity)) taken &= writeSensor(write);
     return taken;
   }
-  // The sensor is read in the same exchange as it is asked, with no stop
-  // between: two bytes, the low one first. Fewer is no answer.
   bool sensorCounts(uint16_t& counts) override {
-    Wire.beginTransmission(kSensorAddress);
-    Wire.write(kSensorCountsCommand);
-    Wire.endTransmission(false);
-    bool answered = Wire.requestFrom(kSensorAddress, static_cast<uint8_t>(2)) == 2;
-    uint8_t low = Wire.read();
-    counts = word(Wire.read(), low);
-    return answered;
+    return readSensor(kSensorCountsCommand, counts);
+  }
+  bool sensorWhiteCounts(uint16_t& counts) override {
+    return readSensor(kSensorWhiteCountsCommand, counts);
   }
 
   void show(const ScreenText& text) override {

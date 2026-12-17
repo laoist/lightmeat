@@ -42,6 +42,12 @@ class Parts {
   // false if the sensor did not answer, and sensorCounts then gives nothing.
   virtual bool setSensor(Sensitivity sensitivity) = 0;
   virtual bool sensorCounts(uint16_t& counts) = 0;
+  // The counts of the sensor's white channel, as they stand: read as its
+  // counts are, and nothing is set, so the sensor goes on counting as it was.
+  // Asked only for the diagnostics screen, straight after the counts it
+  // shows them beside, and no reading of the light uses them. It answers
+  // false if the sensor did not answer.
+  virtual bool sensorWhiteCounts(uint16_t& counts) = 0;
 
   virtual void show(const ScreenText& text) = 0;
 
@@ -66,8 +72,8 @@ class Run {
   // until a control is used.
   void start(Woke woke, uint32_t nowMs);
   // One look at the controls. The board's loop does this many times a second.
-  // While the diagnostics screen shows, the meter is told how the controls
-  // are at each look and the light is read again and again for that screen.
+  // While the diagnostics screen shows, that screen is told how the controls
+  // are at each look and the light is read again and again for it.
   void step(uint32_t nowMs);
 
  private:
@@ -79,7 +85,7 @@ class Run {
     Over,      // the meter has the light
     NoAnswer,  // the sensor did not answer
   };
-  void beginSensorReading();
+  void beginSensorReading(const SensorReading& reading);
   void setSensor();
   Taking takeFromSensor(uint32_t nowMs, float& lux);
   void spendPresses(const ControlStates& now);
@@ -98,8 +104,7 @@ class Run {
   bool reading_;    // a reading is in progress
   bool hasSensor_;  // and there is a sensor taking it
   uint32_t readingBeganMs_;
-  bool lightBegun_;   // a reading for the diagnostics screen is in progress
-  uint32_t lightMs_;  // when the last of them came in, or found no sensor
+  bool lightBegun_;  // a reading for the diagnostics screen is in progress
   // The light being taken from the sensor: for a reading, or for the
   // diagnostics screen. Only one is ever under way.
   SensorReading sensorReading_;
