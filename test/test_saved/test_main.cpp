@@ -181,11 +181,11 @@ void test_a_calibration_block_that_cannot_be_trusted_gives_none(void) {
   TEST_ASSERT_FALSE(restoreCalibration(twice, sizeof twice).has_value());
   TEST_ASSERT_FALSE(restoreCalibration(&saved, 0).has_value());
 
-  uint8_t blank[sizeof(SavedCalibration)];
-  std::memset(blank, 0xFF, sizeof blank);
-  TEST_ASSERT_FALSE(restoreCalibration(blank, sizeof blank).has_value());
-  std::memset(blank, 0, sizeof blank);
-  TEST_ASSERT_FALSE(restoreCalibration(blank, sizeof blank).has_value());
+  uint8_t neverWritten[sizeof(SavedCalibration)];
+  for (uint8_t& byte : neverWritten) byte = 0xFF;
+  TEST_ASSERT_FALSE(restoreCalibration(neverWritten, sizeof neverWritten).has_value());
+  const uint8_t wiped[sizeof(SavedCalibration)] = {};
+  TEST_ASSERT_FALSE(restoreCalibration(wiped, sizeof wiped).has_value());
 }
 
 // A block can pass its check and still hold a figure the knob could never
