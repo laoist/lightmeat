@@ -353,9 +353,9 @@ void test_the_list_of_custom_films_and_each_ones_numbers_fit(void) {
 //
 // The top line says each thing it can. Its longest is the most lux that is
 // written, six digits, beside an EV: 999999 lux is 2^19.93 lux, and a lux is
-// EV 4.12, so with the most calibration, +5, it is EV 29.1. The least light
+// EV 5.25, so with the most calibration, +5, it is EV 30.2. The least light
 // that is not too dark, 0.06 lux, is 2^-4.06 lux, which with the least
-// calibration, -5, is EV -4.9.
+// calibration, -5, is EV -3.8.
 //
 // Nothing on it is highlighted, so no column is lit from the top of a row to
 // its bottom, as the edges are beside a highlighted row.
@@ -386,7 +386,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   seeLight(meter, 999999.0f);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("999999 lux", text.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV 29.1", text.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV 30.2", text.topRight.c_str());
   bool fits = drawScreen(&display, text);
   show("the diagnostics screen, at its longest");
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
@@ -395,7 +395,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   seeLight(meter, 0.06f);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("0.06 lux", text.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("EV -4.9", text.topRight.c_str());
+  TEST_ASSERT_EQUAL_STRING("EV -3.8", text.topRight.c_str());
   TEST_ASSERT_TRUE_MESSAGE(drawScreen(&display, text), screenWords(text).c_str());
 
   seeLight(meter, 0.05f);

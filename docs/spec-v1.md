@@ -22,7 +22,7 @@ v1 is done when one working unit exists and someone else could build it from thi
 
 ### Reading
 
-- **Reflective metering** only, with a 45° **metering angle**.
+- **Reflective metering** only, with a 30° **metering angle**: about the middle half of what a camera with a normal lens sees. A second **tube**, of 45°, is for pinhole cameras and dim light; see "Case".
 - Pressing the reading button takes one **reading**, which stays on screen until the next press. While the reading is being taken the result shows "...". If the sensor cannot be found it shows "no sensor" for 1.5 seconds.
 - While a reading is being taken the controls do nothing, and turns of the knob made meanwhile are dropped. A press of any control that began before the reading was over does nothing either, however long it lasts: the control has to be let go and pressed again.
 - If the scene is darker than the sensor can read reliably, the meter says "too dark" instead of showing a result.
@@ -152,7 +152,7 @@ Lock                off
 The diagnostics screen is for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a miswired control or a sensor that reads low can be told from a setting. It has four lines of the small text, in the places a list has:
 
 ```
-1160 lux        EV 14.3
+530 lux         EV 14.3
 Read *       Settings -
 Push - A - B -       +3
 Woken by       power-up
@@ -222,6 +222,8 @@ The same for someone using the meter, with each piece of the screen labelled, is
 
 Each unit needs **calibration** once: a single adjustment in stops, stored on the meter. It is set by pointing the meter and a trusted phone metering app at the same evenly lit wall and adjusting until the **EV** figures agree. The calibration row of the settings, while it is open, is the only place the EV of the held reading is shown. The diagnostics screen shows the EV of its own readings, which follows the calibration too.
 
+The sum that turns the light on the sensor into an EV is for the 30° tube: a scene of luminance L fills its cone with π × L × sin²(15°) lux, and 2^EV = L × 100 ÷ 12.5, so 2^EV = lux × 38.01 and one lux is EV 5.25. Calibration takes up whatever the real tube and sensor do differently. It belongs to the meter with its tube, so a meter given another tube is calibrated again; see "Case".
+
 ## Build
 
 | Part | Choice | Why |
@@ -271,7 +273,10 @@ The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a proto
 - **Front face**, which points at the scene: the sensor in the middle, behind the **tube**.
 - **Back face**, which points at the user: the screen on the left, the knob at the upper right and the reading button at the lower right. The settings button goes here too, but the model has no hole for it yet: where it goes, and how it is told from the reading button by touch, belongs to the case's design ([#19](https://github.com/laoist/lightmeat/issues/19)).
 - The power switch needs a slot, which the model does not have yet either. Where it goes belongs to the case's design too ([#19](https://github.com/laoist/lightmeat/issues/19)).
-- The tube is a separate plug pressed into the front, open with no window, black with a ridged inner wall. A different metering angle can be tried by printing another plug.
+- The tube is a separate plug pressed into the front, open with no window, black with a ridged inner wall, so that it reflects as little as it can.
+- **The meter's tube is 30°**: a 6 mm bore, about 11.2 mm long. Its length is measured from its mouth to the sensor's sensitive part, not to the face of the sensor board, and its bore is centred on that part, which Vishay's drawing puts 0.45 mm from the middle of the sensor's package. By its shape it gives the sensor's full response inside 28° and none outside 32°.
+- **A 45° tube is the second**, for pinhole cameras, which see far more than either angle, and for dim light. It has the same 6 mm bore and is about 7.2 mm long. It passes 1.13 stops more light, so it reads about a stop darker: down to about EV 0.1, where the 30° tube stops at about EV 1.2.
+- The meter has no setting for its tube, and its sum is for the 30° one. With the 45° tube fitted it reads about 1.1 stops high until it is calibrated again, so swapping tubes means calibrating again.
 - The screen sits in an open cut-out, its glass about a millimetre below the surface.
 - The USB-C port comes out of the left edge, looking at the screen.
 - The **shoe foot** screws onto the bottom edge with two M2 screws and comes off for use in the hand.
@@ -279,7 +284,7 @@ The case is a flat slab, wider than tall, about 65 × 40 × 20 mm; it is a proto
 - The two halves are joined by four M2 self-tapping screws into printed posts.
 - The first print has no printed labels.
 
-The model is [`case/lightmeat.scad`](../case/lightmeat.scad): four parts, which are the tray (front face and walls), the lid (back face), the tube and the shoe foot. `case/build.sh` exports them for printing. The tube's length follows from its bore and the metering angle: a 6 mm bore at 45° is 7.2 mm long. The model is 76 × 44 × 24 mm, a little thicker than first planned, so that the knob's body clears the battery.
+The model is [`case/lightmeat.scad`](../case/lightmeat.scad): four parts, which are the tray (front face and walls), the lid (back face), the tube and the shoe foot. `case/build.sh` exports them for printing. The tube's length follows from its bore and the metering angle, as half the bore over the tangent of half the angle: a 6 mm bore is 11.2 mm long at 30° and 7.2 mm at 45°. The model still draws the 45° tube, and measures its length to the face of the sensor board. A case that holds the 30° tube, which is 4 mm longer, belongs to the case's design ([#27](https://github.com/laoist/lightmeat/issues/27)). The model is 76 × 44 × 24 mm, a little thicker than first planned, so that the knob's body clears the battery.
 
 How to build one, step by step, with what to buy and what it costs, is in [`build.md`](build.md).
 
@@ -289,12 +294,12 @@ Licence: GPL 3.0 or later for the firmware, the simulator, the tests and the too
 
 None of these has been measured on real parts.
 
-- **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. Behind an ideal 45° tube 0.06 lux is about EV 0 at ISO 100. At f/256 and ISO 100, EV 0 is already an 18-hour metered time, so this covers pinhole use; it limits night-time use with a lens. The TSL2591 is the fallback if that matters, but its low end is unproven.
+- **Low-light floor.** The Vishay datasheet (rev 1.8) gives the VEML7700 a typical dark offset of 3 counts at its most sensitive setting, where one count is 0.0042 lux. The meter calls a reading too dark below 0.06 lux, about 15 counts, because under that the offset is more than a third of a stop of the reading. That limit is on the light at the sensor, so what it means in the scene follows the tube. Behind an ideal 30° tube 0.06 lux is about EV 1.2 at ISO 100: log2(0.06 × 38.01). Behind a 45° one it is about EV 0.1. So the 30° tube costs about a stop of reach in the dark against a 45° one, 1.13 stops by the sum, and the 45° tube is the answer for dim light. At f/256 and ISO 100, EV 1.2 is already an 8-hour metered time, so this covers pinhole use. It limits night-time use with a lens: an f/2 lens at ISO 100 wants 1.8 seconds at EV 1.2 and 4 at EV 0, and the meter with its 30° tube reads the first and not the second. The TSL2591 is the fallback if that matters, but its low end is unproven.
 - **Slow readings in the dark.** The sensor library tries each sensitivity in turn, so a reading in very low light takes about 4 seconds. On the board nothing else happens meanwhile, so a meter switched off in the middle of such a reading goes off when the sensor answers, not at once. For the same reason the diagnostics screen, which reads again and again, sees no control while a reading is being taken: a press shorter than the reading can go unseen, and in the dark the controls are seen for a second in every five. The knob's clicks are counted all the same. How long a reading takes in ordinary light is to be measured on a built meter ([#7](https://github.com/laoist/lightmeat/issues/7)).
 - **Sensor library figure.** The Adafruit library converts counts to lux with an older datasheet figure (0.0036 lux a count, not 0.0042), so its lux reads about 0.2 stop low. Calibration takes this up.
 - **Battery life.** The OLED draws roughly 25 mA and the board about 28 mA awake. About 10 hours of screen-on time from 400 mAh is an estimate.
 - **Sunlight.** Whether the OLED stays readable in direct sun was not verified. A Sharp memory LCD is the fallback, at the cost of size and price.
-- **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test. The tube's 45° is the rule's number and has not been measured. What 20°, 30° and 45° would each mean, what other meters state, and how to measure the real angle on a bench with one lamp are in [`docs/research/metering-angle.md`](research/metering-angle.md).
+- **Metering angle.** None of the open projects reviewed documents how it sets its angle, so the tube is ours to design and test. The tube's 30° is the rule's number and has not been measured: no tube has been printed and no lamp lit. Neither has what a real tube does to it: the light its wall reflects, which skims the wall more at 30° than at 45°; how deep the sensor's sensitive part lies in its package, where a millimetre more of length makes 30° into about 27.6°; and the 1.13 stops between the two tubes, which is a sum. The angle is to be stated as measured, "about 30°, to one stop down", once it has been checked with one lamp. Why 30° ([#37](https://github.com/laoist/lightmeat/issues/37)), what 20°, 30° and 45° would each mean, what other meters state, and how to measure the real angle on a bench with one lamp are in [`docs/research/metering-angle.md`](research/metering-angle.md).
 
 - **No battery warning.** The board has no way to read the battery's voltage, so the meter cannot warn that the battery is low. It would take two resistors on a spare pin and a mark on the screen.
 - **Current while asleep.** Seeed gives 14 µA for the board in deep sleep. The meter keeps the pull-up resistors powered on the four pins that can wake it, which may add to that. The settings button's pin, D7, cannot wake it and is not kept powered. The power switch's pin, D9, has its pull-up on through a sleep, where the switch is at 3V3 and it draws nothing, and off while the meter is switched off.

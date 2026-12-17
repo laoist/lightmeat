@@ -135,14 +135,16 @@ void test_a_click_or_the_settings_button_while_the_switch_on_picture_shows_ends_
 }
 
 // A press of the reading button while the picture shows ends it and takes the
-// reading: the picture never costs a reading. Sunny 16: 1884.5 lux on the
-// sensor is EV 15, and ISO 100 film at f/8, where a new meter is, wants 1/500.
+// reading: the picture never costs a reading. Sunny 16: 862.0 lux on the
+// sensor is EV 15 behind the 30 degree tube, since 2^15 / 38.01 = 862.0
+// (test_exposure works the sum), and ISO 100 film at f/8, where a new meter
+// is, wants 1/500.
 // The reading is over 0.4 s after switching on and the meter left alone from
 // then, so it is awake for 60 seconds more, and nothing happens at 1 s, when
 // the picture would have ended by itself.
 void test_the_reading_button_while_the_switch_on_picture_shows_ends_it_and_takes_the_reading(void) {
   FakeParts parts;
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   parts.sensorBusy = true;
   RunDriver run(parts);
   run.start(Woke::PowerSwitch);
@@ -307,7 +309,7 @@ void test_from_a_custom_films_numbers_each_press_of_the_settings_button_goes_bac
   TEST_ASSERT_EQUAL_STRING("Threshold", parts.shown.rows[1].name.c_str());
   TEST_ASSERT_EQUAL(1, parts.shown.highlightedRow);
 
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   parts.sensorBusy = true;
   pressReadingButton(run);
   TEST_ASSERT_EQUAL_STRING("Custom 2", parts.shown.topLeft.c_str());
@@ -387,7 +389,7 @@ void test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click(v
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
 }
 
-// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
+// Sunny 16: 862.0 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
 // 1/125. Until the sensor has it, the result shows "...".
 void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(void) {
   FakeParts parts;
@@ -396,7 +398,7 @@ void test_the_reading_button_takes_a_reading_which_shows_dots_until_it_is_ready(
   turn(run, 6);
   TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
 
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   parts.sensorBusy = true;
   holdFor(run, kReadingButtonDown, 100);
   holdFor(run, kUntouched, 2600);
@@ -415,7 +417,7 @@ void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_a
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   parts.sensorBusy = true;
   holdFor(run, kReadingButtonDown, 100);
 
@@ -561,7 +563,7 @@ void test_a_reading_that_fails_puts_the_knob_back_on_the_set_value_too(void) {
 
 // Calibrating needs readings, so a reading taken in the settings leaves them
 // as they were: here on calibration, with its row open. Open, it shows the EV
-// of the held reading at the right of the top line. 1884.5 lux is EV 15, and
+// of the held reading at the right of the top line. 862.0 lux is EV 15, and
 // three clicks of the knob on calibration are three tenths of a stop.
 //
 // The knob was on the camera when the settings were opened. The reading put it
@@ -580,7 +582,7 @@ void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void)
   TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
 
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   pressReadingButton(run);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[0].name.c_str());
@@ -763,7 +765,7 @@ void test_it_wakes_as_it_was_on_the_main_screen(void) {
   RunDriver run(parts);
   powerUp(run);
   turn(run, 6);
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   holdFor(run, kReadingButtonDown, 100);
   holdFor(run, kKnobPushed, 100);
   holdFor(run, kUntouched, 100);
@@ -827,7 +829,7 @@ void test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensati
   click(run);  // on to the camera
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopLeft);
 
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   pressReadingButton(run);
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
   TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
@@ -853,7 +855,7 @@ void test_with_a_camera_locked_a_reading_and_a_wake_leave_the_knob_on_compensati
 // wake, and the button is kept pressed for 2 seconds more.
 void test_the_reading_button_wakes_it_and_takes_a_reading_in_the_same_press(void) {
   FakeParts parts;
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   parts.sensorBusy = true;
   parts.now = kReadingButtonDown;
   RunDriver run(parts);
@@ -1146,9 +1148,10 @@ void test_on_the_diagnostics_screen_each_control_shows_as_it_is(void) {
 // nothing, and a turn changes nothing. And nothing is written to the board's
 // memory, since nothing has changed.
 //
-// Sunny 16 again: 1884.5 lux is EV 15, and ISO 100 at f/16 wants 1/125. The
-// light is then a quarter of that, 471.1 lux, which is EV 13 and would want
-// 1/30. Two clicks put the knob on the camera, where the top left is
+// Sunny 16 again: 862.0 lux is EV 15, and ISO 100 at f/16 wants 1/125. The
+// light is then a quarter of that, which is EV 13 and would want 1/30: 215
+// lux, the nearest whole lux under the 215.5 that would be written either way
+// (215 x 38.01 = 8172, and 2^13 = 8192). Two clicks put the knob on the camera, where the top left is
 // highlighted; a reading would put it back on the set value. Each press of the
 // settings button on the way out goes back one level: to the list, still on
 // the diagnostics' row, and to the main screen.
@@ -1157,7 +1160,7 @@ void test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_sho
   RunDriver run(parts);
   powerUp(run);
   turn(run, 6);
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   pressReadingButton(run);
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
   click(run);
@@ -1167,10 +1170,10 @@ void test_on_the_diagnostics_screen_the_reading_button_and_the_knob_are_only_sho
   int writes = parts.writes;
 
   openDiagnostics(run);
-  parts.lux = 471.1f;
+  parts.lux = 215.0f;
   pressReadingButton(run);
   holdFor(run, kUntouched, 1100);  // long enough for the screen's own reading
-  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("Read -", parts.shown.rows[0].name.c_str());
 
@@ -1253,7 +1256,7 @@ void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.lux = 471.1f;
+  parts.lux = 215.0f;
   openDiagnostics(run);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 
@@ -1282,7 +1285,7 @@ void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened
 // in. The last light stays on the screen until the next arrives, and nothing
 // says that a reading is under way.
 //
-// 471.1 lux is EV 13, a quarter of the 1884.5 lux that is EV 15, and 58.9 lux
+// 215 lux is EV 13, a quarter of the 862.0 lux that is EV 15, and 26.9 lux
 // is EV 10. A reading in the dark takes about 4 seconds: the light before it
 // stays until it is in, the controls are shown all the while, and the next
 // begins a second after it came in. 0.03 lux is too dark.
@@ -1290,7 +1293,7 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.lux = 471.1f;
+  parts.lux = 215.0f;
   parts.sensorBusy = true;
   openDiagnostics(run);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
@@ -1298,17 +1301,17 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   parts.sensorBusy = false;
   run.look();
-  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 13.0", parts.shown.topRight.c_str());
 
-  parts.lux = 58.9f;
+  parts.lux = 26.9f;
   holdFor(run, kUntouched, 990);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   run.look();  // a second after it came in
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
-  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   run.look();
-  TEST_ASSERT_EQUAL_STRING("58.9 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("26.9 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
 
   parts.lux = 0.03f;
@@ -1317,7 +1320,7 @@ void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
   holdFor(run, kReadingButtonDown, 3990);
   TEST_ASSERT_EQUAL(3, parts.readingsBegun);
-  TEST_ASSERT_EQUAL_STRING("58.9 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("26.9 lux", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 10.0", parts.shown.topRight.c_str());
   TEST_ASSERT_EQUAL_STRING("Read *", parts.shown.rows[0].name.c_str());
   parts.sensorBusy = false;
@@ -1352,24 +1355,24 @@ void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_s
   TEST_ASSERT_EQUAL(shows, parts.shows);  // nothing changed, so nothing was shown again
 
   parts.sensor = true;
-  parts.lux = 471.1f;
+  parts.lux = 215.0f;
   holdFor(run, kUntouched, 1010);
-  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
 }
 
 // Leaving the diagnostics screen stops its readings: none is begun for the 5
 // seconds after, and one that was being taken for it is given up. The held
 // reading is as it was, which here is none: the main screen still shows "--".
 // The reading button then takes a reading of the meter's own, as ever: at f/8
-// and ISO 100, 471.1 lux, which is EV 13, wants 1/125. Opened again, the
+// and ISO 100, 215 lux, which is EV 13, wants 1/125. Opened again, the
 // screen starts afresh, with a first reading of its own.
 void test_leaving_the_diagnostics_screen_stops_its_readings_and_leaves_the_held_reading(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
-  parts.lux = 471.1f;
+  parts.lux = 215.0f;
   openDiagnostics(run);
-  TEST_ASSERT_EQUAL_STRING("471 lux", parts.shown.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("215 lux", parts.shown.topLeft.c_str());
   parts.sensorBusy = true;
   holdFor(run, kUntouched, 1000);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);

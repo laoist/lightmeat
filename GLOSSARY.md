@@ -153,7 +153,7 @@ A commit on `main` that has a number, its version, such as 0.3.0. It is the comm
 _Avoid_: Build, version
 
 **Calibration**:
-The one-time adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface.
+The adjustment, in stops, that makes a particular meter agree with a trusted reference when both read the same evenly lit surface. It is made once for a meter and its tube, and again if the tube is changed for another.
 _Avoid_: Offset, trim, tuning
 
 **Box speed**:

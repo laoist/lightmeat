@@ -262,17 +262,29 @@ void test_a_pinhole_aperture_gets_shutter_speeds_like_any_other(void) {
   TEST_ASSERT_EQUAL(0, exposure.leftoverThirds);
 }
 
-// EV 15 at ISO 100 is a scene of 4096 cd/m2 (2^15 x 12.5 / 100). Through a 45
-// degree cone that puts pi x 4096 x sin^2(22.5 deg) = 1884.5 lux on the sensor.
-// EV 0 is 0.125 cd/m2, which is 0.0575 lux.
+// The metering angle is 30 degrees. A scene of luminance L fills that cone with
+// pi x L x sin^2(15 deg) lux, and sin^2(15 deg) = 0.06699, so lux = 0.21045 x L.
+// 2^EV = L x 100 / 12.5 = 8 x L, so 2^EV = lux x 8 / 0.21045 = lux x 38.01.
+// One lux is then EV log2(38.01) = 5.25.
+void test_one_lux_through_the_metering_angle_reads_ev_5_25(void) {
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 5.25f, evFromLux(1.0f, 0.0f));
+}
+
+// EV 15 at ISO 100 is a scene of 4096 cd/m2 (2^15 x 12.5 / 100), which puts
+// 0.21045 x 4096 = 862.0 lux on the sensor (2^15 / 38.01).
 void test_a_sunny_scene_through_the_metering_angle_reads_ev_15(void) {
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, evFromLux(1884.5f, 0.0f));
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, evFromLux(0.0575f, 0.0f));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, evFromLux(862.0f, 0.0f));
+}
+
+// The least light the meter reads is 0.06 lux on the sensor (below). Through the
+// metering angle that is a scene of EV log2(0.06 x 38.01) = log2(2.281) = 1.19.
+void test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_2(void) {
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 1.19f, evFromLux(0.06f, 0.0f));
 }
 
 void test_calibration_shifts_the_ev_by_its_stops(void) {
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.5f, evFromLux(1884.5f, 0.5f));
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(1884.5f, -1.0f));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.5f, evFromLux(862.0f, 0.5f));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(862.0f, -1.0f));
 }
 
 // Vishay's datasheet (rev 1.8) gives the sensor a dark offset of 3 counts at its
@@ -282,7 +294,7 @@ void test_light_under_the_sensors_floor_is_too_dark(void) {
   TEST_ASSERT_TRUE(tooDark(0.0f));
   TEST_ASSERT_TRUE(tooDark(0.05f));
   TEST_ASSERT_FALSE(tooDark(0.07f));
-  TEST_ASSERT_FALSE(tooDark(1884.5f));
+  TEST_ASSERT_FALSE(tooDark(862.0f));
 }
 
 int main(void) {
@@ -308,7 +320,9 @@ int main(void) {
   RUN_TEST(test_an_aperture_off_the_scale_stops_at_its_end_and_says_by_how_much);
   RUN_TEST(test_a_set_time_on_the_dial_is_reported_as_its_dial_marking);
   RUN_TEST(test_a_pinhole_aperture_gets_shutter_speeds_like_any_other);
+  RUN_TEST(test_one_lux_through_the_metering_angle_reads_ev_5_25);
   RUN_TEST(test_a_sunny_scene_through_the_metering_angle_reads_ev_15);
+  RUN_TEST(test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_2);
   RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
   RUN_TEST(test_light_under_the_sensors_floor_is_too_dark);
   return UNITY_END();

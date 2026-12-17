@@ -162,8 +162,9 @@ void test_a_meter_run_on_fake_parts_is_driven_by_name_too(void) {
 
 // A press lasts long enough to count: a click moves the knob on to the
 // compensation, which then shows even at zero. A press of the reading button
-// takes a reading and leaves time for it to show: sunny 16 is 1884.5 lux on
-// the sensor, EV 15, where ISO 100 film at a new meter's f/8 wants 1/500.
+// takes a reading and leaves time for it to show: sunny 16 is 862.0 lux on
+// the sensor, EV 15 (2^15 / 38.01, the sum test_exposure works), where ISO 100
+// film at a new meter's f/8 wants 1/500.
 // With no sensor the reading is over after the 1.5 seconds of "no sensor", and
 // there is no result: it begins during the 0.1 s the button is pressed for, so
 // it still says so 1.3 s after that and no longer does 0.3 s later.
@@ -177,7 +178,7 @@ void test_a_press_lasts_long_enough_to_count_and_a_reading_ends_by_the_drivers_c
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleRight);
   TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
 
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   pressReadingButton(run);
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
   TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());

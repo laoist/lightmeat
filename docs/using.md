@@ -4,7 +4,7 @@ What the meter's screen means and what each control does, for someone picking th
 
 ## The controls
 
-- **Reading button.** A press takes a reading. On a sleeping meter the same press wakes it first.
+- **Reading button.** A press takes a reading of the scene the front face points at. The metering angle is 30°, about the middle half of what a camera with a normal lens sees, so point the meter where the camera points. On a sleeping meter the same press wakes it first.
 - **Knob.** Turning it changes the highlighted value, or in a list moves the highlight from row to row. A click moves on: to the next value on the main screen and in a custom film's numbers, and into or out of a row in the settings.
 - **Settings button.** Opens the settings. In them, each press goes back one level. It cannot wake the meter.
 - **Power switch.** Switches the meter off and on.
@@ -50,7 +50,7 @@ A time over a second is exact, to be timed by hand, and has no leftover.
 | "--" | No reading has been taken yet | Press the reading button |
 | "..." | A reading is being taken. In the dark it takes about 4 seconds | Wait. The controls do nothing meanwhile |
 | "no sensor" | The sensor was not found. It shows for a second and a half | Check the sensor's wiring against the [build guide](build.md#wiring) |
-| "too dark" | The scene is darker than the sensor can read reliably | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference |
+| "too dark" | The scene is darker than the sensor can read reliably: under about EV 1.2 at ISO 100 | Nothing on the meter helps. Read a lighter part of the scene and allow for the difference. A meter built with the [45° tube](build.md#the-tube) reads about a stop darker |
 | "too long" | The corrected time is over 24 hours | Set a wider aperture, a higher rated ISO or less compensation |
 
 ## A locked camera
@@ -148,7 +148,7 @@ While the Calibrate row is open, the EV of the held reading shows at the top rig
 
 ### The diagnostics screen
 
-![The diagnostics screen, in daylight, with the reading button pressed. The light on the sensor, "1160 lux": In lux, read again about once a second. The two buttons, "Read * Settings -": A star is a closed control and a dash an open one. The reading button is pressed. The knob, "Push - A - B - +3": Its push and its two turning contacts, A and B, all open. What woke the meter, "Woken by switch": Here the power switch: it was switched on. The EV it makes, "EV 14.3": With the calibration, and before any film or camera. Clicks turned, "+3": Three on, since the screen opened. Back takes away.](screens/diagnostics.svg)
+![The diagnostics screen, in daylight, with the reading button pressed. The light on the sensor, "530 lux": In lux, read again about once a second. The two buttons, "Read * Settings -": A star is a closed control and a dash an open one. The reading button is pressed. The knob, "Push - A - B - +3": Its push and its two turning contacts, A and B, all open. What woke the meter, "Woken by switch": Here the power switch: it was switched on. The EV it makes, "EV 14.3": With the calibration, and before any film or camera. Clicks turned, "+3": Three on, since the screen opened. Back takes away.](screens/diagnostics.svg)
 
 The last row, Diagnostics, opens a screen for building and checking a meter, not for taking photographs. It says what the parts are reporting, so that a control wired wrongly or a sensor that reads oddly can be told from a setting.
 

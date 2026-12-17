@@ -61,7 +61,7 @@ Meter usedMeter() {
   turn(meter, -7);  // calibration -0.7
   pressSettingsButton(meter);  // back to the list
   pressSettingsButton(meter);  // and to the main screen
-  takeReading(meter, 58.9f);
+  takeReading(meter, 26.9f);
   return meter;
 }
 

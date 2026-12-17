@@ -435,12 +435,12 @@ void test_switched_off_in_the_middle_of_a_reading_it_stops_there_and_keeps_the_r
   chip.powerUp();
   holdFor(chip, kUntouched, 100);
   turn(chip, 6);
-  parts.lux = 1884.5f;
+  parts.lux = 862.0f;
   pressReadingButton(chip);
   TEST_ASSERT_EQUAL_STRING("1/125", parts.shown.large.c_str());
 
   pressSettingsButton(chip);
-  parts.lux = 942.25f;
+  parts.lux = 431.0f;
   parts.sensorBusy = true;
   pressReadingButton(chip);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
@@ -512,7 +512,8 @@ void test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings(voi
 // 31 clicks on from a new meter's f/8. Thirteen clicks in the Aperture row of
 // the settings make f/300, and a click on the lock's row locks the camera.
 //
-// The light is three stops under sunny 16's EV 15: 1884.5 / 8 = 235.56 lux.
+// The light is three stops under sunny 16's EV 15, which is 862.0 lux behind
+// the 30 degree tube (test_exposure works the sum): 862.0 / 8 = 107.75 lux.
 // There f/16 at ISO 100 wants 8 / 128 = 1/16 s, and the time goes as the
 // square of the f-number: (300 / 16)^2 / 16 = 351.56 / 16 = 22.0 s. That is
 // under the 41.6 s where Acros II's reciprocity correction starts, so "22s".
@@ -542,7 +543,7 @@ void test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_sw
   TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[parts.shown.highlightedRow].value.c_str());
   pressSettingsButton(chip);
 
-  parts.lux = 235.56f;
+  parts.lux = 107.75f;
   pressReadingButton(chip);
   TEST_ASSERT_EQUAL_STRING("f/300", parts.shown.middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("22s", parts.shown.large.c_str());

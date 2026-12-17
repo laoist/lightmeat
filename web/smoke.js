@@ -99,8 +99,9 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   // and shows each control as it is. The scene is EV 15. The reading button
   // shows as closed while it is pressed, and takes no reading; a turn is
   // counted, and changes nothing. With the scene's slider moved to EV 13 the
-  // screen follows within its second or so: EV 15 is 1884.5 lux at the sensor,
-  // so EV 13, a quarter of the light, is 471 lux. The settings button leaves,
+  // screen follows within its second or so. Behind the 30 degree tube one lux
+  // is EV 5.25, and the page's scene is turned into lux by that number, so
+  // EV 13 is 2^(13 - 5.25) = 2^7.75 = 215.3 lux. The settings button leaves,
   // back to the list.
   shows('Diagnostics (highlighted)', 'the last row leads to the diagnostics screen');
   run(150, 0, 1);
@@ -116,7 +117,7 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   shows('Push - A - B - +2', 'a turn of the knob is counted');
   setScene(13);
   run(3000);
-  shows('471 lux, EV 13.0', 'the light follows the scene');
+  shows('215 lux, EV 13.0', 'the light follows the scene');
   setScene(15);
   run(150, 0, 0, 0, 1);
   run(200);
@@ -135,13 +136,16 @@ require(path.resolve(process.argv[2]))().then((sim) => {
   run(300);
   shows(before, 'the knob wakes the meter, which shows its screen at once and changes nothing');
 
+  // A dark scene, which takes the sensor about 4 seconds: EV 1.5, since under
+  // about EV 1.2 the meter says "too dark" and gives no result.
   run(61000);
-  setScene(1);
+  setScene(1.5);
   run(150, 1);
   run(1000);
   shows('...', 'the reading button wakes the meter and starts a reading');
   run(4000);
-  assert.ok(!screen().includes('...') && !screen().includes('--'), `a result after the reading: got "${screen()}"`);
+  assert.ok(!screen().includes('...') && !screen().includes('--') && !screen().includes('too dark'),
+            `a result after the reading: got "${screen()}"`);
 
   // The power switch. Switched off, the screen is blank and the meter is said
   // to be off, not asleep. No control does anything then. Switched on, it

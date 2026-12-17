@@ -147,14 +147,15 @@ void test_each_camera_keeps_its_own_values_and_the_cameras_go_round(void) {
   TEST_ASSERT_EQUAL(3, meter.selectedCamera);
 }
 
-// Sunny 16: 1884.5 lux on the sensor is EV 15, and ISO 100 film at f/16 wants
-// 1/125. Opening up a stop to f/11 wants 1/250, with no new reading.
+// Sunny 16: 862.0 lux on the sensor is EV 15 behind the 30 degree tube, since
+// 2^15 / 38.01 = 862.0 (test_exposure works the sum), and ISO 100 film at f/16
+// wants 1/125. Opening up a stop to f/11 wants 1/250, with no new reading.
 void test_a_reading_gives_a_result_that_follows_later_changes(void) {
   Meter meter = newMeter();
   TEST_ASSERT_FALSE(meter.hasReading);
 
   turn(meter, 6);  // f/16
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_TRUE(meter.hasReading);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
   TEST_ASSERT_FALSE(readingTooDark(meter));
@@ -230,7 +231,7 @@ void test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_val
 }
 
 // Swapping which value is set starts from the result, so the exposure stays
-// where it was. Sunny 16: f/16 at ISO 100 in EV 15 (1884.5 lux) is 1/125, so
+// where it was. Sunny 16: f/16 at ISO 100 in EV 15 (862.0 lux) is 1/125, so
 // 1/125 becomes the set time. The camera's own last time, 1/30, is passed over.
 //
 // The other way round, on a new meter: its time is 1/125 and its aperture f/8.
@@ -241,7 +242,7 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
   turn(meter, 2);  // 1/125 to 1/60 and 1/30
   setTheAperture(meter);
   turn(meter, 6);  // f/16
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
 
   setTheTime(meter);
@@ -250,7 +251,7 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
 
   meter = newMeter();
   setTheTime(meter);
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
 
   setTheAperture(meter);
@@ -260,12 +261,12 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
 
 // The times that can be set end at 60 s. f/256 is 8 stops smaller than f/16,
 // which wants 1/125 (really 1/128) in EV 15, so f/256 wants 2 s there. EV 9 is
-// 6 stops darker, 1884.5 / 64 = 29.45 lux, and wants 2 x 64 = 128 s, which
+// 6 stops darker, 862.0 / 64 = 13.47 lux, and wants 2 x 64 = 128 s, which
 // Acros II's reciprocity correction only lengthens.
 void test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest(void) {
   Meter meter = newMeter();
   turn(meter, 30);  // f/256
-  takeReading(meter, 29.45f);
+  takeReading(meter, 13.47f);
 
   setTheTime(meter);
   TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
@@ -276,7 +277,7 @@ void test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longes
 // too dark, and when the time is too long.
 //
 // Too long is the case in the test further down: HP5+ at ISO 400 and f/256 in
-// EV 10 (58.9 lux) with ten stops of compensation is nearly four days.
+// EV 10 (26.9 lux) with ten stops of compensation is nearly four days.
 void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_value(void) {
   Meter meter = newMeter();
   setTheTime(meter);
@@ -298,7 +299,7 @@ void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_valu
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 30);  // compensation +10
-  takeReading(meter, 58.9f);
+  takeReading(meter, 26.9f);
   TEST_ASSERT_EQUAL_STRING("too long", screenText(meter).large.c_str());
   setTheTime(meter);
   TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
@@ -582,7 +583,7 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
     return static_cast<int>((seed >> 16) % static_cast<uint32_t>(count));
   };
   Meter meter = newMeter();
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   int filmsLoaded = 0;
   for (int step = 0; step < 200000; step++) {
     Meter before = meter;
@@ -619,14 +620,14 @@ void test_no_turn_in_the_settings_loads_a_film_or_changes_a_rated_iso(void) {
   TEST_ASSERT_GREATER_THAN(0, boxSpeedsChanged);
 }
 
-// FP4+ at ISO 125 and f/256 meters 16 s in 188.45 lux (EV 11.68). Ilford's
+// FP4+ at ISO 125 and f/256 meters 16 s in 86.2 lux (EV 11.68). Ilford's
 // exponent for FP4+ is 1.26, so 16 s becomes 16^1.26 = 32.9 s.
 void test_a_result_uses_the_loaded_films_reciprocity_correction(void) {
   Meter meter = newMeter();
   load(meter, "FP4+");
   turn(meter, 30);  // f/256
 
-  takeReading(meter, 188.45f);
+  takeReading(meter, 86.2f);
 
   TEST_ASSERT_FLOAT_WITHIN(0.2f, 16.0f, currentExposure(meter).meteredSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.4f, 32.9f, currentExposure(meter).correctedSeconds);
@@ -885,11 +886,11 @@ void test_the_sleep_row_flips_on_a_click(void) {
 // Calibration moves in tenths of a stop, from -5 to +5. While its row is open
 // the EV of the held reading shows at the right of the top line, and moves
 // with the value, so it can be turned until the EV matches a reference. That
-// is the one place the EV is shown. The row keeps its name. 1884.5 lux is EV
+// is the one place the EV is shown. The row keeps its name. 862.0 lux is EV
 // 15, so with the calibration at -5 it is EV 10.
 void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void) {
   Meter meter = newMeter();
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
 
   pressSettingsButton(meter);
   turnTo(meter, "Calibrate");
@@ -1029,8 +1030,10 @@ void test_the_diagnostics_screen_counts_the_knobs_clicks_from_when_it_was_opened
 // sensor "no sensor" does. A light too dark to read reliably has its lux, and
 // "too dark" where the EV would be.
 //
-// 1884.5 lux is EV 15, so a quarter of it, 471.1 lux, is EV 13, and with
-// three tenths of a stop of calibration EV 13.3. The meter calls anything
+// 862.0 lux is EV 15, so a quarter of it is EV 13. That is 215.5 lux, on the
+// edge between two ways of writing it, so the light here is 215 lux, which is
+// EV 13.0 as well: 215 x 38.01 = 8172, and 2^13 = 8192. With three tenths of
+// a stop of calibration it is EV 13.3. The meter calls anything
 // under 0.06 lux too dark.
 //
 // These readings are the screen's own. The held reading stays as it was: here
@@ -1041,11 +1044,11 @@ void test_the_diagnostics_screen_shows_the_light_in_lux_and_the_ev_it_makes(void
   TEST_ASSERT_EQUAL_STRING("...", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
 
-  seeLight(meter, 471.1f);
-  TEST_ASSERT_EQUAL_STRING("471 lux", screenText(meter).topLeft.c_str());
+  seeLight(meter, 215.0f);
+  TEST_ASSERT_EQUAL_STRING("215 lux", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 13.0", screenText(meter).topRight.c_str());
   TEST_ASSERT_EQUAL_STRING(
-      "471 lux, EV 13.0, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
+      "215 lux, EV 13.0, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
       screenWords(screenText(meter)).c_str());
 
   meter.calibrationStops = 0.3f;
@@ -1140,7 +1143,7 @@ void test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation(void) {
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopLeft);
 
   restKnob(meter);
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::MiddleRight);
   TEST_ASSERT_EQUAL_STRING("0.0", screenText(meter).middleRight.c_str());
   turn(meter, 1);
@@ -1240,7 +1243,7 @@ void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
 }
 
 // The case the fastest speed is for (issue #26). EV 18 is three stops over
-// sunny 16's EV 15, so 8 x 1884.5 = 15076 lux. ISO 100 film at f/5.6 wants
+// sunny 16's EV 15, so 8 x 862.0 = 6896 lux. ISO 100 film at f/5.6 wants
 // 1/8000 there: f/16 wants 1/125, f/5.6 is three stops wider, and the light
 // is three stops more, which is six stops faster than 1/125. A camera whose
 // fastest speed is 1/500 is four stops short of that, so it shows "1/500"
@@ -1256,7 +1259,7 @@ void test_the_fastest_row_opens_to_be_turned_through_the_shutter_speeds(void) {
 void test_a_result_stops_at_the_cameras_fastest_speed_and_the_leftover_says_the_rest(void) {
   Meter meter = newMeter();
   turn(meter, -3);  // f/8 to f/5.6
-  takeReading(meter, 15076.0f);
+  takeReading(meter, 6896.0f);
   TEST_ASSERT_EQUAL_STRING("1/8000", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
 
@@ -1332,7 +1335,7 @@ void test_setting_the_time_from_a_result_stopped_at_the_fastest_speed_gives_that
   Meter meter = newMeter();
   turn(meter, -3);  // f/5.6
   turnTheFastestSpeed(meter, 4);
-  takeReading(meter, 15076.0f);
+  takeReading(meter, 6896.0f);
   TEST_ASSERT_EQUAL_STRING("1/500", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("-4.0", screenText(meter).leftover.c_str());
 
@@ -1459,7 +1462,7 @@ void test_the_aperture_row_stops_at_f32_and_at_f1024_and_writes_each_whole_numbe
 // At f/300 the result is the time for f/300, and not for f/287, the scale's
 // nearest marking. Custom 1 is a new custom film: ISO 100 with no reciprocity
 // correction. The light is five stops under sunny 16's EV 15, which is EV 10:
-// 1884.5 / 32 = 58.89 lux. There f/16 wants 32 / 128 = 1/4 s, since 1/125 is
+// 862.0 / 32 = 26.94 lux. There f/16 wants 32 / 128 = 1/4 s, since 1/125 is
 // really 1/128 s, and the time goes as the square of the f-number:
 //   f/287: (287 / 16)^2 / 4 = 321.75 / 4 = 80.4 s, "1m 20s"
 //   f/300: (300 / 16)^2 / 4 = 351.56 / 4 = 87.9 s, "1m 28s"
@@ -1469,7 +1472,7 @@ void test_at_f300_the_result_is_the_time_for_f300_and_not_for_the_nearest_markin
   Meter meter = newMeter();
   load(meter, "Custom 1");
   turn(meter, 31);
-  takeReading(meter, 58.89f);
+  takeReading(meter, 26.94f);
   TEST_ASSERT_EQUAL_STRING("f/287", screenText(meter).middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("1m 20s", screenText(meter).large.c_str());
 
@@ -1628,20 +1631,20 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   for (const Row& row : screen.rows) assertRow("", "", row);  // and no list
 
   turn(meter, 6);  // f/16: sunny 16 at ISO 100 is 1/125
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).reciprocityMark.c_str());
 
-  // A third of a stop darker (EV 14.67 is 1495.7 lux) leaves 1/125 a third short.
-  takeReading(meter, 1495.7f);
+  // A third of a stop darker (EV 14.67 is 684.2 lux) leaves 1/125 a third short.
+  takeReading(meter, 684.2f);
   TEST_ASSERT_EQUAL_STRING("+0.3", screenText(meter).leftover.c_str());
 
-  // At ISO 400 and f/256 in EV 10 (58.9 lux), HP5+ lengthens 16 s to 38 s:
+  // At ISO 400 and f/256 in EV 10 (26.9 lux), HP5+ lengthens 16 s to 38 s:
   // Ilford's exponent for it is 1.31, and 16^1.31 is 37.8.
   load(meter, "HP5+");
   turn(meter, 24);
-  takeReading(meter, 58.9f);
+  takeReading(meter, 26.9f);
   TEST_ASSERT_EQUAL_STRING("38s", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R", screenText(meter).reciprocityMark.c_str());
 
@@ -1649,7 +1652,7 @@ void test_the_main_screen_shows_the_camera_its_settings_and_the_result(void) {
   TEST_ASSERT_EQUAL_STRING("too dark", screenText(meter).large.c_str());
 }
 
-// HP5+ at ISO 400 and f/256 in EV 10 (58.9 lux) meters 16 s, as above. Ten
+// HP5+ at ISO 400 and f/256 in EV 10 (26.9 lux) meters 16 s, as above. Ten
 // stops of compensation make that 16 x 1024 = 16384 s, about four and a half
 // hours, and HP5+ lengthens it to 16384^1.31 = 330000 s, nearly four days.
 // The leftover and the reciprocity mark belong to a result, and there is none.
@@ -1659,7 +1662,7 @@ void test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 30);  // compensation +10
-  takeReading(meter, 58.9f);
+  takeReading(meter, 26.9f);
 
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("too long", screen.large.c_str());
@@ -1683,7 +1686,7 @@ void test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds(void) {
 }
 
 // With the time set, the result is the aperture. Sunny 16 again: 1/125 at ISO
-// 100 in EV 15 wants f/16. Three stops darker, EV 12, is 1884.5 / 8 = 235.6
+// 100 in EV 15 wants f/16. Three stops darker, EV 12, is 862.0 / 8 = 107.75
 // lux and wants f/5.6.
 //
 // 60 s is past where Acros II starts to be corrected (41.6 s, exponent 1.163),
@@ -1695,13 +1698,13 @@ void test_a_camera_with_its_time_set_is_given_the_aperture(void) {
   Meter meter = newMeter();
   setTheTime(meter);
 
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("f/16", screenText(meter).large.c_str());
-  takeReading(meter, 235.6f);
+  takeReading(meter, 107.75f);
   TEST_ASSERT_EQUAL_STRING("f/5.6", screenText(meter).large.c_str());
 
   turn(meter, 13);  // 60 s
-  takeReading(meter, 1884.5f);
+  takeReading(meter, 862.0f);
   TEST_ASSERT_EQUAL_STRING("f/1024", screenText(meter).large.c_str());
 }
 
@@ -1743,7 +1746,7 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
   Meter meter = newMeter();
   load(meter, "HP5+");
   turn(meter, 24);  // f/128
-  takeReading(meter, 58.9f);  // 4 s, which HP5+ lengthens: a result with a reciprocity mark
+  takeReading(meter, 26.9f);  // 4 s, which HP5+ lengthens: a result with a reciprocity mark
 
   ScreenText waiting = waitingText(meter, true);
   TEST_ASSERT_EQUAL_STRING("...", waiting.large.c_str());
@@ -1780,7 +1783,7 @@ void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(v
 //
 // The main screen is the spec's own picture of it. f/256 is 16 stops past f/1.
 // ISO 400 gives back 2 of them and the compensation takes 3 more, so the time
-// is 2^(17 - EV) s. EV 15 is 1884.5 lux, so 179.5 lux is EV 11.61 and meters
+// is 2^(17 - EV) s. EV 15 is 862.0 lux, so 82.1 lux is EV 11.61 and meters
 // 2^5.39 = 42 s, which HP5+ lengthens to 42^1.31 = 133.8 s.
 void test_the_screen_is_given_as_one_line_of_words(void) {
   Meter meter = newMeter();
@@ -1788,7 +1791,7 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   turn(meter, 30);  // f/256
   click(meter);
   turn(meter, 9);  // compensation +3
-  takeReading(meter, 179.5f);
+  takeReading(meter, 82.1f);
   TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, 2m 14s, R, ",
                            screenWords(screenText(meter)).c_str());
 
@@ -1799,14 +1802,14 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
 
   // A leftover is said after its result, and the reciprocity mark last. With
   // 15 s set, HP5+ is worked backwards to a metered 15^(1/1.31) = 7.9 s, which
-  // is 3 stops over a second. ISO 400 is 2 more, and EV 16 is twice 1884.5
+  // is 3 stops over a second. ISO 400 is 2 more, and EV 16 is twice 862.0
   // lux, so the aperture wanted is 21 stops past f/1. The scale ends at
   // f/1024, which is 20, and gives a stop too much exposure.
   meter = newMeter();
   load(meter, "HP5+");
   setTheTime(meter);
   turn(meter, 11);  // 1/125 to 1 s, then 2, 4, 8 and 15 s
-  takeReading(meter, 3769.0f);
+  takeReading(meter, 1724.0f);
   TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s, f/1024, -1.0, R, ",
                            screenWords(screenText(meter)).c_str());
 }
@@ -1816,7 +1819,7 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
 // to be highlighted, or open when a click has opened it for turning.
 void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) {
   Meter meter = newMeter();
-  takeReading(meter, 1884.5f);  // EV 15
+  takeReading(meter, 862.0f);  // EV 15
   pressSettingsButton(meter);
   TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II (highlighted), Set aperture, Lock off, ",
                            screenWords(screenText(meter)).c_str());
@@ -1897,11 +1900,11 @@ void test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep(void) {
 void test_two_screens_are_compared_as_wholes(void) {
   Meter meter = newMeter();
   turn(meter, 6);  // f/16
-  takeReading(meter, 1884.5f);  // 1/125, with nothing left over
+  takeReading(meter, 862.0f);  // 1/125, with nothing left over
   ScreenText exact = screenText(meter);
   TEST_ASSERT_TRUE(exact == screenText(meter));
 
-  takeReading(meter, 1495.7f);  // 1/125 still, a third short: only the leftover differs
+  takeReading(meter, 684.2f);  // 1/125 still, a third short: only the leftover differs
   TEST_ASSERT_FALSE(exact == screenText(meter));
 
   clicks(meter, 2);  // the knob on the camera, then on the rated ISO: only the highlight differs

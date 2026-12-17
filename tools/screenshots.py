@@ -75,7 +75,7 @@ def main():
         page.wait_for_timeout(1000)
         shot("2-bright-sun")
 
-        scene(1)
+        scene(1.5)  # dim, and over the EV 1.2 or so under which the meter says "too dark"
         page.click("#read")
         page.wait_for_timeout(4000)
         shot("3-dim-long-time")
@@ -168,14 +168,15 @@ def main():
         if "--docs" in sys.argv:
             # A new meter stopped down to f/16, after one reading in poor light:
             # a time of minutes, which the film's reciprocity correction has
-            # lengthened. Much darker and the meter says "too dark".
+            # lengthened. Much darker and the meter says "too dark": that is
+            # under about EV 1.2.
             page = browser.new_page(viewport={"width": 760, "height": 900}, device_scale_factor=2)
             page.goto("http://127.0.0.1:%d/" % server.server_port)
             page.wait_for_function("document.getElementById('spoken').textContent !== ''")
             # The first turn ends the switch-on picture, and counts like the rest.
             for _ in range(6):
                 page.click("#right")
-            scene(0.5)
+            scene(1.5)
             page.click("#read")
             page.wait_for_timeout(4500)
             # The meter with some of the page around it: its own ground, so that

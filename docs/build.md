@@ -122,6 +122,16 @@ More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen)
 
 ![The case pulled apart: the back face with its screen window, knob hole and button hole; the tray with its walls; the shoe foot below](case.png)
 
+### The tube
+
+The tube sets the metering angle, and the meter's is 30°.
+
+- **The 30° tube** has a 6 mm bore and is about 11.2 mm long. The length is measured from the tube's mouth to the sensor's sensitive part, not to the face of the sensor board, and the bore is centred on that part, which is 0.45 mm from the middle of the sensor's package.
+- **A 45° tube is the second.** It has the same 6 mm bore and is about 7.2 mm long. It is for pinhole cameras, which see far more than either angle, and for dim light: it passes about a stop more light, so with it the meter reads down to about EV 0.1, where the 30° tube stops at about EV 1.2.
+- **Calibrate again after swapping tubes.** The meter has no setting for its tube, and its sum is for the 30° one. With the 45° tube fitted it reads about 1.1 stops high until that is done.
+
+The model does not draw the 30° tube yet. `tube.stl` is still the first model's 45° tube, and a case that holds the longer tube is for [issue 27](https://github.com/laoist/lightmeat/issues/27).
+
 ## Putting it together
 
 Solder the wiring with every part loose on the bench, wires about 60 mm long so the lid can fold open beside the tray, and [check the wiring](#checking-the-wiring) before anything goes in the case.
@@ -139,7 +149,7 @@ Nothing in this first model clamps the sensor, the board or the battery, and the
 
 ## Calibration
 
-Each meter needs calibration once. It is stored on the meter and survives a flat battery.
+Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another. It is stored on the meter and survives a flat battery.
 
 The meter is calibrated to K = 12.5, the usual constant for a meter that reads reflected light, and the EV it shows is the EV at ISO 100. A reference built to K = 14 reads about a sixth of a stop apart from one built to 12.5 before either is wrong, so it is worth knowing which yours is.
 
@@ -154,7 +164,7 @@ The meter is calibrated to K = 12.5, the usual constant for a meter that reads r
 
 While "Calibrate" is open the meter stays awake for 5 minutes untouched, not its usual 60 seconds, so there is time to read the phone. If it does sleep, nothing is lost: wake it with the knob, open the settings and open "Calibrate" again, and the reading and the adjustment are as they were.
 
-The adjustment runs from −5 to +5 stops. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
+The adjustment runs from −5 to +5 stops. With the 45° tube it should come out about 1.1 stops lower than with the 30° tube. If it has to go to either end, something else is wrong: the tube, the sensor's position over it, or the phone app.
 
 ## If the meter will not wake
 
@@ -178,6 +188,7 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
   - The battery's space is 17.75 mm wide, between the fence and the corner posts, for a cell 17 mm wide. The model's own battery (`battery`) is 20 mm wide, which does not go in.
   - Nothing is behind the reading button, and its hole (`button_plunger_d`) suits only a switch 7 mm tall or more; see the note under Parts.
 - **The shoe foot's screws.** They are driven from inside the tray, where a driver barely reaches, so the foot does not come off without opening the case.
+- **The tube.** None has been printed, and the metering angle has not been measured. How to measure it with one lamp is in [`research/metering-angle.md`](research/metering-angle.md).
 - **A test print**, and whether the parts go together in the order above. The print files join the repo once they fit.
 - **A photo of a finished build.**
 - **Calibration on a real meter**, and how far the adjustment has to go.

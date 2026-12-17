@@ -30,7 +30,8 @@ controls and the other parts being settled; see [The case](#the-case).
 
 ## What it will do
 
-- Take a reflective reading over a 45° angle.
+- Take a reflective reading over a 30° angle. A second tube, of 45°, is
+  documented for pinhole cameras and dim light.
 - Store four cameras, each with its loaded film, rated ISO and compensation.
   A camera can be locked, so that a pinhole's one aperture is not changed by
   accident.
