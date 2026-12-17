@@ -277,11 +277,12 @@ void test_the_controls_states_are_built_by_name(void) {
 void test_the_fake_parts_fail_when_stored_to_after_being_sent_to_sleep(void) {
   FakeParts parts;
   uint8_t byte = 1;
-  parts.store(&byte, 1);
+  parts.store("a block", &byte, 1);
   TEST_ASSERT_EQUAL(1, parts.writes);
 
   parts.sleep(SleepOrder{});
-  assertSays("stored after it was sent to sleep", failure([&] { parts.store(&byte, 1); }));
+  assertSays("stored after it was sent to sleep",
+             failure([&] { parts.store("a block", &byte, 1); }));
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
 

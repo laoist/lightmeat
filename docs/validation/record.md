@@ -37,7 +37,7 @@ A blank record, to copy and fill in. The steps are in the build guide, under ["C
 | | |
 |---|---|
 | Where, and what lit the surface | |
-| The calibration figure before | |
+| The calibration figure before, or "not set", which counts as 0.0 | |
 | EV by the meter, before | |
 | EV by the reference | |
 | The reference's EV with the correction added: what the meter should show | |

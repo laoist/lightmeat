@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,6 +21,12 @@
 // (docs/spec-v1.md, "Power and memory": "What it stored is not trusted when it
 // wakes"). test_saved has each rule at a chosen value. This changes every byte
 // of a block in turn, to every value a byte has.
+//
+// There are two blocks, and each is swept: the settings' first, and then the
+// calibration's, which is kept apart from it (docs/spec-v1.md, "Calibration").
+// Whatever bytes the calibration's block is, the meter has a figure of the
+// calibration's scale or has no calibration, and nothing in the settings'
+// block gives it one.
 
 namespace {
 
@@ -34,7 +42,8 @@ namespace {
 //   loaded in it is one of the list.
 // - A custom film keeps its name, and its box speed, threshold and exponent
 //   are on their scales. It has no table and its figures do not end.
-// - The calibration is on its scale, and one of the four cameras is selected.
+// - Its calibration, if it has one, is on its scale, and one of the four
+//   cameras is selected.
 // - A held reading is a light: a number, and not less than none.
 // - It is on the main screen, with the knob where it rests: on the set value,
 //   or on compensation when the selected camera is locked.
@@ -83,8 +92,8 @@ std::string whatTheKnobCouldNotReach(const Meter& meter) {
     }
     if (!wrong.empty()) return formatted("custom film %d's %s", i + 1, wrong.c_str());
   }
-  if (!isMarking(kCalibrations, meter.calibrationStops)) {
-    return formatted("the calibration is %.9g", meter.calibrationStops);
+  if (meter.calibrationStops && !isMarking(kCalibrations, *meter.calibrationStops)) {
+    return formatted("the calibration is %.9g", *meter.calibrationStops);
   }
   if (meter.hasReading && !(std::isfinite(meter.lux) && meter.lux >= 0.0f)) {
     return formatted("the held reading is %.9g lux", meter.lux);
@@ -144,12 +153,13 @@ uint8_t& byteAt(Saved& saved, int at) { return reinterpret_cast<uint8_t*>(&saved
 // each do. So this is a copy, and it is held to the meter's own: the first
 // test here fails if it is not the check the meter gives its own block, and
 // every block that is changed and given its check has to be seen to be read.
-uint16_t checkOf(const Saved& saved) {
-  const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&saved);
-  uint16_t sum = 0;
-  for (int i = 0; i < kCheckAt; i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
+uint16_t sumOf(const void* block, int count, uint16_t from) {
+  const uint8_t* bytes = static_cast<const uint8_t*>(block);
+  uint16_t sum = from;
+  for (int i = 0; i < count; i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
   return sum;
 }
+uint16_t checkOf(const Saved& saved) { return sumOf(&saved, kCheckAt, 0); }
 
 // The meter a block gives. The bytes are handed over in room of exactly their
 // length, so that a read past the end of them is one a sanitized run sees.
@@ -162,6 +172,47 @@ Meter restored(const Saved& saved) { return restored(&saved, sizeof saved); }
 Meter restoredWithItsCheck(Saved saved) {
   saved.check = checkOf(saved);
   return restored(saved);
+}
+
+// The calibration's block, the same way. Its check is the same sum, begun
+// from a number of its own, and this copy of it is held to the meter's own as
+// the other is: by the first of the calibration's tests below.
+const int kCalibrationBytes = sizeof(SavedCalibration);
+uint8_t& byteAt(SavedCalibration& saved, int at) { return reinterpret_cast<uint8_t*>(&saved)[at]; }
+uint16_t checkOf(const SavedCalibration& saved) {
+  return sumOf(&saved, offsetof(SavedCalibration, check), 0xCA1B);
+}
+
+// The calibration a block gives, from room of exactly its length.
+std::optional<float> calibrationFrom(const void* bytes, size_t length) {
+  const uint8_t* from = static_cast<const uint8_t*>(bytes);
+  std::vector<uint8_t> room(from, from + length);
+  return restoreCalibration(room.data(), room.size());
+}
+std::optional<float> calibrationFrom(const SavedCalibration& saved) {
+  return calibrationFrom(&saved, sizeof saved);
+}
+
+// What a block with its check right is to give, by the spec and not by the
+// meter's code: calibration moves in tenths of a stop from -5 to +5
+// (docs/spec-v1.md, "Screen and controls"), so that many tenths is the figure
+// as it is written, "-0.7", and past 50 either way there is none. The number
+// is read from its writing, so no sum of the meter's is repeated here.
+std::optional<float> figureOf(int tenths) {
+  if (tenths < -50 || tenths > 50) return std::nullopt;
+  const int size = tenths < 0 ? -tenths : tenths;
+  return std::strtof(formatted("%s%d.%d", tenths < 0 ? "-" : "", size / 10, size % 10).c_str(),
+                     nullptr);
+}
+
+// What is wrong with what a block gave, when its check was made right, or
+// nothing. It is to be the scale's own figure, to the last digit, or none.
+std::string wrongCalibration(const SavedCalibration& saved, std::optional<float> gave) {
+  std::optional<float> right = figureOf(saved.tenths);
+  if (gave == right) return "";
+  if (!gave) return formatted("%d tenths, which the scale has, is no calibration", saved.tenths);
+  if (!right) return formatted("%d tenths, which the scale has not, is %.9g", saved.tenths, *gave);
+  return formatted("%d tenths is %.9g, and the scale has %.9g", saved.tenths, *gave, *right);
 }
 
 bool asNew(const Meter& meter) {
@@ -218,6 +269,12 @@ void test_every_byte_of_a_block_changed_in_turn_gives_a_meter_the_knob_could_hav
       std::string wrong = whatTheKnobCouldNotReach(meter);
       if (!wrong.empty()) {
         SWEEP_FAIL("byte %d changed to 0x%02X, with its check: %s", at, value, wrong.c_str());
+      }
+      // The calibration is not in this block, so no byte of it is one.
+      if (meter.calibrationStops) {
+        SWEEP_FAIL("byte %d changed to 0x%02X, with its check: the settings' block gave the meter "
+                   "a calibration, %.9g",
+                   at, value, *meter.calibrationStops);
       }
     }
   }
@@ -298,6 +355,123 @@ void test_a_stored_reading_is_a_light_the_sensor_could_have_given(void) {
   }
 }
 
+// The calibration's block. The sweep's footing first: the scale the knob
+// stops at is the spec's, 101 figures from -5 to +5, each the tenth it is
+// written as. The sweep's copy of the check is the meter's, for every figure
+// of the scale. And each of them comes back from its block as itself, to the
+// last digit.
+void test_every_figure_of_the_calibrations_scale_comes_back_from_its_block_as_itself(void) {
+  TEST_ASSERT_EQUAL(101, kCalibrations.size());
+  for (int tenths = -50; tenths <= 50; tenths++) {
+    if (!(figureOf(tenths) == kCalibrations[tenths + 50])) {
+      SWEEP_FAIL("%d tenths is %.9g on the scale", tenths, kCalibrations[tenths + 50]);
+    }
+  }
+  for (float figure : kCalibrations) {
+    const SavedCalibration saved = saveCalibration(figure);
+    if (saved.check != checkOf(saved)) {
+      SWEEP_FAIL("the block of %.9g: the sweep's check is not the meter's", figure);
+    }
+    std::optional<float> back = calibrationFrom(saved);
+    if (!(back == figure)) {
+      SWEEP_FAIL("the block of %.9g gives %s", figure,
+                 back ? formatted("%.9g", *back).c_str() : "no calibration");
+    }
+  }
+}
+
+// Every byte of a good block, changed in turn to each of the 255 other values
+// a byte has. With its check left alone it is a damaged block, and is no
+// calibration: that holds for the check's own two bytes too, and the block
+// has no others. With its check made right it is another figure's block, and
+// gives that figure if the scale has it and none if not. It never gives a
+// figure off the scale, and the block holds a whole number of tenths, so
+// there is nothing in it that could be read as not a number.
+void test_every_byte_of_a_calibration_block_changed_in_turn_gives_a_figure_of_the_scale_or_none(
+    void) {
+  const SavedCalibration good = saveCalibration(-0.7f);
+  for (int at = 0; at < kCalibrationBytes; at++) {
+    for (int value = 0; value < 256; value++) {
+      SavedCalibration changed = good;
+      if (byteAt(changed, at) == value) continue;
+      byteAt(changed, at) = static_cast<uint8_t>(value);
+      if (std::optional<float> read = calibrationFrom(changed)) {
+        SWEEP_FAIL("byte %d changed to 0x%02X, its check left alone: the block is read, as %.9g",
+                   at, value, *read);
+      }
+      changed.check = checkOf(changed);
+      std::string wrong = wrongCalibration(changed, calibrationFrom(changed));
+      if (!wrong.empty()) {
+        SWEEP_FAIL("byte %d changed to 0x%02X, with its check: %s", at, value, wrong.c_str());
+      }
+    }
+  }
+}
+
+// A changed byte makes few of the figures a block can hold. So every one of
+// them: each of the 65 536 numbers of tenths its two bytes can be, with its
+// check made right. The 101 that the scale has are read, each as the scale's
+// own figure, and the 65 435 others are no calibration: none is moved onto
+// the scale, as a setting off its scale is.
+void test_every_figure_a_calibration_block_can_hold_is_one_of_the_scale_or_none(void) {
+  int read = 0;
+  for (int tenths = INT16_MIN; tenths <= INT16_MAX; tenths++) {
+    SavedCalibration saved;
+    saved.tenths = static_cast<int16_t>(tenths);
+    saved.check = checkOf(saved);
+    std::optional<float> gave = calibrationFrom(saved);
+    std::string wrong = wrongCalibration(saved, gave);
+    if (!wrong.empty()) SWEEP_FAIL("with its check: %s", wrong.c_str());
+    if (gave) read++;
+  }
+  TEST_ASSERT_EQUAL(101, read);
+}
+
+// Every check there is, on a good figure's block and on one whose figure the
+// scale has not: the good figure is read with one check of the 65 536, its
+// own, and the other with none.
+void test_a_calibration_block_is_read_with_its_own_check_and_no_other(void) {
+  const SavedCalibration good = saveCalibration(-0.7f);
+  for (int check = 0; check <= 0xFFFF; check++) {
+    SavedCalibration saved = good;
+    saved.check = static_cast<uint16_t>(check);
+    if (calibrationFrom(saved).has_value() != (saved.check == good.check)) {
+      SWEEP_FAIL("-0.7 with the check 0x%04X: the block is %s", check,
+                 saved.check == good.check ? "not read" : "read");
+    }
+    saved.tenths = 51;
+    if (calibrationFrom(saved)) SWEEP_FAIL("+5.1 with the check 0x%04X: the block is read", check);
+  }
+}
+
+// Memory that was never written, or was wiped, is one byte over and over. No
+// such block is a calibration as it is: one of nothing but zeros is not +0.0.
+// With its check made right it is whatever figure its two bytes are, as any
+// block is: nothing added for zeros, -0.1 for 0xFF, and none for the rest.
+void test_a_calibration_block_of_any_one_byte_is_no_calibration(void) {
+  for (int value = 0; value < 256; value++) {
+    SavedCalibration filled;
+    std::memset(&filled, value, sizeof filled);
+    if (std::optional<float> read = calibrationFrom(filled)) {
+      SWEEP_FAIL("a block of 0x%02X, as it is: the block is read, as %.9g", value, *read);
+    }
+    filled.check = checkOf(filled);
+    std::string wrong = wrongCalibration(filled, calibrationFrom(filled));
+    if (!wrong.empty()) SWEEP_FAIL("a block of 0x%02X, with its check: %s", value, wrong.c_str());
+  }
+}
+
+// Every length from none to four times a block's, but a block's own: the
+// bytes are a good block's, cut short, or a good block and then more.
+void test_a_calibration_block_of_any_wrong_length_is_no_calibration(void) {
+  const SavedCalibration good = saveCalibration(-0.7f);
+  const SavedCalibration four[4] = {good, good, good, good};
+  for (int length = 0; length <= 4 * kCalibrationBytes; length++) {
+    if (length == kCalibrationBytes) continue;
+    if (calibrationFrom(four, length)) SWEEP_FAIL("%d bytes of a block are read", length);
+  }
+}
+
 void sweepWhatIsStored(void) {
   UnitySetTestFile(__FILE__);
   RUN_TEST(test_the_sweeps_check_is_the_meters_and_its_block_is_one_the_meter_reads);
@@ -306,4 +480,10 @@ void sweepWhatIsStored(void) {
   RUN_TEST(test_a_block_of_any_one_byte_gives_a_meter_the_knob_could_have_reached);
   RUN_TEST(test_a_block_of_any_wrong_length_gives_a_new_meter);
   RUN_TEST(test_a_stored_reading_is_a_light_the_sensor_could_have_given);
+  RUN_TEST(test_every_figure_of_the_calibrations_scale_comes_back_from_its_block_as_itself);
+  RUN_TEST(test_every_byte_of_a_calibration_block_changed_in_turn_gives_a_figure_of_the_scale_or_none);
+  RUN_TEST(test_every_figure_a_calibration_block_can_hold_is_one_of_the_scale_or_none);
+  RUN_TEST(test_a_calibration_block_is_read_with_its_own_check_and_no_other);
+  RUN_TEST(test_a_calibration_block_of_any_one_byte_is_no_calibration);
+  RUN_TEST(test_a_calibration_block_of_any_wrong_length_is_no_calibration);
 }

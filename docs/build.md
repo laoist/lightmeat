@@ -152,7 +152,7 @@ Nothing in this first model clamps the sensor, the board or the battery, and the
 
 ## Calibration
 
-Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another or its firmware is updated across a change that moves its readings, which the release's change list says ([After a change](#after-a-change)). It is stored on the meter and survives a flat battery.
+Each meter needs calibration once, and again whenever its [tube](#the-tube) is changed for another or its firmware is updated across a change that moves its readings, which the release's change list says ([After a change](#after-a-change)). It is stored on the meter and survives a flat battery. It is stored apart from the settings, so it also outlasts whatever resets them: an update to a firmware that keeps its settings another way, or a settings block that was damaged. A meter that has no calibration says "not set" in its "Calibrate" row, and never shows a figure nobody set.
 
 Calibration is one figure, in tenths of a stop from −5 to +5, which the meter adds to every EV it works out. It is set by reading one surface with the meter and with a **reference**: another meter, which is trusted. The meter can be no better than its reference, so choose the reference first.
 
@@ -202,7 +202,7 @@ Most makers state none: of the seven hand-held meters the research read, only th
 
 Why the correction is added: for the same surface, a meter built to K = 14 shows a lower EV than one built to 12.5, and so gives 0.16 stop more exposure. A lightmeat calibrated to 12.5 must therefore show 0.16 EV more than a reference built to 14. It then gives 0.16 stop less exposure than that reference, and that is not a fault in either.
 
-A worked example. The reference's manual states K = 14, and on the surface the reference shows EV 11.3. The meter shows EV 10.7, and its calibration figure is +0.0.
+A worked example. The reference's manual states K = 14, and on the surface the reference shows EV 11.3. The meter shows EV 10.7, and its "Calibrate" row says "not set", which counts as 0.0.
 
 - The correction is log2(14 ÷ 12.5) = log2(1.12) = 0.16.
 - The meter should show 11.3 + 0.16 = 11.46.
@@ -237,22 +237,23 @@ Every reading in calibration, and in checking the meter, keeps these rules.
 The readings are taken on the first page of the [diagnostics screen](using.md#the-diagnostics-screen), where the meter reads the light again about once a second and no control changes anything. The "Calibrate" row is opened only to set the figure.
 
 1. Fill in the top of the record: the date, the meter, its tube, the surface, and the reference with its constant and the correction that goes with it.
-2. Press the settings button to open the settings. Turn the knob back two clicks, to "Firmware", and write down the version or commit it shows. Turn back one more click, to "Calibrate", and write down its figure. A new meter shows "+0.0".
+2. Press the settings button to open the settings. Turn the knob back two clicks, to "Firmware", and write down the version or commit it shows. Turn back one more click, to "Calibrate", and write down what it shows. A meter that has never been calibrated shows "not set": it adds nothing, so its figure counts as 0.0 in step 8.
 3. Turn the knob on two clicks, to "Diagnostics", and click it. The screen shows the light in lux at the top left and the EV at the top right.
 4. Find daylight in which the reference shows about EV 12 to 13 on the surface: beside a window on a bright day with no sun on the surface, or outdoors in open shade. Move the surface nearer the window or further from it until the reference shows that.
 5. Check that the surface is evenly lit, by the tilt in the rules above.
 6. Point the meter's front face square at the surface and write down the EV it shows. Read the same part of the surface with the reference straight afterwards, and write down its EV.
 7. Add the correction for the reference's constant to the reference's EV. That is the EV the meter should show.
 8. Take the EV the meter shows from the EV it should show, and round the answer to the nearest tenth. Add that to the calibration figure from step 2. That is the new figure. The worked example under [The reference's constant](#the-references-constant) does this step and the one before it.
-9. Press the settings button, which goes back to the settings, on "Diagnostics". Turn the knob back two clicks, to "Calibrate", and click to open the row: its value is then highlighted. Turn the knob until it shows the new figure; each click is a tenth of a stop. Click again to close the row.
+9. Press the settings button, which goes back to the settings, on "Diagnostics". Turn the knob back two clicks, to "Calibrate", and click to open the row: its value is then highlighted. Turn the knob until it shows the new figure; each click is a tenth of a stop, and from "not set" the first click on shows "+0.1". It is the turn that sets the calibration: if the new figure is +0.0 on a meter that showed "not set", turn one click on and one back, so that the row shows "+0.0". Click again to close the row.
 10. Turn the knob on two clicks, to "Diagnostics", and click. Read the surface again with the meter and with the reference. The meter should now show the reference's EV plus the correction, within 0.1. If it does not, the light has changed or a reading was wrong: go back to step 6.
 11. Write the new figure in the record. Write it on a strip of tape inside the lid as well, with the date and the tube it is for.
 12. If the meter is to be checked now, stay on the diagnostics screen and go on to [Checking the meter](#checking-the-meter). If not, press the settings button twice to go back to the main screen.
 
-Five things to know:
+Six things to know:
 
 - **Read on the first page**, the one with "Read" and "Settings" on its second line. A click of the knob there turns to the sensor's page, where a turn can hold the sensor at one sensitivity. If the second line says "Counts", click once: the first page comes back, and it is always read by the meter's own rule.
 - **Take no notice of an EV at the top right while "Calibrate" is open.** It is the EV of the last reading taken with the reading button, which may be an old one. The readings that count here are the diagnostics screen's.
+- **The figure is stored 3 seconds after the knob was last touched**, and before the meter sleeps or is switched off if that comes first. Do not take the battery off before then.
 - **The meter stays awake for 5 minutes untouched** on the diagnostics screen and while "Calibrate" is open, not its usual 60 seconds. If it does sleep, nothing is lost: wake it with the knob and open the diagnostics screen again.
 - **What figure to expect.** With the 30° tube, somewhere between about −0.7 and +0.8. That is the research's judgement of −0.5 to +1.0, less the 0.2 stop it allowed for the lux figure of the sensor library the meter then read through, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
 - **A rough check in clear sun.** Pointed at an ordinary sunlit scene with no sky in it, a calibrated meter should show about EV 15. If it shows 13 or 17, something is wrong that calibration should not be asked to hide.
@@ -397,6 +398,7 @@ The record is what a later change is checked against. Not its EVs, which belong 
 |---|---|
 | The firmware, in the sum from lux to EV or in how the sensor is read | Calibrate again, and write down the new figure. Then stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
 | The firmware, elsewhere | Nothing to read again. Look at the "Calibrate" row, as below |
+| The way the firmware was put on, if it erased the board | Set the figure again from the tape, as below |
 | The tube | Calibrate again, write down the new figure, then stations 1 and 7 |
 | The sensor board | Calibrate again, and check the meter from the start |
 | The reference | Station 3 with the old reference and with the new, to know how far apart they are |
@@ -409,7 +411,13 @@ The record is what a later change is checked against. Not its EVs, which belong 
 
 No release has had such a change yet. The rule that makes a change say so is in [`CONTRIBUTING.md`](../CONTRIBUTING.md#a-change-that-moves-a-reading).
 
-**After any update of the firmware, compare the "Calibrate" row with the figure on the tape in the lid.** A firmware that stores the meter's settings in a new layout does not read the old ones: the meter starts as new, with calibration at +0.0, and nothing on the screen says so. A release that does this is marked as a breaking change in its change list. Set the figure again from the tape. Whether an ordinary update keeps the settings has not been seen on a board either.
+**After any update of the firmware, compare the "Calibrate" row with the figure on the tape in the lid.** The calibration is stored apart from the settings, and an update is meant to leave it as it was. The one update that does not is the one that first stored it apart: a firmware from before kept it with the settings, and the row says "not set" after it.
+
+- **A firmware that stores the settings in a new layout does not read the old ones.** The cameras, the films and the sleep setting start as new, and the calibration stays. A release that does this is marked as a breaking change in its change list.
+- **If the row says "not set", the meter has no calibration** and adds nothing to its readings. That is what it says after the board's memory has been erased, which some ways of installing a firmware do, and if the stored figure was damaged. It never shows a figure it cannot trust. Set the figure again from the tape: open the row and turn to it.
+- **If the row shows a figure that is not the tape's**, someone has turned it. Set it from the tape, or calibrate again.
+
+None of this has been seen on a board: not that an ordinary update keeps the settings, and not that one with a new layout keeps the calibration.
 
 ## If the meter will not wake
 
@@ -436,6 +444,7 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **The tube.** None has been printed, and the metering angle has not been measured. How to measure it with one lamp is in [`research/metering-angle.md`](research/metering-angle.md).
 - **A test print**, and whether the parts go together in the order above. The print files join the repo once they fit.
 - **A photo of a finished build.**
+- **The stored calibration on a board.** That it outlasts the settings is tested on a computer. On a board it is to be seen that a meter started for the first time, with nothing stored, says "not set"; that an update over what an earlier firmware stored keeps the figure; and that taking the battery off while the figure is being stored leaves the old figure or the new one, and no other.
 - **Calibration on a real meter**, and how far the adjustment has to go. Nobody has followed [Calibration](#calibration) or [Checking the meter](#checking-the-meter) with a meter in the hand.
 - **Whether a meter can meet the pass mark.** It is a sum until the nine stations have been read. The first filled record goes in [`docs/validation/`](validation/).
 - **What the covered reading shows.** It decides whether the meter should store a dark reading.

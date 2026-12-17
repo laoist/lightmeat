@@ -613,6 +613,74 @@ void test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes(voi
   TEST_ASSERT_EQUAL_STRING("switch", parts.shown.rows[2].value.c_str());
 }
 
+// The calibration is written only when it is set (docs/spec-v1.md,
+// "Calibration"), so that the wear of storing a camera's settings never
+// reaches it. A meter is calibrated to +0.3, which writes the calibration's
+// block once. Then the settings' block is written five times, and the
+// calibration's not at all:
+//
+// - Three changes to a camera, each left for its 3 seconds: its aperture, its
+//   film and its lock.
+// - A sleep, which has nothing new to store. The knob wakes it, and a reading
+//   is taken, which is stored 3 seconds on: the fourth. It sleeps again.
+// - The knob wakes it. It is turned a click, which on a locked camera is a
+//   third of a stop of compensation, and switched off at the next look, which
+//   stores that: the fifth. It is switched on.
+//
+// Set to another figure, a click on, the calibration is written once more. A
+// meter that was never calibrated goes through the same with no block of a
+// calibration at all, until one is set.
+void test_the_calibration_is_written_only_when_it_is_set(void) {
+  for (bool calibrated : {true, false}) {
+    FakeParts parts;
+    ChipDriver chip(parts);
+    chip.powerUp();
+    holdFor(chip, kUntouched, 1100);
+    if (calibrated) calibrateBy(chip, 3);
+    holdFor(chip, kUntouched, 3000);
+    const int set = calibrated ? 1 : 0;
+    TEST_ASSERT_EQUAL(set, parts.writesTo["calibration"]);
+    const int before = parts.writesTo["meter"];
+
+    turn(chip, 1);
+    holdFor(chip, kUntouched, 3000);
+    load(chip, "Tri-X 400");
+    holdFor(chip, kUntouched, 3000);
+    flipTheLock(chip);
+    holdFor(chip, kUntouched, 3000);
+    TEST_ASSERT_EQUAL(before + 3, parts.writesTo["meter"]);
+
+    holdFor(chip, kUntouched, 61000);
+    TEST_ASSERT_TRUE(chip.asleep());
+    turn(chip, 1);
+    holdFor(chip, kUntouched, kPressMs);
+    pressReadingButton(chip);
+    holdFor(chip, kUntouched, 61000);
+    TEST_ASSERT_TRUE(chip.asleep());
+    TEST_ASSERT_EQUAL(before + 4, parts.writesTo["meter"]);
+
+    turn(chip, 1);
+    holdFor(chip, kUntouched, kPressMs);
+    turn(chip, 1);
+    holdFor(chip, switchedOff(kUntouched), 5000);
+    TEST_ASSERT_TRUE(chip.off());
+    holdFor(chip, kUntouched, 1100);
+    TEST_ASSERT_FALSE(chip.asleep());
+    TEST_ASSERT_EQUAL(before + 5, parts.writesTo["meter"]);
+
+    TEST_ASSERT_EQUAL(set, parts.writesTo["calibration"]);
+    TEST_ASSERT_EQUAL(set, parts.memory.count("calibration"));
+    TEST_ASSERT_EQUAL_STRING(calibrated ? "+0.3" : "not set",
+                             settingShown(chip, "Calibrate").c_str());
+
+    calibrateBy(chip, 1);
+    holdFor(chip, kUntouched, 3000);
+    TEST_ASSERT_EQUAL(set + 1, parts.writesTo["calibration"]);
+    TEST_ASSERT_EQUAL_STRING(calibrated ? "+0.4" : "+0.1",
+                             settingShown(chip, "Calibrate").c_str());
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
@@ -634,5 +702,6 @@ int main(void) {
   RUN_TEST(test_switched_off_and_on_again_it_has_the_same_camera_film_and_settings);
   RUN_TEST(test_a_locked_camera_keeps_its_exact_aperture_through_readings_sleep_and_switching_off);
   RUN_TEST(test_the_diagnostics_screen_says_what_woke_the_meter_each_time_it_wakes);
+  RUN_TEST(test_the_calibration_is_written_only_when_it_is_set);
   return UNITY_END();
 }

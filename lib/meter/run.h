@@ -30,6 +30,10 @@ struct SleepOrder {
   bool switchedOff;
 };
 
+// The longest name the board's memory keeps a block under: Espressif's
+// storage takes a key of 15 characters and refuses a longer one.
+const size_t kBlockNameLength = 15;
+
 class Parts {
  public:
   virtual ControlStates controls() = 0;
@@ -51,10 +55,17 @@ class Parts {
 
   virtual void show(const ScreenText& text) = 0;
 
-  // The board's memory, which holds one block of bytes. load answers how many
-  // bytes it had, which may be none.
-  virtual size_t load(void* bytes, size_t length) = 0;
-  virtual void store(const void* bytes, size_t length) = 0;
+  // The board's memory, which keeps blocks of bytes, each under a name of up
+  // to kBlockNameLength characters. What the names are, and what each block
+  // holds, are the meter's to say (lib/meter/saved). The meter counts on two
+  // things of it: a block is stored whole or not at all, so that one whose
+  // write was cut short is the block that was there before, and storing one
+  // leaves every other as it was (docs/adr/0009). load gives the block of
+  // that name, if it is no longer than `length`, and answers how many bytes
+  // it had: none for a longer one, and when there is no block of that name.
+  // store answers whether the block was stored.
+  virtual size_t load(const char* name, void* bytes, size_t length) = 0;
+  virtual bool store(const char* name, const void* bytes, size_t length) = 0;
 
   // Nothing more is asked of the parts after this. Waking is a fresh start().
   virtual void sleep(const SleepOrder& order) = 0;

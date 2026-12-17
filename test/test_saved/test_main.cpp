@@ -11,7 +11,8 @@
 
 // The meter must wake as it was, with the knob back where it rests
 // (docs/spec-v1.md, "Power and memory"), and must never trust what it reads
-// back from memory.
+// back from memory. Its calibration is kept apart from its settings, in a
+// block of its own (docs/spec-v1.md, "Calibration"; docs/adr/0009).
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -67,9 +68,16 @@ Meter usedMeter() {
   return meter;
 }
 
+// The meter that wakes from what a meter stores: its settings from their
+// block and, if it has one, its calibration from its own.
 Meter savedAndRestored(const Meter& meter) {
   Saved saved = saveMeter(meter);
-  return restoreMeter(&saved, sizeof saved);
+  Meter restored = restoreMeter(&saved, sizeof saved);
+  if (meter.calibrationStops) {
+    SavedCalibration calibration = saveCalibration(*meter.calibrationStops);
+    restored.calibrationStops = restoreCalibration(&calibration, sizeof calibration);
+  }
+  return restored;
 }
 
 // The meter a block gives once its check is right for what a test has put in
@@ -132,8 +140,77 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   TEST_ASSERT_EQUAL_FLOAT(4.0f, loadedFilm(after).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(after).reciprocity.exponent);
   TEST_ASSERT_FALSE(after.sleeps);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -0.7f, after.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -0.7f, *after.calibrationStops);
   TEST_ASSERT_TRUE(after.settings.where() == Where::MainScreen);
+}
+
+// The settings' block has no calibration in it: the meter it gives has none,
+// whatever the meter that was stored had, so that nothing done to that block
+// can reach the calibration.
+void test_the_settings_block_holds_no_calibration(void) {
+  Meter used = usedMeter();
+  TEST_ASSERT_TRUE(used.calibrationStops.has_value());
+  Saved saved = saveMeter(used);
+  TEST_ASSERT_FALSE(restoreMeter(&saved, sizeof saved).calibrationStops.has_value());
+}
+
+// A calibration is one of the scale's figures, a tenth of a stop apart from
+// -5 to +5, and comes back from its block as the figure that was set: the two
+// ends, nothing added, and some between.
+void test_a_calibration_comes_back_from_its_own_block(void) {
+  for (float stops : {-5.0f, -0.7f, 0.0f, 0.3f, 5.0f}) {
+    SavedCalibration saved = saveCalibration(stops);
+    std::optional<float> restored = restoreCalibration(&saved, sizeof saved);
+    TEST_ASSERT_TRUE(restored.has_value());
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, stops, *restored);
+  }
+}
+
+// A damaged block, a block cut short, one with more after it, and memory that
+// was never written or was wiped: each is no calibration, and never a figure.
+// A block of nothing but zeros is not a calibration of +0.0.
+void test_a_calibration_block_that_cannot_be_trusted_gives_none(void) {
+  SavedCalibration saved = saveCalibration(-0.7f);
+
+  SavedCalibration damaged = saved;
+  damaged.tenths = 3;  // changed without the check being redone
+  TEST_ASSERT_FALSE(restoreCalibration(&damaged, sizeof damaged).has_value());
+
+  TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved - 1).has_value());
+  SavedCalibration twice[2] = {saved, saved};
+  TEST_ASSERT_FALSE(restoreCalibration(twice, sizeof twice).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(&saved, 0).has_value());
+
+  uint8_t blank[sizeof(SavedCalibration)];
+  std::memset(blank, 0xFF, sizeof blank);
+  TEST_ASSERT_FALSE(restoreCalibration(blank, sizeof blank).has_value());
+  std::memset(blank, 0, sizeof blank);
+  TEST_ASSERT_FALSE(restoreCalibration(blank, sizeof blank).has_value());
+}
+
+// A block can pass its check and still hold a figure the knob could never
+// have set, if a faulty build wrote it. A setting that is off its scale is
+// moved onto it. A calibration is not: +5.0 in place of a figure nobody set
+// would be a wrong reading with nothing to say so, so it is no calibration.
+// Only the meter's own code knows how the check is worked out, so each figure
+// is tried with every check there is: +5.1 and +40.0 are a calibration with
+// none of them, and +5.0, the end of the scale, with one.
+void test_a_stored_calibration_off_its_scale_is_none_and_is_not_moved_onto_it(void) {
+  for (int tenths : {51, 400, -51, -32768}) {
+    for (int check = 0; check <= 0xFFFF; check++) {
+      SavedCalibration saved = {static_cast<int16_t>(tenths), static_cast<uint16_t>(check)};
+      TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved).has_value());
+    }
+  }
+  int read = 0;
+  for (int check = 0; check <= 0xFFFF; check++) {
+    SavedCalibration saved = {50, static_cast<uint16_t>(check)};
+    std::optional<float> restored = restoreCalibration(&saved, sizeof saved);
+    if (!restored) continue;
+    read++;
+    TEST_ASSERT_EQUAL_FLOAT(5.0f, *restored);
+  }
+  TEST_ASSERT_EQUAL(1, read);
 }
 
 // A damaged block, a block cut short, and memory that was never written.
@@ -185,7 +262,6 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   saved.cameras[3].fastestSeconds = 1.0f / 30.0f;
   saved.cameras[3].seconds = 1.0f / 1000.0f;
   saved.customFilms[0] = {1e9f, 0.0f, NAN};  // its box speed, its threshold and its exponent
-  saved.calibrationStops = 40.0f;
   saved.hasReading = true;
   saved.lux = -5.0f;
 
@@ -209,7 +285,6 @@ void test_a_stored_value_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, restored.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(0.5f, restored.customFilms[0].reciprocity.thresholdSeconds);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, restored.customFilms[0].reciprocity.exponent);
-  TEST_ASSERT_EQUAL_FLOAT(5.0f, restored.calibrationStops);
   TEST_ASSERT_FALSE(restored.hasReading);
 }
 
@@ -277,16 +352,15 @@ void test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own(void) {
   TEST_ASSERT_TRUE(screenText(savedAndRestored(meter)).highlighted == Piece::MiddleLeft);
 }
 
-// Each camera's fastest speed changed what the block holds, so its layout
-// number went from 4 to 5. The exact aperture left it at 5: the block holds
-// what it held, and every aperture stored before is read as it was. A block
-// with any other number is not read, whatever its check: here the number the
-// firmware before the fastest speed wrote, with every check there is.
+// Taking the calibration out of the block changed what it holds, so its
+// layout number went from 5 to 6. A block with any other number is not read,
+// whatever its check: here the number the firmware before wrote, with every
+// check there is.
 void test_a_block_from_another_layout_gives_a_new_meter(void) {
   Saved saved = saveMeter(usedMeter());
-  TEST_ASSERT_EQUAL(5, saved.layout);
+  TEST_ASSERT_EQUAL(6, saved.layout);
 
-  saved.layout = 4;
+  saved.layout = 5;
   for (int check = 0; check <= 0xFFFF; check++) {
     saved.check = static_cast<uint16_t>(check);
     assertSameScreen(newMeter(), restoreMeter(&saved, sizeof saved));
@@ -296,6 +370,10 @@ void test_a_block_from_another_layout_gives_a_new_meter(void) {
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value);
+  RUN_TEST(test_the_settings_block_holds_no_calibration);
+  RUN_TEST(test_a_calibration_comes_back_from_its_own_block);
+  RUN_TEST(test_a_calibration_block_that_cannot_be_trusted_gives_none);
+  RUN_TEST(test_a_stored_calibration_off_its_scale_is_none_and_is_not_moved_onto_it);
   RUN_TEST(test_a_block_that_cannot_be_trusted_gives_a_new_meter);
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
   RUN_TEST(test_a_loaded_film_is_stored_as_its_name);

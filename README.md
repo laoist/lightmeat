@@ -128,8 +128,9 @@ why [every camera works the same way](docs/adr/0002-every-camera-works-the-same-
 why [the board, the tests and the simulator run the same code](docs/adr/0003-one-codebase-for-board-tests-and-simulator.md),
 how [that code drives the real parts](docs/adr/0004-the-meter-drives-its-parts-through-one-seam.md),
 why [a stored film is its name](docs/adr/0005-a-stored-film-is-its-name.md),
-why [the power switch does not cut the battery off](docs/adr/0006-the-power-switch-is-read-by-the-firmware.md)
-and why [the meter takes its reading by its own rule](docs/adr/0008-the-meter-takes-its-reading-by-its-own-rule.md), with no sensor library.
+why [the power switch does not cut the battery off](docs/adr/0006-the-power-switch-is-read-by-the-firmware.md),
+why [the meter takes its reading by its own rule](docs/adr/0008-the-meter-takes-its-reading-by-its-own-rule.md), with no sensor library,
+and why [its calibration is stored apart from its settings](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md).
 
 ## Contributing
 

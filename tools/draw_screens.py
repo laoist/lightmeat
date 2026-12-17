@@ -192,7 +192,10 @@ PICTURES = [
             ("row2Value", "Threshold", "Times longer than this are lengthened. It is highlighted, so turning the knob changes it."),
         ]),
     ]),
-    ("calibration", "The settings with calibration open, after a reading.", 3, [
+    ("calibration", "Calibration's row of the settings: on a meter with no calibration stored, and open, after a reading.", 2, [
+        (MAIN_SCREEN + ["settings", "to Calibrate"], [
+            ("row2", "No calibration stored", "The meter says so, and adds nothing to an EV."),
+        ]),
         (MAIN_SCREEN + [
             "sensor 530", "read",                 # daylight
             "settings", "to Calibrate", "click",  # calibration, open

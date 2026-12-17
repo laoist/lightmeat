@@ -164,7 +164,7 @@ ScreenText screenText(const Meter& meter) {
     case Where::CustomFilmNumbers:
       return customFilmText(meter);
     case Where::Diagnostics:
-      return meter.diagnostics.text(meter.calibrationStops);
+      return meter.diagnostics.text(calibrationInUse(meter));
   }
   const Camera& camera = meter.cameras[meter.selectedCamera].values();
   ScreenText screen{};

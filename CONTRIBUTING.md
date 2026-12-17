@@ -170,10 +170,10 @@ The simulator's adapter, `web/sim.cpp`, has tests of its own, in
 [`test/test_sim/`](test/test_sim). They run with the rest, on any computer,
 with Emscripten or without: the adapter is built there with a stand-in for
 Emscripten's header, which is beside the tests. They test what the adapter
-does that nothing else does: it keeps what the meter stores and gives it
-back, starts the meter's clock at the first look, passes each control on as
-itself, says whether the screen changed, and gives the screen as dots and as
-words. They call the adapter's four functions themselves, since those are
+does that nothing else does: it keeps what the meter stores, each block under
+its name, and gives it back, starts the meter's clock at the first look,
+passes each control on as itself, says whether the screen changed, and gives
+the screen as dots and as words. They call the adapter's four functions themselves, since those are
 what they test, and nothing inside it; they hold, press and turn through the
 driver in `test/driver.h`, as every suite does. One meter serves the whole
 suite, as one serves a page, so those tests run in the order they are written
@@ -224,7 +224,8 @@ wrong exposure at some light nobody picked. A film's corrected time is never
 shorter than its metered time, more light never gives a longer time, a click
 on and a click back returns to the same marking, more counts from the sensor
 are never less light, and whatever bytes the board's memory hands back, the
-meter that wakes is one its controls could have made. Each goes through the
+meter that wakes is one its controls could have made, with a calibration that
+is a figure of its scale or with none. Each goes through the
 whole range the meter can meet, in order and never by chance, so that a
 failure is the same on every run and names the value that failed: the film,
 the time, the counts, the byte.
@@ -278,7 +279,10 @@ rows beside the new one. The tests and `tools/check.sh` say which.
 What the row changes is the meter's and not the row's. A new value of the
 meter's own is a new field of `Meter`, and if it is kept while the meter sleeps
 it joins the stored block in `lib/meter/saved`, whose layout number then
-changes. A new value of a camera's is not a field of `Meter`: it goes in the
+changes. The calibration is the one stored value that is not in that block:
+it has a block of its own, so that no change of layout loses it
+([ADR 0009](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md)).
+A new value of a camera's is not a field of `Meter`: it goes in the
 camera, [as below](#a-cameras-rules-and-adding-a-value-to-a-camera), and the
 row calls the camera's operation.
 
@@ -612,8 +616,10 @@ way: the first was "Add a settings button, and retire holding the knob".
   box speed". Nothing checks this.
 - **A `!` before the colon** marks a change that breaks something for a meter
   already in use, such as one after which it starts as new because what it
-  stored has a new layout: `feat!: store a camera's fastest speed`. The change
-  list puts it first. A change that moves a calibrated meter's readings is
+  stored has a new layout: `feat!: store a camera's fastest speed`. Its
+  calibration is stored apart and is kept, and the message's
+  `BREAKING CHANGE: ` line says what is lost and what to do. The change list
+  puts it first. A change that moves a calibrated meter's readings is
   one: see [A change that moves a reading](#a-change-that-moves-a-reading).
 - **Only the form is checked.** `tools/title.py` is the one copy of the rule,
   and says what is wrong with a title it refuses. The `commit-msg` hook runs

@@ -17,6 +17,9 @@
 // see one of those. What the meter does with a control has its own tests, and
 // that the browser's build behaves is for the page's check (web/smoke.js).
 //
+// What the meter stores is two blocks, each under a name, and the adapter
+// keeps each under its own.
+//
 // The adapter is the file itself, taken in whole below, with the stand-in for
 // Emscripten's header that is beside this file. Its main() powers the meter
 // up, as loading the page does. It has another name here, so that this suite
@@ -83,6 +86,22 @@ int litDots() {
     for (int bit = 0; bit < 8; bit++) lit += (dots[byte] >> bit) & 1;
   }
   return lit;
+}
+
+// Turns the knob until the highlight is on calibration's row of the settings,
+// by the screen's words, which say the row and then that it is highlighted:
+// "Calibrate not set (highlighted), ". It fails if the list comes round to
+// where it began without such a row.
+void turnToCalibrate() {
+  const std::string first = sim_screen();
+  do {
+    const char* row = std::strstr(sim_screen(), "Calibrate");
+    // The row's words end at the comma after it.
+    const char* mark = row ? std::strstr(row, "(highlighted)") : nullptr;
+    if (mark && mark < std::strchr(row, ',')) return;
+    turn(sim, 1);
+  } while (first != sim_screen());
+  TEST_FAIL_MESSAGE(sim_screen());
 }
 
 }  // namespace
@@ -227,6 +246,38 @@ void test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off(void) {
   TEST_ASSERT_GREATER_THAN(0, litDots());
 }
 
+// Just switched on, at f/9 and +0.3 of compensation, with no calibration.
+// The meter keeps two blocks, its settings and its calibration, each under a
+// name of its own. Once the switch-on picture is over the calibration is set
+// to +0.2, two clicks of its open row, and the aperture to f/10, a click on
+// from f/9, and the meter is left to sleep, which stores both. The knob wakes
+// it and changes nothing. It has both only if the adapter kept each block
+// under its own name: with one kept in the other's place, the one stored
+// first would be gone, and the meter would wake at f/8 or with no
+// calibration.
+void test_each_block_the_meter_stores_is_kept_under_its_own_name(void) {
+  holdFor(sim, kUntouched, 1100);
+  pressSettingsButton(sim);
+  turnToCalibrate();
+  TEST_ASSERT_SHOWS("Calibrate not set");
+  click(sim);
+  turn(sim, 2);
+  TEST_ASSERT_SHOWS("Calibrate +0.2 (open)");
+  click(sim);
+  pressSettingsButton(sim);
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/10,");
+
+  holdFor(sim, kUntouched, 61000);
+  TEST_ASSERT_SHOWS("asleep");
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/10,");
+  holdFor(sim, kUntouched, kPressMs);
+  pressSettingsButton(sim);
+  turnToCalibrate();
+  TEST_ASSERT_SHOWS("Calibrate +0.2");
+}
+
 int main(void) {
   loadThePage();
   UNITY_BEGIN();
@@ -239,5 +290,6 @@ int main(void) {
   RUN_TEST(test_what_the_meter_stored_is_given_back_when_it_wakes);
   RUN_TEST(test_a_button_kept_pressed_is_passed_on_as_pressed_at_every_look);
   RUN_TEST(test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off);
+  RUN_TEST(test_each_block_the_meter_stores_is_kept_under_its_own_name);
   return UNITY_END();
 }

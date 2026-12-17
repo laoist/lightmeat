@@ -2,8 +2,12 @@
 
 #include <unity.h>
 
+#include <cstddef>
+#include <cstring>
+
 #include "driver_unity.h"
 #include "run.h"
+#include "saved.h"
 
 // The meter run from waking to sleeping, with stand-ins for the real parts
 // (docs/spec-v1.md, "Reading", "Screen and controls" and "Power and memory").
@@ -1935,6 +1939,213 @@ void test_switched_off_on_the_diagnostics_screen_it_is_off_at_once(void) {
                     parts.order.knobB);
 }
 
+// The calibration is kept apart from the settings (docs/spec-v1.md,
+// "Calibration" and "Power and memory"; docs/adr/0009): in a block of its own,
+// under the name "calibration", where the settings' block is under "meter".
+// Each test below starts from the memory a calibrated meter leaves: one set to
+// f/9, a click on from a new meter's f/8, and calibrated to -0.7, seven clicks
+// back from nothing added.
+//
+// A reading tells a meter that has its calibration from one that has none.
+// With nothing added, sunny 16's EV 15 at ISO 100 and f/8 wants 64 / 2^15 =
+// 1/512 s, which is 1/500. With -0.7 it is EV 14.3, and wants 64 / 2^14.3 =
+// 64 / 20171 = 1/315 s: the nearest shutter speed is 1/250, a third of a stop
+// more exposure than that, so "1/250" and "-0.3". At f/9, whose number is
+// 8.98, EV 15 wants 80.6 / 32768 = 1/406 s: the nearest is 1/500, a third of
+// a stop less, so "1/500" and "+0.3".
+namespace {
+
+void leaveACalibratedMeter(FakeParts& parts) {
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  calibrateBy(run, -7);
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
+// Switches the meter on, on what its memory now holds, and waits for the
+// main screen.
+RunDriver switchedOn(FakeParts& parts) {
+  parts.now = kUntouched;
+  RunDriver run(parts);
+  run.start(Woke::PowerSwitch);
+  holdFor(run, kUntouched, 1100);
+  return run;
+}
+
+// The result of a reading in sunny 16's light, and then its leftover if it
+// has one.
+std::string readingInSun(RunDriver& run) {
+  pressReadingButton(run);
+  holdFor(run, kUntouched, kReadingMs);
+  const ScreenText& shown = run.parts.shown;
+  return shown.leftover.empty() ? shown.large : shown.large + " " + shown.leftover;
+}
+
+}  // namespace
+
+// It is stored when it is set, as a change to a setting is: 3 seconds after
+// the last touch, once, under its own name. Set again to the same figure, a
+// click on and a click back, it is not written again. Woken, the meter has it:
+// its row says so, and a reading has it in it.
+void test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as_it_was(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/500", readingInSun(run).c_str());
+  holdFor(run, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(0, parts.memory.count("calibration"));
+  TEST_ASSERT_EQUAL(1, parts.writesTo["meter"]);
+
+  calibrateBy(run, -7);
+  holdFor(run, kUntouched, 2800);
+  TEST_ASSERT_EQUAL(0, parts.writesTo["calibration"]);
+  holdFor(run, kUntouched, 100);
+  TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
+  TEST_ASSERT_EQUAL(4, parts.memory["calibration"].size());
+  TEST_ASSERT_EQUAL(1, parts.writesTo["meter"]);  // no setting has changed
+
+  calibrateBy(run, 1);
+  calibrateBy(run, -1);
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
+
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, kPressMs);
+  TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
+}
+
+// A firmware reads the settings only if their block has its own layout
+// number, which is 6, and starts as new on a block with any other. The
+// calibration is not in that block, so it is as it was. Here the memory of a
+// calibrated meter is given, under the settings' name, the block a firmware
+// of another layout leaves there: one to come, 7, whose block is as long as
+// this one's or longer, and the layout before this one, 5, whose block was 4
+// bytes longer. Each is a whole block of that firmware's own: this one's
+// bytes with that number, more bytes after them where it is longer, and the
+// check that is right for it, so that nothing is wrong with it but its
+// layout. Switched on, the meter has a new meter's f/8, and its calibration
+// is -0.7 still.
+//
+// The check is the sum lib/meter/saved.cpp works out, which only the meter's
+// own code has. This copy of it is held to the meter's: it has to be the
+// check of the block the meter stored itself.
+void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration(
+    void) {
+  struct Other {
+    uint8_t layout;
+    size_t longer;
+  };
+  for (Other other : {Other{7, 0}, Other{7, 12}, Other{5, 4}}) {
+    FakeParts parts;
+    leaveACalibratedMeter(parts);
+    const std::vector<uint8_t> calibration = parts.memory["calibration"];
+    {
+      // This firmware reads what it stored itself: the settings are not new.
+      RunDriver same = switchedOn(parts);
+      TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+      holdFor(same, switchedOff(kUntouched), kLookMs);
+    }
+
+    std::vector<uint8_t>& settings = parts.memory["meter"];
+    auto checkOf = [&settings] {
+      uint16_t sum = 0;
+      for (size_t i = 0; i < settings.size() - 4; i++) {
+        sum = static_cast<uint16_t>(sum * 31 + settings[i]);
+      }
+      return sum;
+    };
+    // The check is two bytes, four from the end of a block: two more are room
+    // it does not use.
+    uint16_t stored;
+    std::memcpy(&stored, &settings[settings.size() - 4], sizeof stored);
+    TEST_ASSERT_EQUAL(sizeof(Saved), settings.size());
+    TEST_ASSERT_EQUAL(offsetof(Saved, check), settings.size() - 4);
+    TEST_ASSERT_EQUAL_HEX16(stored, checkOf());
+
+    TEST_ASSERT_EQUAL(6, settings[offsetof(Saved, layout)]);
+    settings[offsetof(Saved, layout)] = other.layout;
+    settings.resize(settings.size() + other.longer);
+    const uint16_t right = checkOf();
+    std::memcpy(&settings[settings.size() - 4], &right, sizeof right);
+
+    RunDriver run = switchedOn(parts);
+    TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+    TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
+
+    // And it stays so: the new firmware stores its own settings, and the
+    // calibration's block is not written.
+    holdFor(run, switchedOff(kUntouched), kLookMs);
+    TEST_ASSERT_EQUAL(6, parts.memory["meter"][offsetof(Saved, layout)]);
+    TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
+    TEST_ASSERT_TRUE(calibration == parts.memory["calibration"]);
+  }
+}
+
+// A settings block that cannot be read, however it came to be so, gives a new
+// meter's settings and leaves the calibration: one with a byte changed and
+// its check not, one cut short, one that is wiped, and none at all.
+void test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration(void) {
+  for (int damage = 0; damage < 4; damage++) {
+    FakeParts parts;
+    leaveACalibratedMeter(parts);
+    std::vector<uint8_t>& settings = parts.memory["meter"];
+    if (damage == 0) settings[settings.size() / 2] ^= 0x10;
+    if (damage == 1) settings.resize(settings.size() - 1);
+    if (damage == 2) settings.assign(settings.size(), 0xFF);
+    if (damage == 3) parts.memory.erase("meter");
+
+    RunDriver run = switchedOn(parts);
+    TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+    TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
+  }
+}
+
+// A calibration block that cannot be read is no calibration, and never a
+// figure: the row says "not set" and nothing is added to a reading. Each of
+// its four bytes changed in turn, then a block cut short, one that is wiped to
+// 0xFF and to nothing, and none at all. The settings are as they were, at
+// f/9. The block is left as it is, and nothing is written in its place, until
+// a calibration is set.
+void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) {
+  for (int damage = 0; damage < 8; damage++) {
+    FakeParts parts;
+    leaveACalibratedMeter(parts);
+    std::vector<uint8_t>& calibration = parts.memory["calibration"];
+    TEST_ASSERT_EQUAL(4, calibration.size());
+    if (damage < 4) calibration[damage] ^= 0x01;
+    if (damage == 4) calibration.resize(3);
+    if (damage == 5) calibration.assign(4, 0xFF);
+    if (damage == 6) calibration.assign(4, 0);
+    if (damage == 7) parts.memory.erase("calibration");
+    const std::map<std::string, std::vector<uint8_t>> damaged = parts.memory;
+
+    RunDriver run = switchedOn(parts);
+    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+    TEST_ASSERT_EQUAL_STRING("1/500 +0.3", readingInSun(run).c_str());
+
+    holdFor(run, kUntouched, 61000);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);  // the once it was set, before
+    TEST_ASSERT_TRUE(damaged.count("calibration") == parts.memory.count("calibration"));
+    if (damage != 7) TEST_ASSERT_TRUE(damaged.at("calibration") == parts.memory["calibration"]);
+
+    run.start(Woke::OtherControl);
+    holdFor(run, kUntouched, kPressMs);
+    calibrateBy(run, 3);
+    holdFor(run, kUntouched, 3000);
+    TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
+    TEST_ASSERT_EQUAL_STRING("+0.3", settingShown(run, "Calibrate").c_str());
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
@@ -1999,5 +2210,9 @@ int main(void) {
   RUN_TEST(test_on_the_diagnostics_screen_it_sleeps_after_5_minutes_untouched);
   RUN_TEST(test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter);
   RUN_TEST(test_switched_off_on_the_diagnostics_screen_it_is_off_at_once);
+  RUN_TEST(test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as_it_was);
+  RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
+  RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
+  RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);
   return UNITY_END();
 }

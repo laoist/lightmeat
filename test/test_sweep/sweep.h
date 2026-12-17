@@ -28,7 +28,7 @@ void sweepTheCorrection(void);   // correction.cpp: a film's reciprocity correct
 void sweepTheExposureSum(void);  // exposure.cpp: from the light to a result
 void sweepTheScales(void);       // scales.cpp: the knob's clicks, and a number put on a scale
 void sweepTheSensorRule(void);   // sensor.cpp: from the sensor's counts to the light
-void sweepWhatIsStored(void);    // saved.cpp: the block the meter wakes from
+void sweepWhatIsStored(void);    // saved.cpp: the two blocks the meter wakes from
 
 // What was being swept when a property failed: the film, the time, the counts,
 // the byte.

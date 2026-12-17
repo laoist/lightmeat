@@ -66,7 +66,9 @@ const Film& loadedFilm(const Meter& meter) {
   return filmOf(selected(meter).film(), meter.customFilms);
 }
 
-float readingEv(const Meter& meter) { return evFromLux(meter.lux, meter.calibrationStops); }
+float calibrationInUse(const Meter& meter) { return meter.calibrationStops.value_or(0.0f); }
+
+float readingEv(const Meter& meter) { return evFromLux(meter.lux, calibrationInUse(meter)); }
 
 bool readingTooDark(const Meter& meter) { return tooDark(meter.lux); }
 

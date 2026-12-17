@@ -178,28 +178,30 @@ ESP Web Tools reads a JSON file: `name`, `version` and `builds` are required; ea
 
 ## 5. The stored settings
 
+This section was written when the calibration was in the settings' block, and was put right when it was taken out ([#66](https://github.com/laoist/lightmeat/issues/66), [ADR 0009](../adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md)).
+
 ### 5.1 How the meter stores them
 
 Read from `src/main.cpp` and `lib/meter/saved.h`, `saved.cpp` and `run.cpp`:
 
-- **One block, in the chip's NVS.** `Preferences` is opened as `lightmeat`, and the whole state is one blob under the key `meter`.
-- **The block holds everything the meter remembers**: the four cameras, the custom films, the last reading, and the calibration (`calibrationStops`).
-- **It carries a layout number and a check.** `kLayout` is 5 today. The check is a sum over the block's bytes.
+- **Two blocks, in the chip's NVS.** `Preferences` is opened as `lightmeat`. The settings are one blob under the key `meter`, and the calibration is another, of four bytes, under the key `calibration`.
+- **The settings' block holds everything else the meter remembers**: the four cameras, the custom films and the last reading.
+- **It carries a layout number and a check.** `kLayout` is 6 today. The check is a sum over the block's bytes. The calibration's block has a check of its own and no layout number.
 - **Nothing stored gives a new meter.** `restoreMeter` returns a new meter for a block of the wrong length, and an empty NVS gives a length of 0. The Arduino core starts NVS itself, and wipes and restarts it if it is full or was left by a newer NVS [26].
-- **An old layout gives a new meter too.** A block whose layout number is not this firmware's is not read at all. The spec says so: "settings are not carried across a change of layout" ([`docs/spec-v1.md`](../spec-v1.md)).
-- **Each value is put back on its scale**, so a stored value this firmware cannot show does not survive as it was.
+- **An old layout gives a new meter too, with its calibration as it was.** A settings block whose layout number is not this firmware's is not read at all, and the calibration is not in it. The spec says so: "settings are not carried across a change of layout" ([`docs/spec-v1.md`](../spec-v1.md)).
+- **Each value is put back on its scale**, so a stored value this firmware cannot show does not survive as it was. A calibration that cannot be read, or is off its scale, is no calibration: the "Calibrate" row says "not set" and shows no figure.
 
-So the meter is safe to start on anything an install can leave. What an install can cost is the calibration.
+So the meter is safe to start on anything an install can leave. What an install that erases can cost is the calibration, and the meter then says so.
 
 ### 5.2 What an install does to them
 
-| How it is installed | The settings |
+| How it is installed | The settings, and the calibration |
 |---|---|
 | `pio run -t upload`, as today | Kept. It writes the four files and has no erase in its command, and none of the four reaches `0x9000` to `0xe000` [26] (my reading; not seen on a board) |
 | ESP Web Tools, four parts, default manifest | **Erased.** "By default a new installation will erase all data before installation." [1] |
 | ESP Web Tools, four parts, `new_install_prompt_erase: true` | Kept, unless the builder ticks "Erase device" |
 | ESP Web Tools, one merged image | Erased, whatever the manifest says (4.2) |
-| Any of them, to a firmware with a new layout number | Lost: the block is still there, and the new firmware does not read it (5.1) |
+| Any of them, to a firmware with a new layout number | The settings are lost: their block is still there, and the new firmware does not read it (5.1). The calibration is kept, unless the install erased it |
 
 - **Why the default bites this firmware.** ESP Web Tools tells an update from a new install by asking the running firmware its name over Improv. A firmware that does not answer is always a new install, and the source says "Default is to erase a device that does not support Improv Serial" [2].
 - **With the key set, the builder is asked each time.** The dialog shows "Do you want to erase the device before installing lightmeat? All data on the device will be lost." with a box, "Erase device", that starts clear [2]. Leaving it clear writes the four parts and nothing else.

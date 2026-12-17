@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -51,15 +52,19 @@ class Page final : public Parts {
     changed = true;
   }
 
-  size_t load(void* bytes, size_t length) override {
-    size_t held = stored_.size() < length ? stored_.size() : length;
-    // Nothing stored yet has no bytes to point at, and copying none from nowhere is not allowed.
-    if (held != 0) std::memcpy(bytes, stored_.data(), held);
-    return held;
+  size_t load(const char* name, void* bytes, size_t length) override {
+    auto found = stored_.find(name);
+    if (found == stored_.end()) return 0;
+    const std::vector<uint8_t>& block = found->second;
+    // An empty block has no bytes to point at, and copying none from nowhere is not allowed.
+    if (block.empty() || block.size() > length) return 0;
+    std::memcpy(bytes, block.data(), block.size());
+    return block.size();
   }
-  void store(const void* bytes, size_t length) override {
+  bool store(const char* name, const void* bytes, size_t length) override {
     const uint8_t* from = static_cast<const uint8_t*>(bytes);
-    stored_.assign(from, from + length);
+    stored_[name].assign(from, from + length);
+    return true;
   }
 
   // Never asked: the chip stands in front of the page and keeps this for itself.
@@ -71,7 +76,7 @@ class Page final : public Parts {
   float sceneLux() const { return std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)); }
 
   Sensitivity sensitivity_{};    // as the sensor was last set
-  std::vector<uint8_t> stored_;  // what the board's memory holds
+  std::map<std::string, std::vector<uint8_t>> stored_;  // what the board's memory holds, by name
 };
 
 Page page;

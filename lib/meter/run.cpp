@@ -3,8 +3,13 @@
 #include "run.h"
 
 #include <cstring>
+#include <string>
 
 #include "saved.h"
+
+static_assert(std::char_traits<char>::length(kSettingsName) <= kBlockNameLength &&
+                  std::char_traits<char>::length(kCalibrationName) <= kBlockNameLength,
+              "the board's memory refuses a longer name");
 
 namespace {
 const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is waited for
@@ -18,6 +23,18 @@ const uint32_t kLookAgainSeconds = 10;
 bool everyWakingControlClosed(const ControlStates& now) {
   return now.readingButton && now.knobPush && now.knobA && now.knobB;
 }
+
+// The board's memory wears a little with each write, so a block is written
+// only if it is not what the memory holds under that name already. Whether
+// the write worked is not looked at yet.
+template <class Block>
+void storeIfChanged(Parts& parts, const char* name, const Block& block) {
+  Block stored;
+  if (parts.load(name, &stored, sizeof stored) != sizeof stored ||
+      std::memcmp(&block, &stored, sizeof block) != 0) {
+    parts.store(name, &block, sizeof block);
+  }
+}
 }  // namespace
 
 // Times are subtracted, never compared, so the millisecond count wrapping round
@@ -26,7 +43,12 @@ bool everyWakingControlClosed(const ControlStates& now) {
 void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   Saved stored;
-  meter_ = restoreMeter(&stored, parts_.load(&stored, sizeof stored));
+  meter_ = restoreMeter(&stored, parts_.load(kSettingsName, &stored, sizeof stored));
+  // The calibration is in a block of its own, read whatever became of the
+  // settings, and checked by restoreCalibration; nothing stored gives none.
+  SavedCalibration calibration;
+  meter_.calibrationStops = restoreCalibration(
+      &calibration, parts_.load(kCalibrationName, &calibration, sizeof calibration));
   meter_.diagnostics.wokenBy(woke);
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
@@ -246,14 +268,16 @@ void Run::readForDiagnostics(uint32_t nowMs) {
   }
 }
 
-// The board's memory wears a little with each write, so write only what has changed.
+// The settings and the calibration are two blocks, each under its own name.
+// A meter with no calibration has no block of one to store, and one that is
+// there is the figure that was last set, so its block is written only when
+// the calibration is set to another figure: storing a camera's settings,
+// sleeping and switching off never write it.
 void Run::store() {
   unstored_ = false;
-  Saved saved = saveMeter(meter_);
-  Saved stored;
-  if (parts_.load(&stored, sizeof stored) != sizeof stored ||
-      std::memcmp(&saved, &stored, sizeof saved) != 0) {
-    parts_.store(&saved, sizeof saved);
+  storeIfChanged(parts_, kSettingsName, saveMeter(meter_));
+  if (meter_.calibrationStops) {
+    storeIfChanged(parts_, kCalibrationName, saveCalibration(*meter_.calibrationStops));
   }
 }
 

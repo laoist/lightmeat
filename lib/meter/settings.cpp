@@ -98,10 +98,16 @@ Where flipSleep(Meter& meter) {
   return Where::SettingsList;
 }
 
-// The calibration, in stops.
-std::string calibrationValue(const Meter& meter) { return stopsText(meter.calibrationStops); }
+// The calibration, in stops. A meter that has none says so, and never shows
+// "+0.0" as if someone had set that. Only a turn of the open row sets it,
+// counted from nothing added: a row that is opened and closed sets nothing,
+// and neither does a turn of no clicks.
+std::string calibrationValue(const Meter& meter) {
+  return meter.calibrationStops ? stopsText(*meter.calibrationStops) : "not set";
+}
 void turnCalibration(Meter& meter, int clicks) {
-  meter.calibrationStops = stepCalibration(meter.calibrationStops, clicks);
+  if (clicks == 0) return;
+  meter.calibrationStops = stepCalibration(calibrationInUse(meter), clicks);
 }
 
 // The commit the firmware was built from, or its version.

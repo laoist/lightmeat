@@ -9,16 +9,29 @@
 #include "sensor.h"
 
 namespace {
-const uint8_t kLayout = 5;
+const uint8_t kLayout = 6;
 
-// A sum of the block's bytes up to the check itself, enough to catch a block
-// that was only partly written or has faded.
-uint16_t checkOf(const Saved& saved) {
-  const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&saved);
-  uint16_t sum = 0;
-  for (size_t i = 0; i < offsetof(Saved, check); i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
+// A sum of a block's bytes up to its check, enough to catch a block that was
+// only partly written or has faded. It is begun from a number.
+uint16_t sumOf(const void* block, size_t count, uint16_t from) {
+  const uint8_t* bytes = static_cast<const uint8_t*>(block);
+  uint16_t sum = from;
+  for (size_t i = 0; i < count; i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
   return sum;
 }
+
+uint16_t checkOf(const Saved& saved) { return sumOf(&saved, offsetof(Saved, check), 0); }
+
+// The calibration's sum is begun from a number of its own. Begun from
+// nothing, a block of nothing but zeros, as wiped memory is, would be a
+// calibration of +0.0 with its check right.
+const uint16_t kCalibrationSumFrom = 0xCA1B;
+uint16_t checkOf(const SavedCalibration& saved) {
+  return sumOf(&saved, offsetof(SavedCalibration, check), kCalibrationSumFrom);
+}
+// The block holds tenths of a stop, whatever a click of the knob is.
+const float kTenthsToAStop = 10.0f;
+static_assert(sizeof(SavedCalibration) == 4, "the block has no gap for the check to miss");
 }  // namespace
 
 Saved saveMeter(const Meter& meter) {
@@ -46,7 +59,6 @@ Saved saveMeter(const Meter& meter) {
     saved.customFilms[i] = {film.boxSpeed, film.reciprocity.thresholdSeconds,
                             film.reciprocity.exponent};
   }
-  saved.calibrationStops = meter.calibrationStops;
   saved.lux = meter.lux;
   saved.check = checkOf(saved);
   return saved;
@@ -88,7 +100,6 @@ Meter restoreMeter(const void* bytes, size_t length) {
         onScale(Scale::ThresholdSeconds, from.thresholdSeconds, film.reciprocity.thresholdSeconds);
     film.reciprocity.exponent = onScale(Scale::Exponent, from.exponent, film.reciprocity.exponent);
   }
-  meter.calibrationStops = onScale(Scale::Calibration, saved.calibrationStops, 0.0f);
   // A held reading is a light the sensor gave. The most its sums give is all
   // its counts at the least gain and the shortest time, so more than that, as
   // less than none or no number at all, was never read: the meter wakes with
@@ -100,4 +111,23 @@ Meter restoreMeter(const void* bytes, size_t length) {
   }
   restKnob(meter);  // which for a locked camera is not where a new meter has it
   return meter;
+}
+
+SavedCalibration saveCalibration(float stops) {
+  SavedCalibration saved;
+  saved.tenths = static_cast<int16_t>(std::lround(stops * kTenthsToAStop));
+  saved.check = checkOf(saved);
+  return saved;
+}
+
+std::optional<float> restoreCalibration(const void* bytes, size_t length) {
+  SavedCalibration saved;
+  if (length != sizeof saved) return std::nullopt;
+  std::memcpy(&saved, bytes, sizeof saved);
+  if (saved.check != checkOf(saved)) return std::nullopt;
+  // The scale's figure nearest that many tenths. Past an end of the scale
+  // that is the end, which is not that many tenths.
+  float stops = onScale(Scale::Calibration, saved.tenths / kTenthsToAStop, 0.0f);
+  if (std::lround(stops * kTenthsToAStop) != saved.tenths) return std::nullopt;
+  return stops;
 }

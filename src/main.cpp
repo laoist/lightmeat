@@ -134,11 +134,11 @@ class Board final : public Parts {
     oled.sendBuffer();
   }
 
-  size_t load(void* bytes, size_t length) override {
-    return memory.getBytes("meter", bytes, length);
+  size_t load(const char* name, void* bytes, size_t length) override {
+    return memory.getBytes(name, bytes, length);
   }
-  void store(const void* bytes, size_t length) override {
-    memory.putBytes("meter", bytes, length);
+  bool store(const char* name, const void* bytes, size_t length) override {
+    return memory.putBytes(name, bytes, length) == length;
   }
 
   // Waking restarts the program from setup(), so this never returns.

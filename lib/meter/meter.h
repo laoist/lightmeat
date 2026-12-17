@@ -37,7 +37,9 @@ struct Meter {
   CameraSlot cameras[kCameraCount];
   int selectedCamera;
   Film customFilms[kCustomFilmCount];
-  float calibrationStops;
+  // Its calibration, in stops. It has none until one is set, and says so
+  // (docs/spec-v1.md, "Calibration").
+  std::optional<float> calibrationStops;
   bool sleeps;  // false: it stays awake
 
   bool hasReading;
@@ -68,6 +70,10 @@ void takeReading(Meter& meter, float lux);
 // Steps round a list that joins up at its ends: where `clicks` on from
 // `position` comes to, in a list of `count`.
 int around(int position, int clicks, int count);
+
+// What the meter adds to every EV it works out: its calibration, or nothing
+// while it has none. This is the one place that says so.
+float calibrationInUse(const Meter& meter);
 
 // All of these are for the selected camera and the held reading.
 const Film& loadedFilm(const Meter& meter);

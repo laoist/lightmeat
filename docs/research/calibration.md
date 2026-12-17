@@ -260,7 +260,7 @@ Pointed at an ordinary sunlit scene with no sky in it, the meter should say abou
 |---|---|---|---|---|---|
 | A. Leave it | One adjustment, and a looser target below EV 3 | nothing | nothing | nothing | Nothing; the floor reads up to 0.3 stop high on a typical sensor |
 | B. Take a fixed 3 counts off every reading | The data sheet's typical figure, in the firmware | nothing | nothing | nothing | Halves the error if the sensor is typical; makes it 0.3 stop low if the sensor's offset is nil |
-| C. A stored dark reading | The builder covers the tube and presses the reading button; the meter keeps that lux and takes it off every reading | One more row, such as "Dark", showing the lux kept | One more number, so the layout number goes from 5 to 6 and every meter starts as new once (spec, "Power and memory") | One more step, in a dark room with the tube covered | Removes a steady offset whatever its size |
+| C. A stored dark reading | The builder covers the tube and presses the reading button; the meter keeps that lux and takes it off every reading | One more row, such as "Dark", showing the lux kept | One more number, so the layout number changes and every meter starts as new once (spec, "Power and memory") | One more step, in a dark room with the tube covered | Removes a steady offset whatever its size |
 
 **Is subtracting a dark reading sound?** Only if the dark reading is steady, and the maker's own picture says it is not: 0 for most readings, with hops to 2, 3 and 4 (Fig. 4 [11]). A stored 3 taken off a reading that had 0 in it is as wrong as leaving 3 in. The data sheet gives the offset at one setting and one temperature, with no spread. So C is the right cure for a fault that has not yet been shown to exist in the form it cures.
 
@@ -490,7 +490,7 @@ The recommendation, in one place:
 - Fix the sensor library at one version in `platformio.ini`, so that its lux figure cannot change unseen.
 - A way to see the EV and the lux without the "Calibrate" row open, where a turn of the knob changes the calibration ([issue 35](https://github.com/laoist/lightmeat/issues/35)). The procedure works without it, with care.
 - The comment on `tooDark` in `lib/exposure/exposure.cpp`, and the one above its test in `test/test_exposure/test_main.cpp` (line 279), give the floor as 15 counts at 0.0042 lux a count. The lux tested is the library's, at 0.0036: 17 counts.
-- Only if the built meter shows a steady dark reading: a stored dark reading, its row, and the layout number from 5 to 6 (section 5, C).
+- Only if the built meter shows a steady dark reading: a stored dark reading, its row, and a new layout number (section 5, C).
 - Only if the built meter jumps at a change of setting: read the sensor without the library's automatic mode, resting it before each change as Vishay's flow chart says.
 
 **Spec (`docs/spec-v1.md`)**

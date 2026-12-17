@@ -3,6 +3,7 @@
 #pragma once
 #include <cstring>
 #include <initializer_list>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -54,8 +55,11 @@ struct FakeParts final : Parts {
   int whiteCountsTaken = 0;
   ScreenText shown;
   int shows = 0;
-  std::vector<uint8_t> memory;
-  int writes = 0;
+  // What the board's memory holds: each block under its name. A test may put
+  // one there, or change one, as a fault or another firmware would have.
+  std::map<std::string, std::vector<uint8_t>> memory;
+  int writes = 0;                       // how many times a block was stored, whichever it was
+  std::map<std::string, int> writesTo;  // and how many times the block of each name was
   bool asleep = false;
   SleepOrder order{};
 
@@ -93,17 +97,25 @@ struct FakeParts final : Parts {
     shown = text;
     shows++;
   }
-  size_t load(void* bytes, size_t length) override {
-    size_t held = memory.size() < length ? memory.size() : length;
-    // Nothing stored yet has no bytes to point at, and copying none from nowhere is not allowed.
-    if (held != 0) std::memcpy(bytes, memory.data(), held);
-    return held;
+  size_t load(const char* name, void* bytes, size_t length) override {
+    auto found = memory.find(name);
+    if (found == memory.end()) return 0;
+    const std::vector<uint8_t>& block = found->second;
+    // An empty block has no bytes to point at, and copying none from nowhere is not allowed.
+    if (block.empty() || block.size() > length) return 0;
+    std::memcpy(bytes, block.data(), block.size());
+    return block.size();
   }
-  void store(const void* bytes, size_t length) override {
-    if (asleep) return driverFailed("stored after it was sent to sleep");
+  bool store(const char* name, const void* bytes, size_t length) override {
+    if (asleep) {
+      driverFailed("stored after it was sent to sleep");
+      return false;
+    }
     const uint8_t* from = static_cast<const uint8_t*>(bytes);
-    memory.assign(from, from + length);
+    memory[name].assign(from, from + length);
     writes++;
+    writesTo[name]++;
+    return true;
   }
   void sleep(const SleepOrder& asked) override {
     asleep = true;
@@ -329,6 +341,30 @@ void flipTheLock(AMeter& meter) {
   turnTo(meter, "Lock");
   click(meter);
   pressSettingsButton(meter);
+}
+
+// Sets the calibration from the main screen: a click opens its row of the
+// settings, the knob is turned that many clicks, each a tenth of a stop, and
+// a click closes the row.
+template <class AMeter>
+void calibrateBy(AMeter& meter, int clicks) {
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  click(meter);
+  turn(meter, clicks);
+  click(meter);
+  pressSettingsButton(meter);
+}
+
+// What a row of the settings shows as its value, looked at from the main
+// screen, which it goes back to.
+template <class AMeter>
+std::string settingShown(AMeter& meter, const std::string& name) {
+  pressSettingsButton(meter);
+  turnTo(meter, name);
+  std::string value = highlightedRow(meter).value;
+  pressSettingsButton(meter);
+  return value;
 }
 
 // Opens the diagnostics screen from the main screen: a click on its row of the

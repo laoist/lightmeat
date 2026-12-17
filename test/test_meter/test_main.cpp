@@ -922,12 +922,12 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
   turn(meter, 3);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.3f, readingEv(meter));
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).topRight.c_str());
   turn(meter, -100);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibrationStops);
   assertRow("Calibrate", "-5.0", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("EV 10.0", screenText(meter).topRight.c_str());
 
@@ -936,7 +936,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   assertRow("Calibrate", "-5.0", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());  // only while it is open
   turn(meter, 1);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibrationStops);
   TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
 
   // With no reading there is no EV to show, and none when it was too dark.
@@ -947,6 +947,47 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
   takeReading(meter, 0.01f);
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
+}
+
+// A meter with no calibration stored says so (docs/spec-v1.md, "Calibration"):
+// its row says "not set", and never "+0.0" as if someone had set that. Nothing
+// is added to an EV meanwhile: 862.0 lux is EV 15. Opening the row and closing
+// it sets nothing. A turn of the open row sets it, counted from nothing added:
+// three clicks are +0.3. A turn of no clicks is no turn. A meter that needs
+// nothing added is set to that by a click on and a click back, and its row
+// then says "+0.0".
+void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_one(void) {
+  Meter meter = newMeter();
+  takeReading(meter, 862.0f);
+  TEST_ASSERT_FALSE(meter.calibrationStops.has_value());
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter));
+
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  assertRow("Calibrate", "not set", highlightedRow(meter));
+  click(meter);  // open
+  assertRow("Calibrate", "not set", highlightedRow(meter));
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
+  click(meter);  // and closed again, with no turn
+  assertRow("Calibrate", "not set", highlightedRow(meter));
+  TEST_ASSERT_FALSE(meter.calibrationStops.has_value());
+
+  click(meter);
+  turn(meter, 0);
+  assertRow("Calibrate", "not set", highlightedRow(meter));
+  turn(meter, 3);
+  assertRow("Calibrate", "+0.3", highlightedRow(meter));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+
+  meter = newMeter();
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  click(meter);
+  turn(meter, 1);
+  turn(meter, -1);
+  assertRow("Calibrate", "+0.0", highlightedRow(meter));
+  TEST_ASSERT_TRUE(meter.calibrationStops.has_value());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, *meter.calibrationStops);
 }
 
 // The firmware knows the commit it was built from, or its version if it was
@@ -1836,7 +1877,7 @@ void test_the_custom_films_are_given_as_words(void) {
   TEST_ASSERT_EQUAL_STRING("Settings, Aperture f/8, Custom films (highlighted), Sleep after 60s, ",
                            screenWords(screenText(meter)).c_str());
   turnTo(meter, "Sleep");
-  TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate +0.0, ",
+  TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate not set, ",
                            screenWords(screenText(meter)).c_str());
   turnTo(meter, "Custom films");
 
@@ -1944,6 +1985,7 @@ int main(void) {
   RUN_TEST(test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time);
   RUN_TEST(test_the_sleep_row_flips_on_a_click);
   RUN_TEST(test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open);
+  RUN_TEST(test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_one);
   RUN_TEST(test_the_row_before_the_last_shows_the_commit);
   RUN_TEST(test_with_a_camera_locked_clicks_on_the_main_screen_never_reach_the_set_value);
   RUN_TEST(test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation);
