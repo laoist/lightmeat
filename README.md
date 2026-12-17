@@ -7,9 +7,9 @@
 [![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
 
 An open-source physical light meter for film photographers. It is built for
-what small shoe-mount meters leave out: very small apertures, very long times
-and reciprocity correction, so it serves pinhole cameras as well as lens
-cameras.
+long exposures: very small apertures, very long times, and reciprocity
+correction for the film that is loaded, which small shoe-mount meters leave
+out. So it serves pinhole cameras as well as lens cameras.
 
 **[Try the simulator](https://laoist.github.io/lightmeat/)**: the meter's own
 code running in your browser, with a knob to turn, buttons to press and a

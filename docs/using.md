@@ -13,6 +13,13 @@ What the meter's screen means and what each control does, for someone picking th
 
 A press acts as it begins. Keeping a control pressed does nothing more, so nothing depends on how long a press lasts.
 
+## Pointing the meter
+
+The meter reads everything inside its 30°, and weighs it all alike. Two things in that view spoil a reading.
+
+- **Sky.** Pointed where the camera points at a landscape, the meter takes in sky, and reads too bright. If the sky is three stops brighter than the land, that is about 1.7 stops with the horizon a third of the way down the picture, and about 2.2 with it through the middle. The land then gets that much too little exposure. Tip the meter down about 15°, until the sky is out of its view, take the reading, and then frame the picture. Or leave it level and turn the compensation up a stop or two. These are sums, and nobody has measured them ([`research/metering-angle.md`](research/metering-angle.md)).
+- **The sun on the front of the meter.** Sunlight that skims the inside of the tube can reach the sensor though the sun is outside the 30°. How much it adds has not been measured. Shade the front of the meter with a hand, held out of its view, as a lens hood shades a lens.
+
 ## The main screen
 
 ![The main screen after a reading, with the knob on the set value. Camera and film, "1 Tri-X 400": Camera 1, with Tri-X 400 loaded in it. Set value, "f/16": The aperture you chose. It is highlighted, so turning the knob changes it. Result, "1/2": The time the meter gives for that aperture. Rated ISO, "400": The ISO this roll is being shot at. Compensation, "+1.0": One stop more exposure, as for a filter. Leftover, "+0.3": A third of a stop is still owed at 1/2. Reciprocity mark, "R": Reciprocity correction has lengthened the time.](screens/main.svg)
@@ -102,6 +109,8 @@ The Aperture row is not the Set row. Set says which of the two you set, and read
 
 Not every shutter reaches 1/8000: many stop at 1/500, and some sooner. Each camera has its fastest speed, set in the Fastest row of the settings. It is one of the shutter speeds on the meter's scale, from 1s to 1/8000, and it is 1/8000 until you set it, so until then nothing is different. With the row open, turning the knob on gives the next slower speed, as it does for a set time.
 
+Some shutters stop at a speed that is not on that scale: 1/400 on many large and medium format lenses, 1/200 on a few. Set Fastest to the next slower marking, 1/250 for a shutter that stops at 1/400 and 1/125 for one that stops at 1/200, and every result is a speed the shutter has. Or set the marking above, 1/500 for 1/400, and use the shutter's own top speed when the meter gives that marking: the film then gets a third of a stop more than the meter reckons.
+
 A camera here is a body with its lens. With several lenses in different shutters, use a camera for each.
 
 A result that would be faster stops at the camera's fastest speed, and the leftover says the rest. In the picture, Tri-X 400 at f/5.6 in sun on snow, a stop brighter than a sunny day, asks for 1/8000, and the camera stops at 1/500. So the screen shows "1/500" and "-4.0": the leftover is negative because 1/500 gives too much exposure, and here it is four stops too much. Nothing else marks such a result.
@@ -144,6 +153,8 @@ Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom film
 The built-in films are in alphabetical order, with the four custom films after them. The list opens at the film that is loaded. Turning moves through it and loads nothing. At the top right is the place of the film the highlight is on, counted from the first, and after the stroke how many films the list has. It follows the highlight. A click loads the film the highlight is on and goes back to the main screen; the settings button goes back to the settings with the film as it was.
 
 Loading a different film puts the rated ISO at the new film's box speed. Compensation stays.
+
+One film's box speed depends on the light. Ortho+ is 80 in daylight, which is what the meter loads it at, and Ilford gives 40 in tungsten light. Under filament lamps, turn the rated ISO to 40.
 
 Some makers ask for more than a longer time, and the meter gives only the time. Nothing on the screen says so. What each asks, as it prints it:
 

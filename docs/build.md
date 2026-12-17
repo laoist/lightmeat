@@ -76,7 +76,7 @@ Do this before soldering anything, to find out that the board works, and again w
 3. Plug the board into the computer.
 4. Run `pio run -t upload`. The first run downloads the tools for the board, which takes a few minutes. It ends with `SUCCESS`.
 
-If it cannot find the board, put the board in bootloader mode and run step 4 again: unplug it, hold its BOOT button, plug it in while still holding, then let go. Press the board's Reset button afterwards to start the meter.
+If it cannot find the board, put the board in bootloader mode and run step 4 again: unplug it, hold its BOOT button, plug it in while still holding, then let go. With the battery joined, the board stays powered when it is unplugged, so that probably does nothing: hold BOOT and press Reset once instead, then let go of BOOT. That is reasoned from how the board is powered, and has not been tried. Press the board's Reset button afterwards to start the meter.
 
 A sleeping meter cannot be found either, and it sleeps after 60 seconds. Press the knob, or the Reset button on a bare board, to wake it and upload straight away. A meter that is switched off cannot be found at all: switch it on first. The BOOT button is out of reach once the case is closed, so upload once more before the last screws go in.
 
@@ -147,7 +147,7 @@ Solder the wiring with every part loose on the bench, wires about 60 mm long so 
 7. Upload the firmware a last time if it has changed.
 8. Close the lid and drive a screw into each corner. Push the cap onto the knob.
 
-Nothing in this first model clamps the sensor, the board or the battery, and the tube is a sliding fit. If one is loose, hold it with a little hot glue or foam tape.
+Nothing in this first model clamps the sensor, the board or the battery, and the tube is a sliding fit. If the sensor, the board or the tube is loose, hold it with a little hot glue or foam tape. Hold the battery with foam tape only, and never with glue: a lithium cell should not be heated, and it has to come out again with no heat, no solvent and no tool.
 
 ## Calibration
 
@@ -375,10 +375,12 @@ The record is what a later change is checked against. Not its EVs, which belong 
 | What changed | What to do |
 |---|---|
 | The firmware, in the sum from lux to EV or in how the sensor is read | Stations 1, 3 and 7 again, against the same reference. Each difference should be within 0.1 of the one in the record |
-| The firmware, elsewhere | Nothing |
+| The firmware, elsewhere | Nothing to read again. Look at the "Calibrate" row, as below |
 | The tube | Calibrate again, write down the new figure, then stations 1 and 7 |
 | The sensor board | Calibrate again, and check the meter from the start |
 | The reference | Station 3 with the old reference and with the new, to know how far apart they are |
+
+**After any update of the firmware, compare the "Calibrate" row with the figure on the tape in the lid.** A firmware that stores the meter's settings in a new layout does not read the old ones: the meter starts as new, with calibration at +0.0, and nothing on the screen says so. A release that does this is marked as a breaking change in its change list. Set the figure again from the tape. Whether an ordinary update keeps the settings has not been seen on a board either.
 
 ## If the meter will not wake
 
@@ -398,7 +400,7 @@ These need the real parts, and are what [issue 6](https://github.com/laoist/ligh
 - **A slot for the power switch.** The case has none. Where the switch goes is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **A hole for the settings button.** The lid has no hole or fence for it. Where it goes, and how it is told from the reading button by touch, is for [issue 19](https://github.com/laoist/lightmeat/issues/19).
 - **The case's sizes.** Three do not suit the parts above, going by the sellers' published sizes and the model's own numbers:
-  - The sensor's pocket is 18 × 13 mm (`sensor_board`). Retailers give the Adafruit 4162 board as 16.6 × 16.5 mm, which does not go in. Where the sensor sits on that board, and whether the connectors on it let it lie face down, also need looking at.
+  - The sensor's pocket is 18 × 13 mm (`sensor_board`). The Adafruit 4162 board now sold is 25.4 × 17.8 mm, with the sensor at the middle of one long edge, which does not go in; the maker's page says the board took this shape in April 2022, and some retailers still list the older 16.6 × 16.5 mm ([`research/case-design.md`](research/case-design.md), section 2). Where the sensor sits on that board, and whether the connectors on it let it lie face down, also need looking at.
   - The battery's space is 17.75 mm wide, between the fence and the corner posts, for a cell 17 mm wide. The model's own battery (`battery`) is 20 mm wide, which does not go in.
   - Nothing is behind the reading button, and its hole (`button_plunger_d`) suits only a switch 7 mm tall or more; see the note under Parts.
 - **The shoe foot's screws.** They are driven from inside the tray, where a driver barely reaches, so the foot does not come off without opening the case.
