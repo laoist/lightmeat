@@ -10,6 +10,17 @@ of the commits since the release before, and lists what is new, fixed or
 faster. How a release is made is in
 [`CONTRIBUTING.md`](CONTRIBUTING.md#making-a-release).
 
+## [0.3.0](https://github.com/laoist/lightmeat/compare/v0.2.0...v0.3.0) (2026-12-18)
+
+
+### New
+
+* give the simulator four named scenes to pick, a pinhole camera's among them ([4d35dbb](https://github.com/laoist/lightmeat/commit/4d35dbb2c5fbf86f40b3b0b6bd01e55f185829c3456ddcd70144c70a22ac1f72)), closes [#81](https://github.com/laoist/lightmeat/issues/81)
+* let the simulator's sensor go missing, its light go unsteady and its storing be refused ([09611cf](https://github.com/laoist/lightmeat/commit/09611cf5a523b8ec3a3334bfa29e316840c884b5740bd5c76918e977b05ddd47)), closes [#80](https://github.com/laoist/lightmeat/issues/80)
+* show "+?" beside a long time on a film whose maker gives no figures ([cdfa3c2](https://github.com/laoist/lightmeat/commit/cdfa3c2a36358b48d1916899894103ce41c93de02878d0d2db76edee52300fbd)), closes [#77](https://github.com/laoist/lightmeat/issues/77)
+* show a low battery on the main screen, by turns with the rated ISO ([43e0e3d](https://github.com/laoist/lightmeat/commit/43e0e3d938a5674bd4b35b9694c0705e8b2df0283504ea1cd0cf639cdadd5b50))
+* show the calibration on the diagnostics screen, and lock its row against a stray turn ([30e5610](https://github.com/laoist/lightmeat/commit/30e5610b878555985c46cc1d687f5142a19f948fac6b05e9c625ef6b9abaa053)), closes [#71](https://github.com/laoist/lightmeat/issues/71)
+
 ## [0.2.0](https://github.com/laoist/lightmeat/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 
