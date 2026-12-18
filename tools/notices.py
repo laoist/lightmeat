@@ -56,8 +56,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NOTICES = "THIRD-PARTY-NOTICES.md"
 MAP = ".pio/build/xiao/firmware.map"
 RELEASE = ".github/workflows/release.yml"
-# The core as PlatformIO installed it says which commit it was made from.
-STAMP = "~/.platformio/packages/framework-arduinoespressif32/cores/esp32/core_version.h"
+# The core as PlatformIO installed it says which commit it was made from, here in PlatformIO's folder.
+STAMP = "packages/framework-arduinoespressif32/cores/esp32/core_version.h"
+# What a message says of that folder, where something was not found in it. tools/radio.py says it too.
+LOOKED_IN = "The folder looked in is the one PLATFORMIO_CORE_DIR names, or ~/.platformio where that is not set"
 LIBRARY = r"lib[A-Za-z0-9_+]+\.a"
 # The simulator: the heading its part of the notices is under, the linker's list of what it
 # placed, and the version of the Emscripten that made it, both as web/build.sh leaves them.
@@ -65,6 +67,13 @@ SIMULATOR = "What the simulator's page holds"
 SIMULATOR_MAP = ".pio/build/web/sim.map"
 SIMULATOR_EMSCRIPTEN = ".pio/build/web/emscripten-version.txt"
 FONT = r"u8g2_font_\w+"
+
+
+def platformio_folder(environment):
+    """The folder PlatformIO keeps what it installs in: the one PLATFORMIO_CORE_DIR
+    names, and ~/.platformio where that is not set, or is set to nothing.
+    tools/radio.py looks for the toolchain in it too."""
+    return pathlib.Path(environment.get("PLATFORMIO_CORE_DIR") or "~/.platformio").expanduser()
 
 
 def pins(platformio, simulator):
@@ -182,7 +191,8 @@ def problems(notices, pinned, fonts, core, libraries=None, compiled=None, simula
 
 
 def test():
-    """The pins are read as they are written, the map as the linker writes it, and each fault is found."""
+    """The pins are read as they are written, the map as the linker writes it, PlatformIO's folder is
+    taken from where PlatformIO takes it, and each fault is found."""
     platformio = ("; a comment with an@1.0 in it\n[env]\nlib_deps = olikraus/U8g2@2.36.18\n"
                   "platform = espressif32@9.0.0\nplatform_packages =\n  platformio/tool-esptool@2.50400.0\n")
     workflow = ("      - uses: mymindstorm/setup-emsdk@4528d102  # v16\n        with:\n"
@@ -219,6 +229,16 @@ def test():
     assert simulator == {"libnoexit.a", "libc.a", "libc++-noexcept.a", "libclang_rt.builtins.a"}, simulator
     # A library whose name does not begin with lib is one all the same.
     assert simulator_linked("       -     b000       20         /e/ports/sdl2.a(SDL.o):(SDL_Init)\n") == {"sdl2.a"}
+
+    # PlatformIO's folder is the one its variable names, and ~/.platformio where the variable is not
+    # set: PlatformIO's documentation, of core_dir and of PLATFORMIO_CORE_DIR. One set to nothing is
+    # taken as not set, and a ~ at its head as the home folder: PlatformIO 6.2.0's own code, getraw in
+    # project/config.py and validate_dir in project/options.py.
+    home = pathlib.Path.home()
+    assert platformio_folder({}) == home / ".platformio"
+    assert platformio_folder({"PLATFORMIO_CORE_DIR": ""}) == home / ".platformio"
+    assert platformio_folder({"PLATFORMIO_CORE_DIR": "/elsewhere/pio"}) == pathlib.Path("/elsewhere/pio")
+    assert platformio_folder({"PLATFORMIO_CORE_DIR": "~/pio"}) == home / "pio"
 
     commit, sha256 = "c0ffee" + "0" * 34, "5a" * 32
     core = (commit, sha256)
@@ -295,12 +315,15 @@ if __name__ == "__main__":
     core = offered((ROOT / RELEASE).read_text())
     libraries = compiled = None
     if sys.argv[1:] == ["built"]:
-        stamp = pathlib.Path(STAMP).expanduser()
-        if not (ROOT / MAP).is_file() or not stamp.is_file():
+        stamp = platformio_folder(os.environ) / STAMP
+        if not (ROOT / MAP).is_file():
             sys.exit("notices: build the firmware first, with `pio run -e xiao`")
+        if not stamp.is_file():
+            sys.exit("notices: the firmware is built, and the Arduino core it was built from was not found: there is "
+                     "no %s. %s" % (stamp, LOOKED_IN))
         compiled = re.search(r"ARDUINO_ESP32_GIT_VER 0x([0-9a-f]+)", stamp.read_text())
         if not compiled:
-            sys.exit("notices: %s does not say which commit the installed core is" % STAMP)
+            sys.exit("notices: %s does not say which commit the installed core is" % stamp)
         compiled = compiled[1]
         own = {"lib%s.a" % folder.name for folder in (ROOT / "lib").iterdir() if folder.is_dir()}
         libraries = linked((ROOT / MAP).read_text(errors="replace"), own)
