@@ -19,6 +19,7 @@
 #include "chip.h"
 #include "display.h"
 #include "exposure.h"
+#include "prototype_plug.h"
 #include "sensor.h"
 
 namespace {
@@ -128,6 +129,18 @@ EMSCRIPTEN_KEEPALIVE void sim_battery(int millivolts) {
   page.batteryMillivolts = static_cast<uint16_t>(std::min(std::max(millivolts, 0), UINT16_MAX));
 }
 
+// PROTOTYPE (#74): the page's cable, which drawing of the plug, and whether a
+// low battery and the plug show by turns and not side by side.
+EMSCRIPTEN_KEEPALIVE void sim_plug(int pluggedIn, int look, int byTurns) {
+  plugPrototype.pluggedIn = pluggedIn != 0;
+  plugPrototype.look = look;
+  plugPrototype.byTurns = byTurns != 0;
+}
+
+// PROTOTYPE (#74): whether the screen last drawn had room for all of it.
+bool lastFitted = true;
+EMSCRIPTEN_KEEPALIVE int sim_fits() { return lastFitted; }
+
 // One look at the controls, as the firmware's loop takes many times a second.
 // Each is 1 while it is pressed, and the power switch is 1 while it is at off.
 // Answers 1 when the screen, or what is said in its place, has changed.
@@ -165,7 +178,7 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
   if (chip.asleep()) {
     u8g2_ClearBuffer(&display);
   } else {
-    drawScreen(&display, page.screen);
+    lastFitted = drawScreen(&display, page.screen);
   }
   return u8g2_GetBufferPtr(&display);
 }

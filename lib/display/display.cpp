@@ -2,10 +2,12 @@
 
 #include "display.h"
 
+#include <algorithm>
 #include <iterator>
 #include <string>
 
 #include "mark_dots.h"
+#include "prototype_plug.h"
 
 namespace {
 const int kScreenWidth = 128;
@@ -59,18 +61,79 @@ int piece(u8g2_t* display, const uint8_t* font, int baseline, const std::string&
 // It is 13 dots wide and 9 tall, which is as tall as a capital of the small
 // text: its case, 11 wide, with the bar inside its left end, and its cap,
 // 2 wide, on its right. Returns the width it takes.
-int batteryMark(u8g2_t* display, int baseline) {
+//
+// PROTOTYPE (#74): it stands against `right`, the dot past its last, and the
+// width returned is its own, with no margins.
+int batteryMark(u8g2_t* display, int baseline, int right) {
   const int kCase = 11, kCap = 2, kHeight = 9;
   const int kBar = 2;  // how wide the one bar is
   // The bar stands this far inside the case, and the cap this far short of
   // the case's corners.
   const int kInset = 2;
   int width = kCase + kCap;
-  int x = kScreenWidth - kMargin - width, top = baseline - kHeight;
+  int x = right - width, top = baseline - kHeight;
   u8g2_DrawFrame(display, x, top, kCase, kHeight);
   u8g2_DrawBox(display, x + kInset, top + kInset, kBar, kHeight - 2 * kInset);
   u8g2_DrawBox(display, x + kCase, top + kInset, kCap, kHeight - 2 * kInset);
-  return width + 2 * kMargin;
+  return width;
+}
+
+// PROTOTYPE (#74): three drawings of a plug, dot for dot, each 9 dots tall as
+// the battery mark is.
+const int kPlugHeight = 9;
+const char* const kPlugs[3][kPlugHeight] = {
+    // 1: on its side and solid, its pins to the right and its lead to the left
+    {"....#####....",
+     "...######....",
+     "...##########",
+     "...######....",
+     "#########....",
+     "...######....",
+     "...##########",
+     "...######....",
+     "....#####...."},
+    // 2: standing, its pins up and its lead down
+    {"..#...#..",
+     "..#...#..",
+     "..#...#..",
+     "#########",
+     "#########",
+     ".#######.",
+     "..#####..",
+     "....#....",
+     "....#...."},
+    // 3: on its side as 1 is, drawn in outline as the battery mark is
+    {"...######....",
+     "...#....#....",
+     "...#....#####",
+     "...#....#....",
+     "####....#....",
+     "...#....#....",
+     "...#....#####",
+     "...#....#....",
+     "...######...."},
+};
+const int kMarksGap = 3;  // between the plug and the battery mark, side by side
+
+int plugMark(u8g2_t* display, int baseline, int right) {
+  const char* const* rows = kPlugs[std::min(std::max(plugPrototype.look, 1), 3) - 1];
+  int width = static_cast<int>(std::string(rows[0]).size());
+  for (int y = 0; y < kPlugHeight; y++) {
+    for (int x = 0; x < width; x++) {
+      if (rows[y][x] == '#') u8g2_DrawPixel(display, right - width + x, baseline - kPlugHeight + y);
+    }
+  }
+  return width;
+}
+
+// The marks that have the top right piece's place: the battery mark against
+// the edge, and the plug to its left, or against the edge alone. Returns the
+// width they take.
+int marks(u8g2_t* display, int baseline, bool plug, bool battery) {
+  int right = kScreenWidth - kMargin;
+  if (battery) right -= batteryMark(display, baseline, right) + (plug ? kMarksGap : 0);
+  if (plug) right -= plugMark(display, baseline, right);
+  return kScreenWidth - kMargin - right + 2 * kMargin;
 }
 
 // Whether two pieces sharing a line leave the gap between them.
@@ -119,9 +182,10 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   int topLeft = piece(display, kSmall, kTopLine, text.topLeft, false, lit == Piece::TopLeft);
   // The battery mark, when the screen code gives it, has the top right piece's
   // place, and that piece is not drawn.
-  int topRight = text.batteryMark ? batteryMark(display, kTopLine)
-                                  : piece(display, kSmall, kTopLine, text.topRight, true,
-                                          lit == Piece::TopRight);
+  int topRight = text.batteryMark || text.plugMark
+                     ? marks(display, kTopLine, text.plugMark, text.batteryMark)
+                     : piece(display, kSmall, kTopLine, text.topRight, true,
+                             lit == Piece::TopRight);
   int middleLeft =
       piece(display, kSmall, kMiddleLine, text.middleLeft, false, lit == Piece::MiddleLeft);
   int middleRight =

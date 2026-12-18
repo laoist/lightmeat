@@ -54,6 +54,7 @@ struct ScreenText {
   // with that piece, so a screen has it only while batteryLow, and only at
   // the battery mark's turn.
   bool batteryMark;
+  bool plugMark;  // PROTOTYPE (#74): the plug stands there too, or in its stead
   Piece highlighted;
   int highlightedRow;  // which of the rows, when the highlight is on a row or its value
 };

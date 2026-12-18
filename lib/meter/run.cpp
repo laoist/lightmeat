@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 
+#include "prototype_plug.h"
 #include "saved.h"
 
 static_assert(std::char_traits<char>::length(kSettingsName) <= kBlockNameLength &&
@@ -266,7 +267,7 @@ void Run::step(uint32_t nowMs) {
 // shows first after a reading, a turn or anything else that shows a screen.
 void Run::show(const ScreenText& text, uint32_t nowMs) {
   placeTakenMs_ = nowMs;
-  batteryMarkShown_ = text.batteryMark;
+  batteryMarkShown_ = text.batteryMark || text.plugMark;  // PROTOTYPE (#74): either mark
   parts_.show(text);
 }
 
@@ -285,8 +286,9 @@ void Run::changePlaces(uint32_t nowMs) {
   if (picture_) return;  // the switch-on picture gives way to nothing but the main screen
   uint32_t staysMs = batteryMarkShown_ ? kBatteryMarkMs : kBatteryRoundMs - kBatteryMarkMs;
   if (nowMs - placeTakenMs_ < staysMs) return;
+  if (!batteryMarkShown_) plugPrototype.round++;  // PROTOTYPE (#74): the marks' turn has come
   ScreenText next = screenText(meter_, !batteryMarkShown_);
-  if (next.batteryMark != batteryMarkShown_) return show(next, nowMs);
+  if ((next.batteryMark || next.plugMark) != batteryMarkShown_) return show(next, nowMs);
   placeTakenMs_ = nowMs;
 }
 

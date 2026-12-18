@@ -115,6 +115,14 @@ function createDriver(sim, startMs) {
     // make a battery of 0.02 V. battery() undoes it.
     noBattery() { setBattery(20); },
 
+    // PROTOTYPE (#74): the cable, the plug's drawing (1 to 3), and whether a
+    // low battery and the plug show by turns; and whether the screen last
+    // drawn had room for all of it.
+    plug(pluggedIn, look, byTurns) {
+      sim.cwrap('sim_plug', null, ['number', 'number', 'number'])(pluggedIn ? 1 : 0, look, byTurns ? 1 : 0);
+    },
+    fits() { return sim.cwrap('sim_fits', 'number', [])() !== 0; },
+
     // One press of a control, which is let go by itself. A click is a press
     // of the knob.
     pressReadingButton() { readUntil = now() + pressMs; },

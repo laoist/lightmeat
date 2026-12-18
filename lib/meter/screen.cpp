@@ -4,8 +4,11 @@
 
 #include <cmath>
 
+#include "prototype_plug.h"
 #include "scales.h"
 #include "screen_text.h"
+
+PlugPrototype plugPrototype;  // PROTOTYPE (#74)
 
 // What the firmware's build is known by: a short text that the build gives
 // (tools/commit.py). For most builds it is the commit, as a short hash, which
@@ -193,7 +196,14 @@ ScreenText screenText(const Meter& meter, bool batteryMarksTurn) {
   // A low battery: the battery mark has the rated ISO's place at its turn,
   // and never while the knob is on the ISO, which is then being changed.
   screen.batteryLow = meter.battery.low();
-  screen.batteryMark = screen.batteryLow && batteryMarksTurn && meter.field != Field::RatedIso;
+  bool marksTurn = batteryMarksTurn && meter.field != Field::RatedIso;
+  screen.batteryMark = screen.batteryLow && marksTurn;
+  // PROTOTYPE (#74): the plug has the same turn. By turns, only one of the
+  // two shows at each, the plug first.
+  screen.plugMark = plugPrototype.pluggedIn && marksTurn;
+  if (plugPrototype.byTurns && screen.batteryMark && screen.plugMark) {
+    (plugPrototype.round % 2 ? screen.plugMark : screen.batteryMark) = false;
+  }
   screen.middleLeft = setValueText(camera);
   // No compensation is left out, except while the knob is on it: the highlight
   // needs something to sit on.
@@ -255,7 +265,8 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
     if (one.*piece.text != other.*piece.text) return false;
   }
   return one.mark == other.mark && one.batteryLow == other.batteryLow &&
-         one.batteryMark == other.batteryMark && one.highlighted == other.highlighted &&
+         one.batteryMark == other.batteryMark && one.plugMark == other.plugMark &&
+         one.highlighted == other.highlighted &&
          one.highlightedRow == other.highlightedRow;
 }
 
