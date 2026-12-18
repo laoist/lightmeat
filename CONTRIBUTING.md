@@ -531,7 +531,7 @@ Films join the built-in list by pull request:
      every row the maker publishes is a point.
    - **No figures**, only how far no correction is needed: `noFigures(...)`
      of that time. The film is not corrected, and past that time the screen
-     shows the doubt mark.
+     shows the shortfall mark, "+?".
 3. Add the film's row to the table of films there, in its alphabetical place
    and in the table's columns, with a comment naming its maker. If it is in
    the wrong place, a test says where it belongs.

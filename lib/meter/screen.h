@@ -41,7 +41,9 @@ enum class Dark { No, Asleep, Off };
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
-  std::string resultMark;  // small, beside the large piece: the reciprocity or the doubt mark
+  // Small, beside the large piece: the reciprocity mark, the doubt mark or the
+  // shortfall mark.
+  std::string resultMark;
   // A list: the settings, the films, the custom films, or one custom film's
   // numbers. Its rows take the place of everything under the top line, and
   // the main screen has none. The diagnostics screen is no list, and puts its
@@ -156,7 +158,8 @@ std::string rowWords(const Row& row);
 // A screen as one line of words, for someone who cannot see it: each piece
 // that says something, in reading order, with a comma after it. A row of a
 // list is one piece, as rowWords gives it. The row the knob is on is said to
-// be highlighted, or open when only its value is and turning changes it. A
+// be highlighted, or open when only its value is and turning changes it. The
+// shortfall mark, "+?", has no letter in it and is said as what it means. A
 // dark screen is said as why it is dark: that the meter is asleep, or that it
 // is switched off.
 std::string screenWords(const ScreenText& screen);

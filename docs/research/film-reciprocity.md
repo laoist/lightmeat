@@ -641,7 +641,7 @@ The tables. Times are in seconds, metered → corrected, as `lib/films/films.cpp
 The other films have no table:
 
 - **The thirteen with a published exponent** (Ilford's nine, the three Kentmere films and Phoenix II) are one point, 1 s → 1 s, and the maker's exponent: the corrected time is the metered time raised to it. The maker states no upper limit for the formula, so their figures do not end and they never show the doubt mark, though the graph in each data sheet that has one stops at a metered 50 seconds.
-- **Kodak's six colour films** have no figures. Kodak says only that no correction is needed up to 1 second (Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200) or 10 seconds (E100). They are not corrected at any length, and past that limit the screen shows the doubt mark.
+- **Kodak's six colour films** have no figures. Kodak says only that no correction is needed up to 1 second (Portra 160, Portra 400, Portra 800, Ektar 100, Gold 200) or 10 seconds (E100). They are not corrected at any length, and past that limit the screen shows the shortfall mark, "+?" ([ADR 0012](../adr/0012-a-time-in-doubt-says-whether-it-was-lengthened.md)).
 
 What was decided where a maker's sheet can be read more than one way, and why:
 

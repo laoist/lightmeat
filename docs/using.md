@@ -31,7 +31,8 @@ The meter reads everything inside its 30°, and weighs it all alike. Two things 
 - **Result**, large. What the meter gives for the last reading: the time when you set the aperture, the aperture when you set the time. It stays until the next reading, or until the meter sleeps or is switched off, and follows at once when anything above it is changed.
 - **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Negative means the setting gives too much: "-0.3" beside "1/125" says that 1/125 s gives a third of a stop more than is wanted. A leftover of a stop or more means the result has stopped at the end of its scale, or at [the camera's fastest speed](#a-cameras-fastest-speed), and could go no further. Nothing shows when nothing is owed.
 - **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time, by the figures the loaded film's maker publishes. The time shown is the one to use; do not correct it again. Where the film's maker says no correction is needed, the time is not lengthened and nothing shows here.
-- **Doubt mark**, "R?" in the reciprocity mark's place. The meter gives a time and cannot stand behind it: see [the doubt mark](#the-doubt-mark).
+- **Doubt mark**, "R?" in the reciprocity mark's place. The time was lengthened by a guess, and the meter cannot stand behind it: see [the doubt mark and the shortfall mark](#the-doubt-mark-and-the-shortfall-mark).
+- **Shortfall mark**, "+?" in the same place. The time was not lengthened, and is too short: see [the doubt mark and the shortfall mark](#the-doubt-mark-and-the-shortfall-mark).
 - **Low battery**, a small battery in the rated ISO's place, for a second at a time: see [when the battery is low](#when-the-battery-is-low).
 
 ### The highlight
@@ -64,23 +65,30 @@ It says that the battery is low and not how much is left: charge the meter befor
 
 A time over a second is exact, to be timed by hand, and has no leftover.
 
-### The doubt mark
+### The doubt mark and the shortfall mark
 
-![The doubt mark, in the reciprocity mark's place, on two films. Result, "1h 6m": Lengthened as the film's last figures go, which is a guess. Doubt mark, "R?": The film's figures end before this time. Result, "8.0s": Not lengthened, and too short by an amount nobody publishes. Doubt mark, "R?": The film's maker gives no figures for a time this long.](screens/doubt.svg)
+![The doubt mark and the shortfall mark, each in the reciprocity mark's place, on two films. Result, "1h 6m": Lengthened as the film's last figures go, which is a guess. Doubt mark, "R?": The film's figures end before this time. Result, "8.0s": Not lengthened, and too short by an amount nobody publishes. Shortfall mark, "+?": The film's maker gives no figures for a time this long.](screens/doubt.svg)
 
-"R?" in place of "R" says that the loaded film's figures do not reach as far as this reading. It happens in two ways:
+Two marks can stand in place of "R". Either says that the loaded film's figures do not reach as far as this reading, and which of them it is says what the meter did to the time:
 
-- **The film's figures end before this time.** A maker's table stops somewhere. Past there the meter lengthens the time as the film's last figures were going, which is a guess. The film may want more, or less.
-- **The film's maker gives no figures at all.** Kodak says of its colour films only how far no correction is needed, and to make tests beyond. The meter does not lengthen these films' times at any length. Past Kodak's limit the time shown is too short, and nobody publishes by how much.
+- **"R?", the doubt mark: lengthened, by a guess.** A maker's table stops somewhere. Past there the meter lengthens the time as the film's last figures were going, which is a guess. The film may want more, or less.
+- **"+?", the shortfall mark: not lengthened, and too short.** Kodak says of its colour films only how far no correction is needed, and to make tests beyond. The meter does not lengthen these films' times at any length. Past Kodak's limit the time shown is too short, and nobody publishes by how much. The "+" is the leftover's sign for exposure still owed, and the "?" says that the meter cannot say how much.
 
-Which built-in film is which, where each table stops and how far Kodak's limit goes are under [what each film's maker gives](#what-each-films-maker-gives).
+Which built-in film shows which, where each table stops and how far Kodak's limit goes are under [what each film's maker gives](#what-each-films-maker-gives).
 
 What to do about "R?":
 
-- **Bracket.** On negative film, take the frame at the time shown and another at twice that time: too much exposure costs little there, and too little costs the shadows. On slide film there is no safe side, so take frames half a stop either side of the time shown.
-- **Or test the film**, once, at the long times you use, and enter what you find as a [custom film](#a-custom-film). A custom film's figures are your own, so it shows "R" and never "R?".
+- **Bracket, both ways on slide film.** On negative film, take the frame at the time shown and another at twice that time: too much exposure costs little there, and too little costs the shadows. On slide film there is no safe side, so take frames half a stop either side of the time shown.
 
-Films whose maker prints a formula with no end to it never show "R?": Ilford's, Kentmere's and Harman's. Their makers' graphs stop at a metered 50 seconds all the same, so a very long time on them deserves the same care.
+What to do about "+?":
+
+- **Bracket, with longer times only.** The time shown is too short, so a shorter one is a wasted frame. On negative film, which is the Portras, Ektar 100 and Gold 200, take the frame at the time shown and another at twice that time. On slide film, which is E100, take it at the time shown and at half a stop more, which is 1.4 times as long.
+
+And for either:
+
+- **Test the film**, once, at the long times you use, and enter what you find as a [custom film](#a-custom-film). A custom film's figures are your own, so it shows "R" and never "R?" or "+?".
+
+Films whose maker prints a formula with no end to it never show "R?" or "+?": Ilford's, Kentmere's and Harman's. Their makers' graphs stop at a metered 50 seconds all the same, so a very long time on them deserves the same care.
 
 ### When there is no result
 
@@ -180,50 +188,50 @@ One film's box speed depends on the light. Ortho+ is 80 in daylight, which is wh
 
 ### What each film's maker gives
 
-What the meter does with a long time depends on what the loaded film's maker publishes, which is one of three things: a formula with no end to it, a table that ends, or no figures, only the time up to which no correction is needed. Every built-in film is here once, by the name the meter shows and in the order of its list. With each is the metered time past which [the doubt mark](#the-doubt-mark) shows. A metered time is the time the light asks for, before any lengthening. A film with no figures is not lengthened at any length.
+What the meter does with a long time depends on what the loaded film's maker publishes, which is one of three things: a formula with no end to it, a table that ends, or no figures, only the time up to which no correction is needed. Every built-in film is here once, by the name the meter shows and in the order of its list. With each is the metered time its maker's figures reach, and which of [the doubt mark and the shortfall mark](#the-doubt-mark-and-the-shortfall-mark) it shows past that, "R?" or "+?". A metered time is the time the light asks for, before any lengthening. A film with no figures is not lengthened at any length.
 
-| Built-in film | Its maker gives | The doubt mark shows past a metered time of | The time the meter gives there |
-|---|---|---|---|
-| Acros II | a table | 11 minutes 47 seconds | 16 minutes 40 seconds |
-| CHS 100 II | a table | 15 seconds | 45 seconds |
-| Delta 100 | a formula | never | |
-| Delta 400 | a formula | never | |
-| Delta 3200 | a formula | never | |
-| E100 | no figures | 10 seconds | 10 seconds |
-| Ektar 100 | no figures | 1 second | 1 second |
-| Fomapan 100 | a table | 1 minute 40 seconds | 26 minutes 40 seconds |
-| Fomapan 200 | a table | 1 minute 40 seconds | 30 minutes |
-| Fomapan 400 | a table | 1 minute 40 seconds | 13 minutes 20 seconds |
-| FP4+ | a formula | never | |
-| Gold 200 | no figures | 1 second | 1 second |
-| HP5+ | a formula | never | |
-| Kentmere100 | a formula | never | |
-| Kentmere200 | a formula | never | |
-| Kentmere400 | a formula | never | |
-| Ortho+ | a formula | never | |
-| Pan F+ | a formula | never | |
-| Pancro 400 | a table | 15 seconds | 1 minute |
-| Phoenix II | a formula | never | |
-| Portra 160 | no figures | 1 second | 1 second |
-| Portra 400 | no figures | 1 second | 1 second |
-| Portra 800 | no figures | 1 second | 1 second |
-| Provia 100F | a table | 3 minutes 10 seconds | 4 minutes |
-| Retro 80S | a table | 30 seconds | 3 minutes |
-| Retropan320 | a table | 1 minute 40 seconds | 13 minutes 20 seconds |
-| RPX 25 | a table | 50 seconds | 3 minutes |
-| RPX 100 | a table | 30 seconds | 2 minutes 30 seconds |
-| RPX 400 | a table | 20 seconds | 1 minute 20 seconds |
-| SFX 200 | a formula | never | |
-| Superpan200 | a table | 30 seconds | 3 minutes |
-| T-Max 100 | a table | 1 minute 40 seconds | 3 minutes 20 seconds |
-| T-Max 400 | a table | 1 minute 40 seconds | 5 minutes |
-| Tri-X 320 | a table | 1 minute 40 seconds | 20 minutes |
-| Tri-X 400 | a table | 1 minute 40 seconds | 20 minutes |
-| Velvia 50 | a table | 16 seconds | 32 seconds |
-| Velvia 100 | a table | 5 minutes 2 seconds | 8 minutes |
-| XP2 Super | a formula | never | |
+| Built-in film | Its maker gives | Its figures reach a metered time of | The time the meter gives there | Past that it shows |
+|---|---|---|---|---|
+| Acros II | a table | 11 minutes 47 seconds | 16 minutes 40 seconds | "R?" |
+| CHS 100 II | a table | 15 seconds | 45 seconds | "R?" |
+| Delta 100 | a formula | no end | | |
+| Delta 400 | a formula | no end | | |
+| Delta 3200 | a formula | no end | | |
+| E100 | no figures | 10 seconds | 10 seconds | "+?" |
+| Ektar 100 | no figures | 1 second | 1 second | "+?" |
+| Fomapan 100 | a table | 1 minute 40 seconds | 26 minutes 40 seconds | "R?" |
+| Fomapan 200 | a table | 1 minute 40 seconds | 30 minutes | "R?" |
+| Fomapan 400 | a table | 1 minute 40 seconds | 13 minutes 20 seconds | "R?" |
+| FP4+ | a formula | no end | | |
+| Gold 200 | no figures | 1 second | 1 second | "+?" |
+| HP5+ | a formula | no end | | |
+| Kentmere100 | a formula | no end | | |
+| Kentmere200 | a formula | no end | | |
+| Kentmere400 | a formula | no end | | |
+| Ortho+ | a formula | no end | | |
+| Pan F+ | a formula | no end | | |
+| Pancro 400 | a table | 15 seconds | 1 minute | "R?" |
+| Phoenix II | a formula | no end | | |
+| Portra 160 | no figures | 1 second | 1 second | "+?" |
+| Portra 400 | no figures | 1 second | 1 second | "+?" |
+| Portra 800 | no figures | 1 second | 1 second | "+?" |
+| Provia 100F | a table | 3 minutes 10 seconds | 4 minutes | "R?" |
+| Retro 80S | a table | 30 seconds | 3 minutes | "R?" |
+| Retropan320 | a table | 1 minute 40 seconds | 13 minutes 20 seconds | "R?" |
+| RPX 25 | a table | 50 seconds | 3 minutes | "R?" |
+| RPX 100 | a table | 30 seconds | 2 minutes 30 seconds | "R?" |
+| RPX 400 | a table | 20 seconds | 1 minute 20 seconds | "R?" |
+| SFX 200 | a formula | no end | | |
+| Superpan200 | a table | 30 seconds | 3 minutes | "R?" |
+| T-Max 100 | a table | 1 minute 40 seconds | 3 minutes 20 seconds | "R?" |
+| T-Max 400 | a table | 1 minute 40 seconds | 5 minutes | "R?" |
+| Tri-X 320 | a table | 1 minute 40 seconds | 20 minutes | "R?" |
+| Tri-X 400 | a table | 1 minute 40 seconds | 20 minutes | "R?" |
+| Velvia 50 | a table | 16 seconds | 32 seconds | "R?" |
+| Velvia 100 | a table | 5 minutes 2 seconds | 8 minutes | "R?" |
+| XP2 Super | a formula | no end | | |
 
-The screen never shows a metered time, only the time to give. So the last column is the one to hold against the screen: a time longer than that has the doubt mark. Both columns are to the nearest second. A film with a formula never shows the doubt mark, so it has no time there.
+The screen never shows a metered time, only the time to give. So the second of the two times is the one to hold against the screen: a time longer than that has the film's mark. Both times are to the nearest second. A film with a formula has no end to its figures, so it has no time there and shows neither mark.
 
 Some makers ask for more than a longer time, and the meter gives only the time. Nothing on the screen says so. What each asks, as it prints it:
 
@@ -232,15 +240,15 @@ Some makers ask for more than a longer time, and the meter gives only the time. 
 | Velvia 50 | A magenta filter when the exposure lasts 4 seconds or more: 5M at 4 seconds, 7.5M at 8, 10M at 16 and 12.5M at 32. 64 seconds is "not recommended". | Fujifilm's data sheet AF3-0221E2, "Long exposure compensation" |
 | Velvia 100 | A 2.5M filter at 2, 4 and 8 minutes. | Fujifilm's data sheet AF3-202E, "Long and multiple exposure compensation" |
 | Provia 100F | A 2.5G filter at 4 minutes. 8 minutes is "not recommended". | Fujifilm's data sheet AF3-036E, "Long and multiple exposure compensation" |
-| E100 | A CC10R filter at 120 seconds, in daylight. Kodak gives no longer time to go with it: past 10 seconds it says "make tests under your conditions", so the meter lengthens nothing and shows the doubt mark. | Kodak's E-4000 of August 2018, "Adjustments for long and short exposures" |
+| E100 | A CC10R filter at 120 seconds, in daylight. Kodak gives no longer time to go with it: past 10 seconds it says "make tests under your conditions", so the meter lengthens nothing and shows "+?". | Kodak's E-4000 of August 2018, "Adjustments for long and short exposures" |
 | Tri-X 320 and Tri-X 400 | Less development: 10% less at a metered 1 second, 20% at 10 and 30% at 100. And 10% more at 1/1000. | Kodak's F-4017, "Exposure and development adjustments for long and short exposures" |
 | Ilford's nine films, Kentmere 100 and Kentmere 400 | Nothing with a figure. Contrast may rise in a long exposure, and "pulling the development may be required". | Ilford's "Film Reciprocity Failure Compensation" of December 2023 |
-| Portra 160, Portra 400 and Portra 800, Ektar 100, Gold 200 | Past 1 second: "make tests under your conditions". Kodak gives no figure, so the meter lengthens nothing and shows [the doubt mark](#the-doubt-mark). | Each film's Kodak data sheet |
+| Portra 160, Portra 400 and Portra 800, Ektar 100, Gold 200 | Past 1 second: "make tests under your conditions". Kodak gives no figure, so the meter lengthens nothing and shows ["+?"](#the-doubt-mark-and-the-shortfall-mark). | Each film's Kodak data sheet |
 
 Four things to know in reading it:
 
 - **Fuji's times are how long the exposure lasts**, which is the time the meter gives, and its figures count the light the filter takes. With the filter fitted, set no compensation for it.
-- **Fuji's "not recommended" times are times like any other to the meter.** It gives a time there, with the doubt mark. On Velvia 50 it reaches them soon: a metered 32 seconds is already past a minute.
+- **Fuji's "not recommended" times are times like any other to the meter.** It gives a time there, with "R?". On Velvia 50 it reaches them soon: a metered 32 seconds is already past a minute.
 - **Kodak's figures for Tri-X** are its average for most of its black-and-white films, and a measured test found the film to need much less, so the meter's long times on Tri-X may be longer than the film needs.
 - **A film that is not in this table** is one whose maker was found to ask for nothing beside the time. That is what was found in the data sheets, not a promise that the film needs nothing.
 
@@ -260,7 +268,7 @@ A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4".
 
 Setting a custom film's numbers loads nothing and changes no camera's film. To use the film, load it from the end of the list of films. Changing its box speed puts the rated ISO at the new box speed in every camera that has it loaded.
 
-Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A built-in film has [what its maker publishes](#what-each-films-maker-gives) instead, which is often a table, and for a few films is no figures. A custom film starts at ISO 100 with no correction, and never shows the doubt mark: its figures are yours. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
+Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A built-in film has [what its maker publishes](#what-each-films-maker-gives) instead, which is often a table, and for a few films is no figures. A custom film starts at ISO 100 with no correction, and never shows "R?" or "+?": its figures are yours. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
 
 ### Calibration
 

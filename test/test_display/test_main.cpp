@@ -174,31 +174,35 @@ void test_the_longest_text_in_each_place_fits(void) {
   text.highlighted = Piece::MiddleRight;
 
   // Shutter speeds and apertures can carry a leftover; long times cannot. The
-  // mark beside each is the doubt mark, "R?", the wider of the two marks.
+  // mark beside each is the doubt mark, "R?", and then the shortfall mark,
+  // "+?": the two widest of the three marks, each two characters of the small
+  // text, which gives every character the same 7 dots.
+  const char* const widestMarks[] = {"R?", "+?"};
   const char* const settings[] = {"1/8000", "f/1024", "1/125", "f/5.6"};
-  for (const char* setting : settings) {
-    text.large = setting;
-    text.leftover = "-12.7";
-    text.resultMark = "R?";
-    bool fits = drawScreen(&display, text);
-    show(setting);
-    TEST_ASSERT_TRUE_MESSAGE(fits, setting);
-  }
   const char* const times[] = {"23h 59m", "59m 59s", "too long", "too dark"};
-  for (const char* time : times) {
-    text.large = time;
-    text.leftover = "";
-    text.resultMark = "R?";
-    bool fits = drawScreen(&display, text);
-    show(time);
-    TEST_ASSERT_TRUE_MESSAGE(fits, time);
+  for (const char* mark : widestMarks) {
+    text.resultMark = mark;
+    for (const char* setting : settings) {
+      text.large = setting;
+      text.leftover = "-12.7";
+      bool fits = drawScreen(&display, text);
+      show(setting);
+      TEST_ASSERT_TRUE_MESSAGE(fits, (std::string(setting) + " beside " + mark).c_str());
+    }
+    for (const char* time : times) {
+      text.large = time;
+      text.leftover = "";
+      bool fits = drawScreen(&display, text);
+      show(time);
+      TEST_ASSERT_TRUE_MESSAGE(fits, (std::string(time) + " beside " + mark).c_str());
+    }
   }
 
   // What stands in a result's place when a reading gave no light, as the
   // screen code words each (lib/meter/screen). "too dark" is above, beside a
   // mark. The other three are wider: "too bright" is 114 dots across, as the
-  // screen library measures it, "unsteady" 111 and "no sensor" 115, and the
-  // doubt mark's 16 dots and the gap of 4 would not fit beside them in the
+  // screen library measures it, "unsteady" 111 and "no sensor" 115, and such
+  // a mark's 16 dots and the gap of 4 would not fit beside them in the
   // screen's 128. None of the four ever has a leftover or a mark: there is no
   // result for either to belong to, and test_meter holds the screen to that.
   // So they are drawn as they are shown, alone on their line.

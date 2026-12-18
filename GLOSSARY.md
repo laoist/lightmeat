@@ -187,7 +187,7 @@ What the meter shows in use: the selected camera, its film and settings, and the
 _Avoid_: Home screen, default view, dashboard
 
 **Mark**:
-The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark, the doubt mark or the battery mark.
+The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark, the doubt mark, the shortfall mark or the battery mark.
 _Avoid_: Logo, icon, badge
 
 **Switch-on picture**:
@@ -231,8 +231,12 @@ The "R" shown beside a result when reciprocity correction has lengthened the tim
 _Avoid_: R flag, correction warning, asterisk
 
 **Doubt mark**:
-The "R?" shown in the reciprocity mark's place when the meter cannot stand behind the time: the metered time is past the end of the film's figures, or the film's maker gives no figures and the metered time is past the longest one the maker says needs no correction. The time may have been lengthened by a guess, or not lengthened when it should have been. A custom film never shows it.
+The "R?" shown in the reciprocity mark's place beside a time that was lengthened and that the meter cannot stand behind: the metered time is past the end of the film's figures, and the time is lengthened as the last of them go. That is a guess, which may be out either way. A custom film never shows it. Not the shortfall mark, which is beside a time that was not lengthened.
 _Avoid_: Warning mark, question mark, guess mark, second mark
+
+**Shortfall mark**:
+The "+?" shown in the reciprocity mark's place beside a time that was not lengthened and that the meter cannot stand behind: the film's maker gives no figures, and the metered time is past the longest one the maker says needs no correction. The time is too short, by an amount nobody publishes. A custom film never shows it.
+_Avoid_: Second doubt mark, plus mark, owed mark (what is owed after a result is the leftover), uncorrected mark, short mark
 
 **Simulator**:
 The meter running in a web page: the firmware's own code, with the page standing in for the reading button, the knob, the settings button, the power switch, the sensor and the screen.

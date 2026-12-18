@@ -19,7 +19,7 @@
 // - noFigures: the maker says only how far no correction is needed, and to
 //   "make tests" beyond. Kodak does for its colour films, to 1 s, or to 10 s
 //   for E100. They are uncorrected at every length, so past that limit a long
-//   exposure is too short, and the meter marks the time as in doubt.
+//   exposure is too short, and the screen shows the shortfall mark, "+?".
 
 namespace {
 

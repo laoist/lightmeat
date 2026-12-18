@@ -19,7 +19,7 @@ time for each. Between two points the corrected time is on a straight line
 when both times are taken as logarithms, so the curve passes through every
 point as it is typed. Below the first point nothing is corrected. Past the
 last, the line of the last stretch carries on, and the meter marks the time as
-one it cannot stand behind.
+one it cannot stand behind, with the doubt mark, "R?".
 
 How a maker's row becomes a point:
 
@@ -38,8 +38,9 @@ How a maker's row becomes a point:
 
 The guide's list (docs/using.md, "What each film's maker gives") has every
 built-in film once, in the films' order: whether its maker gives a formula, a
-table or no figures, the metered time past which the doubt mark shows, and the
-time the meter gives there. This makes each row from lib/films/films.cpp and
+table or no figures, the metered time its figures reach, the time the meter
+gives there, and which of the doubt mark, "R?", and the shortfall mark, "+?",
+it shows past that. This makes each row from lib/films/films.cpp and
 fails unless the guide has those rows and no others, so a film that is added,
 or held another way, cannot be left out of the guide or under the wrong kind.
 """
@@ -53,7 +54,7 @@ TABLE = Path(__file__).parent.parent / "lib/films/films.cpp"
 GUIDE = Path(__file__).parent.parent / "docs/using.md"
 
 # The line that heads the guide's list of the built-in films.
-HEADING = "| Built-in film | Its maker gives | The doubt mark shows past a metered time of | The time the meter gives there |"
+HEADING = "| Built-in film | Its maker gives | Its figures reach a metered time of | The time the meter gives there | Past that it shows |"
 
 # A typed point may be this far, in stops, from the maker's: it is typed to a
 # thousandth of a second.
@@ -159,15 +160,16 @@ def guide_rows(source):
     """The guide's row for each built-in film in lib/films/films.cpp, in the films' order."""
     tables = typed_tables(source)
     rows = []
-    # What each way of holding a film means for the doubt mark is lib/exposure's, said here once
-    # more in words: test/test_films holds every film's end to its maker's sheet through the meter's sums.
+    # What each way of holding a film means for the two marks is lib/exposure's and lib/meter/screen's,
+    # said here once more in words: test/test_films holds every film's end, and whether a time past it
+    # is lengthened, to its maker's sheet through the meter's sums.
     for name, kind, inside in held(source):
         if kind == "formula":      # no end to it, so never in doubt
-            cells = ["a formula", "never", ""]
-        elif kind == "table":      # in doubt past its last point
-            cells = ["a table"] + [spoken(seconds) for seconds in tables[name][-1]]
+            cells = ["a formula", "no end", "", ""]
+        elif kind == "table":      # in doubt past its last point, and lengthened there
+            cells = ["a table"] + [spoken(seconds) for seconds in tables[name][-1]] + ['"R?"']
         elif kind == "noFigures":  # never lengthened, so the meter gives the metered time
-            cells = ["no figures"] + [spoken(float(inside.rstrip("f")))] * 2
+            cells = ["no figures"] + [spoken(float(inside.rstrip("f")))] * 2 + ['"+?"']
         else:
             sys.exit("tools/films.py does not know what the guide says of %s(...), which %s has" % (kind, name))
         rows.append(" ".join(("| %s |" % " | ".join([name] + cells)).split()))
@@ -205,20 +207,22 @@ constexpr Film kBuiltInFilms[] = {
 };
 """
     # 707.107 s is 11 minutes and 47.1 s, and 1000 s is 16 minutes and 40 s.
-    rows = ["| Formula 1 | a formula | never | |",
-            "| None 2 | no figures | 10 seconds | 10 seconds |",
-            "| Table 3 | a table | 11 minutes 47 seconds | 16 minutes 40 seconds |"]
+    rows = ['| Formula 1 | a formula | no end | | |',
+            '| None 2 | no figures | 10 seconds | 10 seconds | "+?" |',
+            '| Table 3 | a table | 11 minutes 47 seconds | 16 minutes 40 seconds | "R?" |']
 
     def guide(rows):
-        return "\n".join(["Words before.", "", HEADING, "|---|---|---|---|"] + rows + ["", "| Another | table |"])
+        return "\n".join(["Words before.", "", HEADING, "|---|---|---|---|---|"] + rows + ["", "| Another | table |"])
 
     assert guide_faults(source, guide(rows)) is None, guide_faults(source, guide(rows))
     refused = [
         (rows[:1] + rows[2:],                                             "lacks: | None 2 | no figures"),
-        (rows + ["| Added 4 | a formula | never | |"],                    "should not have: | Added 4"),
+        (rows + ["| Added 4 | a formula | no end | | |"],                 "should not have: | Added 4"),
         ([rows[0], rows[1].replace("no figures", "a table"), rows[2]],    "lacks: | None 2 | no figures"),
-        ([rows[0].replace("never", "50 seconds"), rows[1], rows[2]],      "should not have: | Formula 1"),
+        ([rows[0].replace("no end", "50 seconds"), rows[1], rows[2]],     "should not have: | Formula 1"),
         (rows[:2] + [rows[2].replace("47 seconds", "48 seconds")],        "lacks: | Table 3 | a table | 11 minutes 47"),
+        ([rows[0], rows[1].replace('"+?"', '"R?"'), rows[2]],             'lacks: | None 2 | no figures | 10 seconds | 10 seconds | "+?"'),
+        (rows[:2] + [rows[2].replace('"R?"', '"+?"')],                    'lacks: | Table 3 | a table | 11 minutes 47 seconds | 16 minutes 40 seconds | "R?"'),
         (rows[:2] + [rows[2].replace("16 minutes 40", "16 minutes 41")],  "lacks: | Table 3"),
         (rows + rows[:1],                                                 "twice, or out of the films' order"),
         ([rows[1], rows[0], rows[2]],                                     "twice, or out of the films' order"),

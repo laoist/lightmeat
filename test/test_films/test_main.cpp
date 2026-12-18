@@ -521,6 +521,23 @@ void test_every_film_adds_nothing_where_its_maker_says_none_and_is_in_doubt_only
   }
 }
 
+// Which mark a time in doubt has follows from what the meter did to it
+// (docs/spec-v1.md, "Film and reciprocity"): the doubt mark, "R?", if it was
+// lengthened, and the shortfall mark, "+?", if it was not. test_meter has that
+// rule on the screen. This has what the meter did, for every film whose
+// figures end, a fiftieth past the end of them. A film with a table is
+// lengthened there, as its last figures go. A film with no figures is not:
+// those are the films whose figures end where "no correction" does, Kodak's
+// six colour films.
+void test_past_its_figures_a_film_with_a_table_is_lengthened_and_a_film_with_no_figures_is_not(void) {
+  for (const auto& film : kRanges) {
+    if (film.figuresEndAt == kNoEnd) continue;
+    bool noFigures = film.figuresEndAt == film.uncorrectedTo;
+    Exposure past = exposureAt(film.name, film.figuresEndAt * 1.02f);  // in doubt: the test above
+    TEST_ASSERT_EQUAL_MESSAGE(!noFigures, past.correctedSeconds > past.meteredSeconds, film.name);
+  }
+}
+
 // A new film goes in its alphabetical place in the table. When this fails, the
 // message says which film is out of place and what it belongs before.
 void test_the_built_in_films_are_in_alphabetical_order(void) {
@@ -610,6 +627,7 @@ int main(void) {
   RUN_TEST(test_pancro_400_matches_berggers_published_table);
   RUN_TEST(test_fujis_slide_films_match_fujis_published_tables);
   RUN_TEST(test_every_film_adds_nothing_where_its_maker_says_none_and_is_in_doubt_only_past_its_figures);
+  RUN_TEST(test_past_its_figures_a_film_with_a_table_is_lengthened_and_a_film_with_no_figures_is_not);
   RUN_TEST(test_the_built_in_films_are_in_alphabetical_order);
   RUN_TEST(test_the_knob_goes_through_the_built_in_films_then_the_custom_films_and_round);
   RUN_TEST(test_every_film_has_its_own_name_which_fits_the_stored_block);

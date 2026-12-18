@@ -1926,15 +1926,32 @@ void test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_fil
   // The screen as words says it too, for someone who cannot see it.
   TEST_ASSERT_EQUAL_STRING("1 Fomapan 100, 100, f/64, 1h 6m, R?, ",
                            screenWords(screenText(meter)).c_str());
+
+  // With the time set, the mark is beside the aperture. Adox's table for CHS
+  // 100 II goes from 20 s at a metered 8 s to 45 s at a metered 15 s, where it
+  // ends. A set 30 s is inside it, and a set 60 s is past its end: each is
+  // worth a shorter metered time, so both were lengthened.
+  meter = newMeter();
+  load(meter, "CHS 100 II");
+  setTheTime(meter);
+  turn(meter, 12);  // 1/125 to 1 s, then 2, 4, 8, 15 and 30 s
+  takeReading(meter, lightOf(0.5388f));
+  TEST_ASSERT_EQUAL_STRING("30s", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
 }
 
 // Kodak gives no figures for Portra 400: only that nothing is needed up to
 // 1 s. So the film is not corrected at any length, and past 1 s the time is
-// too short by an amount nobody publishes: the doubt mark says so, though the
-// time has not been lengthened. At ISO 400 and f/16 the metered time is a
-// quarter of 6.734 / lux: 3.367 lux meters 1/2 s, which Kodak stands behind,
-// and 0.2104 lux meters 8 s, which nobody does.
-void test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_nothing_inside_it(
+// too short by an amount nobody publishes. The time has not been lengthened,
+// so it has neither the reciprocity mark nor the doubt mark, which are both
+// beside a time that was: the shortfall mark, "+?", is in their place
+// (docs/adr/0012). At ISO 400 and f/16 the metered time is a quarter of
+// 6.734 / lux: 3.367 lux meters 1/2 s, which Kodak stands behind, and 0.2104
+// lux meters 8 s, which nobody does.
+void test_a_film_with_no_figures_shows_the_shortfall_mark_past_its_makers_limit_and_nothing_inside_it(
     void) {
   Meter meter = newMeter();
   load(meter, "Portra 400");
@@ -1946,23 +1963,29 @@ void test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_
 
   takeReading(meter, lightOf(0.2104f));
   TEST_ASSERT_EQUAL_STRING("8.0s", screenText(meter).large.c_str());
-  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("+?", screenText(meter).resultMark.c_str());
+  // The screen as words has it as words, for someone who cannot see it: "+?"
+  // is two signs, and a letter is not among them.
+  TEST_ASSERT_EQUAL_STRING(
+      "1 Portra 400, 400, f/16, 8.0s, film needs more exposure by an unknown amount, ",
+      screenWords(screenText(meter)).c_str());
 
-  // With the time set it is the aperture that is in doubt. 15 s at ISO 400 in
-  // that light: f/16 wants 8 s, and 15 s is 0.91 stop more, so f/22.
+  // With the time set it is the aperture that gives too little. 15 s at ISO
+  // 400 in that light: f/16 wants 8 s, and 15 s is 0.91 stop more, so f/22.
   setTheTime(meter);  // from the result: 8 s
   turn(meter, 1);     // 15 s
   TEST_ASSERT_EQUAL_STRING("15s", screenText(meter).middleLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("f/22", screenText(meter).large.c_str());
-  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+  TEST_ASSERT_EQUAL_STRING("+?", screenText(meter).resultMark.c_str());
 }
 
-// A custom film never shows the doubt mark. Its threshold and its exponent
-// are the user's own figures, and they have no end for the meter to be past.
-// Custom 1 is given an exponent of 1.31 over its threshold of 1 s, at ISO 100
-// and f/64: 0.5388 lux meters 200 s, and it is lengthened and marked "R". As
-// it starts, with no correction, the same time has no mark at all.
-void test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doubt_mark(void) {
+// A custom film never shows the doubt mark or the shortfall mark. Its
+// threshold and its exponent are the user's own figures, and they have no end
+// for the meter to be past. Custom 1 is given an exponent of 1.31 over its
+// threshold of 1 s, at ISO 100 and f/64: 0.5388 lux meters 200 s, and it is
+// lengthened and marked "R". As it starts, with no correction, the same time
+// has no mark at all: not lengthened, and not "+?" either.
+void test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_other_two_marks(void) {
   Meter meter = newMeter();
   load(meter, "Custom 1");
   turn(meter, 18);  // f/8 to f/64
@@ -1975,6 +1998,50 @@ void test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doub
   turn(meter, 31);   // 1.00 to 1.31
   for (int level = 0; level < 3; level++) pressSettingsButton(meter);  // back to the main screen
   TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+}
+
+// Every built-in film, at a metered time that is past the end of every
+// maker's figures that end: 800 s, where the longest, Fuji's for Acros II, end
+// at a metered 707 s (test_films has each film's end, and what the meter does
+// to a time past it). Which mark each shows is from what its maker publishes
+// (docs/research/film-reciprocity.md). The thirteen whose maker prints an
+// exponent with no upper limit are inside their figures at any length, and
+// show "R". Kodak's six colour films have no figures, are not lengthened, and
+// show "+?". Every other has a table that has ended, is lengthened as its
+// last figures go, and shows "R?".
+//
+// f/1024 is twelve stops past f/16, so at ISO 100 it meters 4096 x 6.734 / lux
+// = 27 583 / lux seconds, and at a box speed of S, 2 758 300 / (S x lux): 800 s
+// is 3448 / S lux. No time here is over 24 hours. The longest is RPX 100's,
+// whose last stretch climbs fastest, from 75 s at 20 s to 150 s at 30 s: a
+// slope of log 2 / log 1.5 = 1.71, and 150 x (800 / 30)^1.71 = 41 000 s, which
+// is 11.4 hours.
+void test_past_every_makers_figures_each_built_in_film_shows_the_mark_for_what_its_maker_gives(void) {
+  const char* const withAFormula[] = {
+      "Delta 100",   "Delta 400",   "Delta 3200",  "FP4+",   "HP5+",
+      "Kentmere100", "Kentmere200", "Kentmere400", "Ortho+", "Pan F+",
+      "Phoenix II",  "SFX 200",     "XP2 Super"};
+  const char* const withNoFigures[] = {"E100",       "Ektar 100",  "Gold 200",
+                                       "Portra 160", "Portra 400", "Portra 800"};
+  int formulas = 0, noFigures = 0;
+  for (int i = 0; i < kBuiltInFilmCount; i++) {
+    const std::string film = kBuiltInFilms[i].name;
+    const char* mark = "R?";
+    for (const char* name : withAFormula) {
+      if (film == name) mark = "R", formulas++;
+    }
+    for (const char* name : withNoFigures) {
+      if (film == name) mark = "+?", noFigures++;
+    }
+    Meter meter = newMeter();
+    load(meter, film);
+    turn(meter, 42);  // f/8 to f/1024
+    takeReading(meter, lightOf(3448.0f / camera(meter).ratedIso));
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(mark, screenText(meter).resultMark.c_str(), film.c_str());
+  }
+  // Every name above is a built-in film's, so none of them was passed over.
+  TEST_ASSERT_EQUAL(13, formulas);
+  TEST_ASSERT_EQUAL(6, noFigures);
 }
 
 // Where its maker says no correction is needed a film is not corrected, and
@@ -2402,8 +2469,9 @@ int main(void) {
   RUN_TEST(test_the_main_screen_shows_the_camera_its_settings_and_the_result);
   RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
   RUN_TEST(test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_films_figures);
-  RUN_TEST(test_a_film_with_no_figures_shows_the_doubt_mark_past_its_makers_limit_and_nothing_inside_it);
-  RUN_TEST(test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_doubt_mark);
+  RUN_TEST(test_a_film_with_no_figures_shows_the_shortfall_mark_past_its_makers_limit_and_nothing_inside_it);
+  RUN_TEST(test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_other_two_marks);
+  RUN_TEST(test_past_every_makers_figures_each_built_in_film_shows_the_mark_for_what_its_maker_gives);
   RUN_TEST(test_below_where_its_maker_says_correction_starts_a_film_shows_no_mark);
   RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);
   RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);

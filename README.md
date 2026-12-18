@@ -135,7 +135,8 @@ why [the power switch does not cut the battery off](docs/adr/0006-the-power-swit
 why [the meter takes its reading by its own rule](docs/adr/0008-the-meter-takes-its-reading-by-its-own-rule.md), with no sensor library,
 why [its calibration is stored apart from its settings](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md),
 why [a reading it cannot stand behind is no number](docs/adr/0010-a-reading-ends-in-one-of-five-ways.md),
-and why [it wakes with no result on its screen](docs/adr/0011-a-result-is-only-from-a-reading-taken-in-this-waking.md).
+why [it wakes with no result on its screen](docs/adr/0011-a-result-is-only-from-a-reading-taken-in-this-waking.md),
+and why [a time it cannot stand behind says whether it was lengthened](docs/adr/0012-a-time-in-doubt-says-whether-it-was-lengthened.md).
 
 ## Contributing
 

@@ -44,12 +44,22 @@ const char* noLightWords(Reading::Kind kind) {
 }
 
 namespace {
-// The two marks that go beside a result. The reciprocity mark says that
-// reciprocity correction has lengthened the time. The doubt mark takes its
-// place when the meter cannot stand behind the time, lengthened or not: the
-// film's figures do not reach that far.
+// The three marks that go beside a result, one at a time and in one place.
+// The reciprocity mark says that reciprocity correction has lengthened the
+// time. The other two are for a time the meter cannot stand behind, since the
+// film's figures do not reach that far, and which of them shows follows from
+// what the meter did to the time (docs/adr/0012). The doubt mark is beside a
+// time it lengthened, as the film's last figures go: a guess, out either way.
+// The shortfall mark is beside a time it did not lengthen, for want of any
+// figures: too short, and by an amount nobody publishes.
 const char* const kReciprocityMark = "R";
 const char* const kDoubtMark = "R?";
+const char* const kShortfallMark = "+?";
+// The shortfall mark is two signs and no letter, so this is what it is in
+// words: only someone who cannot see the screen is given them. They name the
+// film, since a leftover may be said just before them, and that is the
+// setting's.
+const char* const kShortfallWords = "film needs more exposure by an unknown amount";
 
 // The battery mark is a picture, so this is what it is in words: only someone
 // who cannot see the screen is given them.
@@ -80,9 +90,10 @@ void fillInResult(ScreenText& screen, const Camera& camera, const Exposure& expo
     screen.large = timeText(exposure.correctedSeconds);
   }
   if (exposure.leftoverThirds != 0) screen.leftover = thirdsText(exposure.leftoverThirds);
+  bool lengthened = exposure.correctedSeconds > exposure.meteredSeconds;
   if (exposure.inDoubt) {
-    screen.resultMark = kDoubtMark;
-  } else if (exposure.correctedSeconds > exposure.meteredSeconds) {
+    screen.resultMark = lengthened ? kDoubtMark : kShortfallMark;
+  } else if (lengthened) {
     screen.resultMark = kReciprocityMark;
   }
 }
@@ -285,7 +296,10 @@ std::string screenWords(const ScreenText& screen) {
   if (screen.mark) return screen.large + ", " + kCommitName + " " + screen.topRight + ", ";
   std::string words;
   for (const ScreenPiece& piece : kScreenPieces) {
-    if (!(screen.*piece.text).empty()) words += screen.*piece.text + ", ";
+    const std::string& text = screen.*piece.text;
+    if (text.empty()) continue;
+    bool shortfall = piece.text == &ScreenText::resultMark && text == kShortfallMark;
+    words += (shortfall ? kShortfallWords : text) + ", ";
   }
   // A low battery is said whichever of the rated ISO and the battery mark has
   // the top right place, and the ISO is said above at both, so that the words

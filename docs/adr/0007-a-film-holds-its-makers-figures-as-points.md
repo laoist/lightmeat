@@ -8,6 +8,8 @@ This supersedes [ADR 0001](0001-reciprocity-as-threshold-and-exponent.md), which
 
 A built-in film also says whether its maker's figures end. Past the end of them the meter still gives a time, and shows the doubt mark, "R?", in the reciprocity mark's place, since it cannot stand behind that time. A film whose maker gives no figures at all is not corrected, and shows the doubt mark past the time its maker says needs no correction: Kodak's six colour films, past 1 second, or 10 seconds for E100. A formula that its maker prints with no upper limit does not end, and nor does a custom film, whose figures are the user's own.
 
+The one doubt mark for both has changed since ([ADR 0012](0012-a-time-in-doubt-says-whether-it-was-lengthened.md)). A time past the end of a film's figures, which is lengthened, keeps "R?". A time on a film with no figures, which is not, shows the shortfall mark, "+?", in its place. Where a film's figures end, and what is done to a time past them, are as they are here.
+
 Five readings of the makers' sheets were decided with it:
 
 - **A maker's step is held as a step.** Fuji gives Acros II nothing "less than 120 seconds" and half a stop from there, and Bergger does the same for Pancro 400 at 1 second. Such a film's first point is its maker's first corrected figure, and nothing is corrected under that point's metered time. No ramp is drawn up to it.
@@ -37,6 +39,6 @@ A step leaves a range of times that can be read either way. For Acros II a meter
 
 A film whose figures are in stops has points at times such as 84.853 seconds, typed to a thousandth of a second.
 
-The thirteen films with a published exponent, and every custom film, never show the doubt mark, though the graphs in Ilford's data sheets stop at a metered 50 seconds. A film whose maker's table ends early shows it from there: Adox's ends at 15 seconds.
+The thirteen films with a published exponent, and every custom film, never show the doubt mark, nor the shortfall mark that has since joined it, though the graphs in Ilford's data sheets stop at a metered 50 seconds. A film whose maker's table ends early shows it from there: Adox's ends at 15 seconds.
 
 What the meter gives is as good as its maker's figure and no better. No film was exposed to decide any of this, and a test on film is still to be made, starting with Tri-X.

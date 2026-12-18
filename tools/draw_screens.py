@@ -177,7 +177,7 @@ PICTURES = [
         (MAIN_SCREEN + ["turn 36", "sensor 0.1", "read"],
          [("large", "Over 24 hours", "The time is longer than the meter gives.")]),
     ]),
-    ("doubt", "The doubt mark, in the reciprocity mark's place, on two films.", 2, [
+    ("doubt", "The doubt mark and the shortfall mark, each in the reciprocity mark's place, on two films.", 2, [
         # Fomapan 100 at f/64 meters 200 s here. Foma's figures end at 100 s.
         (MAIN_SCREEN + ["load Fomapan 100", "turn 18", "sensor 0.5388", "read"], [
             ("large", "Result", "Lengthened as the film's last figures go, which is a guess."),
@@ -186,7 +186,7 @@ PICTURES = [
         # Portra 400 at f/16 meters 8 s here. Kodak gives no figures past 1 s.
         (MAIN_SCREEN + ["load Portra 400", "turn 6", "sensor 0.2104", "read"], [
             ("large", "Result", "Not lengthened, and too short by an amount nobody publishes."),
-            ("resultMark", "Doubt mark", "The film's maker gives no figures for a time this long."),
+            ("resultMark", "Shortfall mark", "The film's maker gives no figures for a time this long."),
         ]),
     ]),
     ("settings", "The settings, as they open.", 3, [
