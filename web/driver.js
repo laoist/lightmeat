@@ -4,8 +4,8 @@
 // and the tool that takes its pictures (tools/screenshots.py) work the meter.
 // It is to them what test/driver.h is to the tests. It keeps to itself what a
 // look tells the meter and in what order (sim_step, in sim.cpp), how long a
-// press lasts, how often the controls are looked at, and how a row of a list
-// is found. driver.test.js is its test.
+// press lasts, how often the controls are looked at, how a row of a list is
+// found, and the scenes the page offers by name. driver.test.js is its test.
 //
 // A browser loads this file with a <script>, and node with require(). `sim` is
 // the built simulator, as createSim() gives it.
@@ -14,7 +14,10 @@
 //   meter.start({ changed, said, turned }); and the meter is looked at from here on
 //
 //   const meter = createDriver(sim, 3000);  in a check: the clock is the driver's own. It
-//   meter.wait(900);                        starts at that time and moves only in wait()
+//   meter.wait(900);                        starts at that time and moves only at a look
+//
+// A check's looks are the ones wait() takes, and the ones turnTo and pickScene
+// take for themselves: 10 ms each.
 //
 // What the meter does with a press or a turn, and when it sleeps, is the
 // meter's own code's to say. The driver only says what the controls are doing.
@@ -26,6 +29,7 @@ function createDriver(sim, startMs) {
   const setNoSensor = sim.cwrap('sim_no_sensor', null, ['number']);
   const setUnsteady = sim.cwrap('sim_unsteady', null, ['number']);
   const setNoStoring = sim.cwrap('sim_no_storing', null, ['number']);
+  const forget = sim.cwrap('sim_forget', null, []);
   // The screen as words: the line the page gives a screen reader.
   const words = sim.cwrap('sim_screen', 'string', []);
   const dotsStart = sim.cwrap('sim_dots', 'number', []);
@@ -35,7 +39,8 @@ function createDriver(sim, startMs) {
 
   const ownClock = startMs !== undefined;
   let clock = startMs;  // the driver's own clock: the time of its last look
-  const now = () => (ownClock ? clock : performance.now());
+  let ahead = 0;        // how far pass() has put a page's meter ahead of the browser's clock
+  const now = () => (ownClock ? clock : performance.now() + ahead);
 
   let page = { changed() {}, said() {}, turned() {} };  // what the page asked to be told, in start()
   let said;               // the screen's words, as the page was last told them
@@ -72,6 +77,18 @@ function createDriver(sim, startMs) {
     page.said(now);
   }
 
+  // Leaves the controls as they are for that long by the meter's clock, looked
+  // at as often as ever. A check's clock is the driver's own, and moves on. A
+  // page's is the browser's, which cannot be moved: the meter is put that much
+  // further ahead of it, and stays there. The meter only ever asks how long
+  // ago something was, so it cannot tell.
+  function pass(ms) {
+    for (let gone = 0; gone < ms; gone += lookMs) {
+      if (!ownClock) ahead += lookMs;
+      look();
+    }
+  }
+
   // Turns the knob by whole clicks: forwards, or back if `by` is under 0.
   function turn(by) {
     clicks += by;
@@ -87,7 +104,84 @@ function createDriver(sim, startMs) {
     return row && row.slice(0, -highlightWords.length);
   }
 
-  return {
+  // A press as a scene makes it: time for it to be let go, and as long again
+  // before the next.
+  const press = (control) => {
+    control();
+    pass(2 * pressMs);
+  };
+  // Loads a film by its name, from the main screen, and ends there: the click
+  // that loads a film leaves the settings.
+  const load = (film) => {
+    press(meter.pressSettingsButton);
+    meter.turnTo('Film');
+    press(meter.click);
+    meter.turnTo(film);
+    press(meter.click);
+  };
+
+  // The cameras the scenes are taken with. Each is set from a new meter's,
+  // which is on its main screen with the knob on the aperture: Acros II loaded,
+  // at f/8, and not locked (docs/spec-v1.md). The turns are counted, since the
+  // count is what is meant.
+  //
+  // A new meter's own.
+  const asNew = () => {};
+  // A fast film behind a lens wide open: HP5+ at f/2. A click of the knob is a
+  // third of a stop, so twelve back from f/8 are four stops.
+  const fastFilmWideOpen = () => {
+    turn(-12);
+    pass(lookMs);
+    load('HP5+');
+  };
+  // A pinhole camera: its aperture given as an exact aperture, f/225, and the
+  // camera locked, which keeps the knob off it (GLOSSARY.md, "Lock"). In the
+  // aperture's open row the first click from under f/32 goes to f/32 and each
+  // one more to the next whole f-number: 193 more. Fomapan 100 is loaded so
+  // that reciprocity correction shows: in this scene's light its time is
+  // lengthened further than that of any other film of ISO 100 the meter has.
+  const pinhole = () => {
+    load('Fomapan 100');
+    press(meter.pressSettingsButton);
+    meter.turnTo('Aperture');
+    press(meter.click);
+    turn(1 + 225 - 32);
+    pass(lookMs);
+    press(meter.click);
+    meter.turnTo('Lock', -1);
+    press(meter.click);
+    press(meter.pressSettingsButton);
+  };
+
+  // The scenes the page offers by name, which the owner chose on 2026-12-18
+  // (#81): each a light, and the camera it is taken with.
+  //
+  // The light is an EV at ISO 100, and none is made up. Each is a row of one
+  // of two tables of Kodak's, and is log2(f-number squared / time) of the
+  // exposure the row gives for a film of ISO 100:
+  //
+  // - E-4000 is Kodak's data sheet for Ektachrome E100, whose table is for
+  //   "average front lit subjects" in daylight (docs/research/calibration.md,
+  //   source 15).
+  // - AC-61 is Kodak's "Suggested Existing-Light Exposures for Kodak Film",
+  //   read as a United States Army manual reprints it and not in the original
+  //   (docs/research/reading-darker.md, source 43).
+  //
+  // A scene that is changed or added names its row here, as these do.
+  const scenes = [
+    // E-4000, "Bright or hazy sun, distinct shadows": 1/125 at f/16. log2(256 x 125) = 15.0.
+    { name: 'A street in daylight',      ev: 15.0, camera: asNew            },
+    // AC-61, "Home interiors at night", "Areas with bright light": 1/15 at f/2. log2(4 x 15) = 5.9.
+    // A room lit by its own lamps: neither table has a portrait by a window.
+    { name: 'A portrait indoors',        ev:  5.9, camera: fastFilmWideOpen },
+    // AC-61, "Skyline", "right after sunset": 1/60 at f/4. log2(16 x 60) = 9.9.
+    { name: 'A landscape at dusk',       ev:  9.9, camera: asNew            },
+    // E-4000, "Heavy overcast, open shade": 1/125 at f/5.6, which is 4 x the square
+    // root of 2. log2(32 x 125) = 12.0.
+    { name: 'A pinhole camera at f/225', ev: 12.0, camera: pinhole          },
+  ];
+
+  const meter = {
     words,
 
     // The screen's dots, as sim_dots draws them: 8 bands of 128 bytes, each
@@ -199,9 +293,48 @@ function createDriver(sim, startMs) {
     // are for that long, looked at as often as a page's are.
     wait(ms) {
       if (!ownClock) throw new Error('wait() moves the driver\'s own clock, and this one is on the browser\'s clock');
-      for (let gone = 0; gone < ms; gone += lookMs) look();
+      pass(ms);
+    },
+
+    // The scenes, each as its name and its light, for a page to offer.
+    scenes: scenes.map(({ name, ev }) => ({ name, ev })),
+
+    // Picks a scene by its name: the meter is set up as the camera the scene
+    // is taken with, in the scene's light, and the reading button is pressed.
+    //
+    // It starts from a new meter, so that the scene shows what its name says
+    // whatever the meter was set to and wherever it was: in its settings,
+    // asleep or switched off. The meter is switched off, its memory forgets,
+    // and it is switched on, which is when a meter reads its memory. So
+    // everything the meter had been set to is gone: all four cameras, the
+    // custom films, the calibration and the sleep setting. What the page set
+    // in its own parts is as it was: the battery, a sensor that is gone, a
+    // memory that will not store. A press that the driver still holds from
+    // before is dropped, and so is a held knob, since a meter that starts
+    // with a control closed waits for it.
+    //
+    // The camera is set at once, on a page too: every press it takes is made
+    // and let go here, with the meter's clock moved on for each (pass). The
+    // press of the reading button is left to the looks that follow, so a page
+    // shows the reading being taken.
+    pickScene(name) {
+      const scene = scenes.find((one) => one.name === name);
+      if (!scene) throw new Error(`there is no scene named "${name}"`);
+      readUntil = pushUntil = settingsUntil = 0;
+      knobHeld = false;
+      switchedOff = true;
+      pass(lookMs);
+      forget();
+      switchedOff = false;
+      // Two looks: the meter starts at the first, and at the second finds every control let go.
+      pass(2 * lookMs);
+      scene.camera();
+      setScene(scene.ev);
+      meter.pressReadingButton();
     },
   };
+
+  return meter;
 }
 
 if (typeof module === 'object') module.exports = createDriver;

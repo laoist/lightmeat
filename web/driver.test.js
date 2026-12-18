@@ -36,6 +36,7 @@ function madeUpMeter(rows, { joins = true, on = 0, closes = false } = {}) {
     sim_no_sensor() {},
     sim_unsteady() {},
     sim_no_storing() {},
+    sim_forget() {},
     sim_screen: () =>
       'Settings, ' + rows.map((row, at) => row + (at === on ? ' (highlighted)' : '') + ', ').join(''),
     sim_dots: () => 0,
@@ -207,6 +208,83 @@ test('a missing sensor, an unsteady light and a memory that will not store are e
                                ['sim_unsteady', 0], ['sim_no_storing', 1], ['sim_no_storing', 0]]);
 });
 
+// The scenes the page offers by name, as the owner decided them on 2026-12-18
+// (#81): each one's name and its light, as an EV at ISO 100. The figures are
+// Kodak's, and web/driver.js gives the row each is from.
+test('the scenes are the four decided on, each with its light', () => {
+  const meter = createDriver(madeUpMeter(settingsRows), 0);
+  assert.deepStrictEqual(meter.scenes, [
+    { name: 'A street in daylight', ev: 15 },
+    { name: 'A portrait indoors', ev: 5.9 },
+    { name: 'A landscape at dusk', ev: 9.9 },
+    { name: 'A pinhole camera at f/225', ev: 12 },
+  ]);
+  assert.throws(() => meter.pickScene('A cellar'), /no scene named "A cellar"/);
+});
+
+// A made-up meter that also keeps, in `did`, the order of three things: each
+// look, as whether the power switch was at off in it, the memory being made
+// to forget, and the scene being set.
+function madeUpMeterThatTells() {
+  const sim = madeUpMeter(settingsRows);
+  const did = [];
+  const cwrap = sim.cwrap;
+  const step = cwrap('sim_step');
+  const calls = {
+    sim_step(...controls) {
+      did.push(controls[switchedOff] ? 'off' : 'on');
+      return step(...controls);
+    },
+    sim_forget: () => did.push('forget'),
+    sim_scene: (ev) => did.push(ev),
+  };
+  sim.cwrap = (name) => calls[name] || cwrap(name);
+  sim.did = did;
+  return sim;
+}
+
+// A scene shows what its name says whatever the meter was set to before, so
+// it starts from a new meter: the meter is switched off, its memory forgets,
+// and it is switched on, which is when a meter reads its memory. The street
+// is the scene here because its camera is a new meter's own, so nothing more
+// is set. Its light is then set, EV 15, and the reading button pressed, once
+// the controls have been seen let go: a meter just started takes nothing from
+// a control until then.
+test('a picked scene starts a new meter, sets its light and presses the reading button', () => {
+  const sim = madeUpMeterThatTells();
+  const meter = createDriver(sim, 0);
+  meter.wait(10);
+  meter.pickScene('A street in daylight');
+  assert.deepStrictEqual(sim.did.slice(0, 4), ['on', 'off', 'forget', 'on']);
+  assert.deepStrictEqual(sim.did.filter((what) => what !== 'on'), ['off', 'forget', 15]);
+  const before = sim.looks.length;
+  assert.ok(sim.looks[before - 1].slice(readingButton, switchedOff + 1).every((state) => state === 0),
+            'the last look before the press finds every control let go');
+  meter.wait(200);
+  assert.deepStrictEqual(each(sim, readingButton).slice(before), Array(14).fill(1).concat(Array(6).fill(0)));
+});
+
+// A scene takes the controls as they are. A press made a moment before, which
+// the driver would still be holding, is dropped, and so is a knob held down:
+// a meter that starts with a control closed waits for it. A power switch at
+// off is moved to on, where it then is.
+test('a picked scene leaves no control pressed from before it, and the power switch at on', () => {
+  const sim = madeUpMeterThatTells();
+  const meter = createDriver(sim, 0);
+  meter.flipPowerSwitch();
+  meter.wait(10);
+  meter.pressSettingsButton();
+  meter.click();
+  meter.holdKnob(true);
+  const before = sim.looks.length;
+  meter.pickScene('A street in daylight');
+  for (const control of [knobPush, settingsButton]) {
+    assert.ok(each(sim, control).slice(before).every((state) => state === 0), `control ${control}`);
+  }
+  assert.strictEqual(each(sim, switchedOff).pop(), 0, 'the last look finds the switch at on');
+  assert.strictEqual(meter.flipPowerSwitch(), true, 'flipped once more, the switch is at off');
+});
+
 // A browser's clock for a test, at 5000.5 ms: what it answers lets that many
 // milliseconds pass, a millisecond at a time.
 function browsersClock(t) {
@@ -249,6 +327,29 @@ test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told w
   assert.deepStrictEqual(heard, [1, 'changed', 1, 'changed']);
   assert.throws(() => meter.wait(10), /browser's clock/);
   assert.throws(() => createDriver(sim, 0).start({}), /keeps its own/);
+});
+
+// On a page a scene is set at once: its looks are all taken as it is picked,
+// with none of the browser's time gone by. The meter's clock is put ahead of
+// the browser's for that, 10 ms at each look, and stays ahead, so no look is
+// ever at a time before the one before it. The press of the reading button is
+// left to the looks that follow, 150 ms of them by the browser's clock: the
+// 14 that are 10 to 140 ms after the scene's last look.
+test('on a page a picked scene is set at once, with the meter\'s clock put ahead of the browser\'s', (t) => {
+  const pass = browsersClock(t);
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim);
+  meter.start({ changed() {}, said() {}, turned() {} });
+  pass(10);
+  meter.pickScene('A street in daylight');
+  const picked = sim.looks.length;
+  assert.ok(picked > 3, `picking the scene took ${picked - 1} looks of its own`);
+  assert.deepStrictEqual(each(sim, time).slice(0, 4), [5010.5, 5020.5, 5030.5, 5040.5]);
+  assert.ok(each(sim, readingButton).every((state) => state === 0), 'the press is still to come');
+  pass(200);
+  assert.deepStrictEqual(each(sim, readingButton).slice(picked), Array(14).fill(1).concat(Array(6).fill(0)));
+  const times = each(sim, time);
+  assert.ok(times.every((at, look) => look === 0 || at > times[look - 1]), 'each look is later than the last');
 });
 
 // The page gives the screen's words to a screen reader, which says them each

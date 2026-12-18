@@ -244,6 +244,17 @@ def main():
         page.click("#power")
         shot("20-narrow-switched-off")
 
+        # The scenes with a name, which are buttons over the first slider. One
+        # picked with the meter switched off switches it on, moves the slider
+        # and takes a reading: the pinhole camera's, on the narrow phone, and
+        # then the portrait's at the first width, which is the darker scene
+        # and takes a second and a half to read.
+        page.get_by_role("button", name="A pinhole camera at f/225").click()
+        shot("21-narrow-scene-pinhole", wait=1000)
+        page.set_viewport_size({"width": 760, "height": 900})
+        page.get_by_role("button", name="A portrait indoors").click()
+        shot("22-scene-portrait", wait=2500)
+
         if "--docs" in sys.argv:
             # A new meter stopped down to f/16, after one reading in poor light:
             # a time of minutes, which the film's reciprocity correction has

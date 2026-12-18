@@ -13,9 +13,10 @@
 // that nothing else does. It keeps what the meter stores and gives it back,
 // starts the meter's clock at the first look, passes each control on as
 // itself, says whether the screen changed, gives the page the screen as
-// dots and as words, and answers as a sensor that is gone, a light that never
+// dots and as words, answers as a sensor that is gone, a light that never
 // holds steady and a memory that will not store would, when the page sets
-// one. A test here works the meter only as far as it takes to
+// one, and forgets what the meter stored when the page has it forget. A test
+// here works the meter only as far as it takes to
 // see one of those. What the meter does with a control has its own tests, and
 // that the browser's build behaves is for the page's check (web/smoke.js).
 //
@@ -28,8 +29,8 @@
 // can have a main of its own and call it.
 //
 // The tests use what the page uses and nothing inside the adapter: sim_scene,
-// sim_battery, sim_no_sensor, sim_unsteady, sim_no_storing, sim_step,
-// sim_dots and sim_screen.
+// sim_battery, sim_no_sensor, sim_unsteady, sim_no_storing, sim_forget,
+// sim_step, sim_dots and sim_screen.
 #define main loadThePage
 #include "../../web/sim.cpp"
 #undef main
@@ -403,6 +404,24 @@ void test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so(void) {
   TEST_ASSERT_SHOWS("f/11,");
 }
 
+// Awake on the main screen at f/11, with a calibration of +0.2, and the
+// memory holds both, each in its own block. The page can have the memory
+// forget all it holds. A meter reads its memory only as it starts, so it is
+// switched off first, and on again once the memory is empty: with nothing
+// given back it is a new meter, at f/8 once the switch-on picture's second is
+// over, and with no calibration (docs/spec-v1.md). With either block kept,
+// it would be at f/11 or have its +0.2.
+void test_a_memory_the_page_has_forget_gives_nothing_back(void) {
+  holdFor(sim, switchedOff(kUntouched), kLookMs);
+  sim_forget();
+  holdFor(sim, kUntouched, 1100);
+  TEST_ASSERT_SHOWS("f/8,");
+
+  pressSettingsButton(sim);
+  turnToRow("Calibrate");
+  TEST_ASSERT_SHOWS("Calibrate not set");
+}
+
 int main(void) {
   loadThePage();
   UNITY_BEGIN();
@@ -420,5 +439,6 @@ int main(void) {
   RUN_TEST(test_a_sensor_the_page_takes_away_is_no_sensor_to_the_meter);
   RUN_TEST(test_a_light_the_page_makes_unsteady_runs_a_reading_out_of_tries);
   RUN_TEST(test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so);
+  RUN_TEST(test_a_memory_the_page_has_forget_gives_nothing_back);
   return UNITY_END();
 }

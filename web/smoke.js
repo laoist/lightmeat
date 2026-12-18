@@ -347,6 +347,87 @@ require(built)().then((sim) => {
   meter.wait(1000);
   shows('f/16, +1.3, --,', 'and then its settings as they were, with no result');
 
+  // The scenes the page offers by name. Each is a light, whose source
+  // driver.js names, and the camera it is taken with, and picking one starts
+  // a new meter, sets that camera and presses the reading button. So a scene
+  // shows the same whatever the meter was set to and wherever it was, and the
+  // whole of the main screen's words is checked, to see that nothing is left
+  // of what was set. A time is the f-number squared over 2 to the EV, at
+  // ISO 100, and the nearest shutter speed to that.
+  const pick = (name, words, message) => {
+    meter.pickScene(name);
+    meter.wait(3000);  // the darkest of them is read in a second and a half
+    assert.strictEqual(screen(), words, message);
+  };
+
+  // First the meter is set to what no scene has, with the +1.3 of
+  // compensation it has already. Two clicks take the knob on to the camera,
+  // and a turn selects camera 2. A click more is its rated ISO, turned from
+  // 100 to 125. In the settings that camera is given the time as its set value
+  // and is locked, and the calibration is set to +0.3 and its row left open.
+  press(meter.click);
+  press(meter.click);
+  meter.turn(1);
+  meter.wait(110);
+  press(meter.click);
+  meter.turn(1);
+  meter.wait(110);
+  shows('2 Acros II, 125, f/8,', 'another camera, rated at another ISO');
+  press(meter.pressSettingsButton);
+  meter.turnTo('Set');
+  press(meter.click);
+  meter.turnTo('Lock');
+  press(meter.click);
+  shows('Set time, Lock on (highlighted)', 'locked, with the time set');
+  meter.turnTo('Calibrate');
+  press(meter.click);
+  meter.turn(3);
+  meter.wait(110);
+  shows('Calibrate +0.3 (open)', 'and a calibration, with its row left open');
+  // A street in daylight is EV 15, with the film and the aperture of a new
+  // meter: 64 / 2^15 = 1/512, which is 1/500.
+  pick('A street in daylight', '1 Acros II, 100, f/8, 1/500, ',
+       'a street in daylight, picked from the settings of a meter set to something else');
+
+  // A pinhole camera at f/225 in EV 12, picked while the meter sleeps. Its
+  // metered time is 225^2 / 2^12 = 50625 / 4096 = 12.36 s. Fomapan 100 is
+  // loaded, and Foma gives 80 s for a metered 10 and 1600 s for a metered 100
+  // (lib/films). Between those the corrected time is a straight line in the
+  // logarithms of both: 80 x 1.236^log10(20) = 80 x 1.236^1.301 = 105.4 s,
+  // which is 1 minute 45, with the mark of a corrected time, "R". The camera
+  // is locked, so the knob is on compensation, and the words give that too.
+  meter.wait(61000);
+  shows('asleep', 'left alone for 61 seconds again');
+  pick('A pinhole camera at f/225', '1 Fomapan 100, 100, f/225, 0.0, 1m 45s, R, ',
+       'a pinhole camera at f/225, picked while the meter sleeps');
+
+  // A portrait indoors is EV 5.9, on HP5+ at f/2, picked with the pinhole
+  // camera still set: the lock and the exact aperture are gone. HP5+ is
+  // ISO 400, two stops faster than ISO 100, so the time is that of EV 7.9:
+  // 4 / 2^7.9 = 4 / 238.9 = 1/59.7, which is 1/60.
+  pick('A portrait indoors', '1 HP5+, 400, f/2, 1/60, ',
+       'a portrait indoors, picked after the pinhole camera');
+
+  // A landscape at dusk is EV 9.9, with a new meter's film and aperture
+  // again: 64 / 2^9.9 = 64 / 955.4 = 1/14.9, which is 1/15. It is picked from
+  // the diagnostics screen of a meter that is switched off, and switches it on.
+  press(meter.pressSettingsButton);
+  meter.turnTo('Diagnostics', -1);
+  press(meter.click);
+  meter.flipPowerSwitch();
+  meter.wait(100);
+  shows('switched off', 'switched off on the diagnostics screen');
+  pick('A landscape at dusk', '1 Acros II, 100, f/8, 1/15, ',
+       'a landscape at dusk, picked with the meter switched off');
+
+  // A scene is a press and no more: the controls work after it as they did.
+  // Sunny 16 again, with six clicks from f/8 to f/16 and the scene set to EV 15.
+  meter.turn(6);
+  meter.scene(15);
+  press(meter.pressReadingButton);
+  meter.wait(400);
+  shows('1 Acros II, 100, f/16, 1/125, ', 'after a scene the knob, the scene and the reading button work as ever');
+
   console.log('simulator check passed');
 }).catch((error) => {
   console.error(error.message);

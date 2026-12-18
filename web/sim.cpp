@@ -93,6 +93,8 @@ class Page final : public Parts {
     stored_[name].assign(from, from + length);
     return true;
   }
+  // Every block is gone, so load answers for each that there is none.
+  void forget() { stored_.clear(); }
 
   // The chip in front of the page plays the sleep, and wakes by whatever this
   // says is armed. Nothing here can refuse to be: every way an order names.
@@ -167,6 +169,11 @@ EMSCRIPTEN_KEEPALIVE void sim_unsteady(int unsteady) { page.unsteady = unsteady 
 // Has the memory refuse to store, or with 0 store again. What it held before
 // it refused, it holds still.
 EMSCRIPTEN_KEEPALIVE void sim_no_storing(int refused) { page.noStoring = refused != 0; }
+
+// Has the memory forget all it holds, as a board's does that has never been
+// used. The meter reads its memory only as it starts, so it is as it was
+// until it next wakes or is switched on, and is then a new meter.
+EMSCRIPTEN_KEEPALIVE void sim_forget() { page.forget(); }
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Each is 1 while it is pressed, and the power switch is 1 while it is at off.

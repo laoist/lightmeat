@@ -185,8 +185,9 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   count is what is meant, as six clicks from f/8 to f/16, and a comment says
   so.
 - **The check keeps the driver's own clock.** `meter.wait(900)` leaves the
-  meter alone for that long, and nothing else moves the time on. The page's
-  clock is the browser's.
+  meter alone for that long. Nothing moves the time on but a look of the
+  driver's: those `wait` takes, and the ones `turnTo` and `pickScene` take for
+  themselves, 10 ms each. The page's clock is the browser's.
 - **The page is given the screen's words only when they are new ones.** A
   screen reader says a line each time it is given it, and the screen can
   change with its words as they were, as when the battery mark and the rated
@@ -199,6 +200,17 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   parts do in a test, and nothing in `lib/` knows that it is in a simulator.
   Another is made the same way: in what a part answers, and never as a rule
   in the page.
+- **A scene with a name is the driver's.** `meter.scenes` lists them, each
+  with its light, and `meter.pickScene("A landscape at dusk")` sets the meter
+  up for one and presses the reading button. The table of them in
+  `web/driver.js` names the published row each light is from, and a scene
+  that is added or changed names its own there. A scene sets its camera with
+  the meter's own controls, from a new meter: the driver switches the meter
+  off, has the page's memory forget, and switches it on. So nothing the meter
+  was set to can change what a scene shows, and all of it is gone. What the
+  page set in its own parts stays, and does show: a sensor that is gone still
+  says "no sensor". On a page a scene is set at once: the driver puts the
+  meter's clock ahead of the browser's by the time its presses take.
 
 `tools/screenshots.py` works the page in a real browser, as a person would,
 with its buttons. Only its turns to a row go through the page's driver.
@@ -212,9 +224,10 @@ Emscripten's header, which is beside the tests. They test what the adapter
 does that nothing else does: it keeps what the meter stores, each block under
 its name, and gives it back, starts the meter's clock at the first look,
 passes each control on as itself, says whether the screen changed, gives
-the screen as dots and as words, and answers as a sensor that is gone, a
+the screen as dots and as words, answers as a sensor that is gone, a
 light that never holds steady and a memory that will not store would, when
-the page sets one. They call the adapter's eight functions themselves, since those are
+the page sets one, and forgets what the meter stored when the page has it
+forget. They call the adapter's nine functions themselves, since those are
 what they test, and nothing inside it; they hold, press and turn through the
 driver in `test/driver.h`, as every suite does. One meter serves the whole
 suite, as one serves a page, so those tests run in the order they are written
