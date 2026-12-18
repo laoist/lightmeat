@@ -51,8 +51,11 @@ Where clickSet(Meter& meter) {
   return Where::SettingsList;
 }
 
+// What a lock's row shows as its value: the camera's, and the calibration's.
+const char* onOrOff(bool on) { return on ? "on" : "off"; }
+
 // The selected camera's lock. A click flips it.
-std::string lockValue(const Meter& meter) { return selected(meter).locked() ? "on" : "off"; }
+std::string lockValue(const Meter& meter) { return onOrOff(selected(meter).locked()); }
 Where flipLock(Meter& meter) {
   selected(meter).flipLock();
   // The knob never rests on a locked camera's set value, so it moves on.
@@ -102,12 +105,42 @@ Where flipSleep(Meter& meter) {
 // "+0.0" as if someone had set that. Only a turn of the open row sets it,
 // counted from nothing added: a row that is opened and closed sets nothing,
 // and neither does a turn of no clicks.
+const char* const kCalibrationRowName = "Calibrate";
 std::string calibrationValue(const Meter& meter) {
   return meter.calibrationStops ? stopsText(*meter.calibrationStops) : "not set";
 }
 void turnCalibration(Meter& meter, int clicks) {
   if (clicks == 0) return;
+  // A first figure leaves the calibration lock off, so that it can be turned again.
+  if (!meter.calibrationStops) meter.calibrationUnlocked = true;
   meter.calibrationStops = stepCalibration(calibrationInUse(meter), clicks);
+}
+
+// The calibration lock, which keeps the calibration's row from opening, so
+// that a click and a turn made by accident change nothing. A meter with no
+// calibration has nothing to lock, so its row always opens.
+bool calibrationLocked(const Meter& meter) {
+  return meter.calibrationStops && !meter.calibrationUnlocked;
+}
+Where clickCalibration(Meter& meter) {
+  return calibrationLocked(meter) ? Where::SettingsList : Where::OpenRow;
+}
+// It has the row above the calibration's. A click flips it, as a click flips
+// a camera's lock. With nothing to lock it has no value to show, and a click
+// then does nothing that shows: a first figure leaves it off whichever way
+// the click left it.
+std::string calibrationLockValue(const Meter& meter) {
+  return meter.calibrationStops ? onOrOff(calibrationLocked(meter)) : kNothingToShow;
+}
+Where flipCalibrationLock(Meter& meter) {
+  meter.calibrationUnlocked = !meter.calibrationUnlocked;
+  return Where::SettingsList;
+}
+// It goes back on by itself when the settings are left for the main screen,
+// however they are left: by their button, or by loading a film. Going to the
+// diagnostics screen and back is not leaving them.
+void lockCalibrationIfLeft(Meter& meter) {
+  if (meter.settings.where() == Where::MainScreen) meter.calibrationUnlocked = false;
 }
 
 // The commit the firmware was built from, or its version.
@@ -124,17 +157,18 @@ Where toDiagnostics(Meter& meter) {
 // those that belong to the meter. The list of settings is this table: it has
 // as many rows, in this order.
 const SettingRow kSettingRows[] = {
-    // its name      its value         a click on it     a turn, while it is open
-    {"Film",         filmValue,        toFilmList,       notTurned      },
-    {"Set",          whichIsSet,       clickSet,         notTurned      },
-    {"Lock",         lockValue,        flipLock,         notTurned      },
-    {"Fastest",      fastestValue,     opens,            turnFastest    },
-    {"Aperture",     apertureValue,    clickAperture,    turnAperture   },
-    {"Custom films", noValue,          toCustomFilmList, notTurned      },
-    {"Sleep",        sleepValue,       flipSleep,        notTurned      },
-    {"Calibrate",    calibrationValue, opens,            turnCalibration},
-    {kCommitName,    commitValue,      onlyShows,        notTurned      },
-    {"Diagnostics",  noValue,          toDiagnostics,    notTurned      },
+    // its name           its value             a click on it        a turn, while it is open
+    {"Film",              filmValue,            toFilmList,          notTurned      },
+    {"Set",               whichIsSet,           clickSet,            notTurned      },
+    {"Lock",              lockValue,            flipLock,            notTurned      },
+    {"Fastest",           fastestValue,         opens,               turnFastest    },
+    {"Aperture",          apertureValue,        clickAperture,       turnAperture   },
+    {"Custom films",      noValue,              toCustomFilmList,    notTurned      },
+    {"Sleep",             sleepValue,           flipSleep,           notTurned      },
+    {"Cal lock",          calibrationLockValue, flipCalibrationLock, notTurned      },
+    {kCalibrationRowName, calibrationValue,     clickCalibration,    turnCalibration},
+    {kCommitName,         commitValue,          onlyShows,           notTurned      },
+    {"Diagnostics",       noValue,              toDiagnostics,       notTurned      },
 };
 const int kSettingCount = sizeof kSettingRows / sizeof kSettingRows[0];
 static_assert(kSettingCount >= kRowCount, "the list of settings fills the screen's rows");
@@ -246,6 +280,7 @@ void clickInSettings(Meter& meter) {
       meter.diagnostics.click();  // and a click: the settings button is the way back
       break;
   }
+  lockCalibrationIfLeft(meter);
 }
 
 void pressSettingsButton(Meter& meter) {
@@ -255,6 +290,7 @@ void pressSettingsButton(Meter& meter) {
     settings.row_ = 0;  // they open on their first row
   } else {
     settings.where_ = oneLevelBack(settings.where_);
+    lockCalibrationIfLeft(meter);
   }
 }
 
@@ -263,6 +299,8 @@ int settingCount() { return kSettingCount; }
 Row settingRow(const Meter& meter, int row) {
   return {kSettingRows[row].name, kSettingRows[row].value(meter)};
 }
+
+Row calibrationRow(const Meter& meter) { return {kCalibrationRowName, calibrationValue(meter)}; }
 
 bool calibrating(const Meter& meter) {
   // The open row is calibration when a turn of it is a turn of the calibration.

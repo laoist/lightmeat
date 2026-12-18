@@ -112,7 +112,7 @@ _Avoid_: Clear channel, infrared channel, broadband
 
 **Held sensitivity**:
 The one sensitivity the sensor is kept at on the diagnostics screen's second page, once the knob has chosen that in place of the meter's own rule. The counts are then whatever the sensor gives there. Counts that make more than 100 000 lux are said to be too bright, as they are by the rule, and so is a full sensor, for that sensitivity. It is for checking a built meter, it is not stored, and no reading the meter gives a result from is taken that way.
-_Avoid_: Manual mode, fixed range, locked gain (the lock is a camera's)
+_Avoid_: Manual mode, fixed range, locked gain (a lock is a camera's, or the calibration's)
 
 **EV**:
 The single brightness figure a reading produces, before rated ISO, aperture or compensation are applied. The figure compared against a reference during calibration.
@@ -163,7 +163,7 @@ The aperture or the time the user has chosen on a camera. The meter works out th
 _Avoid_: Priority, mode, fixed value
 
 **Lock**:
-A camera's own setting that keeps the knob off its set value, so that the set value is not changed by accident. A pinhole camera is a camera that is locked.
+A camera's own setting that keeps the knob off its set value, so that the set value is not changed by accident. A pinhole camera is a camera that is locked. Each camera has one, and it is stored. "The lock", with nothing near it to say whose, is this one. The calibration lock is the meter's, and another thing.
 _Avoid_: Pinhole mode, fixed aperture, knob lock, hold
 
 **Exact aperture**:
@@ -203,11 +203,11 @@ What the meter does in place of sleeping when no way of waking it can be armed: 
 _Avoid_: Reboot, crash
 
 **Settings**:
-The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, calibration, the firmware's version or commit and the way to the diagnostics screen.
+The second screen, opened with the settings button, for what is changed rarely. It is a list of rows: the film, which value is set, the lock, the fastest speed, the camera's aperture, the custom films, the sleep setting, the calibration lock, calibration, the firmware's version or commit and the way to the diagnostics screen.
 _Avoid_: Menu, options, preferences, config
 
 **Diagnostics screen**:
-The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on three pages that a click of the knob turns through. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter, or in that line's place that the meter's last store failed. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. The third, the battery's page, has the same light and the battery's voltage, and says when the battery is low. No control changes a setting on any page, and the settings button leaves it.
+The screen for building and checking a meter, opened from the last row of the settings. It shows what the parts are reporting, on three pages that a click of the knob turns through. The first has the light on the sensor, read again and again, each control as closed or open, the knob's clicks, and what woke the meter, or in that line's place that the meter's last store failed. It is where a meter is read against a reference, for calibration and for the check of it. The second, the sensor's page, has the same light with the sensor's counts, its white channel's counts and the sensitivity they were taken at, and there a turn of the knob can hold the sensor at one sensitivity. The third, the battery's page, has the same light and the battery's voltage, says when the battery is low, and says what the calibration is, in the words its row of the settings has. No control changes a setting on any page, and the settings button leaves it.
 _Avoid_: Debug screen, test mode, service menu, self-test
 
 **Low battery**:
@@ -243,8 +243,12 @@ A commit on `main` that has a number, its version, such as 0.3.0. It is the comm
 _Avoid_: Build, version
 
 **Calibration**:
-The adjustment, in stops, that makes a particular meter agree with a reference when both read the same evenly lit surface, after the reference's constant is allowed for: every meter is calibrated to K = 12.5. It is made once for a meter, its tube and its firmware, and again if the tube is changed for another or the firmware is updated across a change that moves its readings. It is no setting: the meter stores it apart from its settings, and a meter that has none says "not set" and adds nothing.
+The adjustment, in stops, that makes a particular meter agree with a reference when both read the same evenly lit surface, after the reference's constant is allowed for: every meter is calibrated to K = 12.5. It is made once for a meter, its tube and its firmware, and again if the tube is changed for another or the firmware is updated across a change that moves its readings. It is no setting: the meter stores it apart from its settings, and a meter that has none says "not set" and adds nothing. The settings and the diagnostics screen both say what it is, and the calibration lock keeps it from a turn made by accident.
 _Avoid_: Offset, trim, tuning
+
+**Calibration lock**:
+What keeps the calibration's row of the settings from opening, so that a click and a turn made by accident do not change the calibration. It is the meter's, with a row of its own, "Cal lock", above the calibration's, and a click on that row flips it. It is not stored: it is on at each waking and each time the settings are opened, and off only from a click on its row until the settings are next left for the main screen. A meter with no calibration has nothing to lock: the row shows "--", and setting a first figure leaves it off until the settings are left. It is not a camera's lock, which is stored and is about a set value. So it is named in full wherever it is first spoken of and wherever a camera's lock could be meant, and is "its lock" or "the lock" only where the calibration alone is being talked of.
+_Avoid_: Lock (alone: that is a camera's), cal lock (that is the row's name on the screen), guard, protection, write protection, password
 
 **Reference**:
 The other meter that a meter is calibrated against and checked against: a hand-held meter known to be good, a lux meter with a card of known reflectance, a camera's own meter or, last, a phone metering app, which the one test found was up to two stops out. The meter can be no better than it.

@@ -159,11 +159,12 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake, as to keep a reading on its screen for more than a minute. It costs battery |
-| Calibrate | The meter's calibration, in tenths of a stop, or "not set" on a meter that has none | Once, when the meter is built, and again if its tube is changed or an update of the firmware moves its readings |
+| Cal lock | The lock on the Calibrate row, "on" or "off", so that the calibration is not changed by accident. A click takes it off, and it goes back on by itself when you leave the settings. On a meter with no calibration it shows "--" and does nothing | Only just before changing the calibration |
+| Calibrate | The meter's calibration, in tenths of a stop, or "not set" on a meter that has none. Once it has one, a click opens the row only while Cal lock says "off" | Once, when the meter is built, and again if its tube is changed or an update of the firmware moves its readings |
 | Firmware | The firmware's version, such as "v0.3.0", if it was built at a release, and otherwise the commit it was built from. It cannot be opened | When reporting a problem |
 | Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
 
-Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom films, Sleep and Calibrate belong to the meter.
+Film, Set, Lock, Fastest and Aperture belong to the selected camera. Custom films, Sleep, Cal lock and Calibrate belong to the meter. Lock is a camera's, and keeps the knob off that camera's set value; Cal lock is the meter's, and keeps the Calibrate row shut.
 
 ### The list of films
 
@@ -214,13 +215,20 @@ Its reciprocity correction is a threshold and an exponent: times longer than the
 
 ### Calibration
 
-![Calibration's row of the settings: on a meter with no calibration stored, and open, after a reading. No calibration stored, "Calibrate not set": The meter says so, and adds nothing to an EV. Sleep, "Sleep after 60s": Whether the meter sleeps when left alone. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
+![Calibration's row of the settings: on a meter with no calibration stored, locked on a meter that has one, and open, after a reading. Nothing to lock, "Cal lock --": Cal lock has no value until a calibration is set. No calibration stored, "Calibrate not set": The meter says so, and adds nothing to an EV. Cal lock, on, "Cal lock on": Calibrate will not open. A click here turns this off. The calibration, "Calibrate +0.3": Three tenths of a stop are added to every EV. Cal lock, off, "Cal lock off": It goes back on when you leave the settings. Firmware, "Firmware 1234abc": The firmware's version, or the commit it was built from. EV of the held reading, "EV 14.6": It follows as the knob is turned. Calibration, open, "+0.3": Only the value is highlighted. Turning the knob changes it.](screens/calibration.svg)
 
 The Calibrate row holds the meter's calibration: one figure, in tenths of a stop, which the meter adds to every EV. The meter is calibrated to K = 12.5, the usual constant for reflected light, against a reference: a hand-held meter known to be good, or failing that a lux meter with a grey card, or a camera's own meter. A phone app is the last choice, and the build guide says, under ["The reference"](build.md#the-reference), how far such apps were found to be out.
 
 The steps are in the build guide, under ["Calibration"](build.md#calibration), and how to find out whether a calibrated meter can be trusted is under ["Checking the meter"](build.md#checking-the-meter). The readings for both are taken on the first page of the [diagnostics screen](#the-diagnostics-screen), where a turn of the knob changes nothing. This row is opened only to set the figure.
 
 A meter that has no calibration says "not set" in the row, and adds nothing: its readings are then the sum's own, uncorrected for that meter, and may be most of a stop out. It says so on a meter that was never calibrated, and on one whose stored calibration was erased or damaged; it never shows a figure it cannot trust. Turning the open row sets the calibration, counted from nothing added, so opening the row and closing it again sets nothing.
+
+**Once the meter has a calibration, the row is locked**, so that a click and a turn made by accident cannot change it. The row above, Cal lock, says "on", and a click on Calibrate then opens nothing: the knob goes on moving the highlight. To change the calibration:
+
+1. Turn back one row, to Cal lock, and click. It says "off".
+2. Turn on one row, to Calibrate, and click. The row opens, and turns, as above.
+
+Cal lock goes back to "on" by itself when you leave the settings for the main screen, and it is on each time the meter wakes or is switched on, so nothing has to be done to lock the calibration again. Going to the diagnostics screen and back leaves it as it was. A meter with no calibration has nothing to lock: Cal lock shows "--", a click on it does nothing, and Calibrate opens at a click. The first figure you set leaves Cal lock off until you leave the settings, so that the figure can be turned again.
 
 The meter keeps its calibration apart from its settings. A firmware update that starts the cameras and films as new leaves it as it was, and nothing the meter does but a turn of this row changes it. Erasing the board's memory takes it with everything else, and the row then says "not set".
 
@@ -255,9 +263,9 @@ On this page a turn of the knob chooses how the sensor is read. One click on fro
 
 The choice changes nothing else and is not kept. A click on to the next page goes back to the rule, and so does leaving the screen. A reading taken with the reading button is always by the rule.
 
-![The battery's page of the diagnostics screen: a battery with most of its charge, one that is low, and a meter built without the parts that read it. The light on the sensor, "530 lux": As on the other pages, with its EV at the right. The battery, "Battery 3.87 V": A battery that is not low. Its voltage, "3.87 V": As the meter last read it, which it does about once a second. A low battery, "Battery low 3.42 V": It read under 3.50 V. It stays low until it reads 3.60 V, or the meter sleeps. No battery to read, "No battery 0.02 V": Under 2.00 V is no battery: the three parts that read it are not fitted. The meter then never says low.](screens/diagnostics-battery.svg)
+![The battery's page of the diagnostics screen: a battery with most of its charge, one that is low, and a meter built without the parts that read it. The light on the sensor, "530 lux": As on the other pages, with its EV at the right. The battery, "Battery 3.87 V": A battery that is not low. Its voltage, "3.87 V": As the meter last read it, which it does about once a second. The calibration, "Calibrate not set": As its row of the settings says it. This meter has none. A low battery, "Battery low 3.42 V": It read under 3.50 V. It stays low until it reads 3.60 V, or the meter sleeps. No battery to read, "No battery 0.02 V": Under 2.00 V is no battery: the three parts that read it are not fitted. The meter then never says low.](screens/diagnostics-battery.svg)
 
-The third page is the battery's. It has the same light and EV at the top, and under them one line: the battery's voltage, as the meter last read it. It reads it about once a second, on every screen, and for the first second after waking "..." stands for it.
+The third page is the battery's. It has the same light and EV at the top, and under them two lines. The first is the battery's voltage, as the meter last read it. It reads it about once a second, on every screen, and for the first second after waking "..." stands for it.
 
 - **"Battery"** and a voltage is a battery that is not low. A full one is 4.2 V.
 - **"Battery low"** is one that is: it has read under 3.50 V since the meter woke. It stays low until it reads 3.60 V, which a battery in use does not climb back to, so while the meter is awake only charging ends it. Each time the meter wakes it starts again, so a battery resting just over 3.50 V can be low late in one use and not at the start of the next. About a quarter of what the battery holds is then left, give or take, so charge it before going out. The figure can be a tenth of a volt out either way, which is why the meter says only "low" and never how much is left.
@@ -267,6 +275,8 @@ The third page is the battery's. It has the same light and EV at the top, and un
 While the battery charges, the meter reads the battery with the charger on it, which is a higher voltage than the battery has by itself. So a low battery stops being low a few minutes into a charge, and one unplugged after only those few minutes is low again at once. The meter does not know that it is charging, and shows nothing for it.
 
 The main screen says that the battery is low too, with a small battery at its top right: see [when the battery is low](#when-the-battery-is-low).
+
+The second line says what the meter's calibration is, as the Calibrate row of the settings says it: its figure, such as "+0.3", or "not set" on a meter that has none. It is the figure in the EV at the top. The page only says it: the calibration is changed in [the settings](#calibration).
 
 A turn of the knob does nothing on this page, and a click turns back to the first.
 

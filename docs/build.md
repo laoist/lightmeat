@@ -127,7 +127,7 @@ The last line says what woke the meter, which checks the pins that wake the boar
 Three things to know while checking:
 
 - **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes about two and a half seconds, and the light on the screen is the last one until the next is in.
-- **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, a second click to its third, which has the battery's voltage, and a third back to the first. The settings button is the way out, from any page.
+- **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, a second click to its third, which has the battery's voltage and says what the meter's calibration is, and a third back to the first. The settings button is the way out, from any page.
 - **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
 
 More about the screen is in [Using a lightmeat](using.md#the-diagnostics-screen).
@@ -260,17 +260,22 @@ The readings are taken on the first page of the [diagnostics screen](using.md#th
 6. Point the meter's front face square at the surface and write down the EV it shows. Read the same part of the surface with the reference straight afterwards, and write down its EV.
 7. Add the correction for the reference's constant to the reference's EV. That is the EV the meter should show.
 8. Take the EV the meter shows from the EV it should show, and round the answer to the nearest tenth. Add that to the calibration figure from step 2. That is the new figure. The worked example under [The reference's constant](#the-references-constant) does this step and the one before it.
-9. Press the settings button, which goes back to the settings, on "Diagnostics". Turn the knob back two clicks, to "Calibrate", and click to open the row: its value is then highlighted. Turn the knob until it shows the new figure; each click is a tenth of a stop, and from "not set" the first click on shows "+0.1". It is the turn that sets the calibration: if the new figure is +0.0 on a meter that showed "not set", turn one click on and one back, so that the row shows "+0.0". Click again to close the row.
-10. Turn the knob on two clicks, to "Diagnostics", and click. Read the surface again with the meter and with the reference. The meter should now show the reference's EV plus the correction, within 0.1. If it does not, the light has changed or a reading was wrong: go back to step 6.
-11. Write the new figure in the record. Write it on a strip of tape inside the lid as well, with the date and the tube it is for.
-12. If the meter is to be checked now, stay on the diagnostics screen and go on to [Checking the meter](#checking-the-meter). If not, press the settings button twice to go back to the main screen.
+9. Press the settings button, which goes back to the settings, on "Diagnostics". Turn the knob back two clicks, to "Calibrate". The row above it, "Cal lock", is its lock, and what it says now is what counts:
+   - **If it says "on"**, a click on "Calibrate" would open nothing. Turn back one more click, to "Cal lock", and click: it says "off". Turn on one click, to "Calibrate". A meter that showed a figure in step 2 says "on" the first time this step is reached.
+   - **If it says "--" or "off"**, there is nothing to do here. "--" is a meter with no calibration, which has nothing to lock. "off" is a lock taken off already, or a first figure set, since the settings were opened.
 
-Six things to know:
+   Click to open the row: its value is then highlighted. Turn the knob until it shows the new figure; each click is a tenth of a stop, and from "not set" the first click on shows "+0.1". It is the turn that sets the calibration: if the new figure is +0.0 on a meter that showed "not set", turn one click on and one back, so that the row shows "+0.0". Click again to close the row.
+10. Turn the knob on two clicks, to "Diagnostics", and click. Read the surface again with the meter and with the reference. The meter should now show the reference's EV plus the correction, within 0.1. If it does not, the light has changed or a reading was wrong: go back to step 6. "Cal lock" does not say "on" when step 9 comes round again, whichever meter it is.
+11. Write the new figure in the record. Write it on a strip of tape inside the lid as well, with the date and the tube it is for.
+12. If the meter is to be checked now, stay on the diagnostics screen and go on to [Checking the meter](#checking-the-meter). If not, press the settings button twice to go back to the main screen, which locks the calibration again.
+
+Seven things to know:
 
 - **Read on the first page**, the one with "Read" and "Settings" on its second line. A click of the knob there turns to the sensor's page, where a turn can hold the sensor at one sensitivity. If the second line says "Counts", click once: the first page comes back, and it is always read by the meter's own rule.
 - **Take no notice of an EV at the top right while "Calibrate" is open.** It is the EV of the last reading taken with the reading button, which may be an old one. The readings that count here are the diagnostics screen's.
 - **The figure is stored 3 seconds after the knob was last touched**, and before the meter sleeps or is switched off if that comes first. Do not take the battery off before then.
 - **The meter stays awake for 5 minutes untouched** on the diagnostics screen and while "Calibrate" is open, not its usual 60 seconds. If it does sleep, nothing is lost: wake it with the knob and open the diagnostics screen again.
+- **The calibration's lock goes back on by itself**: whenever the settings are left for the main screen, and each time the meter wakes or is switched on. So nothing has to be done after step 10 to guard the figure, and a meter that slept on the way after a figure was set has its lock on again at step 9. Going to the diagnostics screen and back does not put it on. It is not stored, and taking it off writes nothing. The third page of the diagnostics screen says what the calibration is, in the row's own words, so the figure can be looked at from there without opening anything.
 - **What figure to expect.** With the 30° tube, somewhere between about −0.7 and +0.8. That is the research's judgement of −0.5 to +1.0, less the 0.2 stop it allowed for the lux figure of the sensor library the meter then read through, and nothing has been measured. With the 45° tube it should come out about 1.1 stops lower. If the figure is further out than that, stop and find out why before going on: the tube, the sensor's position over it, or the reference.
 - **A rough check in clear sun.** Pointed at an ordinary sunlit scene with no sky in it, a calibrated meter should show about EV 15. If it shows 13 or 17, something is wrong that calibration should not be asked to hide.
 
@@ -430,8 +435,8 @@ No release has had such a change yet. The rule that makes a change say so is in 
 **After any update of the firmware, compare the "Calibrate" row with the figure on the tape in the lid.** The calibration is stored apart from the settings, and an update is meant to leave it as it was. The one update that does not is the one that first stored it apart: a firmware from before kept it with the settings, and the row says "not set" after it.
 
 - **A firmware that stores the settings in a new layout does not read the old ones.** The cameras, the films and the sleep setting start as new, and the calibration stays. A release that does this is marked as a breaking change in its change list.
-- **If the row says "not set", the meter has no calibration** and adds nothing to its readings. That is what it says after the board's memory has been erased, which some ways of installing a firmware do, and if the stored figure was damaged. It never shows a figure it cannot trust. Set the figure again from the tape: open the row and turn to it.
-- **If the row shows a figure that is not the tape's**, someone has turned it. Set it from the tape, or calibrate again.
+- **If the row says "not set", the meter has no calibration** and adds nothing to its readings. That is what it says after the board's memory has been erased, which some ways of installing a firmware do, and if the stored figure was damaged. It never shows a figure it cannot trust. Set the figure again from the tape: open the row and turn to it. Such a meter has nothing to lock, so the row opens at a click, and "Cal lock", the row above, says "--".
+- **If the row shows a figure that is not the tape's**, it has been turned since the tape was written. The calibration's lock stops a stray turn only while it is on: not one made straight after a first figure was set, before the settings were left, and not one made under a firmware from before the lock. Set it from the tape, or calibrate again: turn to "Cal lock", the row above, and click so that it says "off", then turn on one click and open the row.
 
 None of this has been seen on a board: not that an ordinary update keeps the settings, and not that one with a new layout keeps the calibration.
 

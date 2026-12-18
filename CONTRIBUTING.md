@@ -307,6 +307,10 @@ it joins the stored block in `lib/meter/saved`, whose layout number then
 changes. The calibration is the one stored value that is not in that block:
 it has a block of its own, so that no change of layout loses it
 ([ADR 0009](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md)).
+A value that is not kept is a field of `Meter` and nothing more: the
+calibration lock is `calibrationUnlocked`, which no block has, so a meter
+starts with it on, and the settings put it back on where they are left for
+the main screen.
 A new value of a camera's is not a field of `Meter`: it goes in the
 camera, [as below](#a-cameras-rules-and-adding-a-value-to-a-camera), and the
 row calls the camera's operation.
@@ -421,8 +425,9 @@ it is stored. Three other modules touch it, each in one way:
   is a level of the settings, `Where::Diagnostics`, which the settings button
   leaves.
 - **The screen asks it for its text** (`lib/meter/screen.cpp`), in one line,
-  and hands it the meter's calibration and what the meter knows of its
-  battery.
+  and hands it the meter's calibration, the settings' row of that calibration
+  (`calibrationRow`), which is its battery page's second line word for word,
+  and what the meter knows of its battery.
 
 Two rules about it are kept where they are carried out, and not in the class.
 That the reading button takes no reading while it shows is in the run, which
@@ -447,7 +452,7 @@ To show one more part on it:
 3. Put its words on one of the screen's three pages: `controlsPage`,
    `sensorPage` or `batteryPage`, in `lib/meter/diagnostics.cpp`. A line holds
    17 characters of the small text. The first two pages are full, and the
-   battery's has two lines to spare.
+   battery's has one line to spare.
 4. Have the run feed it, in `lib/meter/run.cpp`: one line, where the controls
    are fed or where a reading comes in.
 5. Add its tests to `test/test_diagnostics/`, at the class's own interface,

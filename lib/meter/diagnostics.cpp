@@ -159,7 +159,8 @@ bool Diagnostics::seeNoSensor(uint32_t nowMs) {
 
 // Each page has up to four lines and no name, to have room for them, in the
 // places a list has. The top one is the light, on each.
-ScreenText Diagnostics::text(float calibrationStops, const Battery& battery) const {
+ScreenText Diagnostics::text(float calibrationStops, const Row& calibrationLine,
+                             const Battery& battery) const {
   ScreenText screen{};
   topLine(screen, calibrationStops);
   switch (page_) {
@@ -170,7 +171,7 @@ ScreenText Diagnostics::text(float calibrationStops, const Battery& battery) con
       sensorPage(screen);
       break;
     case Page::Battery:
-      batteryPage(screen, battery);
+      batteryPage(screen, calibrationLine, battery);
       break;
   }
   return screen;
@@ -258,20 +259,23 @@ void Diagnostics::sensorPage(ScreenText& screen) const {
   screen.highlightedRow = 2;
 }
 
-// The battery's page: one line, the battery's voltage as the meter last read
-// it. The other two pages are full, and the voltage is there all the time,
-// where a store that failed is there only while it matters, so it has a page
-// and does not share a line.
+// The battery's page: the battery's voltage as the meter last read it, and
+// under it what the meter's calibration is. The other two pages are full, and
+// the voltage is there all the time, where a store that failed is there only
+// while it matters, so it has a page and does not share a line.
 //
-// The line's name is what the meter makes of the voltage (lib/meter/battery),
-// which is the meter's to say and is only put into words here: a battery, one
-// that is low, or none on the pin at all. Nothing is highlighted, as on the
-// first page.
-void Diagnostics::batteryPage(ScreenText& screen, const Battery& battery) const {
+// The battery's line has for its name what the meter makes of the voltage
+// (lib/meter/battery), which is the meter's to say and is only put into words
+// here: a battery, one that is low, or none on the pin at all. The
+// calibration's line is its row of the settings, word for word, so that the
+// two say one thing. Nothing is highlighted, as on the first page.
+void Diagnostics::batteryPage(ScreenText& screen, const Row& calibrationLine,
+                              const Battery& battery) const {
   std::optional<uint16_t> millivolts = battery.millivolts();
   screen.rows[0] = {battery.low() ? "Battery low" : battery.missing() ? "No battery" : "Battery",
                     millivolts          ? voltsText(*millivolts)
                     : battery.awaited() ? kBeingTaken
                                         : kNothingToShow};
+  screen.rows[1] = calibrationLine;
   screen.highlighted = Piece::MiddleLeft;
 }

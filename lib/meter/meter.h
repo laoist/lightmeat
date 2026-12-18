@@ -43,6 +43,10 @@ struct Meter {
   // Its calibration, in stops. It has none until one is set, and says so
   // (docs/spec-v1.md, "Calibration").
   std::optional<float> calibrationStops;
+  // The calibration lock is off (lib/meter/settings). It is not stored, so a
+  // meter wakes and starts with it on, and the settings put it back on when
+  // they are left.
+  bool calibrationUnlocked;
   bool sleeps;  // false: it stays awake
 
   // What became of the last reading (lib/sensor), and none until one has been

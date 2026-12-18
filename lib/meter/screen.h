@@ -108,8 +108,9 @@ ScreenText switchOnText();
 // are in lib/meter/settings.
 //
 // What stands where there is nothing to show: a result before the first
-// reading, a camera's aperture in the settings while its time is set, and the
-// sensor's figures on the diagnostics screen when there is no sensor.
+// reading, a camera's aperture in the settings while its time is set, the
+// calibration lock on a meter with no calibration, and the sensor's figures
+// on the diagnostics screen when there is no sensor.
 constexpr const char* kNothingToShow = "--";
 // What the commit or version is called: its row of the settings, and how it is
 // said for the switch-on picture, which shows it with no name.

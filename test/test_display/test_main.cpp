@@ -258,6 +258,38 @@ void test_every_row_of_the_settings_fits_for_every_film(void) {
   } while (film != LoadedFilm());
 }
 
+// The calibration lock's row at each thing it can say. A new meter's, which
+// the test above draws, says "--". On a meter that has a calibration it says
+// "on", and "off" after a click on it. Each is drawn with the knob on the row
+// before it, on it and on the row after it, so that it is drawn in each of
+// its places, last, in the middle and first, beside the calibration at its
+// longest figure.
+void test_the_calibration_locks_row_fits_at_each_thing_it_says(void) {
+  const struct {
+    const char* knobOn;
+    int locksPlace;  // which of the screen's three rows the lock's is, from 0
+  } kEachPlace[] = {
+      {"Sleep",     2},
+      {"Cal lock",  1},
+      {"Calibrate", 0},
+  };
+  Meter meter = calibratedMeter(-5.0f);
+  pressSettingsButton(meter);
+  for (const char* value : {"on", "off"}) {
+    for (const auto& place : kEachPlace) {
+      turnTo(meter, place.knobOn);
+      ScreenText text = screenText(meter);
+      bool fits = drawScreen(&display, text);
+      show(value);
+      TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+      TEST_ASSERT_EQUAL_STRING("Cal lock", text.rows[place.locksPlace].name.c_str());
+      TEST_ASSERT_EQUAL_STRING(value, text.rows[place.locksPlace].value.c_str());
+    }
+    turnTo(meter, "Cal lock");
+    click(meter);
+  }
+}
+
 // A camera's fastest speed at each speed it can have: the shutter speeds from
 // 1/8000 s to 1 s, a stop apart (docs/spec-v1.md, "Cameras"). Its row is open,
 // as it is while it is turned.
@@ -623,52 +655,72 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 }
 
-// The battery's page of the diagnostics screen, with its one line at the
-// longest it can be: "Battery low" and a voltage under 10 V, such as "3.59 V",
-// which fill the line's 17 characters. The top line is at its longest too, as above. It
-// is drawn for each thing the line can say: a battery before it is read, one
-// that is not low, one that is, at 3.59 V, the most a low one reads, no
-// battery, at 1.99 V, the most that is none, and a pin that could not be
-// read, on a battery that was low. The most a voltage can be written as is
-// what 16 bits of millivolts hold, 65.53 V, which is no battery's and fits
-// all the same. Nothing is highlighted, so both edges are dark.
+// The battery's page of the diagnostics screen, with each of its two lines at
+// the longest it can be. The battery's is "Battery low" and a voltage under
+// 10 V, such as "3.59 V", which fill the line's 17 characters. It is drawn for
+// each thing the line can say: a battery before it is read, one that is not
+// low, one that is, at 3.59 V, the most a low one reads, no battery, at
+// 1.99 V, the most that is none, and a pin that could not be read, on a
+// battery that was low. The most a voltage can be written as is what 16 bits
+// of millivolts hold, 65.53 V, which is no battery's and fits all the same.
+//
+// The calibration's line, under it, is "Calibrate" and what that row of the
+// settings shows: at its longest "not set", on a meter with no calibration,
+// and otherwise a figure of four characters, from "-5.0" to "+5.0". Each
+// thing the battery's line says is drawn over both. The top line is at its
+// longest with the most calibration, as above: EV 26.9. With none, 2^16.61
+// lux and 5.25 make EV 21.9, and with the least, 5 less, EV 16.9. Nothing is
+// highlighted, so both edges are dark.
 void test_the_batterys_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
-  Meter meter = newMeter();
-  meter.calibrationStops = 5.0f;
-  openDiagnostics(meter);
-  click(meter);
-  click(meter);
-  meter.diagnostics.seeLight(figuresOf(100000.0f), 0);
-  ScreenText text = screenText(meter);
-  bool fits = drawScreen(&display, text);
-  show("the battery's page, before the battery is read");
-  TEST_ASSERT_EQUAL_STRING("...", text.rows[0].value.c_str());
-  TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
-
   const struct {
-    std::optional<uint16_t> millivolts;
-    const char* name;
-    const char* value;
-  } kEach[] = {
-      {3870,         "Battery",     "3.87 V" },
-      {3400,         "Battery low", "3.40 V" },
-      {3590,         "Battery low", "3.59 V" },
-      {std::nullopt, "Battery low", "--"     },
-      {1990,         "No battery",  "1.99 V" },
-      {65535,        "Battery",     "65.53 V"},
+    std::optional<float> stops;
+    const char* shown;
+    const char* ev;
+  } kEachCalibration[] = {
+      { 5.0f,        "+5.0",    "EV 26.9"},
+      {-5.0f,        "-5.0",    "EV 16.9"},
+      {std::nullopt, "not set", "EV 21.9"},
   };
-  for (const auto& each : kEach) {
-    meter.battery.see(each.millivolts);
-    text = screenText(meter);
-    fits = drawScreen(&display, text);
-    show(each.name);
-    TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("EV 26.9", text.topRight.c_str());
-    TEST_ASSERT_EQUAL_STRING(each.name, text.rows[0].name.c_str());
-    TEST_ASSERT_EQUAL_STRING(each.value, text.rows[0].value.c_str());
+  for (const auto& calibration : kEachCalibration) {
+    Meter meter = newMeter();
+    meter.calibrationStops = calibration.stops;
+    openDiagnostics(meter);
+    click(meter);
+    click(meter);
+    meter.diagnostics.seeLight(figuresOf(100000.0f), 0);
+    ScreenText text = screenText(meter);
+    bool fits = drawScreen(&display, text);
+    show("the battery's page, before the battery is read");
+    TEST_ASSERT_EQUAL_STRING("...", text.rows[0].value.c_str());
     TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
-    TEST_ASSERT_EQUAL(0, litInColumn(0));
-    TEST_ASSERT_EQUAL(0, litInColumn(127));
+
+    const struct {
+      std::optional<uint16_t> millivolts;
+      const char* name;
+      const char* value;
+    } kEach[] = {
+        {3870,         "Battery",     "3.87 V" },
+        {3400,         "Battery low", "3.40 V" },
+        {3590,         "Battery low", "3.59 V" },
+        {std::nullopt, "Battery low", "--"     },
+        {1990,         "No battery",  "1.99 V" },
+        {65535,        "Battery",     "65.53 V"},
+    };
+    for (const auto& each : kEach) {
+      meter.battery.see(each.millivolts);
+      text = screenText(meter);
+      fits = drawScreen(&display, text);
+      show(each.name);
+      TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
+      TEST_ASSERT_EQUAL_STRING(calibration.ev, text.topRight.c_str());
+      TEST_ASSERT_EQUAL_STRING(each.name, text.rows[0].name.c_str());
+      TEST_ASSERT_EQUAL_STRING(each.value, text.rows[0].value.c_str());
+      TEST_ASSERT_EQUAL_STRING("Calibrate", text.rows[1].name.c_str());
+      TEST_ASSERT_EQUAL_STRING(calibration.shown, text.rows[1].value.c_str());
+      TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+      TEST_ASSERT_EQUAL(0, litInColumn(0));
+      TEST_ASSERT_EQUAL(0, litInColumn(127));
+    }
   }
 }
 
@@ -755,6 +807,7 @@ int main(void) {
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_the_main_screen_fits_whatever_became_of_the_reading);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
+  RUN_TEST(test_the_calibration_locks_row_fits_at_each_thing_it_says);
   RUN_TEST(test_the_fastest_row_fits_at_every_shutter_speed);
   RUN_TEST(test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_drawn);
   RUN_TEST(test_every_row_of_the_film_list_and_every_place_in_it_fits);

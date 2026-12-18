@@ -115,12 +115,14 @@ void test_the_settings_button_goes_back_one_level_from_each_level(void) {
 }
 
 // A row with only two values flips on the click, without opening: which value
-// is set, the lock and sleep. The commit's row cannot be opened. The aperture's
-// row opens like any other while the aperture is the set value, and while the
-// time is set a click does not open it. A new meter's cameras have the
-// aperture set.
+// is set, the lock, sleep and the calibration lock. The commit's row cannot be
+// opened. The aperture's row opens like any other while the aperture is the
+// set value, and while the time is set a click does not open it. A new
+// meter's cameras have the aperture set. It has no calibration, so there is
+// nothing to lock and calibration's row opens; on a meter that has one it
+// does not, until a click on the lock's row has taken the lock off.
 void test_a_click_opens_only_the_rows_that_open(void) {
-  const char* const neverOpen[] = {"Set", "Lock", "Sleep", "Firmware"};
+  const char* const neverOpen[] = {"Set", "Lock", "Sleep", "Cal lock", "Firmware"};
   for (const char* row : neverOpen) {
     Meter meter = meterOnRow(row);
     click(meter);
@@ -140,6 +142,18 @@ void test_a_click_opens_only_the_rows_that_open(void) {
   turnTo(meter, "Aperture");
   click(meter);
   TEST_ASSERT_TRUE(where(meter) == Where::SettingsList);
+
+  meter = calibratedMeter(0.3f);
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  click(meter);
+  TEST_ASSERT_TRUE(where(meter) == Where::SettingsList);
+  turnTo(meter, "Cal lock");
+  click(meter);
+  TEST_ASSERT_TRUE(where(meter) == Where::SettingsList);
+  turnTo(meter, "Calibrate");
+  click(meter);
+  TEST_ASSERT_TRUE(where(meter) == Where::OpenRow);
 }
 
 // Calibration is open while its row is open, and at no other time: not on the

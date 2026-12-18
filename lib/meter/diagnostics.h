@@ -17,9 +17,10 @@
 // is a new thing the run feeds it and a new piece of its text, and nothing
 // else learns of the part. The battery is the one part it is not fed: whether
 // the battery is low is the meter's own to know (lib/meter/battery), so the
-// screen is handed that with its text, as it is the calibration. Vocabulary
-// follows GLOSSARY.md; behaviour follows docs/spec-v1.md, "Screen and
-// controls".
+// screen is handed that with its text, as it is the calibration: the figure
+// for its EV, and the settings' own row of it for the line that says what it
+// is. Vocabulary follows GLOSSARY.md; behaviour follows docs/spec-v1.md,
+// "Screen and controls".
 //
 // Three things about it are kept elsewhere, each where its rule is. That it is
 // a level of the settings, which their button leaves, and that the meter
@@ -28,6 +29,7 @@
 // one.
 
 struct ScreenText;  // lib/meter/screen.h
+struct Row;         // and one line of it
 
 // One of the screen's readings of the light, with the sensor's own figures
 // for it, as the run took them from the sensor.
@@ -105,21 +107,24 @@ class Diagnostics {
   bool seeNoSensor(uint32_t nowMs);
 
   // What the screen shows: the page it is on. The EV of its light has the
-  // meter's calibration in it, as an EV has everywhere. The battery is the
-  // meter's too, as it last read it: the screen is handed it and keeps none
-  // of it, so the battery's page says what the meter itself goes by.
-  ScreenText text(float calibrationStops, const Battery& battery) const;
+  // meter's calibration in it, as an EV has everywhere. The battery's page
+  // says what the calibration is, in the words of its row of the settings
+  // (calibrationRow, in lib/meter/settings), which is handed in whole. The
+  // battery is the meter's too, as it last read it: the screen is handed it
+  // and keeps none of it, so the battery's page says what the meter itself
+  // goes by.
+  ScreenText text(float calibrationStops, const Row& calibrationLine, const Battery& battery) const;
 
  private:
   enum class Page {
     Controls,  // the first: the light, each control, and what woke the meter or that a store failed
     Sensor,    // the light, and the sensor's own figures for it
-    Battery,   // the last: the light, and the battery's voltage
+    Battery,   // the last: the light, the battery's voltage and the calibration
   };
   void topLine(ScreenText& screen, float calibrationStops) const;
   void controlsPage(ScreenText& screen) const;
   void sensorPage(ScreenText& screen) const;
-  void batteryPage(ScreenText& screen, const Battery& battery) const;
+  void batteryPage(ScreenText& screen, const Row& calibrationLine, const Battery& battery) const;
 
   Woke woke_ = Woke::PowerUp;
   bool storeFailed_ = false;  // the meter's last store failed

@@ -183,7 +183,7 @@ ScreenText screenText(const Meter& meter, bool batteryMarksTurn) {
     case Where::CustomFilmNumbers:
       return customFilmText(meter);
     case Where::Diagnostics:
-      return meter.diagnostics.text(calibrationInUse(meter), meter.battery);
+      return meter.diagnostics.text(calibrationInUse(meter), calibrationRow(meter), meter.battery);
   }
   const Camera& camera = meter.cameras[meter.selectedCamera].values();
   ScreenText screen{};

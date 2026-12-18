@@ -43,8 +43,8 @@ function madeUpMeter(rows, { joins = true, on = 0, closes = false } = {}) {
 // The rows of a new meter's settings, with a value where a row has one
 // (docs/spec-v1.md).
 const settingsRows = ['Film Acros II', 'Set aperture', 'Lock off', 'Fastest 1/8000', 'Aperture f/8',
-                      'Custom films', 'Sleep after 60s', 'Calibrate not set', 'Firmware 1234abc',
-                      'Diagnostics'];
+                      'Custom films', 'Sleep after 60s', 'Cal lock --', 'Calibrate not set',
+                      'Firmware 1234abc', 'Diagnostics'];
 
 test('a turn to a row by its name ends with the highlight on it', () => {
   const sim = madeUpMeter(settingsRows);

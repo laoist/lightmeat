@@ -444,9 +444,9 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 }
 
 // The rows in order: the film, which value is set, the lock, the camera's
-// fastest speed, its aperture, the custom films, sleep, calibration, the
-// firmware's version or commit and the diagnostics (docs/spec-v1.md, "Screen and
-// controls"). The list joins at its ends. The rows are the same whatever film is loaded: a custom
+// fastest speed, its aperture, the custom films, sleep, the calibration lock,
+// calibration, the firmware's version or commit and the diagnostics
+// (docs/spec-v1.md, "Screen and controls"). The list joins at its ends. The rows are the same whatever film is loaded: a custom
 // film's numbers are not among them, even while one is loaded.
 //
 // This is the one test that says what order the rows are in, and it counts its
@@ -455,9 +455,9 @@ void test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_afte
 // which rows show beside one another on a screen.
 void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(void) {
   Meter meter = newMeter();
-  const char* const rows[] = {"Film",     "Set",          "Lock",  "Fastest",
-                              "Aperture", "Custom films", "Sleep", "Calibrate",
-                              "Firmware", "Diagnostics",  "Film"};
+  const char* const rows[] = {"Film",      "Set",          "Lock",        "Fastest",
+                              "Aperture",  "Custom films", "Sleep",       "Cal lock",
+                              "Calibrate", "Firmware",     "Diagnostics", "Film"};
   const char* const loaded[] = {"Acros II", "Custom 1"};
   for (const char* film : loaded) {
     load(meter, film);
@@ -469,7 +469,7 @@ void test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again(
     }
     turn(meter, -2);  // back the other way, past the first row to the last
     TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
-    turn(meter, 5);  // five on from the last of ten rows is the fifth
+    turn(meter, 5);  // five on from the last of eleven rows is the fifth
     TEST_ASSERT_EQUAL_STRING("Aperture", highlightedRow(meter).name.c_str());
     pressSettingsButton(meter);
   }
@@ -992,7 +992,7 @@ void test_the_sleep_row_flips_on_a_click(void) {
 
   turn(meter, 1);  // it was not opened, so the turn moves on
   TEST_ASSERT_FALSE(meter.sleeps);
-  TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Cal lock", highlightedRow(meter).name.c_str());
   turn(meter, -1);
   click(meter);
   TEST_ASSERT_TRUE(meter.sleeps);
@@ -1089,6 +1089,209 @@ void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_
   assertRow("Calibrate", "+0.0", highlightedRow(meter));
   TEST_ASSERT_TRUE(meter.calibrationStops.has_value());
   TEST_ASSERT_EQUAL_FLOAT(0.0f, *meter.calibrationStops);
+}
+
+// The accident the calibration lock is for (docs/spec-v1.md, "Screen and
+// controls"): on a meter that has a calibration, a click on "Calibrate" and a
+// turn. The lock is on, as the row above says, so the click opens nothing: the
+// screen is as it was. The turn then only moves the highlight, and the
+// calibration is as it was. "Calibrate" is the ninth of the eleven rows, so
+// four clicks on from it, round the end of the list, is the second, "Set".
+void test_a_click_and_a_turn_on_a_locked_calibration_only_move_the_highlight(void) {
+  Meter meter = calibratedMeter(0.3f);
+  takeReading(meter, lightOf(862.0f));  // an EV to show, if the row were to open
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  const ScreenText before = screenText(meter);
+  assertRow("Cal lock", "on", before.rows[0]);
+  assertRow("Calibrate", "+0.3", before.rows[1]);
+  assertRow("Firmware", "1234abc+", before.rows[2]);
+
+  click(meter);
+  TEST_ASSERT_TRUE(before == screenText(meter));
+  TEST_ASSERT_FALSE(calibrating(meter));
+  turn(meter, 4);
+  TEST_ASSERT_EQUAL_STRING("Set", highlightedRow(meter).name.c_str());
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  TEST_ASSERT_EQUAL_FLOAT(0.3f, *meter.calibrationStops);
+  turnTo(meter, "Calibrate");
+  assertRow("Calibrate", "+0.3", highlightedRow(meter));
+}
+
+// A meter with no calibration has nothing to lock (docs/spec-v1.md, "Screen
+// and controls"): the lock's row shows "--", the meter's word for nothing to
+// show, a click on it does nothing, and "Calibrate" opens as it always did.
+// The first figure set leaves the lock off, so the row can be closed and
+// opened to be turned again, until the settings are left. From then on the
+// meter has a calibration, and its lock is on each time the settings open.
+void test_a_meter_with_no_calibration_has_nothing_to_lock_and_its_first_figure_leaves_the_lock_off(
+    void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turnTo(meter, "Cal lock");
+  assertRow("Cal lock", "--", highlightedRow(meter));
+  assertRow("Calibrate", "not set", screenText(meter).rows[2]);
+  const ScreenText before = screenText(meter);
+  click(meter);
+  TEST_ASSERT_TRUE(before == screenText(meter));
+
+  turnTo(meter, "Calibrate");
+  click(meter);
+  TEST_ASSERT_TRUE(calibrating(meter));
+  click(meter);  // closed with no turn: still nothing to lock
+  assertRow("Cal lock", "--", screenText(meter).rows[0]);
+
+  // A first figure, in a visit to the settings in which the lock's row was
+  // not clicked: it is the figure that leaves the lock off, and no click.
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  click(meter);
+  turn(meter, 3);
+  click(meter);
+  assertRow("Cal lock", "off", screenText(meter).rows[0]);
+  assertRow("Calibrate", "+0.3", highlightedRow(meter));
+  click(meter);  // and open again, with no unlocking
+  TEST_ASSERT_TRUE(calibrating(meter));
+  turn(meter, -1);
+  click(meter);
+  assertRow("Calibrate", "+0.2", highlightedRow(meter));
+
+  pressSettingsButton(meter);  // the settings are left
+  pressSettingsButton(meter);
+  turnTo(meter, "Calibrate");
+  assertRow("Cal lock", "on", screenText(meter).rows[0]);
+  click(meter);
+  TEST_ASSERT_FALSE(calibrating(meter));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2f, *meter.calibrationStops);
+}
+
+// The deliberate change (docs/spec-v1.md, "Screen and controls"): a click on
+// "Cal lock" takes the lock off, without opening the row, as a click flips a
+// camera's lock. "Calibrate", one click on, then opens, turns and closes as it
+// always did: four clicks on from +0.3 are +0.7. A second click on "Cal lock"
+// puts the lock back on.
+//
+// The lock goes back on by itself when the settings are left for the main
+// screen, whichever way: by the settings button, and by loading a film. The
+// diagnostics screen is a level of the settings, so going there and back
+// leaves the lock off: a meter is read there and its figure set straight
+// after.
+void test_the_calibration_is_unlocked_by_a_click_on_its_lock_which_goes_back_on_when_the_settings_are_left(
+    void) {
+  Meter meter = calibratedMeter(0.3f);
+  pressSettingsButton(meter);
+  turnTo(meter, "Cal lock");
+  assertRow("Cal lock", "on", highlightedRow(meter));
+  click(meter);
+  assertRow("Cal lock", "off", highlightedRow(meter));
+  TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+
+  turn(meter, 1);  // counted: "Calibrate" is the row after its lock
+  assertRow("Calibrate", "+0.3", highlightedRow(meter));
+  click(meter);
+  TEST_ASSERT_TRUE(calibrating(meter));
+  turn(meter, 4);
+  click(meter);
+  TEST_ASSERT_FALSE(calibrating(meter));
+  assertRow("Calibrate", "+0.7", highlightedRow(meter));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibrationStops);
+
+  turnTo(meter, "Diagnostics");  // there and back: the lock is as it was
+  click(meter);
+  pressSettingsButton(meter);
+  turnTo(meter, "Cal lock");
+  assertRow("Cal lock", "off", highlightedRow(meter));
+
+  click(meter);  // on again, by hand
+  assertRow("Cal lock", "on", highlightedRow(meter));
+  turnTo(meter, "Calibrate");
+  click(meter);
+  TEST_ASSERT_FALSE(calibrating(meter));
+
+  // Left by the settings button, from the list.
+  turnTo(meter, "Cal lock");
+  click(meter);
+  assertRow("Cal lock", "off", highlightedRow(meter));
+  pressSettingsButton(meter);
+  TEST_ASSERT_FALSE(inSettings(meter));
+  TEST_ASSERT_EQUAL_STRING("on", settingShown(meter, "Cal lock").c_str());
+
+  // Left by loading a film, which goes straight to the main screen.
+  pressSettingsButton(meter);
+  turnTo(meter, "Cal lock");
+  click(meter);
+  assertRow("Cal lock", "off", highlightedRow(meter));
+  turnTo(meter, "Film");
+  click(meter);
+  turnTo(meter, "HP5+");
+  click(meter);
+  TEST_ASSERT_FALSE(inSettings(meter));
+  TEST_ASSERT_EQUAL_STRING("on", settingShown(meter, "Cal lock").c_str());
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibrationStops);
+}
+
+// The build guide's calibration steps (docs/build.md, "Calibration"), with
+// every turn counted as the guide counts it, since the counts are what a
+// builder follows. Step 2: the settings open on their first row, two clicks
+// back is "Firmware" and one more is "Calibrate". Step 3: two clicks on is
+// "Diagnostics", and a click opens it. Step 9: the settings button goes back
+// to the settings, on "Diagnostics", and two clicks back is "Calibrate". A
+// meter that has a calibration has it locked, and only for that meter the
+// guide adds: one more click back, to "Cal lock", a click, which takes the
+// lock off, and one click on, to "Calibrate". A click then opens the row, the
+// turn sets the figure and a click closes it. Step 10: two clicks on is
+// "Diagnostics" again, and a click opens it. The visit to the diagnostics
+// screen leaves the lock as it was, so step 10 can send the builder back to
+// step 9's turn with no second unlocking.
+void test_the_build_guides_calibration_steps_reach_each_row_in_the_clicks_it_counts(void) {
+  for (bool calibratedBefore : {false, true}) {
+    Meter meter = calibratedBefore ? calibratedMeter(0.3f) : newMeter();
+
+    pressSettingsButton(meter);  // step 2
+    turn(meter, -2);
+    TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
+    turn(meter, -1);
+    assertRow("Calibrate", calibratedBefore ? "+0.3" : "not set", highlightedRow(meter));
+
+    turn(meter, 2);  // step 3
+    TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+    click(meter);
+    TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+
+    pressSettingsButton(meter);  // step 9
+    TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+    turn(meter, -2);
+    TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+    if (calibratedBefore) {
+      turn(meter, -1);
+      assertRow("Cal lock", "on", highlightedRow(meter));
+      click(meter);
+      assertRow("Cal lock", "off", highlightedRow(meter));
+      turn(meter, 1);
+      TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
+    } else {
+      assertRow("Cal lock", "--", screenText(meter).rows[0]);
+    }
+    click(meter);
+    TEST_ASSERT_TRUE(calibrating(meter));
+    turn(meter, 1);  // from "not set" the first click on shows "+0.1"
+    assertRow("Calibrate", calibratedBefore ? "+0.4" : "+0.1", highlightedRow(meter));
+    click(meter);
+    TEST_ASSERT_FALSE(calibrating(meter));
+
+    turn(meter, 2);  // step 10
+    TEST_ASSERT_EQUAL_STRING("Diagnostics", highlightedRow(meter).name.c_str());
+    click(meter);
+    TEST_ASSERT_TRUE(meter.settings.where() == Where::Diagnostics);
+
+    pressSettingsButton(meter);  // and back to step 9's turn, if the check failed
+    turn(meter, -2);
+    assertRow("Cal lock", "off", screenText(meter).rows[0]);  // on either meter, by now
+    click(meter);
+    TEST_ASSERT_TRUE(calibrating(meter));
+  }
 }
 
 // The firmware knows the commit it was built from, or its version if it was
@@ -2029,10 +2232,10 @@ void test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on(void) 
   click(meter);
   turn(meter, 3);
   TEST_ASSERT_EQUAL_STRING(
-      "Settings, EV 15.3, Sleep after 60s, Calibrate +0.3 (open), Firmware 1234abc+, ",
+      "Settings, EV 15.3, Cal lock off, Calibrate +0.3 (open), Firmware 1234abc+, ",
       screenWords(screenText(meter)).c_str());
   TEST_ASSERT_EQUAL_STRING(
-      "Settings, ..., Sleep after 60s, Calibrate +0.3 (open), Firmware 1234abc+, ",
+      "Settings, ..., Cal lock off, Calibrate +0.3 (open), Firmware 1234abc+, ",
       screenWords(waitingText(meter, true)).c_str());
   click(meter);
 
@@ -2057,7 +2260,7 @@ void test_the_custom_films_are_given_as_words(void) {
   TEST_ASSERT_EQUAL_STRING("Settings, Aperture f/8, Custom films (highlighted), Sleep after 60s, ",
                            screenWords(screenText(meter)).c_str());
   turnTo(meter, "Sleep");
-  TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Calibrate not set, ",
+  TEST_ASSERT_EQUAL_STRING("Settings, Custom films, Sleep after 60s (highlighted), Cal lock --, ",
                            screenWords(screenText(meter)).c_str());
   turnTo(meter, "Custom films");
 
@@ -2169,6 +2372,10 @@ int main(void) {
   RUN_TEST(test_the_sleep_row_flips_on_a_click);
   RUN_TEST(test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open);
   RUN_TEST(test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_one);
+  RUN_TEST(test_a_click_and_a_turn_on_a_locked_calibration_only_move_the_highlight);
+  RUN_TEST(test_a_meter_with_no_calibration_has_nothing_to_lock_and_its_first_figure_leaves_the_lock_off);
+  RUN_TEST(test_the_calibration_is_unlocked_by_a_click_on_its_lock_which_goes_back_on_when_the_settings_are_left);
+  RUN_TEST(test_the_build_guides_calibration_steps_reach_each_row_in_the_clicks_it_counts);
   RUN_TEST(test_the_row_before_the_last_shows_the_commit);
   RUN_TEST(test_with_a_camera_locked_clicks_on_the_main_screen_never_reach_the_set_value);
   RUN_TEST(test_with_a_camera_locked_a_reading_leaves_the_knob_on_compensation);

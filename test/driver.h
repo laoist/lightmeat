@@ -409,12 +409,24 @@ void flipTheLock(AMeter& meter) {
   pressSettingsButton(meter);
 }
 
-// Sets the calibration from the main screen: a click opens its row of the
-// settings, the knob is turned that many clicks, each a tenth of a stop, and
-// a click closes the row.
+// A meter that was calibrated before, as it starts: a new meter on the main
+// screen, with the calibration the run gives it from the board's memory
+// (lib/meter/run).
+inline Meter calibratedMeter(float stops) {
+  Meter meter = newMeter();
+  meter.calibrationStops = stops;
+  return meter;
+}
+
+// Sets the calibration from the main screen. A meter that has one has it
+// locked, and a click on the calibration lock's row of the settings takes
+// that off. Then a click opens the calibration's row, the knob is turned that many
+// clicks, each a tenth of a stop, and a click closes the row.
 template <class AMeter>
 void calibrateBy(AMeter& meter, int clicks) {
   pressSettingsButton(meter);
+  turnTo(meter, "Cal lock");
+  if (highlightedRow(meter).value == "on") click(meter);
   turnTo(meter, "Calibrate");
   click(meter);
   turn(meter, clicks);

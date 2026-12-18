@@ -221,16 +221,26 @@ PICTURES = [
             ("row2Value", "Threshold", "Times longer than this are lengthened. It is highlighted, so turning the knob changes it."),
         ]),
     ]),
-    ("calibration", "Calibration's row of the settings: on a meter with no calibration stored, and open, after a reading.", 2, [
+    ("calibration", "Calibration's row of the settings: on a meter with no calibration stored, locked on a meter that has one, and open, after a reading.", 2, [
         (MAIN_SCREEN + ["settings", "to Calibrate"], [
+            ("row1", "Nothing to lock", "Cal lock has no value until a calibration is set."),
             ("row2", "No calibration stored", "The meter says so, and adds nothing to an EV."),
+        ]),
+        (MAIN_SCREEN + [
+            "settings", "to Calibrate", "click",  # calibration, open
+            "turn 3", "click",                    # set to three tenths of a stop, and closed
+            "settings",                           # the settings are left, so the calibration is locked
+            "settings", "to Calibrate",
+        ], [
+            ("row1", "Cal lock, on", "Calibrate will not open. A click here turns this off."),
+            ("row2", "The calibration", "Three tenths of a stop are added to every EV."),
         ]),
         (MAIN_SCREEN + [
             "sensor 530", "read",                 # daylight
             "settings", "to Calibrate", "click",  # calibration, open
             "turn 3",                             # three tenths of a stop
         ], [
-            ("row1", "Sleep", "Whether the meter sleeps when left alone."),
+            ("row1", "Cal lock, off", "It goes back on when you leave the settings."),
             ("row3", "Firmware", "The firmware's version, or the commit it was built from."),
             ("topRight", "EV of the held reading", "It follows as the knob is turned."),
             ("row2Value", "Calibration, open", "Only the value is highlighted. Turning the knob changes it."),
@@ -274,6 +284,7 @@ PICTURES = [
             ("topLeft", "The light on the sensor", "As on the other pages, with its EV at the right."),
             ("row1", "The battery", "A battery that is not low."),
             ("row1Value", "Its voltage", "As the meter last read it, which it does about once a second."),
+            ("row2", "The calibration", "As its row of the settings says it. This meter has none."),
         ]),
         (battery_page(3420), [
             ("row1", "A low battery", "It read under 3.50 V. It stays low until it reads 3.60 V, or the meter sleeps."),

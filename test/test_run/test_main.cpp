@@ -935,7 +935,7 @@ void test_a_reading_taken_in_the_settings_leaves_them_open_on_the_same_row(void)
   parts.lux = 862.0f;
   pressReadingButton(run);
   TEST_ASSERT_EQUAL_STRING("Settings", parts.shown.topLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("Sleep", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("Cal lock", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("Calibrate", parts.shown.rows[1].name.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.topRight.c_str());
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::RowValue);
@@ -2342,6 +2342,97 @@ void test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as
   TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
 }
 
+// The accident the calibration lock is for, on a meter calibrated before
+// (docs/spec-v1.md, "Screen and controls"): the settings opened, the knob
+// turned to "Calibrate", a click, and a turn of four clicks. The lock is on,
+// so the row does not open and the turn moves the highlight to "Set". Nothing
+// is stored for it, 3 seconds after the last touch or as the meter is switched
+// off: the board's memory holds what it held, the calibration's block and the
+// settings' alike, and no block was written. Switched on again, the row still
+// says -0.7 and a reading still has it in it: the meter is at f/9, whose
+// number is 8.98, and sunny 16's EV 15 less 0.7 is EV 14.3, which wants
+// 80.6 / 2^14.3 = 80.6 / 20171 = 1/250 s, with nothing left over.
+void test_a_click_and_a_turn_on_a_locked_calibration_change_nothing_and_store_nothing(void) {
+  FakeParts parts;
+  leaveACalibratedMeter(parts);
+  const std::map<std::string, std::vector<uint8_t>> before = parts.memory;
+  const int writes = parts.writes;
+  TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
+
+  RunDriver run = switchedOn(parts);
+  pressSettingsButton(run);
+  turnTo(run, "Calibrate");
+  TEST_ASSERT_EQUAL_STRING("Cal lock", parts.shown.rows[0].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[0].value.c_str());
+  TEST_ASSERT_EQUAL_STRING("-0.7", parts.shown.rows[1].value.c_str());
+  click(run);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+  turn(run, 4);
+  TEST_ASSERT_EQUAL_STRING("Set", highlightedRow(run).name.c_str());
+  holdFor(run, kUntouched, 3500);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+  pressSettingsButton(run);
+  TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
+
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+  TEST_ASSERT_TRUE(before == parts.memory);
+
+  RunDriver again = switchedOn(parts);
+  TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(again, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(again).c_str());
+}
+
+// The calibration lock is not stored (docs/spec-v1.md, "Screen and
+// controls"): taking it off writes nothing, 3 seconds after the click or
+// later, and a meter starts with it on however it was left. Here it is taken
+// off and the meter left in its settings until it sleeps, 60 seconds after the
+// last touch: woken by the knob, the lock is on, and a click on "Calibrate"
+// opens nothing. Taken off again and the meter switched off: switched on, the
+// lock is on. The deliberate change still works after each: seven clicks back
+// from -0.7 are -1.4, and that is stored, once.
+void test_the_calibration_lock_is_not_stored_and_is_on_again_at_each_waking_and_switch_on(void) {
+  FakeParts parts;
+  leaveACalibratedMeter(parts);
+  const std::map<std::string, std::vector<uint8_t>> before = parts.memory;
+  const int writes = parts.writes;
+
+  RunDriver run = switchedOn(parts);
+  pressSettingsButton(run);
+  turnTo(run, "Cal lock");
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("off", highlightedRow(run).value.c_str());
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+  TEST_ASSERT_TRUE(before == parts.memory);
+
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, kPressMs);
+  pressSettingsButton(run);
+  turnTo(run, "Calibrate");
+  TEST_ASSERT_EQUAL_STRING("on", parts.shown.rows[0].value.c_str());
+  click(run);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::Row);
+
+  turnTo(run, "Cal lock");
+  click(run);
+  TEST_ASSERT_EQUAL_STRING("off", highlightedRow(run).value.c_str());
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+
+  RunDriver again = switchedOn(parts);
+  TEST_ASSERT_EQUAL_STRING("on", settingShown(again, "Cal lock").c_str());
+  calibrateBy(again, -7);
+  holdFor(again, kUntouched, 3000);
+  TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
+  TEST_ASSERT_EQUAL(writes + 1, parts.writes);
+  TEST_ASSERT_EQUAL_STRING("-1.4", settingShown(again, "Calibrate").c_str());
+}
+
 // A firmware reads the settings only if their block has its own layout
 // number, which is 7, and starts as new on a block with any other. The
 // calibration is not in that block, so it is as it was. Here the memory of a
@@ -2441,7 +2532,9 @@ void test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration
 // its four bytes changed in turn, then a block cut short, one that is wiped to
 // 0xFF and to nothing, and none at all. The settings are as they were, at
 // f/9. The block is left as it is, and nothing is written in its place, until
-// a calibration is set.
+// a calibration is set. A meter that has lost its calibration has nothing to
+// lock, though it had its lock on when it last slept: the lock's row shows
+// "--", and the calibration's opens to be set with no unlocking.
 void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) {
   for (int damage = 0; damage < 8; damage++) {
     FakeParts parts;
@@ -2458,6 +2551,7 @@ void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) 
     RunDriver run = switchedOn(parts);
     TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
     TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+    TEST_ASSERT_EQUAL_STRING("--", settingShown(run, "Cal lock").c_str());
     TEST_ASSERT_EQUAL_STRING("1/500 +0.3", readingInSun(run).c_str());
 
     holdFor(run, kUntouched, 61000);
@@ -2468,7 +2562,12 @@ void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) 
 
     run.start(Woke::OtherControl);
     holdFor(run, kUntouched, kPressMs);
-    calibrateBy(run, 3);
+    pressSettingsButton(run);
+    turnTo(run, "Calibrate");
+    click(run);
+    turn(run, 3);
+    click(run);
+    pressSettingsButton(run);
     holdFor(run, kUntouched, 3000);
     TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
     TEST_ASSERT_EQUAL_STRING("+0.3", settingShown(run, "Calibrate").c_str());
@@ -3557,6 +3656,8 @@ int main(void) {
   RUN_TEST(test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter);
   RUN_TEST(test_switched_off_on_the_diagnostics_screen_it_is_off_at_once);
   RUN_TEST(test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as_it_was);
+  RUN_TEST(test_a_click_and_a_turn_on_a_locked_calibration_change_nothing_and_store_nothing);
+  RUN_TEST(test_the_calibration_lock_is_not_stored_and_is_on_again_at_each_waking_and_switch_on);
   RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
   RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
   RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);

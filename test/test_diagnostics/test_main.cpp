@@ -602,11 +602,12 @@ void test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures(void) {
   assertRow("Held at", "x2 800ms", screenText(meter).rows[2]);
 }
 
-// The third page is the battery's: under the light, one line with the
+// The third page is the battery's: under the light, a line with the
 // battery's voltage as the meter last read it, in volts to a hundredth. It is
 // what the meter knows of its battery (lib/meter/battery), which the screen is
-// handed and does not keep. Nothing on the page is highlighted: the knob is on
-// nothing there.
+// handed and does not keep. Under it is the calibration's line, which has a
+// test of its own below, and the last line is empty. Nothing on the page is
+// highlighted: the knob is on nothing there.
 //
 // The line's name says what the meter makes of the voltage. "Battery" is a
 // battery that is not low. "Battery low" is one that is: under 3.50 V, and
@@ -626,7 +627,7 @@ void test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low(void) {
   click(meter);
   ScreenText screen = screenText(meter);
   assertRow("Battery", "...", screen.rows[0]);
-  assertRow("", "", screen.rows[1]);
+  assertRow("Calibrate", "not set", screen.rows[1]);
   assertRow("", "", screen.rows[2]);
   TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
   TEST_ASSERT_EQUAL_STRING("", screen.middleLeft.c_str());
@@ -634,12 +635,12 @@ void test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low(void) {
   meter.diagnostics.seeLight(figuresOf(215.0f), 0);
   meter.battery.see(3870);
   assertRow("Battery", "3.87 V", screenText(meter).rows[0]);
-  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery 3.87 V, ",
+  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery 3.87 V, Calibrate not set, ",
                            screenWords(screenText(meter)).c_str());
 
   meter.battery.see(3420);
   assertRow("Battery low", "3.42 V", screenText(meter).rows[0]);
-  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery low 3.42 V, ",
+  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.0, Battery low 3.42 V, Calibrate not set, ",
                            screenWords(screenText(meter)).c_str());
   meter.battery.see(3590);
   assertRow("Battery low", "3.59 V", screenText(meter).rows[0]);
@@ -658,6 +659,70 @@ void test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low(void) {
   meter.battery.see(3420);
   meter.battery.see(std::nullopt);
   assertRow("Battery low", "--", screenText(meter).rows[0]);
+}
+
+// The battery's page says what the meter's calibration is, straight under the
+// battery's voltage (docs/spec-v1.md, "Screen and controls"): "Calibrate", and
+// what that row of the settings shows as its value. On a meter with none that
+// is "not set", and never a figure. On a calibrated one it is the figure in
+// use, which the EV on the top line has in it: 215 lux is EV 13.0 with nothing
+// added, EV 13.3 at +0.3 and EV 8.0 at -5.0. A meter set to add nothing says
+// "+0.0", which is not "not set". The line follows the calibration: set from
+// the settings, four clicks on from +0.3, it says "+0.7" when the screen is
+// opened again.
+//
+// It only says it. A click and a turn on the page leave the calibration as it
+// was, as they leave every setting.
+void test_the_batterys_page_says_what_the_calibration_is_as_its_row_of_the_settings_does(void) {
+  const struct {
+    std::optional<float> stops;
+    const char* shown;
+    const char* ev;
+  } kEach[] = {
+      {std::nullopt, "not set", "EV 13.0"},
+      { 0.3f,        "+0.3",    "EV 13.3"},
+      { 0.0f,        "+0.0",    "EV 13.0"},
+      {-5.0f,        "-5.0",    "EV 8.0" },
+  };
+  for (const auto& each : kEach) {
+    Meter meter = newMeter();
+    meter.calibrationStops = each.stops;
+    TEST_ASSERT_EQUAL_STRING(each.shown, settingShown(meter, "Calibrate").c_str());
+    openDiagnostics(meter);
+    click(meter);
+    click(meter);
+    meter.diagnostics.seeLight(figuresOf(215.0f), 0);
+    meter.battery.see(3870);
+    ScreenText screen = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING(each.ev, screen.topRight.c_str());
+    assertRow("Battery", "3.87 V", screen.rows[0]);
+    assertRow("Calibrate", each.shown, screen.rows[1]);
+    assertRow("", "", screen.rows[2]);
+    TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
+  }
+
+  Meter meter = calibratedMeter(0.3f);
+  openDiagnostics(meter);
+  click(meter);
+  click(meter);
+  meter.diagnostics.seeLight(figuresOf(215.0f), 0);
+  meter.battery.see(3870);
+  TEST_ASSERT_EQUAL_STRING("215 lux, EV 13.3, Battery 3.87 V, Calibrate +0.3, ",
+                           screenWords(screenText(meter)).c_str());
+  turn(meter, 4);
+  click(meter);
+  click(meter);
+  click(meter);  // round to the battery's page again
+  assertRow("Calibrate", "+0.3", screenText(meter).rows[1]);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+
+  pressSettingsButton(meter);  // to the settings, and from them to the main screen
+  pressSettingsButton(meter);
+  calibrateBy(meter, 4);
+  openDiagnostics(meter);
+  click(meter);
+  click(meter);
+  assertRow("Calibrate", "+0.7", screenText(meter).rows[1]);
 }
 
 // The battery's page is the last, and a click there turns to the first again.
@@ -712,6 +777,7 @@ int main(void) {
   RUN_TEST(test_the_white_channels_counts_are_wanted_only_while_the_sensors_page_shows);
   RUN_TEST(test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures);
   RUN_TEST(test_the_batterys_page_shows_its_voltage_and_says_when_it_is_low);
+  RUN_TEST(test_the_batterys_page_says_what_the_calibration_is_as_its_row_of_the_settings_does);
   RUN_TEST(test_the_batterys_page_is_after_the_sensors_and_a_turn_does_nothing_there);
   return UNITY_END();
 }
