@@ -3167,8 +3167,9 @@ void test_the_batterys_page_shows_what_the_parts_report_and_is_shown_again_when_
 }
 
 // On the main screen a battery that goes low changes nothing: where the main
-// screen says so is not settled, so nothing is shown again, and the screen is
-// as it was. The battery is read all the same, five times in five seconds.
+// screen is to say so is not built (#28), so nothing is shown again, and the
+// screen is as it was. The battery is read all the same, five times in five
+// seconds.
 void test_on_the_main_screen_a_battery_that_goes_low_changes_nothing(void) {
   FakeParts parts;
   RunDriver run(parts);

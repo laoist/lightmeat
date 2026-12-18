@@ -253,7 +253,7 @@ The third page is the battery's. It has the same light and EV at the top, and un
 
 While the battery charges, the meter reads the battery with the charger on it, which is a higher voltage than the battery has by itself. So a low battery stops being low a few minutes into a charge, and one unplugged after only those few minutes is low again at once. The meter does not know that it is charging, and shows nothing for it.
 
-**The main screen does not yet say that the battery is low**: where on it to say so is still being chosen. Until it is there, this page is the only place to look.
+**The main screen does not yet say that the battery is low.** Until it does, this page is the only place to look.
 
 A turn of the knob does nothing on this page, and a click turns back to the first.
 
