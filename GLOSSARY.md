@@ -38,6 +38,10 @@ _Avoid_: Field of view, acceptance angle, coverage
 The short dark hole in front of the sensor that blocks light from the sides and so sets the metering angle. A separate plug pressed into the case.
 _Avoid_: Baffle, hood, snoot, lens
 
+**Barrel**:
+The part of the case that stands out of the front face round the tube, where the tube is longer than the case is deep in front of the sensor. It is part of the case; the tube is the plug inside it.
+_Avoid_: Lens, snout, nozzle
+
 **Front face**:
 The face of the meter that points at the scene. It carries the sensor and the tube.
 _Avoid_: Top, sensor side, business end
