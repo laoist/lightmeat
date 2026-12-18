@@ -169,6 +169,20 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   u8g2_SetDrawColor(display, 1);
   Piece lit = text.highlighted;
 
+  // PROTOTYPE (#75): the plug picture, alone in the middle of a dark screen.
+  if (int scale = plugPrototype.picture) {
+    const int kPlugWidth = 9;
+    int left = (kScreenWidth - kPlugWidth * scale) / 2, top = (64 - kPlugHeight * scale) / 2;
+    for (int y = 0; y < kPlugHeight; y++) {
+      for (int x = 0; x < kPlugWidth; x++) {
+        if (kPlugs[1][y][x] == '#') {
+          u8g2_DrawBox(display, left + x * scale, top + y * scale, scale, scale);
+        }
+      }
+    }
+    return true;
+  }
+
   // The mark goes in the top left corner, a dot in from the edge as text is.
   // The screen code gives it only with the top right piece, which is beside
   // it, and the large piece, which is under it: the mark is as tall as leaves

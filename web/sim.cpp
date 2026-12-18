@@ -137,6 +137,10 @@ EMSCRIPTEN_KEEPALIVE void sim_plug(int pluggedIn, int look, int byTurns) {
   plugPrototype.byTurns = byTurns != 0;
 }
 
+// PROTOTYPE (#75): the plug picture in place of the screen, each dot of the
+// plug that many dots square, or 0 for the screen as it is.
+EMSCRIPTEN_KEEPALIVE void sim_plug_picture(int scale) { plugPrototype.picture = scale; }
+
 // PROTOTYPE (#74): whether the screen last drawn had room for all of it.
 bool lastFitted = true;
 EMSCRIPTEN_KEEPALIVE int sim_fits() { return lastFitted; }
@@ -175,7 +179,7 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
     u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
     displayReady = true;
   }
-  if (chip.asleep()) {
+  if (chip.asleep() && !plugPrototype.picture) {  // PROTOTYPE (#75): the picture is of a dark meter
     u8g2_ClearBuffer(&display);
   } else {
     lastFitted = drawScreen(&display, page.screen);

@@ -18,5 +18,8 @@ struct PlugPrototype {
   // and true shows one of them at each turn, the plug first.
   bool byTurns = false;
   unsigned round = 0;  // how many times the marks' turn has come
+  // For #75: above 0, the screen is the plug picture and nothing else, the
+  // picked plug with each of its dots this many dots square (?picture=3..5).
+  int picture = 0;
 };
 extern PlugPrototype plugPrototype;

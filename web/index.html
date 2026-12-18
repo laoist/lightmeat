@@ -384,16 +384,28 @@ createSim().then((sim) => {
   let share = asked.get('share') === 'turns' ? 'turns' : 'side';
   const plugIn = document.getElementById('plugIn');
   plugIn.checked = asked.get('in') !== '0';
+  // For #75: ?picture=3..5 shows the plug picture in place of the screen, the picked plug with
+  // each dot that many dots square, and the bar then steps through the three sizes.
+  let picture = Math.min(Math.max(Number(asked.get('picture')) || 0, 0), 5);
   function plugChanged() {
     meter.plug(plugIn.checked, look, share === 'turns');
+    meter.plugPicture(picture);
     const address = new URL(location);
+    if (picture) address.searchParams.set('picture', picture);
     address.searchParams.set('plug', look);
     address.searchParams.set('share', share);
     history.replaceState(null, '', address);
-    document.getElementById('variant').textContent = 'Plug ' + look + ': ' + looks[look - 1] +
-      ' · low and plugged in: ' + (share === 'turns' ? 'by turns' : 'side by side');
+    document.getElementById('variant').textContent = picture
+      ? 'Plug picture: ' + picture * 9 + ' dots square'
+      : 'Plug ' + look + ': ' + looks[look - 1] +
+        ' · low and plugged in: ' + (share === 'turns' ? 'by turns' : 'side by side');
+    draw();
   }
   function nextVariant(by) {
+    if (picture) {
+      picture = 3 + (picture - 3 + by + 3) % 3;
+      return plugChanged();
+    }
     const at = ((look - 1) * 2 + shares.indexOf(share) + by + 6) % 6;
     look = (at >> 1) + 1;
     share = shares[at & 1];

@@ -121,6 +121,7 @@ function createDriver(sim, startMs) {
     plug(pluggedIn, look, byTurns) {
       sim.cwrap('sim_plug', null, ['number', 'number', 'number'])(pluggedIn ? 1 : 0, look, byTurns ? 1 : 0);
     },
+    plugPicture(scale) { sim.cwrap('sim_plug_picture', null, ['number'])(scale); },
     fits() { return sim.cwrap('sim_fits', 'number', [])() !== 0; },
 
     // One press of a control, which is let go by itself. A click is a press

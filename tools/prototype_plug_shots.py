@@ -38,7 +38,8 @@ for (const [caption, source, fits] of frames) {
   const row = sheet.insertRow();
   row.insertCell().innerHTML = '<div style="width:230px;padding-right:12px">' + caption +
     (fits ? '' : '<br><b style="color:#c00">DOES NOT FIT</b>') + '</div>';
-  for (const [x, y, w, h, scale] of [[0, 0, 128, 64, 3], [80, 0, 48, 13, 10]]) {
+  for (const [x, y, w, h, scale] of caption.includes('Plug picture') ? [[0, 0, 128, 64, 4]]
+       : [[0, 0, 128, 64, 3], [80, 0, 48, 13, 10]]) {
     const canvas = document.createElement('canvas');
     canvas.width = w * scale;
     canvas.height = h * scale;
@@ -95,6 +96,29 @@ def main():
             page.wait_for_timeout(100)
             return dots(page), page.evaluate("meter.fits()")
 
+        def write_sheet(name):
+            import json
+            sheet = browser.new_page(viewport={"width": 1200, "height": 800})
+            sheet.set_content(SHEET % json.dumps(frames))
+            sheet.wait_for_timeout(500)
+            sheet.screenshot(path=out / name, full_page=True)
+            print(out / name)
+            browser.close()
+            server.shutdown()
+
+        # For #75: the plug picture alone on a dark screen, at three sizes. A dot of the real
+        # screen is 0.17 mm: 0.96 inches across the corner of 128 by 64 dots.
+        if "--picture" in sys.argv:
+            for scale in (3, 4, 5):
+                page = browser.new_page(viewport={"width": 760, "height": 900})
+                page.goto("http://127.0.0.1:%d/?picture=%d" % (server.server_port, scale))
+                page.wait_for_function("document.getElementById('spoken').textContent !== ''")
+                page.wait_for_timeout(300)
+                frames.append(("<b>Plug picture</b>: %d dots square,<br>about %.1f mm on the real glass"
+                               % (9 * scale, 9 * scale * 0.17), dots(page), True))
+                page.close()
+            return write_sheet("plug-picture-sheet.png")
+
         page = meter(1, "side", low=False)
         page.uncheck("#plugIn")
         page.click("#read")
@@ -119,14 +143,7 @@ def main():
                 print("plug %d, %s: %s" % (look, caption, page.locator("#spoken").text_content()))
                 page.close()
 
-        import json
-        sheet = browser.new_page(viewport={"width": 1200, "height": 800})
-        sheet.set_content(SHEET % json.dumps(frames))
-        sheet.wait_for_timeout(500)
-        sheet.screenshot(path=out / "plug-sheet.png", full_page=True)
-        print(out / "plug-sheet.png")
-        browser.close()
-    server.shutdown()
+        write_sheet("plug-sheet.png")
 
 
 if __name__ == "__main__":
