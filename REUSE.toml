@@ -17,30 +17,21 @@ SPDX-FileCopyrightText = "2026 lightmeat contributors"
 # by its whole path, so that none is covered without being decided. Only the
 # last table that names a file counts for it, so each says the holder again.
 
-# The design of the case, as pictures.
+# The design of the case, as pictures. case/trials/landscape/front.png shows the
+# lightmeat mark, sunk in the front face. Its licence is for the file: the mark
+# is not licensed, and may be used to say where this work came from, and not as
+# the mark of anything else.
 [[annotations]]
 path = [
-  "case/trials/bar/apart.png",
-  "case/trials/bar/back.png",
-  "case/trials/bar/inside.png",
-  "case/trials/corner/apart.png",
-  "case/trials/corner/back.png",
-  "case/trials/corner/inside.png",
   "case/trials/deck/apart.png",
   "case/trials/deck/back.png",
   "case/trials/deck/inside.png",
   "case/trials/landscape/apart.png",
   "case/trials/landscape/back.png",
+  "case/trials/landscape/front.png",
   "case/trials/landscape/inside.png",
-  "case/trials/pocket/apart.png",
-  "case/trials/pocket/back.png",
-  "case/trials/pocket/inside.png",
-  "case/trials/portrait/apart.png",
-  "case/trials/portrait/back.png",
-  "case/trials/portrait/inside.png",
-  "case/trials/slab/apart.png",
-  "case/trials/slab/back.png",
-  "case/trials/slab/inside.png",
+  "case/trials/landscape/left.png",
+  "case/trials/landscape/top.png",
   "docs/case.png",
 ]
 SPDX-FileCopyrightText = "2026 lightmeat contributors"
