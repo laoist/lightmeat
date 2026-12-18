@@ -33,6 +33,9 @@ function madeUpMeter(rows, { joins = true, on = 0, closes = false } = {}) {
     },
     sim_scene() {},
     sim_battery() {},
+    sim_no_sensor() {},
+    sim_unsteady() {},
+    sim_no_storing() {},
     sim_screen: () =>
       'Settings, ' + rows.map((row, at) => row + (at === on ? ' (highlighted)' : '') + ', ').join(''),
     sim_dots: () => 0,
@@ -183,6 +186,25 @@ test('the battery is passed on in millivolts, and a meter built without its part
   meter.battery(4.02);
   meter.noBattery();
   assert.deepStrictEqual(set, [3420, 4200, 4020, 20]);
+});
+
+// A sensor that is gone, a light that never holds steady and a memory that
+// will not store, each to its own function of the adapter's: 1 while it is
+// set, and 0 once it is not. What the meter then does is for the page's
+// check, on the built simulator.
+test('a missing sensor, an unsteady light and a memory that will not store are each passed on, as set and then as not', () => {
+  const sim = madeUpMeter(settingsRows);
+  const set = [];
+  const cwrap = sim.cwrap;
+  const passedOn = ['sim_no_sensor', 'sim_unsteady', 'sim_no_storing'];
+  sim.cwrap = (name) => (passedOn.includes(name) ? (on) => set.push([name, on]) : cwrap(name));
+  const meter = createDriver(sim, 0);
+  for (const setIt of [meter.noSensor, meter.unsteady, meter.noStoring]) {
+    setIt(true);
+    setIt(false);
+  }
+  assert.deepStrictEqual(set, [['sim_no_sensor', 1], ['sim_no_sensor', 0], ['sim_unsteady', 1],
+                               ['sim_unsteady', 0], ['sim_no_storing', 1], ['sim_no_storing', 0]]);
 });
 
 // A browser's clock for a test, at 5000.5 ms: what it answers lets that many

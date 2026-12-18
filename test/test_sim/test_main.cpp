@@ -12,8 +12,10 @@
 // The simulator's adapter, web/sim.cpp, built for this computer: what it does
 // that nothing else does. It keeps what the meter stores and gives it back,
 // starts the meter's clock at the first look, passes each control on as
-// itself, says whether the screen changed, and gives the page the screen as
-// dots and as words. A test here works the meter only as far as it takes to
+// itself, says whether the screen changed, gives the page the screen as
+// dots and as words, and answers as a sensor that is gone, a light that never
+// holds steady and a memory that will not store would, when the page sets
+// one. A test here works the meter only as far as it takes to
 // see one of those. What the meter does with a control has its own tests, and
 // that the browser's build behaves is for the page's check (web/smoke.js).
 //
@@ -26,7 +28,8 @@
 // can have a main of its own and call it.
 //
 // The tests use what the page uses and nothing inside the adapter: sim_scene,
-// sim_battery, sim_step, sim_dots and sim_screen.
+// sim_battery, sim_no_sensor, sim_unsteady, sim_no_storing, sim_step,
+// sim_dots and sim_screen.
 #define main loadThePage
 #include "../../web/sim.cpp"
 #undef main
@@ -303,6 +306,103 @@ void test_the_battery_the_page_sets_is_the_voltage_the_meter_reads(void) {
   TEST_ASSERT_SHOWS("No battery 0.02 V");
 }
 
+// On the third page of the diagnostics screen, which reads the scene again
+// about once a second: EV 15, and with the +0.2 of calibration EV 15.2. The
+// page can take the sensor away. The screen's next reading then finds none,
+// and its top line says "no sensor" in the light's place (docs/spec-v1.md).
+// Given back, the light is read again.
+//
+// A sensor that goes part way through a reading has stopped answering. On
+// the main screen the reading button is pressed with the sensor there, which
+// begins a reading 30 ms in: 50 ms in, "..." says that one is being taken.
+// The sensor is taken away then, before its counts are taken at 150 ms or
+// so, and the reading says "no sensor" where it would have had a result. It
+// is over 1.5 seconds on. Given back again, the next reading says it no more.
+void test_a_sensor_the_page_takes_away_is_no_sensor_to_the_meter(void) {
+  holdFor(sim, kUntouched, 1500);
+  TEST_ASSERT_SHOWS("EV 15.2");
+
+  sim_no_sensor(1);
+  holdFor(sim, kUntouched, 1500);
+  TEST_ASSERT_SHOWS("no sensor");
+  TEST_ASSERT_DOES_NOT_SHOW("EV 15.2");
+
+  sim_no_sensor(0);
+  holdFor(sim, kUntouched, 1500);
+  TEST_ASSERT_SHOWS("EV 15.2");
+
+  pressSettingsButton(sim);
+  pressSettingsButton(sim);
+  holdFor(sim, kReadingButtonDown, 50);
+  TEST_ASSERT_SHOWS("...");
+  sim_no_sensor(1);
+  holdFor(sim, kUntouched, 200);
+  TEST_ASSERT_SHOWS("no sensor");
+
+  holdFor(sim, kUntouched, 1500);
+  sim_no_sensor(0);
+  pressReadingButton(sim);
+  TEST_ASSERT_DOES_NOT_SHOW("no sensor");
+}
+
+// On the main screen, with a result. The page can make the light one that
+// never holds steady. Its sensor then counts as the tests' fake one does for
+// such a light (test/driver.h): 50 at gains 1/8 and 1/4, and 3000 at gain 1,
+// which is 201.6 lux there and starts the reading again at every third
+// counts (test_sensor works it). A reading takes fourteen counts at most,
+// and here each is taken 150 ms after the sensor is set (kReadingMs), so the
+// reading is over 2100 ms after it begins, which is 30 ms into the press:
+// 2.2 seconds after the press began it says "unsteady" where the result
+// would be (docs/spec-v1.md). With the light steady again the next reading
+// is of the scene, and is over within its press, as one of an unsteady light
+// could not be: it is no longer being taken, and it does not say "unsteady".
+void test_a_light_the_page_makes_unsteady_runs_a_reading_out_of_tries(void) {
+  sim_unsteady(1);
+  holdFor(sim, kReadingButtonDown, kPressMs);
+  holdFor(sim, kUntouched, 2200 - kPressMs);
+  TEST_ASSERT_SHOWS("unsteady");
+
+  sim_unsteady(0);
+  pressReadingButton(sim);
+  TEST_ASSERT_DOES_NOT_SHOW("...");
+  TEST_ASSERT_DOES_NOT_SHOW("unsteady");
+}
+
+// On the main screen at f/10, which the memory holds. The page can have the
+// memory refuse to store. A click of turning then sets f/11, which the meter
+// tries to store 3 seconds after the last touch, and the first page of the
+// diagnostics screen says "Store failed" in its last line: the adapter
+// answered that the block was not stored (docs/spec-v1.md). Left to sleep
+// and woken by the knob, the meter is as it was last stored, at f/10: the
+// adapter kept nothing of what it refused. With the memory storing again,
+// f/11 is kept through a sleep.
+void test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so(void) {
+  sim_no_storing(1);
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/11,");
+  pressSettingsButton(sim);
+  turnToRow("Diagnostics");
+  click(sim);
+  holdFor(sim, kUntouched, 3000);
+  TEST_ASSERT_SHOWS("Store failed");
+
+  pressSettingsButton(sim);
+  pressSettingsButton(sim);
+  holdFor(sim, kUntouched, 61000);
+  TEST_ASSERT_SHOWS("asleep");
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/10,");
+
+  sim_no_storing(0);
+  holdFor(sim, kUntouched, kPressMs);
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/11,");
+  holdFor(sim, kUntouched, 61000);
+  TEST_ASSERT_SHOWS("asleep");
+  turn(sim, 1);
+  TEST_ASSERT_SHOWS("f/11,");
+}
+
 int main(void) {
   loadThePage();
   UNITY_BEGIN();
@@ -317,5 +417,8 @@ int main(void) {
   RUN_TEST(test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off);
   RUN_TEST(test_each_block_the_meter_stores_is_kept_under_its_own_name);
   RUN_TEST(test_the_battery_the_page_sets_is_the_voltage_the_meter_reads);
+  RUN_TEST(test_a_sensor_the_page_takes_away_is_no_sensor_to_the_meter);
+  RUN_TEST(test_a_light_the_page_makes_unsteady_runs_a_reading_out_of_tries);
+  RUN_TEST(test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so);
   return UNITY_END();
 }

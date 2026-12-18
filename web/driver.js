@@ -23,6 +23,9 @@ function createDriver(sim, startMs) {
                          ['number', 'number', 'number', 'number', 'number', 'number']);
   const setScene = sim.cwrap('sim_scene', null, ['number']);
   const setBattery = sim.cwrap('sim_battery', null, ['number']);
+  const setNoSensor = sim.cwrap('sim_no_sensor', null, ['number']);
+  const setUnsteady = sim.cwrap('sim_unsteady', null, ['number']);
+  const setNoStoring = sim.cwrap('sim_no_storing', null, ['number']);
   // The screen as words: the line the page gives a screen reader.
   const words = sim.cwrap('sim_screen', 'string', []);
   const dotsStart = sim.cwrap('sim_dots', 'number', []);
@@ -114,6 +117,18 @@ function createDriver(sim, startMs) {
     // next to nothing, a hundredth of a volt, which the meter's own sums
     // make a battery of 0.02 V. battery() undoes it.
     noBattery() { setBattery(20); },
+
+    // Two parts that fail, and a light no reading can be taken of. Each is set
+    // with true and put right with false, and is made in what the page's own
+    // parts answer (sim.cpp): what the meter does about it is the meter's own
+    // code's to say.
+    //
+    // The sensor is missing, or stops answering if a reading is being taken.
+    noSensor(gone) { setNoSensor(gone ? 1 : 0); },
+    // The light never holds steady, whatever the scene is set to.
+    unsteady(on) { setUnsteady(on ? 1 : 0); },
+    // The memory refuses to store, and holds what it held before.
+    noStoring(refused) { setNoStoring(refused ? 1 : 0); },
 
     // One press of a control, which is let go by itself. A click is a press
     // of the knob.

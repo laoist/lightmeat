@@ -191,6 +191,14 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   screen reader says a line each time it is given it, and the screen can
   change with its words as they were, as when the battery mark and the rated
   ISO change places.
+- **Make a part fail through the page's own parts.** `meter.noSensor(true)`
+  takes the sensor away and `meter.noStoring(true)` has the memory refuse to
+  store. `meter.unsteady(true)` is no failed part: it makes the light one that
+  never holds steady. `false` puts each right. The page's parts in
+  `web/sim.cpp` then answer as such parts and such a light would, as the fake
+  parts do in a test, and nothing in `lib/` knows that it is in a simulator.
+  Another is made the same way: in what a part answers, and never as a rule
+  in the page.
 
 `tools/screenshots.py` works the page in a real browser, as a person would,
 with its buttons. Only its turns to a row go through the page's driver.
@@ -203,8 +211,10 @@ with Emscripten or without: the adapter is built there with a stand-in for
 Emscripten's header, which is beside the tests. They test what the adapter
 does that nothing else does: it keeps what the meter stores, each block under
 its name, and gives it back, starts the meter's clock at the first look,
-passes each control on as itself, says whether the screen changed, and gives
-the screen as dots and as words. They call the adapter's five functions themselves, since those are
+passes each control on as itself, says whether the screen changed, gives
+the screen as dots and as words, and answers as a sensor that is gone, a
+light that never holds steady and a memory that will not store would, when
+the page sets one. They call the adapter's eight functions themselves, since those are
 what they test, and nothing inside it; they hold, press and turn through the
 driver in `test/driver.h`, as every suite does. One meter serves the whole
 suite, as one serves a page, so those tests run in the order they are written

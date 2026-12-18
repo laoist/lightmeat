@@ -185,6 +185,36 @@ def main():
         page.wait_for_timeout(1500)
         shot("13b-too-bright")
         page.uncheck("#flood")
+
+        # A light that keeps changing: the second box under the slider, and
+        # then a reading, which takes a little over two seconds and says "unsteady".
+        page.check("#unsteady")
+        page.click("#read")
+        page.wait_for_timeout(3000)
+        shot("13c-unsteady")
+        page.uncheck("#unsteady")
+
+        # A meter with a fault: the last two boxes. With its sensor taken away
+        # a reading says "no sensor". With a memory that will not store as
+        # well, a turn gives the meter something to store, and 3 seconds after
+        # the last touch the diagnostics screen says "Store failed" in its
+        # last line, under "no sensor" in its first.
+        page.check("#noSensor")
+        page.click("#read")
+        page.wait_for_timeout(2500)
+        shot("13d-no-sensor")
+        page.check("#noStoring")
+        page.click("#right")
+        press_settings()
+        turn_to("Diagnostics", back=True)
+        click()
+        shot("13e-no-sensor-store-failed", wait=4000)
+        page.uncheck("#noSensor")
+        page.uncheck("#noStoring")
+        press_settings()
+        press_settings()
+        page.click("#left")  # the turn undone, so the pictures after this are as they were
+
         page.click("#read")
         page.wait_for_timeout(4000)
 

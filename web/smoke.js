@@ -253,6 +253,77 @@ require(built)().then((sim) => {
   meter.wait(400);
   shows('f/16, +1.3, 1/60', 'and a scene the slider has is read as ever');
 
+  // What the boxes under the page's sliders set besides: a light that keeps
+  // changing, a sensor that is gone and a memory that will not store. Each is
+  // made in what the page's own parts answer, and the meter says what the
+  // spec has it say of that.
+  //
+  // A light that never holds steady. A reading of it takes fourteen counts,
+  // which is 2.1 seconds here and "..." all the while, and then says
+  // "unsteady" in the result's place, with no result. The diagnostics screen
+  // says the same of its own readings, and makes no lux of such a light.
+  meter.unsteady(true);
+  meter.pressReadingButton();
+  meter.wait(1500);
+  shows('...', 'a light that never holds steady is still being read a second and a half on');
+  meter.wait(1000);
+  shows('f/16, +1.3, unsteady,', 'and the reading runs out of tries, with no result');
+  press(meter.pressSettingsButton);
+  meter.turnTo('Diagnostics', -1);
+  meter.click();
+  meter.wait(2600);
+  shows('--, unsteady, Read - Settings -', 'the diagnostics screen says so too');
+  meter.unsteady(false);
+  meter.wait(3500);
+  shows('lux, EV 15.0, Read - Settings -', 'and reads the scene again once the light is steady');
+
+  // The sensor taken away. The diagnostics screen looks for it about once a
+  // second, and says "no sensor" in the light's place. On its second page
+  // "--" stands for each of the sensor's figures. Back on the main screen the
+  // unsteady reading is as it ended. A reading there says "no sensor" in the
+  // result's place, and is over a second and a half on. With the sensor
+  // back, the scene is read as ever.
+  meter.noSensor(true);
+  meter.wait(1500);
+  shows('no sensor, Read - Settings -', 'a meter with its sensor taken away says so on the diagnostics screen');
+  press(meter.click);
+  shows('no sensor, Counts --, White --,', 'and its second page has no counts to show');
+  press(meter.pressSettingsButton);
+  press(meter.pressSettingsButton);
+  shows('f/16, +1.3, unsteady,', 'back on the main screen, the reading is as it ended');
+  press(meter.pressReadingButton);
+  shows('f/16, +1.3, no sensor,', 'a reading with no sensor says so, and has no result');
+  meter.wait(1500);
+  meter.noSensor(false);
+  press(meter.pressReadingButton);
+  meter.wait(400);
+  shows('f/16, +1.3, 1/60', 'and with the sensor back the scene is read as ever');
+
+  // A memory that refuses to store. A click of turning sets f/18, a third of
+  // a stop on from f/16. The meter tries to store that 3 seconds after the
+  // last touch, which is the click that opens the diagnostics screen, and the
+  // screen's first page then says "Store failed" where it said what woke the
+  // meter. The meter sleeps all the same, and wakes as it was last stored: at
+  // f/16. That the memory stores again once it is let is for the adapter's
+  // own tests (test/test_sim).
+  meter.noStoring(true);
+  meter.turn(1);
+  meter.wait(110);
+  shows('f/18, +1.3,', 'a turn sets the aperture, whatever the memory does');
+  press(meter.pressSettingsButton);
+  meter.turnTo('Diagnostics', -1);
+  meter.click();
+  meter.wait(3500);
+  shows('Push - A - B - 0, Store failed,', 'a memory that refuses to store is said on the diagnostics screen');
+  press(meter.pressSettingsButton);
+  press(meter.pressSettingsButton);
+  meter.wait(61000);
+  shows('asleep', 'the meter sleeps whether or not it was stored');
+  meter.turn(1);
+  meter.wait(310);
+  shows('f/16, +1.3, --,', 'and wakes as it was last stored, without what the memory refused');
+  meter.noStoring(false);
+
   // The power switch. Switched off, the screen is blank and the meter is said
   // to be off, not asleep. No control does anything then. Switched on, it
   // shows the switch-on picture again, and then its main screen with the

@@ -30,29 +30,40 @@ class Page final : public Parts {
   // The battery's voltage, in millivolts, as the page last set it: a cell not
   // long off its charger until it does.
   uint16_t batteryMillivolts = 3900;
+  // What else the page can set: two parts that fail, and a light that no
+  // reading can be taken of. Each is made in what the page's own parts
+  // answer, so what the meter does about it is the meter's own code's, as on
+  // the board (docs/adr/0004).
+  bool noSensor = false;   // the sensor is missing, or has stopped answering
+  bool unsteady = false;   // the light never holds steady, whatever the scene
+  bool noStoring = false;  // the memory refuses to store, and keeps what it held
   ScreenText screen;    // as last shown
   bool changed = false;
 
   ControlStates controls() override { return now; }
 
-  bool hasSensor() override { return true; }
+  bool hasSensor() override { return !noSensor; }
   // The page's sensor is a stand-in for the real one's counts, so the meter
   // takes the light here as it does on the board: by the sensor maker's rule,
   // a sensitivity at a time, each rested by the meter's clock (lib/sensor).
+  // A sensor that is not there says so to whatever it is asked: each answers
+  // false. Counts are handed over all the same, as a bus with nothing on it
+  // would hand over whatever it held, and the meter makes nothing of them.
   bool setSensor(Sensitivity sensitivity) override {
     sensitivity_ = sensitivity;
-    return true;
+    return !noSensor;
   }
   bool sensorCounts(uint16_t& counts) override {
-    counts = countsFor(sceneLux(), sensitivity_);
-    return true;
+    counts = unsteady ? unsteadyCounts() : countsFor(sceneLux(), sensitivity_);
+    return !noSensor;
   }
   bool sensorWhiteCounts(uint16_t& counts) override {
-    counts = whiteCountsFor(sceneLux(), sensitivity_);
-    return true;
+    counts = unsteady ? 2 * unsteadyCounts() : whiteCountsFor(sceneLux(), sensitivity_);
+    return !noSensor;
   }
-  // The page's sensor draws nothing, so there is nothing to shut down.
-  bool shutSensorDown() override { return true; }
+  // The page's sensor draws nothing, so there is nothing to shut down, and
+  // only a sensor that is there to be told so answers.
+  bool shutSensorDown() override { return !noSensor; }
 
   // The page's pin reads half the battery's voltage, as the board's does
   // behind its two resistors, and the same each time it is sampled.
@@ -73,8 +84,11 @@ class Page final : public Parts {
     return block.size();
   }
   // The page's memory keeps whatever it is given, so the answer that the
-  // block was stored is a true one: load gives it back.
+  // block was stored is a true one: load gives it back. So is the answer
+  // that it was not, from a memory set to refuse: the block it held before is
+  // the one it holds still.
   bool store(const char* name, const void* bytes, size_t length) override {
+    if (noStoring) return false;
     const uint8_t* from = static_cast<const uint8_t*>(bytes);
     stored_[name].assign(from, from + length);
     return true;
@@ -91,6 +105,18 @@ class Page final : public Parts {
   // The light an ideal tube would put on the sensor for that scene, which an
   // ideal sensor then counts.
   float sceneLux() const { return std::pow(2.0f, sceneEv - evFromLux(1.0f, 0.0f)); }
+  // What the sensor counts in a light that never holds steady: too few at
+  // gains 1/8 and 1/4, and at gain 1 more than that gain is kept to, as if
+  // the light came up each time the rule had reached gain 1 for a dark one.
+  // The rule then starts again at every third counts, and runs out of tries
+  // (lib/sensor). test_sensor works them.
+  // shortcut: a second copy of the counts the tests' fake sensor gives for
+  // such a light (test/driver.h), since lib/ was not to change for this. If
+  // either is changed, give both one home in lib/sensor, beside countsFor.
+  // shortcut: the counts go by the gain alone, so a sensor the diagnostics
+  // screen holds at one sensitivity counts the same each time, as in no
+  // changing light. If that page is to show one, make the counts change.
+  uint16_t unsteadyCounts() const { return sensitivity_.gain == Gain::One ? 3000 : 50; }
 
   Sensitivity sensitivity_{};    // as the sensor was last set
   std::map<std::string, std::vector<uint8_t>> stored_;  // what the board's memory holds, by name
@@ -129,6 +155,18 @@ EMSCRIPTEN_KEEPALIVE void sim_scene(float ev) { page.sceneEv = ev; }
 EMSCRIPTEN_KEEPALIVE void sim_battery(int millivolts) {
   page.batteryMillivolts = static_cast<uint16_t>(std::min(std::max(millivolts, 0), UINT16_MAX));
 }
+
+// Takes the sensor away, or with 0 gives it back: a sensor that is missing,
+// or that stops answering if a reading is being taken.
+EMSCRIPTEN_KEEPALIVE void sim_no_sensor(int gone) { page.noSensor = gone != 0; }
+
+// Makes the light one that never holds steady, in place of the scene, or
+// with 0 gives the scene back.
+EMSCRIPTEN_KEEPALIVE void sim_unsteady(int unsteady) { page.unsteady = unsteady != 0; }
+
+// Has the memory refuse to store, or with 0 store again. What it held before
+// it refused, it holds still.
+EMSCRIPTEN_KEEPALIVE void sim_no_storing(int refused) { page.noStoring = refused != 0; }
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Each is 1 while it is pressed, and the power switch is 1 while it is at off.
