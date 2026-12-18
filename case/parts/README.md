@@ -35,7 +35,7 @@ To see a trial with one of these again, give its numbers on the command line, as
 
 By the spec's own estimates ([`docs/spec-v1.md`](../../docs/spec-v1.md), "Known risks"), the meter draws about 53 mA awake and the board about 18 µA asleep, and the board charges a cell at 100 to 110 mA. A waking is a minute: the meter sleeps when it has been left alone that long.
 
-The last column is the pocket ([`../trials/pocket/`](../trials/pocket/)), the smallest of the layouts, as its model comes out with each cell.
+The last column is the pocket ([`../trials/pocket/`](../trials/pocket/)), as its model comes out with each cell. The landscape ([`../trials/landscape/`](../trials/landscape/)) is the same stack of parts on its side.
 
 | Cell | Its size, mm | Awake, screen on | Wakings of a minute | Lost asleep in a month | Charged at, of its capacity an hour | The pocket, mm |
 |---|---|---|---|---|---|---|
