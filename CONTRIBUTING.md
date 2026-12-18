@@ -98,6 +98,10 @@ Other tools:
   [`docs/research/film-reciprocity.md`](docs/research/film-reciprocity.md)
   as each maker prints them, prints each film's points from them, and fails
   if a film's table in `lib/films/films.cpp` has others. Nothing is fitted.
+  It also makes the guide's table of what each film's maker gives, a row for
+  each built-in film in `lib/films/films.cpp`, and fails unless
+  [`docs/using.md`](docs/using.md) has those rows and no others.
+  `python3 tools/films.py test` is its own test of that.
 - `case/build.sh` exports the case's parts for printing. It needs a development
   snapshot of [OpenSCAD](https://openscad.org/downloads.html#snapshots).
 
@@ -529,7 +533,10 @@ Films join the built-in list by pull request:
    "Fomapan 400", at 11 characters, is as long as a name can be. [The
    sweeps](#the-sweeps) take the new film in without being told, and hold
    its correction to what any film's must do.
-5. The list of films shows how many films it has, so three things say the
+5. Run `python3 tools/films.py`, whatever the film's maker publishes. It
+   fails until the guide's table of what each film's maker gives, in
+   `docs/using.md`, has the new film's row, and says what the row is.
+6. The meter's list of films shows how many films it has, so three things say the
    number and change with it: the count of built-in films in `README.md`, the
    places a test in `test/test_meter/` expects ("1/42" and the like), and the
    guide's picture of the list. Run `python3 tools/draw_screens.py` to draw

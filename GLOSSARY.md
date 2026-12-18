@@ -123,7 +123,7 @@ The loss of film sensitivity during long exposures, which makes the metered expo
 _Avoid_: Schwarzschild effect, reciprocity (alone)
 
 **Reciprocity correction**:
-The lengthening of an exposure time to compensate for reciprocity failure. Each film defines it. A built-in film holds its maker's figures as published: a table of points, with nothing corrected below the first, or the threshold and exponent that its maker prints. A custom film holds a threshold, below which nothing is corrected, and an exponent applied to longer times.
+The lengthening of an exposure time to compensate for reciprocity failure. Each film defines it. A built-in film holds its maker's figures as published: a table of points, with nothing corrected below the first, or the threshold and exponent that its maker prints. A built-in film whose maker publishes no figures is not corrected at any length. A custom film holds a threshold, below which nothing is corrected, and an exponent applied to longer times.
 _Avoid_: Reciprocity compensation, reciprocity factor
 
 **Point**:
@@ -147,7 +147,7 @@ A film stock as the meter knows it: a name, a box speed and a reciprocity correc
 _Avoid_: Film profile, stock, emulsion
 
 **Built-in film**:
-A film that comes with the meter, with a reciprocity correction taken from its maker's published figures.
+A film that comes with the meter, with what its maker publishes of its reciprocity correction: a threshold and an exponent, a table of points, or no figures, only the time up to which no correction is needed.
 _Avoid_: Preset film, default film, stock film
 
 **Custom film**:

@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Checks the films' tables in lib/films/films.cpp against their makers' figures.
+"""Checks the films' tables in lib/films/films.cpp against their makers' figures,
+and the guide's list of the built-in films against lib/films/films.cpp.
 
-Run: python3 tools/films.py
+Run: python3 tools/films.py       both checks
+     python3 tools/films.py test  the self-test of the second
 The makers' figures and their sources are in docs/research/film-reciprocity.md.
 They are typed here as each maker prints them. From them the script works out
 each film's points, prints them as lib/films/films.cpp types them, and fails
@@ -33,13 +35,25 @@ How a maker's row becomes a point:
   uncorrected. A maker that gives a step has no such time (Fuji: "less than
   120 seconds"): its first point is its first corrected row, and nothing is
   corrected under that row's metered time.
+
+The guide's list (docs/using.md, "What each film's maker gives") has every
+built-in film once, in the films' order: whether its maker gives a formula, a
+table or no figures, the metered time past which the doubt mark shows, and the
+time the meter gives there. This makes each row from lib/films/films.cpp and
+fails unless the guide has those rows and no others, so a film that is added,
+or held another way, cannot be left out of the guide or under the wrong kind.
 """
 import re
 import sys
+from itertools import takewhile
 from math import log, log2
 from pathlib import Path
 
 TABLE = Path(__file__).parent.parent / "lib/films/films.cpp"
+GUIDE = Path(__file__).parent.parent / "docs/using.md"
+
+# The line that heads the guide's list of the built-in films.
+HEADING = "| Built-in film | Its maker gives | The doubt mark shows past a metered time of | The time the meter gives there |"
 
 # A typed point may be this far, in stops, from the maker's: it is typed to a
 # thousandth of a second.
@@ -106,6 +120,17 @@ def points(uncorrected_to, rows):
     return ([] if uncorrected_to is STEP else [(uncorrected_to, uncorrected_to)]) + rows
 
 
+def held(source):
+    """Each built-in film in lib/films/films.cpp, in its order: its name, which of
+    formula, table and noFigures it is given, and what is in that one's brackets."""
+    films = re.search(r"constexpr Film kBuiltInFilms\[\] = \{(.*?)\n\};", source, re.S).group(1)
+    found = re.findall(r'\{"([^"]+)", +[\d.]+f, (\w+)\(([^)]*)\)', films)
+    if len(found) != films.count('{"'):
+        sys.exit("tools/films.py cannot read every film's row in lib/films/films.cpp: it read %d of %d"
+                 % (len(found), films.count('{"')))
+    return found
+
+
 def typed_tables(source):
     """The table each film has in lib/films/films.cpp, by the film's name."""
     number = r" *([\d.]+)f"
@@ -113,10 +138,7 @@ def typed_tables(source):
         name: [(float(m), float(c)) for m, c in re.findall(r"\{%s,%s\}" % (number, number), rows)]
         for name, rows in re.findall(r"constexpr ReciprocityPoint (\w+)\[\] = \{(.*?)\n\};", source, re.S)
     }
-    return {
-        film: arrays.get(array)
-        for film, array in re.findall(r'\{"([^"]+)", +[\d.]+f, table\((\w+)\)', source)
-    }
+    return {film: arrays.get(array) for film, kind, array in held(source) if kind == "table"}
 
 
 def same(typed, made):
@@ -125,8 +147,107 @@ def same(typed, made):
         abs(log2(a / b)) < ROUNDING for one, other in zip(typed, made) for a, b in zip(one, other))
 
 
+def spoken(seconds):
+    """A time in the guide's words, to the nearest second."""
+    # shortcut: seconds and minutes only, so no time under a second; give it more words when a film needs them.
+    assert round(seconds) >= 1, seconds
+    parts = zip(divmod(round(seconds), 60), ("minute", "second"))
+    return " ".join("%d %s%s" % (count, unit, "" if count == 1 else "s") for count, unit in parts if count)
+
+
+def guide_rows(source):
+    """The guide's row for each built-in film in lib/films/films.cpp, in the films' order."""
+    tables = typed_tables(source)
+    rows = []
+    # What each way of holding a film means for the doubt mark is lib/exposure's, said here once
+    # more in words: test/test_films holds every film's end to its maker's sheet through the meter's sums.
+    for name, kind, inside in held(source):
+        if kind == "formula":      # no end to it, so never in doubt
+            cells = ["a formula", "never", ""]
+        elif kind == "table":      # in doubt past its last point
+            cells = ["a table"] + [spoken(seconds) for seconds in tables[name][-1]]
+        elif kind == "noFigures":  # never lengthened, so the meter gives the metered time
+            cells = ["no figures"] + [spoken(float(inside.rstrip("f")))] * 2
+        else:
+            sys.exit("tools/films.py does not know what the guide says of %s(...), which %s has" % (kind, name))
+        rows.append(" ".join(("| %s |" % " | ".join([name] + cells)).split()))
+    return rows
+
+
+def guide_faults(source, guide):
+    """What is wrong with the guide's list of the built-in films, or None if it has guide_rows()."""
+    lines = guide.splitlines()
+    if lines.count(HEADING) != 1:
+        return "docs/using.md has no list of the built-in films, or more than one, headed:\n%s" % HEADING
+    # The rows are under the heading and the rule below it, as far as the table goes.
+    listed = [" ".join(line.split())
+              for line in takewhile(lambda line: line.startswith("|"), lines[lines.index(HEADING) + 2:])]
+    rows = guide_rows(source)
+    if listed == rows:
+        return None
+    faults = (["lacks: " + row for row in rows if row not in listed] +
+              ["should not have: " + row for row in listed if row not in rows])
+    return ("docs/using.md's list of the built-in films is not what lib/films/films.cpp makes of them. It\n%s"
+            % "\n".join(faults or ["has a film twice, or out of the films' order"]))
+
+
+def test():
+    """The guide's list, on three made-up films: one of each kind, with each row worked by hand."""
+    source = """
+constexpr ReciprocityPoint kStep[] = {
+    { 84.853f,  120.0f},
+    {707.107f, 1000.0f},
+};
+constexpr Film kBuiltInFilms[] = {
+    {"Formula 1",  100.0f, formula(1.0f, 1.26f)},  // its maker
+    {"None 2",     100.0f, noFigures(10.0f)    },
+    {"Table 3",    100.0f, table(kStep)        },
+};
+"""
+    # 707.107 s is 11 minutes and 47.1 s, and 1000 s is 16 minutes and 40 s.
+    rows = ["| Formula 1 | a formula | never | |",
+            "| None 2 | no figures | 10 seconds | 10 seconds |",
+            "| Table 3 | a table | 11 minutes 47 seconds | 16 minutes 40 seconds |"]
+
+    def guide(rows):
+        return "\n".join(["Words before.", "", HEADING, "|---|---|---|---|"] + rows + ["", "| Another | table |"])
+
+    assert guide_faults(source, guide(rows)) is None, guide_faults(source, guide(rows))
+    refused = [
+        (rows[:1] + rows[2:],                                             "lacks: | None 2 | no figures"),
+        (rows + ["| Added 4 | a formula | never | |"],                    "should not have: | Added 4"),
+        ([rows[0], rows[1].replace("no figures", "a table"), rows[2]],    "lacks: | None 2 | no figures"),
+        ([rows[0].replace("never", "50 seconds"), rows[1], rows[2]],      "should not have: | Formula 1"),
+        (rows[:2] + [rows[2].replace("47 seconds", "48 seconds")],        "lacks: | Table 3 | a table | 11 minutes 47"),
+        (rows[:2] + [rows[2].replace("16 minutes 40", "16 minutes 41")],  "lacks: | Table 3"),
+        (rows + rows[:1],                                                 "twice, or out of the films' order"),
+        ([rows[1], rows[0], rows[2]],                                     "twice, or out of the films' order"),
+    ]
+    for listed, why in refused:
+        assert why in (guide_faults(source, guide(listed)) or ""), (why, guide_faults(source, guide(listed)))
+    # No list, and a second list that could say otherwise, are faults too.
+    for text in ("Words, and no list.", guide(rows) + "\n\n" + guide(rows[:1])):
+        assert "has no list" in guide_faults(source, text), text
+    # A film held in a way this has no words for, and a row this cannot read, stop it.
+    for odd, why in (("noFigures(10.0f)", "graph(10.0f)    "), ('{"None 2",     100.0f,', '{"None 2",     100,')):
+        try:
+            guide_rows(source.replace(odd, why))
+        except SystemExit as stopped:
+            assert "graph" in str(stopped) or "read 2 of 3" in str(stopped), stopped
+        else:
+            assert False, "%s was read" % why
+    # A minute and a second are one of each, and a time is to the nearest second.
+    assert [spoken(s) for s in (1, 59.6, 61, 120)] == ["1 second", "1 minute", "1 minute 1 second", "2 minutes"]
+    print("films: the self-test passed")
+
+
 if __name__ == "__main__":
-    typed = typed_tables(TABLE.read_text())
+    if sys.argv[1:] == ["test"]:
+        sys.exit(test())
+    if sys.argv[1:]:  # refused, so that a misspelling is not taken for the plain check
+        sys.exit("films: %s is not test" % " ".join(sys.argv[1:]))
+    source = TABLE.read_text()
+    typed = typed_tables(source)
     unchecked = sorted(set(typed) - set(FILMS))
     if unchecked:
         sys.exit("tools/films.py has no maker's rows to check these films' tables against: %s"
@@ -148,3 +269,4 @@ if __name__ == "__main__":
     # After every table, so that a new film's points are printed to type in.
     if wrong:
         sys.exit("lib/films/films.cpp does not have these points for: %s" % ", ".join(wrong))
+    sys.exit(guide_faults(source, GUIDE.read_text()))

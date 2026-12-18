@@ -7,10 +7,10 @@
 [![Licence: GPL 3.0, CERN OHL-S 2.0, CC BY-SA 4.0](https://img.shields.io/badge/licence-GPL%203.0%20%C2%B7%20CERN%20OHL--S%202.0%20%C2%B7%20CC%20BY--SA%204.0-c2335c.svg)](#licence)
 
 An open-source physical light meter for film photographers that knows the
-film and the camera. Each of its thirty-eight films has its maker's own
-reciprocity correction, so a long exposure comes out as the time to give and
-not the time metered. It holds four cameras, each with its own film and its
-own limits. And it reaches as far as a pinhole camera needs: apertures to
+film and the camera. Thirty-eight films are built in, most with their maker's
+own reciprocity correction, so a long exposure comes out as the time to give
+and not the time metered. It holds four cameras, each with its own film and
+its own limits. And it reaches as far as a pinhole camera needs: apertures to
 f/1024 and times to 24 hours.
 
 Small shoe-mount meters reach that far already. None of those this project
@@ -49,8 +49,9 @@ controls and the other parts being settled; see [The case](#the-case).
   of a stop, and times over a second exactly. Each camera has its fastest
   shutter speed, and a result stops there.
 - Lengthen long times for the loaded film's reciprocity failure, by the
-  maker's own figures as published, and mark a time that is past the end of
-  them. Thirty-eight films are built in and four more can be entered on the
+  maker's own figures as published, and mark a time that they do not reach:
+  one past the end of them, or a long one on a film whose maker publishes
+  none. Thirty-eight films are built in and four more can be entered on the
   meter.
 
 The full behaviour is in [`docs/spec-v1.md`](docs/spec-v1.md) and the terms it

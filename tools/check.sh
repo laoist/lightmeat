@@ -72,6 +72,8 @@ python3 tools/draw_mark.py > /dev/null
 python3 tools/draw_wiring.py --check
 
 # The films' tables: each has the points tools/films.py makes from its maker's published figures.
+# And the guide's list of the built-in films: it has each film once, as lib/films/films.cpp holds it.
+python3 tools/films.py test > /dev/null
 python3 tools/films.py > /dev/null
 
 log=$(mktemp)
