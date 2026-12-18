@@ -183,7 +183,7 @@ What the meter shows in use: the selected camera, its film and settings, and the
 _Avoid_: Home screen, default view, dashboard
 
 **Mark**:
-The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark or the doubt mark.
+The project's own picture: a cut of meat with a round bone in it and a line of fat. Where it may go is in `docs/brand.md`. On the meter's screen it is in the switch-on picture and nowhere else. Not the reciprocity mark, the doubt mark or the battery mark.
 _Avoid_: Logo, icon, badge
 
 **Switch-on picture**:
@@ -207,8 +207,12 @@ The screen for building and checking a meter, opened from the last row of the se
 _Avoid_: Debug screen, test mode, service menu, self-test
 
 **Low battery**:
-What the meter says of its battery, and all it says: that it is low. The battery is low once its voltage reads under 3.50 V, and stays low until it reads 3.60 V or more, which takes charging it, or until the meter sleeps: it is worked out afresh at each waking. The meter gives no level and no percentage, since the voltage it can read does not tell one. Only the diagnostics screen shows the voltage as a figure. Reading the battery's voltage is not a reading, which is always of the light.
+What the meter says of its battery, and all it says: that it is low. The main screen says it with the battery mark, and the diagnostics screen in words. The battery is low once its voltage reads under 3.50 V, and stays low until it reads 3.60 V or more, which takes charging it, or until the meter sleeps: it is worked out afresh at each waking. The meter gives no level and no percentage, since the voltage it can read does not tell one. Only the diagnostics screen shows the voltage as a figure. Reading the battery's voltage is not a reading, which is always of the light.
 _Avoid_: Battery level, state of charge, percentage, battery gauge, flat (a flat battery runs nothing; a low one still does)
+
+**Battery mark**:
+The small battery on its side, with one bar left in it, that the main screen shows while the battery is low. It takes turns with the rated ISO at the right of the top line: it has the ISO's place for the last second of every four, and never while the knob is on the ISO. The four seconds are a round, and a round starts whenever the meter shows a screen. It says that the battery is low and nothing of how much is left. It is drawn, and has no words on the screen.
+_Avoid_: Battery icon, battery indicator, battery warning, battery symbol, low mark, mark (alone: that is the project's picture)
 
 **Row**:
 One line of a list on the screen: a name at the left and its value, if it has one, at the right. The settings are rows, and so are the list of films, the list of custom films and a custom film's numbers.

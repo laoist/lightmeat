@@ -71,6 +71,10 @@ def main():
             page.locator("#scene").evaluate(
                 "(slider, ev) => { slider.value = ev; slider.dispatchEvent(new Event('input')); }", ev)
 
+        def battery(volts):
+            page.locator("#battery").evaluate(
+                "(slider, volts) => { slider.value = volts; slider.dispatchEvent(new Event('input')); }", volts)
+
         # Loading the page switches the meter on, so the first thing it shows
         # is the switch-on picture, for a second: it is taken at once. Every
         # picture after this one is taken once that second is over.
@@ -81,6 +85,20 @@ def main():
         page.click("#read")
         page.wait_for_timeout(1000)
         shot("2-bright-sun")
+
+        # A low battery on the main screen: under the 3.50 V at which the meter says its battery
+        # is low, which it reads within a second. A reading then shows the rated ISO first, and
+        # the battery mark takes its place for a second in every four: that is waited for by
+        # watching the screen's dots change, since when its turn comes is the meter's to say.
+        battery(3.42)
+        page.wait_for_timeout(1200)
+        page.click("#read")
+        page.wait_for_timeout(800)
+        shot("2b-low-battery-rated-iso")
+        iso = page.evaluate("document.getElementById('dots').toDataURL()")
+        page.wait_for_function("iso => document.getElementById('dots').toDataURL() !== iso", arg=iso)
+        shot("2c-low-battery-mark", wait=0)
+        battery(3.9)  # as it was: at 3.60 V or more the battery is no longer low
 
         scene(1.5)  # dim, and over the EV 1.3 or so under which the meter says "too dark"
         page.click("#read")
@@ -116,10 +134,6 @@ def main():
         page.wait_for_timeout(600)
         page.click("#read")
         shot("6b-diagnostics-read-pressed", wait=50)  # while the page still presses the button
-
-        def battery(volts):
-            page.locator("#battery").evaluate(
-                "(slider, volts) => { slider.value = volts; slider.dispatchEvent(new Event('input')); }", volts)
 
         click()  # its second page, the sensor's
         click()  # and its third, the battery's

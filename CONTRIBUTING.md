@@ -180,6 +180,10 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
 - **The check keeps the driver's own clock.** `meter.wait(900)` leaves the
   meter alone for that long, and nothing else moves the time on. The page's
   clock is the browser's.
+- **The page is given the screen's words only when they are new ones.** A
+  screen reader says a line each time it is given it, and the screen can
+  change with its words as they were, as when the battery mark and the rated
+  ISO change places.
 
 `tools/screenshots.py` works the page in a real browser, as a person would,
 with its buttons. Only its turns to a row go through the page's driver.
@@ -467,6 +471,16 @@ it. The fake's battery is `batteryMillivolts`, and `batteryMissed` has its pin
 miss a sample. The simulator's page sets the voltage through the page's
 driver: `battery(3.42)`, in volts, and `noBattery()` for a meter built without
 the parts that read it.
+
+The main screen says that the battery is low with the battery mark, which
+takes turns with the rated ISO. Three modules each have one part of that.
+`lib/meter/screen` says whether the battery mark may show, given whose turn it
+is, and what a low battery is in words. `lib/meter/run` keeps the turns by the
+clock: every screen the meter shows goes through its one `show`, which is
+where a round starts, and showing a screen for the battery mark is no touch.
+`lib/display` draws the battery mark in the top right piece's place. In a
+picture's steps in `tools/draw_screens.py`, `"battery mark"` leaves the meter
+alone until the battery mark shows.
 
 Then put right what says the screen in words: the spec, the glossary, the
 guide and its picture, and the build guide's table of what the screen should

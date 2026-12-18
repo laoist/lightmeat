@@ -65,6 +65,14 @@ const uint32_t kLookAgainSeconds = 10;
 // more often, and nothing is saved by reading less: the board is awake and
 // running its loop whether it reads or not.
 const uint32_t kBatteryEveryMs = 1000;
+// While the battery is low the battery mark takes turns with the rated ISO at
+// the right of the main screen's top line (lib/meter/screen): of every round
+// of this long the ISO has the place first, and the battery mark for the last
+// of it. The ISO is one of the things the result is worked out from, so it has
+// most of the round, and a round is short enough that the battery mark is seen
+// in a look of a few seconds (docs/spec-v1.md, "Screen and controls").
+const uint32_t kBatteryRoundMs = 4000;
+const uint32_t kBatteryMarkMs = 1000;
 
 // The settings button cannot wake the meter, so it does not count.
 bool everyWakingControlClosed(const ControlStates& now) {
@@ -102,8 +110,8 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
-  wokeMs_ = lastTouchedMs_ = batteryReadMs_ = nowMs;
-  reading_ = unstored_ = picture_ = lightBegun_ = false;
+  wokeMs_ = lastTouchedMs_ = batteryReadMs_ = placeTakenMs_ = nowMs;
+  reading_ = unstored_ = picture_ = lightBegun_ = batteryMarkShown_ = false;
   storesFailed_ = 0;
 
   ControlStates now = parts_.controls();
@@ -133,7 +141,7 @@ void Run::start(Woke woke, uint32_t nowMs) {
   // with the switch at on is switching on too. Waking never shows it: a woken
   // meter shows its screen at once.
   picture_ = woke == Woke::PowerSwitch || woke == Woke::PowerUp;
-  parts_.show(picture_ ? switchOnText() : screenText(meter_));
+  show(picture_ ? switchOnText() : screenText(meter_), nowMs);
 }
 
 void Run::step(uint32_t nowMs) {
@@ -157,7 +165,7 @@ void Run::step(uint32_t nowMs) {
         // missing one does, and says so for as long, from here.
         hasSensor_ = false;
         readingBeganMs_ = nowMs;
-        parts_.show(waitingText(meter_, false));
+        show(waitingText(meter_, false), nowMs);
         return;
       }
       // Whatever became of it is the meter's to keep and the screen's to say.
@@ -173,7 +181,7 @@ void Run::step(uint32_t nowMs) {
     spendPresses(now);
     lastTouchedMs_ = nowMs;  // the time it took does not count towards sleeping
     // The meter is as stored still: a reading is not stored.
-    parts_.show(screenText(meter_));
+    show(screenText(meter_), nowMs);
     return;
   }
   // The switch-on picture gives way to the main screen by the clock, whether
@@ -181,7 +189,7 @@ void Run::step(uint32_t nowMs) {
   if (picture_ && nowMs - wokeMs_ >= kPictureMs) {
     picture_ = false;
     lastTouchedMs_ = nowMs;  // the time it showed for does not count towards sleeping
-    parts_.show(screenText(meter_));
+    show(screenText(meter_), nowMs);
   }
   if (settling_) {
     // A control stuck closed (a button pressed in a bag, a knob left between
@@ -223,7 +231,7 @@ void Run::step(uint32_t nowMs) {
     unstored_ = true;
     picture_ = false;  // a control that is used ends the switch-on picture, and acts
   }
-  if (touched || changed) parts_.show(screenText(meter_));
+  if (touched || changed) show(screenText(meter_), nowMs);
   if (diagnosing) {
     readForDiagnostics(nowMs);
   } else {
@@ -250,6 +258,36 @@ void Run::step(uint32_t nowMs) {
                   nowMs - storeTriedMs_ >=
                       kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
   if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs && storeDue) store(nowMs);
+  changePlaces(nowMs);
+}
+
+// Every screen the meter shows goes through here, which keeps when it was
+// shown: a low battery's round is counted from then, so the rated ISO is what
+// shows first after a reading, a turn or anything else that shows a screen.
+void Run::show(const ScreenText& text, uint32_t nowMs) {
+  placeTakenMs_ = nowMs;
+  batteryMarkShown_ = text.batteryMark;
+  parts_.show(text);
+}
+
+// The rated ISO and the battery mark take turns by the clock. When whichever
+// has the place has had its time, the screen is asked for again with the turn
+// passed on, and shown if that changes it. Whether it does is the screen's to
+// say (lib/meter/screen): it does only on the main screen, with the battery
+// low and the knob off the ISO. A turn that changes nothing shows nothing,
+// and is counted afresh, so that the screen is asked once a turn and not at
+// every look.
+//
+// Showing the screen for this is no touch: it moves neither the time the
+// meter sleeps by nor the time it is stored by, and leaves the meter as
+// stored as it was. A meter with a low battery would otherwise never sleep.
+void Run::changePlaces(uint32_t nowMs) {
+  if (picture_) return;  // the switch-on picture gives way to nothing but the main screen
+  uint32_t staysMs = batteryMarkShown_ ? kBatteryMarkMs : kBatteryRoundMs - kBatteryMarkMs;
+  if (nowMs - placeTakenMs_ < staysMs) return;
+  ScreenText next = screenText(meter_, !batteryMarkShown_);
+  if (next.batteryMark != batteryMarkShown_) return show(next, nowMs);
+  placeTakenMs_ = nowMs;
 }
 
 // The battery's pin is sampled, one sample straight after another, and the
@@ -258,6 +296,12 @@ void Run::step(uint32_t nowMs) {
 // to say (lib/meter/battery). The screen is shown again if it changes what
 // the screen says, whichever screen it is: this does not know which of them
 // say anything of the battery.
+//
+// The switch-on picture is not a screen of the meter's state, and nothing
+// here may take its place: while it shows, the meter is told and nothing is
+// shown. The main screen that follows it says what the battery is. Today the
+// battery is first read at the look that ends the picture, since both wait a
+// second; this holds whichever of the two times is changed.
 void Run::readBattery(uint32_t nowMs) {
   batteryReadMs_ = nowMs;
   uint16_t samples[kBatterySamples];
@@ -265,7 +309,7 @@ void Run::readBattery(uint32_t nowMs) {
   ScreenText before = screenText(meter_);
   meter_.battery.see(batteryFromPin(samples));
   ScreenText after = screenText(meter_);
-  if (!(after == before)) parts_.show(after);
+  if (!picture_ && !(after == before)) show(after, nowMs);
 }
 
 // Each switch starts again from the state it is in, and one that is pressed
@@ -282,7 +326,7 @@ void Run::beginReading(uint32_t nowMs) {
   hasSensor_ = parts_.hasSensor();
   readingBeganMs_ = nowMs;
   restKnob(meter_);  // at the press, so a reading that fails does it too
-  parts_.show(waitingText(meter_, hasSensor_));
+  show(waitingText(meter_, hasSensor_), nowMs);
   // By the meter's own rule, always: a sensitivity the diagnostics screen
   // holds the sensor at is for that screen's readings and never for this one.
   if (hasSensor_) beginSensorReading(SensorReading());
@@ -358,7 +402,7 @@ void Run::readForDiagnostics(uint32_t nowMs) {
     } else {
       diagnostics.seeNoSensor(nowMs);
     }
-    parts_.show(screenText(meter_));
+    show(screenText(meter_), nowMs);
     return;
   }
   if (!diagnostics.readingDue(nowMs)) return;
@@ -366,7 +410,7 @@ void Run::readForDiagnostics(uint32_t nowMs) {
     beginSensorReading(SensorReading(diagnostics.heldAt()));
     lightBegun_ = true;
   } else if (diagnostics.seeNoSensor(nowMs)) {
-    parts_.show(screenText(meter_));
+    show(screenText(meter_), nowMs);
   }
 }
 
@@ -391,7 +435,7 @@ void Run::store(uint32_t nowMs) {
   storesFailed_ = stored ? 0 : storesFailed_ + 1;
   storeTriedMs_ = nowMs;
   if (meter_.diagnostics.seeStore(stored) && meter_.settings.where() == Where::Diagnostics) {
-    parts_.show(screenText(meter_));
+    show(screenText(meter_), nowMs);
   }
 }
 

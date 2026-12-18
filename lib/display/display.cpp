@@ -54,6 +54,25 @@ int piece(u8g2_t* display, const uint8_t* font, int baseline, const std::string&
   return width + 2 * kMargin;
 }
 
+// The battery mark: a small battery on its side with one bar left in it,
+// standing on a line against the right edge as a piece of text there does.
+// It is 13 dots wide and 9 tall, which is as tall as a capital of the small
+// text: its case, 11 wide, with the bar inside its left end, and its cap,
+// 2 wide, on its right. Returns the width it takes.
+int batteryMark(u8g2_t* display, int baseline) {
+  const int kCase = 11, kCap = 2, kHeight = 9;
+  const int kBar = 2;  // how wide the one bar is
+  // The bar stands this far inside the case, and the cap this far short of
+  // the case's corners.
+  const int kInset = 2;
+  int width = kCase + kCap;
+  int x = kScreenWidth - kMargin - width, top = baseline - kHeight;
+  u8g2_DrawFrame(display, x, top, kCase, kHeight);
+  u8g2_DrawBox(display, x + kInset, top + kInset, kBar, kHeight - 2 * kInset);
+  u8g2_DrawBox(display, x + kCase, top + kInset, kCap, kHeight - 2 * kInset);
+  return width + 2 * kMargin;
+}
+
 // Whether two pieces sharing a line leave the gap between them.
 bool fit(int left, int right) {
   return left + right + (left && right ? kGap : 0) <= kScreenWidth;
@@ -98,7 +117,11 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
   }
 
   int topLeft = piece(display, kSmall, kTopLine, text.topLeft, false, lit == Piece::TopLeft);
-  int topRight = piece(display, kSmall, kTopLine, text.topRight, true, lit == Piece::TopRight);
+  // The battery mark, when the screen code gives it, has the top right piece's
+  // place, and that piece is not drawn.
+  int topRight = text.batteryMark ? batteryMark(display, kTopLine)
+                                  : piece(display, kSmall, kTopLine, text.topRight, true,
+                                          lit == Piece::TopRight);
   int middleLeft =
       piece(display, kSmall, kMiddleLine, text.middleLeft, false, lit == Piece::MiddleLeft);
   int middleRight =

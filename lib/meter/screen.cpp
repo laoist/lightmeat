@@ -51,6 +51,10 @@ namespace {
 const char* const kReciprocityMark = "R";
 const char* const kDoubtMark = "R?";
 
+// The battery mark is a picture, so this is what it is in words: only someone
+// who cannot see the screen is given them.
+const char* const kBatteryLowWords = "battery low";
+
 // The set value: an aperture, or a time. A set time of a second or less is a
 // marking on the shutter scale, and a longer one is whole seconds.
 std::string setValueText(const Camera& camera) {
@@ -165,7 +169,7 @@ ScreenText settingsText(const Meter& meter) {
 
 }  // namespace
 
-ScreenText screenText(const Meter& meter) {
+ScreenText screenText(const Meter& meter, bool batteryMarksTurn) {
   switch (meter.settings.where()) {
     case Where::MainScreen:
       break;
@@ -186,6 +190,10 @@ ScreenText screenText(const Meter& meter) {
 
   screen.topLeft = std::to_string(meter.selectedCamera + 1) + " " + loadedFilm(meter).name;
   screen.topRight = isoText(camera.ratedIso);
+  // A low battery: the battery mark has the rated ISO's place at its turn,
+  // and never while the knob is on the ISO, which is then being changed.
+  screen.batteryLow = meter.battery.low();
+  screen.batteryMark = screen.batteryLow && batteryMarksTurn && meter.field != Field::RatedIso;
   screen.middleLeft = setValueText(camera);
   // No compensation is left out, except while the knob is on it: the highlight
   // needs something to sit on.
@@ -246,7 +254,8 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
   for (const ScreenPiece& piece : kScreenPieces) {
     if (one.*piece.text != other.*piece.text) return false;
   }
-  return one.mark == other.mark && one.highlighted == other.highlighted &&
+  return one.mark == other.mark && one.batteryLow == other.batteryLow &&
+         one.batteryMark == other.batteryMark && one.highlighted == other.highlighted &&
          one.highlightedRow == other.highlightedRow;
 }
 
@@ -263,6 +272,10 @@ std::string screenWords(const ScreenText& screen) {
   for (const ScreenPiece& piece : kScreenPieces) {
     if (!(screen.*piece.text).empty()) words += screen.*piece.text + ", ";
   }
+  // A low battery is said whichever of the rated ISO and the battery mark has
+  // the top right place, and the ISO is said above at both, so that the words
+  // do not change each time the two change places.
+  if (screen.batteryLow) words += kBatteryLowWords + std::string(", ");
   for (int i = 0; i < kRowCount; i++) {
     const Row& row = screen.rows[i];
     if (row.name.empty()) continue;

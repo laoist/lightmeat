@@ -1859,6 +1859,54 @@ void test_the_main_screen_highlights_the_value_the_knob_is_on(void) {
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::TopRight);
 }
 
+// A low battery on the main screen (docs/spec-v1.md, "Screen and controls"):
+// the battery mark takes turns with the rated ISO at the right of the top
+// line. Whose turn it is comes from whoever keeps the clock, and the screen
+// says whether the battery mark may have it. At its turn it has the ISO's
+// place, and nothing else on the screen is different. A battery that is not
+// low has none at either turn, and its screen is the same at both.
+//
+// Sunny 16 at f/8 and ISO 100 is 1/500. A cell at 3.40 V is low, and one at
+// 3.90 V is not (lib/meter/battery).
+void test_a_low_battery_puts_the_battery_mark_in_the_rated_isos_place_at_its_turn(void) {
+  Meter meter = newMeter();
+  takeReading(meter, lightOf(862.0f));
+  meter.battery.see(3900);
+  TEST_ASSERT_FALSE(screenText(meter, false).batteryMark);
+  TEST_ASSERT_FALSE(screenText(meter, true).batteryMark);
+  TEST_ASSERT_TRUE(screenText(meter, false) == screenText(meter, true));
+
+  meter.battery.see(3400);
+  ScreenText isosTurn = screenText(meter, false);
+  ScreenText batteryMarksTurn = screenText(meter, true);
+  TEST_ASSERT_FALSE(isosTurn.batteryMark);
+  TEST_ASSERT_TRUE(batteryMarksTurn.batteryMark);
+  TEST_ASSERT_FALSE(isosTurn == batteryMarksTurn);
+  // The two differ in that and in nothing else.
+  batteryMarksTurn.batteryMark = false;
+  TEST_ASSERT_TRUE(isosTurn == batteryMarksTurn);
+  TEST_ASSERT_EQUAL_STRING("1/500", isosTurn.large.c_str());
+  // With no turn named it is the ISO's.
+  TEST_ASSERT_TRUE(isosTurn == screenText(meter));
+}
+
+// While the knob is on the rated ISO the battery mark never has its place,
+// whoever's turn it is: the ISO is then being changed, and stays highlighted.
+// The knob goes from the set value to compensation, the camera and the rated
+// ISO, so the ISO is three clicks on, and the fourth takes the knob off it.
+void test_the_battery_mark_never_shows_while_the_knob_is_on_the_rated_iso(void) {
+  Meter meter = newMeter();
+  meter.battery.see(3400);
+  clicks(meter, 3);
+  ScreenText batteryMarksTurn = screenText(meter, true);
+  TEST_ASSERT_TRUE(batteryMarksTurn.highlighted == Piece::TopRight);
+  TEST_ASSERT_FALSE(batteryMarksTurn.batteryMark);
+  TEST_ASSERT_TRUE(batteryMarksTurn == screenText(meter, false));
+
+  click(meter);
+  TEST_ASSERT_TRUE(screenText(meter, true).batteryMark);
+}
+
 // A reading in the dark takes seconds, so the result gives way to "..." while
 // it is taken. Everything else on the screen stays as it was.
 void test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing(void) {
@@ -1931,6 +1979,37 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   takeReading(meter, lightOf(1724.0f));
   TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s, f/1024, -1.0, R, ",
                            screenWords(screenText(meter)).c_str());
+}
+
+// A low battery is said in words, last on the line, for as long as the main
+// screen shows with the battery low: at the rated ISO's turn and at the
+// battery mark's the words are the same, the ISO among them, so that someone
+// who cannot see the screen is told both and is not told again each time the
+// two change places. It is said with the knob on the ISO too, three clicks on,
+// when the battery mark never shows, and while a reading is taken. A battery
+// that is not low adds nothing, and nor does a low one in the settings, where
+// the main screen is not showing. Sunny 16 at f/8 and ISO 100 is 1/500.
+void test_a_low_battery_is_said_in_the_same_words_whichever_has_the_rated_isos_place(void) {
+  Meter meter = newMeter();
+  takeReading(meter, lightOf(862.0f));
+  meter.battery.see(3900);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, ",
+                           screenWords(screenText(meter, true)).c_str());
+
+  meter.battery.see(3400);
+  for (bool batteryMarksTurn : {false, true}) {
+    TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, battery low, ",
+                             screenWords(screenText(meter, batteryMarksTurn)).c_str());
+  }
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, ..., battery low, ",
+                           screenWords(waitingText(meter, true)).c_str());
+  clicks(meter, 3);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, battery low, ",
+                           screenWords(screenText(meter, true)).c_str());
+
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II (highlighted), Set aperture, Lock off, ",
+                           screenWords(screenText(meter, true)).c_str());
 }
 
 // A list is said row by row, each row's name and value as one piece. Someone
@@ -2119,8 +2198,11 @@ int main(void) {
   RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);
   RUN_TEST(test_the_top_line_names_the_camera_and_its_film);
   RUN_TEST(test_the_main_screen_highlights_the_value_the_knob_is_on);
+  RUN_TEST(test_a_low_battery_puts_the_battery_mark_in_the_rated_isos_place_at_its_turn);
+  RUN_TEST(test_the_battery_mark_never_shows_while_the_knob_is_on_the_rated_iso);
   RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
+  RUN_TEST(test_a_low_battery_is_said_in_the_same_words_whichever_has_the_rated_isos_place);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
   RUN_TEST(test_the_custom_films_are_given_as_words);
   RUN_TEST(test_the_switch_on_picture_is_given_as_the_name_and_the_firmwares_commit);

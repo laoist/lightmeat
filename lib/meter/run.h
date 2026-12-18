@@ -126,6 +126,8 @@ class Run {
   void step(uint32_t nowMs);
 
  private:
+  void show(const ScreenText& text, uint32_t nowMs);
+  void changePlaces(uint32_t nowMs);
   void beginReading(uint32_t nowMs);
   void readForDiagnostics(uint32_t nowMs);
   void beginSensorReading(const SensorReading& reading);
@@ -161,4 +163,8 @@ class Run {
   bool resting_;    // and its rest there has begun
   uint32_t restBeganMs_;
   uint32_t batteryReadMs_;  // when the battery was last read, or the meter started
+  // When whichever of the rated ISO and the battery mark has the place at the
+  // right of the main screen's top line took it: at each showing of a screen.
+  uint32_t placeTakenMs_;
+  bool batteryMarkShown_;  // the screen last shown has the battery mark on it
 };

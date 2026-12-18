@@ -11,7 +11,7 @@
 // the built simulator, as createSim() gives it.
 //
 //   const meter = createDriver(sim);        on a page: the clock is the browser's,
-//   meter.start({ changed, turned });       and the meter is looked at from here on
+//   meter.start({ changed, said, turned }); and the meter is looked at from here on
 //
 //   const meter = createDriver(sim, 3000);  in a check: the clock is the driver's own. It
 //   meter.wait(900);                        starts at that time and moves only in wait()
@@ -34,7 +34,8 @@ function createDriver(sim, startMs) {
   let clock = startMs;  // the driver's own clock: the time of its last look
   const now = () => (ownClock ? clock : performance.now());
 
-  let page = { changed() {}, turned() {} };  // what the page asked to be told, in start()
+  let page = { changed() {}, said() {}, turned() {} };  // what the page asked to be told, in start()
+  let said;               // the screen's words, as the page was last told them
   let readUntil = 0;      // a press of the reading button lasts until then
   let pushUntil = 0;      // the same for a press of the knob
   let settingsUntil = 0;  // and for the settings button
@@ -51,7 +52,21 @@ function createDriver(sim, startMs) {
     const changed = step(at, at < readUntil ? 1 : 0, knobHeld || at < pushUntil ? 1 : 0, clicks,
                          at < settingsUntil ? 1 : 0, switchedOff ? 1 : 0);
     clicks = 0;
-    if (changed) page.changed();
+    if (changed) {
+      page.changed();
+      tellWords();
+    }
+  }
+
+  // Tells the page the screen's words, if they are not the ones it was last
+  // told. A screen can change with its words as they were, as when the battery
+  // mark and the rated ISO change places, and a screen reader says a line
+  // again each time it is given it.
+  function tellWords() {
+    const now = words();
+    if (now === said) return;
+    said = now;
+    page.said(now);
   }
 
   // Turns the knob by whole clicks: forwards, or back if `by` is under 0.
@@ -156,9 +171,12 @@ function createDriver(sim, startMs) {
     // `toTell.changed()` is called when the screen, or what is said in its
     // place, has changed, and `toTell.turned(clicks)` whenever the knob is
     // turned, by the page or by turnTo, so that the page can show both.
+    // `toTell.said(words)` is called with the screen's words, for a screen
+    // reader: now, and from then on only when they are new ones.
     start(toTell) {
       if (ownClock) throw new Error('start() looks by the browser\'s clock, and this driver keeps its own');
       page = toTell;
+      tellWords();
       setInterval(look, lookMs);
     },
 

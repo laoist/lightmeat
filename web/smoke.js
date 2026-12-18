@@ -176,6 +176,31 @@ require(built)().then((sim) => {
   press(meter.pressSettingsButton);
   shows('1 Acros II', 'a second press of it goes back to the main screen');
 
+  // A low battery on the main screen. Within a second of the slider being set
+  // to 3.42 V the words say so, with the rated ISO still in its place. The
+  // battery mark then takes that place for the last second of every four, and
+  // the ISO has it back: the dots change and the words do not, so a screen
+  // reader is not told again each time. A battery that is charged says
+  // nothing. The result is the one read above: 1/125 with +1.3 of
+  // compensation is four thirds of a stop longer, and the nearest shutter
+  // speed, 1/60, is three of them, so a third is left over.
+  meter.battery(3.42);
+  meter.wait(1100);
+  shows('100, f/16, +1.3, 1/60, +0.3, battery low,', 'a low battery is said on the main screen');
+  const lowWords = screen();
+  const isoDots = meter.dots().slice();
+  const isoShows = () => meter.dots().every((byte, at) => byte === isoDots[at]);
+  for (let waited = 0; isoShows() && waited < 4000; waited += 100) meter.wait(100);
+  assert.ok(!isoShows(), 'within four seconds the battery mark has the rated ISO\'s place');
+  assert.strictEqual(screen(), lowWords, 'and the words are as they were');
+  meter.wait(1000);
+  assert.ok(isoShows(), 'a second later the rated ISO has its place again');
+  assert.strictEqual(screen(), lowWords, 'with the same words still');
+  meter.battery(4.2);
+  meter.wait(1100);
+  assert.ok(!screen().includes('battery low'), `a charged battery is not said to be low: got "${screen()}"`);
+  meter.battery(3.9);
+
   meter.wait(61000);
   shows('asleep', 'left alone for 61 seconds');
   assert.strictEqual(litDots(), 0, 'the screen is blank while asleep');

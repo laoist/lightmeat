@@ -185,21 +185,26 @@ test('the battery is passed on in millivolts, and a meter built without its part
   assert.deepStrictEqual(set, [3420, 4200, 4020, 20]);
 });
 
-test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told what happened', (t) => {
+// A browser's clock for a test, at 5000.5 ms: what it answers lets that many
+// milliseconds pass, a millisecond at a time.
+function browsersClock(t) {
   t.mock.timers.enable({ apis: ['setInterval'] });
   let now = 5000.5;
   t.mock.method(performance, 'now', () => now);
-  const pass = (ms) => {
+  return (ms) => {
     for (; ms > 0; ms--) {
       now += 1;
       t.mock.timers.tick(1);
     }
   };
+}
 
+test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told what happened', (t) => {
+  const pass = browsersClock(t);
   const sim = madeUpMeter(settingsRows);
   const meter = createDriver(sim);
   const heard = [];
-  meter.start({ changed: () => heard.push('changed'), turned: (clicks) => heard.push(clicks) });
+  meter.start({ changed: () => heard.push('changed'), said() {}, turned: (clicks) => heard.push(clicks) });
   pass(10);
   assert.deepStrictEqual(heard, [], 'nothing has happened yet');
   meter.turn(1);
@@ -222,4 +227,32 @@ test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told w
   assert.deepStrictEqual(heard, [1, 'changed', 1, 'changed']);
   assert.throws(() => meter.wait(10), /browser's clock/);
   assert.throws(() => createDriver(sim, 0).start({}), /keeps its own/);
+});
+
+// The page gives the screen's words to a screen reader, which says them each
+// time it is given them. The screen can change with its words as they were:
+// while the battery is low, the battery mark and the rated ISO change places
+// twice in every four seconds, and both are in the words throughout
+// (docs/spec-v1.md). So the page is told the words as it starts, and after
+// that only when they are new ones. The made-up meter here says at every look
+// that its screen changed, and its words change only with a turn.
+test('a page is told the screen\'s words as it starts, and then only when they are new ones', (t) => {
+  const pass = browsersClock(t);
+  const sim = madeUpMeter(settingsRows);
+  const cwrap = sim.cwrap;
+  const step = cwrap('sim_step');
+  sim.cwrap = (name) => (name === 'sim_step' ? (...controls) => { step(...controls); return 1; } : cwrap(name));
+  const meter = createDriver(sim);
+  const heard = [];
+  meter.start({ changed: () => heard.push('changed'), said: (words) => heard.push(words), turned() {} });
+  const onFilm = meter.words();
+  assert.match(onFilm, /Film Acros II \(highlighted\)/);
+  assert.deepStrictEqual(heard, [onFilm], 'the words as the page starts');
+  pass(30);
+  assert.deepStrictEqual(heard, [onFilm, 'changed', 'changed', 'changed'],
+                         'the screen changed three times, and its words not at all');
+  meter.turn(1);
+  pass(10);
+  assert.match(meter.words(), /Set aperture \(highlighted\)/);
+  assert.deepStrictEqual(heard.slice(4), ['changed', meter.words()], 'new words are passed on, once');
 });

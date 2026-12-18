@@ -45,6 +45,15 @@ struct ScreenText {
   // The project's mark (docs/brand.md), drawn in the top left corner. Only the
   // switch-on picture has it, with the top right and large pieces and no others.
   bool mark;
+  // The battery is low, and this screen is the one to say so: the main screen.
+  // (The diagnostics screen says it in a line of its own.) It is said in
+  // words for as long as it is so, and drawn only as the battery mark.
+  bool batteryLow;
+  // The battery mark stands in the top right piece's place, which is then not
+  // drawn: a small battery on its side with one bar left in it. It takes turns
+  // with that piece, so a screen has it only while batteryLow, and only at
+  // the battery mark's turn.
+  bool batteryMark;
   Piece highlighted;
   int highlightedRow;  // which of the rows, when the highlight is on a row or its value
 };
@@ -77,11 +86,16 @@ inline constexpr ScreenPiece kScreenPieces[] = {
 // Whether two screens show the same: every piece, and the highlight.
 bool operator==(const ScreenText& one, const ScreenText& other);
 
-ScreenText screenText(const Meter& meter);
+// The screen as the meter is. On the main screen a low battery is said by the
+// battery mark, which takes turns with the rated ISO at the right of the top
+// line. Whose turn it is comes from the run, which keeps the clock
+// (lib/meter/run), and with no turn named it is the ISO's. Whether the battery
+// mark then shows is said here.
+ScreenText screenText(const Meter& meter, bool batteryMarksTurn = false);
 
 // What the screen shows while a reading is being taken, which takes about two
 // and a half seconds in the dark, or when a reading is asked for and the
-// sensor gives no answer.
+// sensor gives no answer. It never has the battery mark.
 ScreenText waitingText(const Meter& meter, bool sensorFound);
 
 // The switch-on picture, shown when the meter is switched on: the mark, with

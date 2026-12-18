@@ -196,8 +196,10 @@
   never left between clicks, so its contacts A and B stay open.</p>
   <p>The second slider stands in for the battery. The meter reads its voltage about once a
   second while it is awake, and the third page of Diagnostics shows it, and says when the meter
-  takes the battery to be low. The box under the slider is a meter built without the three
-  small parts that let it read its battery: it then reads next to nothing, and never says low.</p>
+  takes the battery to be low. The main screen then shows a small battery at its top right,
+  in the rated ISO's place for a second in every four. The box under the slider is a meter built
+  without the three small parts that let it read its battery: it then reads next to nothing,
+  and never says low.</p>
   <p>Keys: <kbd>←</kbd> <kbd>→</kbd> turn, <kbd>Enter</kbd> click, <kbd>S</kbd> settings,
   <kbd>R</kbd> read, <kbd>P</kbd> power switch.</p>
   <p>Leave it alone for 60 seconds and it sleeps, as the real one will. Read wakes it and takes
@@ -260,11 +262,17 @@ createSim().then((sim) => {
       }
     }
     context.putImageData(image, 0, 0);
-    // The screen as words is hidden from sight, except while the power switch
-    // is at off: the meter then says that it is off, and that is shown, so
-    // that a dark screen is not taken for a meter that is asleep or broken.
+  }
+
+  // The screen as words, for a screen reader, which says them when they are
+  // put here. The driver gives them only when they are new ones, so a screen
+  // that changes with the same words is not said again. They are hidden from
+  // sight, except while the power switch is at off: the meter then says that
+  // it is off, and that is shown, so that a dark screen is not taken for a
+  // meter that is asleep or broken.
+  function say(words) {
     const spoken = document.getElementById('spoken');
-    spoken.textContent = meter.words();
+    spoken.textContent = words;
     spoken.classList.toggle('hidden', !switchedOff);
   }
 
@@ -282,7 +290,7 @@ createSim().then((sim) => {
     power.setAttribute('aria-checked', String(!switchedOff));
   };
 
-  meter.start({ changed: draw, turned });
+  meter.start({ changed: draw, said: say, turned });
 
   const scenes = [[0, 'night, by moonlight'], [4, 'street lights at night'], [7, 'a lit room'],
                   [10, 'just after sunset'], [12, 'heavy overcast'], [13, 'cloudy bright'],

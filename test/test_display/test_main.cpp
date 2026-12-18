@@ -104,6 +104,66 @@ void test_every_film_fits_the_top_line_at_the_longest_rated_iso(void) {
   } while (film != LoadedFilm());
 }
 
+// The battery mark, which a low battery puts in the rated ISO's place at its
+// turn (docs/spec-v1.md, "Screen and controls"): a small battery on its side
+// with one bar left in it, 13 dots by 9. Its dots are the ones picked from
+// the prototype's drawings (issue #67), a character to a dot below.
+//
+// It stands where the rated ISO does: on the top line, whose letters stand on
+// row 10, so its 9 rows are 1 to 9, as a capital's are; and a dot in from the
+// right edge, as text is, so its 13 columns are 114 to 126. The ISO is not
+// drawn under it. It is drawn here beside the longest top left there is,
+// camera 4 with Fomapan 400, whose 13 characters of 7 dots end at column 91:
+// from there to the right edge, down to the middle line's tallest letters,
+// nothing is lit but the battery mark.
+//
+// It takes its 13 dots and a dot each side, 15, and keeps the 4 dots between
+// two pieces of a line that text keeps. So the top left may be 15 characters
+// beside it, 15 x 7 + 2 + 4 + 15 = 126 of the screen's 128, and not 16, which
+// is 133.
+void test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_longest_film(void) {
+  const char* const kBatteryMark[] = {
+      "###########..",
+      "#.........#..",
+      "#.##......###",
+      "#.##......###",
+      "#.##......###",
+      "#.##......###",
+      "#.##......###",
+      "#.........#..",
+      "###########..",
+  };
+  Meter meter = newMeter();
+  meter.selectedCamera = 3;
+  load(meter, "Fomapan 400");
+  meter.cameras[3].turnRatedIso(100);  // as far as its scale goes, which is 6400
+  meter.battery.see(3400);             // under 3.50 V: low
+  ScreenText text = screenText(meter, true);
+  TEST_ASSERT_EQUAL_STRING("4 Fomapan 400", text.topLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("6400", text.topRight.c_str());
+  TEST_ASSERT_TRUE(text.batteryMark);
+  bool fits = drawScreen(&display, text);
+  show("the battery mark, beside the longest film");
+  TEST_ASSERT_TRUE(fits);
+  for (int y = 0; y < 13; y++) {
+    for (int x = 92; x < 128; x++) {
+      bool inBatteryMark = y >= 1 && y <= 9 && x >= 114 && x <= 126;
+      bool wanted = inBatteryMark && kBatteryMark[y - 1][x - 114] == '#';
+      char where[32];
+      std::snprintf(where, sizeof where, "column %d, row %d", x, y);
+      TEST_ASSERT_EQUAL_MESSAGE(wanted, lit(x, y), where);
+    }
+  }
+
+  text = ScreenText{};
+  text.batteryLow = text.batteryMark = true;
+  text.highlighted = Piece::MiddleLeft;
+  text.topLeft = "15 characters..";
+  TEST_ASSERT_TRUE(drawScreen(&display, text));
+  text.topLeft = "16 characters...";
+  TEST_ASSERT_FALSE(drawScreen(&display, text));
+}
+
 // Every piece keeps one size, so the longest thing each can say has to fit.
 void test_the_longest_text_in_each_place_fits(void) {
   ScreenText text{};
@@ -691,6 +751,7 @@ int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
+  RUN_TEST(test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_longest_film);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_the_main_screen_fits_whatever_became_of_the_reading);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);

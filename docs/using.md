@@ -32,12 +32,25 @@ The meter reads everything inside its 30°, and weighs it all alike. Two things 
 - **Leftover**, beside the result. A result is the nearest setting on its scale, and the leftover is the exposure still owed there, in thirds of a stop. Positive means the setting gives too little: "+0.3" beside "1/2" asks for a third of a stop more than 1/2 s gives. Negative means the setting gives too much: "-0.3" beside "1/125" says that 1/125 s gives a third of a stop more than is wanted. A leftover of a stop or more means the result has stopped at the end of its scale, or at [the camera's fastest speed](#a-cameras-fastest-speed), and could go no further. Nothing shows when nothing is owed.
 - **Reciprocity mark**, the "R" under the leftover. Reciprocity correction has lengthened the time, by the figures the loaded film's maker publishes. The time shown is the one to use; do not correct it again. Where the film's maker says no correction is needed, the time is not lengthened and nothing shows here.
 - **Doubt mark**, "R?" in the reciprocity mark's place. The meter gives a time and cannot stand behind it: see [the doubt mark](#the-doubt-mark).
+- **Low battery**, a small battery in the rated ISO's place, for a second at a time: see [when the battery is low](#when-the-battery-is-low).
 
 ### The highlight
 
 The highlighted value is the one the knob is on, and turning changes it. A click moves the highlight from the set value to compensation, the camera, the rated ISO and round again.
 
 Pressing the reading button puts the knob back on the set value, and so does waking. So a turn made straight after a reading changes the set value and nothing else.
+
+### When the battery is low
+
+![The main screen while the battery is low: with the rated ISO at its top right, and with a small battery in the ISO's place. Rated ISO, "100": In its place for three seconds in every four, and whenever the knob is on it. Low battery: A battery with one bar left, in the rated ISO's place for a second. Charge the meter.](screens/low-battery.svg)
+
+When the battery is getting low, a small battery with one bar left in it shows at the top right, in the rated ISO's place, for one second in every four. The rated ISO has the other three. Nothing else on the screen changes, and the result is worked out from the rated ISO whichever of the two is showing.
+
+- **After a reading, a turn or a click the rated ISO shows first**, for three seconds, so it is there when you look.
+- **While the knob is on the rated ISO the battery does not show**, so the ISO stays put while you change it.
+- **In the first seconds after the meter wakes it does not show either.** The meter has to read its battery first, about a second after it wakes, and the battery shows three seconds after that at the soonest.
+
+It says that the battery is low and not how much is left: charge the meter before going out. What "low" is, and what charging does to it, is under [the diagnostics screen](#the-diagnostics-screen), whose third page has the battery's voltage. A meter built without the three small parts that read its battery never shows it.
 
 ### How a time is written
 
@@ -253,7 +266,7 @@ The third page is the battery's. It has the same light and EV at the top, and un
 
 While the battery charges, the meter reads the battery with the charger on it, which is a higher voltage than the battery has by itself. So a low battery stops being low a few minutes into a charge, and one unplugged after only those few minutes is low again at once. The meter does not know that it is charging, and shows nothing for it.
 
-**The main screen does not yet say that the battery is low.** Until it does, this page is the only place to look.
+The main screen says that the battery is low too, with a small battery at its top right: see [when the battery is low](#when-the-battery-is-low).
 
 A turn of the knob does nothing on this page, and a click turns back to the first.
 
@@ -271,7 +284,7 @@ Its first page is also where a meter is read against a reference, for [calibrati
 - **Asleep.** Left alone for 60 seconds the meter sleeps and the screen goes dark. The reading button wakes it and takes a reading in the same press. The knob wakes it and changes nothing. The settings button does not wake it. It wakes on the main screen, with everything set as it was and no result: the reading it slept with is gone.
 - **Switched off**, the screen is dark and no control does anything. Only the power switch starts it again. The battery charges whichever way the switch is.
 
-A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. Whether the battery is getting low is on the third page of the [diagnostics screen](#the-diagnostics-screen). More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).
+A meter with a dark screen is asleep, switched off or out of battery, so look at the power switch first. A battery that is getting low shows on the main screen before that, as [a small battery at the top right](#when-the-battery-is-low), and its voltage is on the third page of the [diagnostics screen](#the-diagnostics-screen). More is in the build guide, under ["If the meter will not wake"](build.md#if-the-meter-will-not-wake).
 
 ## Where the rules are
 

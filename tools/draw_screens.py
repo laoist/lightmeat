@@ -87,6 +87,14 @@ def battery_page(millivolts):
     return MAIN_SCREEN + ["battery %d" % millivolts] + SENSOR_PAGE[1:] + ["click", "wait 1200"]
 
 
+# The main screen of a meter whose battery is low, after a reading in bright
+# sun: the battery's voltage first, in millivolts, and the meter left for a
+# little over the second in which it next reads it. The reading is taken
+# after that, and the screen it ends in shows the rated ISO for its first
+# three seconds.
+LOW_BATTERY = MAIN_SCREEN + ["battery 3420", "wait 1200", "sensor 862", "read"]
+
+
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
@@ -114,6 +122,14 @@ PICTURES = [
             ("middleRight", "Compensation", "One stop more exposure, as for a filter."),
             ("leftover", "Leftover", "A third of a stop is still owed at 1/2."),
             ("resultMark", "Reciprocity mark", "Reciprocity correction has lengthened the time."),
+        ]),
+    ]),
+    ("low-battery", "The main screen while the battery is low: with the rated ISO at its top right, and with a small battery in the ISO's place.", 2, [
+        (LOW_BATTERY, [
+            ("topRight", "Rated ISO", "In its place for three seconds in every four, and whenever the knob is on it."),
+        ]),
+        (LOW_BATTERY + ["battery mark"], [  # left until the battery mark's turn comes
+            ("batteryMark", "Low battery", "A battery with one bar left, in the rated ISO's place for a second. Charge the meter."),
         ]),
     ]),
     ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/300.", 3, [
