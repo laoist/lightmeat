@@ -32,8 +32,8 @@ class Chip final : private Parts {
   bool asleep() const { return asleep_; }
   // Switched off: asleep, with only the power switch able to wake it.
   bool off() const { return asleep_ && order_.switchedOff; }
-  // What the run was last told had started it, as a real chip can be asked.
-  Woke woke() const { return woke_; }
+  // What the run last took to have started it, of what it was told had.
+  Woke woke() const { return whatWoke(causes_); }
 
  private:
   ControlStates controls() override { return parts_.controls(); }
@@ -41,6 +41,7 @@ class Chip final : private Parts {
   bool setSensor(Sensitivity sensitivity) override { return parts_.setSensor(sensitivity); }
   bool sensorCounts(uint16_t& counts) override { return parts_.sensorCounts(counts); }
   bool sensorWhiteCounts(uint16_t& counts) override { return parts_.sensorWhiteCounts(counts); }
+  bool shutSensorDown() override { return parts_.shutSensorDown(); }
   uint16_t batteryPinMillivolts() override { return parts_.batteryPinMillivolts(); }
   void show(const ScreenText& text) override { parts_.show(text); }
   size_t load(const char* name, void* bytes, size_t length) override {
@@ -57,7 +58,7 @@ class Chip final : private Parts {
   Run run_;
   bool asleep_ = false;
   bool restarting_ = false;  // told to restart, which it does at the next look
-  Woke woke_ = Woke::PowerUp;
+  WakeCauses causes_{};  // what the run was last told had started it: nothing, when powered up
   SleepOrder order_{};  // the order last armed: which controls may wake it from this sleep
   Armed armed_{};       // and which of its ways of waking the parts behind said were armed
   uint32_t nowMs_ = 0;  // the time of the look being taken

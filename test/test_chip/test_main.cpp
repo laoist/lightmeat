@@ -79,6 +79,25 @@ void test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins(void) {
   TEST_ASSERT_EQUAL(1, parts.readingsBegun);
 }
 
+// The chip wakes the meter only by a way the order named. A meter left alone
+// names no time, so parts that answer "armed" for the timer all the same do
+// not have it woken by one. A meter woken by the timer with no control held
+// sleeps again at once, so it is asleep either way: what shows that it was
+// not woken is that no further sleep was armed, half a minute on.
+void test_a_way_of_waking_that_no_order_named_does_not_wake_it_whatever_the_parts_answer(void) {
+  FakeParts parts;
+  parts.answersForEveryWay = true;
+  ChipDriver chip(parts);
+  chip.powerUp();
+  holdFor(chip, kUntouched, 61000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(1, parts.arms);
+
+  holdFor(chip, kUntouched, 30000);
+  TEST_ASSERT_TRUE(chip.asleep());
+  TEST_ASSERT_EQUAL(1, parts.arms);
+}
+
 // A new meter is at f/8, and f/9 is the next aperture. The turn that woke the
 // meter leaves it at f/8; the turn after that counts.
 void test_the_knob_wakes_a_sleeping_meter_and_changes_nothing(void) {
@@ -343,15 +362,15 @@ void test_woken_by_the_push_of_the_knob_it_shows_no_result(void) {
 
 // For the timer every control is closed until the meter sleeps. Closing them
 // presses the reading button, so a reading is taken then too, and its result
-// is the last thing shown before the sleep. One control is then let go, and
-// the meter wakes at its look 10 seconds on.
+// shows until the sleep, which darkens the screen. One control is then let
+// go, and the meter wakes at its look 10 seconds on.
 void test_woken_by_the_timer_it_shows_no_result(void) {
   FakeParts parts;
   ChipDriver chip(parts);
   powerUpAndReadInSun(chip);
   closeEveryControlUntilAsleep(chip);
   TEST_ASSERT_EQUAL(2, parts.readingsBegun);
-  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::Asleep);
 
   holdFor(chip, kAllButOneClosed, 11000);
   TEST_ASSERT_FALSE(chip.asleep());
@@ -1076,6 +1095,7 @@ void test_a_meter_that_can_arm_nothing_restarts_each_time_it_would_have_slept(vo
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_the_reading_button_wakes_a_sleeping_meter_and_a_reading_begins);
+  RUN_TEST(test_a_way_of_waking_that_no_order_named_does_not_wake_it_whatever_the_parts_answer);
   RUN_TEST(test_the_knob_wakes_a_sleeping_meter_and_changes_nothing);
   RUN_TEST(test_a_button_held_as_the_meter_sleeps_does_not_wake_it_even_when_pressed_again);
   RUN_TEST(test_the_settings_button_does_not_wake_a_sleeping_meter);

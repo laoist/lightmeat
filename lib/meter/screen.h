@@ -33,6 +33,11 @@ struct Row {
 // before it and the row after it.
 const int kRowCount = 3;
 
+// Whether a screen is dark, and why: the meter is asleep, or it is switched
+// off. Either looks the same, and they are told apart for whoever cannot see
+// the screen (screenWords).
+enum class Dark { No, Asleep, Off };
+
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
@@ -54,6 +59,11 @@ struct ScreenText {
   // with that piece, so a screen has it only while batteryLow, and only at
   // the battery mark's turn.
   bool batteryMark;
+  // The screen is dark, and has nothing on it: only the two screens the meter
+  // shows before it sleeps are (asleepText, offText), and it shows no other
+  // after one until it has slept. What shows a screen puts a dark one out,
+  // to save the battery.
+  Dark dark;
   Piece highlighted;
   int highlightedRow;  // which of the rows, when the highlight is on a row or its value
 };
@@ -83,7 +93,8 @@ inline constexpr ScreenPiece kScreenPieces[] = {
     {"resultMark",  &ScreenText::resultMark,  std::nullopt      },
 };
 
-// Whether two screens show the same: every piece, and the highlight.
+// Whether two screens show the same: every piece, the highlight, and whether
+// and why it is dark.
 bool operator==(const ScreenText& one, const ScreenText& other);
 
 // The screen as the meter is. On the main screen a low battery is said by the
@@ -102,6 +113,13 @@ ScreenText waitingText(const Meter& meter, bool sensorFound);
 // the firmware's commit or version small beside it and the meter's name large
 // under them.
 ScreenText switchOnText();
+
+// The dark screen, shown before the meter sleeps: nothing is on it, and it
+// says that the meter is asleep.
+ScreenText asleepText();
+// And before a sleep that only the power switch ends: the same dark screen,
+// which says that the meter is switched off.
+ScreenText offText();
 
 // Words that a row of the settings, or the diagnostics screen, shares with the
 // rest of the screen. The rows themselves, each with its name and its value,
@@ -138,11 +156,7 @@ std::string rowWords(const Row& row);
 // A screen as one line of words, for someone who cannot see it: each piece
 // that says something, in reading order, with a comma after it. A row of a
 // list is one piece, as rowWords gives it. The row the knob is on is said to
-// be highlighted, or open when only its value is and turning changes it.
+// be highlighted, or open when only its value is and turning changes it. A
+// dark screen is said as why it is dark: that the meter is asleep, or that it
+// is switched off.
 std::string screenWords(const ScreenText& screen);
-
-// What to say in its place while the meter is asleep and the screen is dark.
-std::string asleepWords();
-
-// And while it is switched off, which leaves the screen dark too.
-std::string offWords();

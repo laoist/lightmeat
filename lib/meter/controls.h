@@ -24,3 +24,25 @@ struct ControlStates {
 // reset. PowerSwitch is the power switch being moved: to on, which starts a
 // meter that was switched off, or to off as the meter slept.
 enum class Woke { PowerUp, ReadingButton, OtherControl, Timer, PowerSwitch };
+
+// What the chip says woke the meter: each thing it names, and it can name
+// more than one, as when a control is used in the moment the timer's time is
+// up. With none named, the battery was joined or the board reset. A chip that
+// can say only that some control woke it names otherControl for any of them,
+// the reading button too, so the two may be named together.
+struct WakeCauses {
+  bool powerSwitch, timer, readingButton, otherControl;
+};
+
+// Which of them the meter goes by: the first that is named, of the power
+// switch, the timer, the reading button and any other control. This is the
+// one place they are ranked. So a meter switched off or on is that whatever
+// else was touched, and one that woke by itself to look again decides by how
+// its controls are, and takes no reading for a button pressed at that moment.
+inline Woke whatWoke(const WakeCauses& causes) {
+  return causes.powerSwitch     ? Woke::PowerSwitch
+         : causes.timer         ? Woke::Timer
+         : causes.readingButton ? Woke::ReadingButton
+         : causes.otherControl  ? Woke::OtherControl
+                                : Woke::PowerUp;
+}

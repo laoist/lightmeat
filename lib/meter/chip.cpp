@@ -5,8 +5,8 @@
 void Chip::powerUp(uint32_t nowMs) {
   nowMs_ = nowMs;
   restarting_ = false;
-  woke_ = Woke::PowerUp;
-  run_.start(woke_, nowMs);
+  causes_ = {};
+  run_.start(causes_, nowMs);
 }
 
 void Chip::step(uint32_t nowMs) {
@@ -31,20 +31,23 @@ void Chip::step(uint32_t nowMs) {
   bool other = armed_.controls &&
                ((now.knobPush && order_.knobPush) || ((now.knobA || turned) && order_.knobA) ||
                 ((now.knobB || turned) && order_.knobB));
-  // Subtracted, never compared, so the millisecond count wrapping round to
-  // zero after 49 days does no harm.
-  bool timer = armed_.timer && nowMs - sleptMs_ >= order_.wakeAfterSeconds * 1000u;
+  // The timer wakes it only if the order named a time, as each control does
+  // only if the order named it, whatever the parts answered for it. The times
+  // are subtracted, never compared, so the millisecond count wrapping round
+  // to zero after 49 days does no harm.
+  bool timer = armed_.timer && order_.wakeAfterSeconds != 0 &&
+               nowMs - sleptMs_ >= order_.wakeAfterSeconds * 1000u;
   if (!switched && !timer && !button && !other) return;
 
-  // The causes are told apart as the board tells them (whatWoke in
-  // src/main.cpp): the power switch first, then the timer, then the reading
-  // button.
+  // Each is named as it was found, as the board names what its chip reports
+  // (src/main.cpp). Which of them the meter goes by is the run's to say.
   asleep_ = false;
-  woke_ = switched ? Woke::PowerSwitch
-          : timer  ? Woke::Timer
-          : button ? Woke::ReadingButton
-                   : Woke::OtherControl;
-  run_.start(woke_, nowMs);
+  causes_ = {};
+  causes_.powerSwitch = switched;
+  causes_.timer = timer;
+  causes_.readingButton = button;
+  causes_.otherControl = other;
+  run_.start(causes_, nowMs);
 }
 
 Armed Chip::arm(const SleepOrder& order) {

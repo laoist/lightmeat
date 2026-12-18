@@ -51,6 +51,8 @@ class Page final : public Parts {
     counts = whiteCountsFor(sceneLux(), sensitivity_);
     return true;
   }
+  // The page's sensor draws nothing, so there is nothing to shut down.
+  bool shutSensorDown() override { return true; }
 
   // The page's pin reads half the battery's voltage, as the board's does
   // behind its two resistors, and the same each time it is sampled.
@@ -130,7 +132,7 @@ EMSCRIPTEN_KEEPALIVE void sim_battery(int millivolts) {
 
 // One look at the controls, as the firmware's loop takes many times a second.
 // Each is 1 while it is pressed, and the power switch is 1 while it is at off.
-// Answers 1 when the screen, or what is said in its place, has changed.
+// Answers 1 when the screen has changed, a screen going dark among them.
 EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPush, int knobClicks,
                                   int settingsButton, int switchedOff) {
   // The meter's clock starts at the first look, as the board's starts when it
@@ -147,32 +149,26 @@ EMSCRIPTEN_KEEPALIVE int sim_step(uint32_t nowMs, int readingButton, int knobPus
   page.now.settingsButton = settingsButton != 0;
   page.now.switchedOff = switchedOff != 0;
   page.changed = false;
-  bool wasAsleep = chip.asleep(), wasOff = chip.off();
   chip.step(nowMs);
-  // Falling asleep blanks the screen, and a sleeping meter that is switched
-  // off is then said to be off, though nothing is shown to do either.
-  return page.changed || chip.asleep() != wasAsleep || chip.off() != wasOff;
+  return page.changed;
 }
 
 // Draws the screen and gives the display's buffer: 8 bands of 128 bytes, each
 // byte a column of 8 dots with its lowest bit at the top. Asleep, or switched
-// off, it is blank.
+// off, the meter has shown a dark screen, which draws as no dots.
 EMSCRIPTEN_KEEPALIVE const uint8_t* sim_dots() {
   if (!displayReady) {
     u8g2_Setup_ssd1306_i2c_128x64_noname_f(&display, U8G2_R0, noHardware, noHardware);
     displayReady = true;
   }
-  if (chip.asleep()) {
-    u8g2_ClearBuffer(&display);
-  } else {
-    drawScreen(&display, page.screen);
-  }
+  drawScreen(&display, page.screen);
   return u8g2_GetBufferPtr(&display);
 }
 
-// The same screen as words, for screen readers.
+// The same screen as words, for screen readers. A dark screen is said as why
+// it is dark (screenWords).
 EMSCRIPTEN_KEEPALIVE const char* sim_screen() {
-  text = chip.off() ? offWords() : chip.asleep() ? asleepWords() : screenWords(page.screen);
+  text = screenWords(page.screen);
   return text.c_str();
 }
 

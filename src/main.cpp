@@ -114,14 +114,19 @@ bool pulled(uint8_t pin, bool up) {
   return pullUp == ESP_OK && rtc_gpio_pulldown_dis(gpio) == ESP_OK;
 }
 
-// What woke the board; nothing after a power-up or reset.
-Woke whatWoke() {
-  uint32_t causes = esp_sleep_get_wakeup_causes();
-  if (causes & BIT(ESP_SLEEP_WAKEUP_EXT0)) return Woke::PowerSwitch;
-  if (causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) return Woke::Timer;
-  if (esp_sleep_get_ext1_wakeup_status() & (1ULL << kReadingButton)) return Woke::ReadingButton;
-  if (causes & BIT(ESP_SLEEP_WAKEUP_EXT1)) return Woke::OtherControl;
-  return Woke::PowerUp;
+// What the chip says woke the board, each thing it names: nothing after a
+// power-up or a reset. Which of them the meter goes by is its own to say
+// (whatWoke, in lib/meter/controls.h). Of the controls the chip says only
+// that one of them woke it, which is named here as another control, and
+// which of their pins were low, where the reading button's is looked for.
+WakeCauses wakeCauses() {
+  uint32_t reported = esp_sleep_get_wakeup_causes();
+  WakeCauses causes{};
+  causes.powerSwitch = (reported & BIT(ESP_SLEEP_WAKEUP_EXT0)) != 0;
+  causes.timer = (reported & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0;
+  causes.readingButton = (esp_sleep_get_ext1_wakeup_status() & (1ULL << kReadingButton)) != 0;
+  causes.otherControl = (reported & BIT(ESP_SLEEP_WAKEUP_EXT1)) != 0;
+  return causes;
 }
 
 class Board final : public Parts {
@@ -155,6 +160,7 @@ class Board final : public Parts {
   bool sensorWhiteCounts(uint16_t& counts) override {
     return readSensor(kSensorWhiteCountsCommand, counts);
   }
+  bool shutSensorDown() override { return writeSensor(kSensorShutDown); }
 
   // The pin is sampled by the core's analogReadMilliVolts, which sets the pin
   // up as the converter's the first time it is asked, at the widest of the
@@ -175,7 +181,15 @@ class Board final : public Parts {
     return millivolts > 0 ? millivolts : 0;
   }
 
+  // A dark screen is put out, which is what saves the battery through a
+  // sleep: one that is only blank still draws its current. Nothing is drawn
+  // for it. The screen is lit again when the board next starts (setup), and
+  // the meter shows no other screen between a dark one and its sleep.
   void show(const ScreenText& text) override {
+    if (text.dark != Dark::No) {
+      oled.setPowerSave(1);
+      return;
+    }
     drawScreen(oled.getU8g2(), text);
     oled.sendBuffer();
   }
@@ -265,21 +279,20 @@ class Board final : public Parts {
   // Sleeps, to be woken by what was last armed. Waking restarts the program
   // from setup(), so this never returns: esp_deep_sleep_start "does not do a
   // return (no rejection)" (esp_sleep.h).
+  //
+  // The screen is dark and the sensor shut down by now: the meter has both
+  // done before it sleeps (Run::sleepBy, in lib/).
   void sleep() override {
     detachInterrupt(digitalPinToInterrupt(kKnobA));
     detachInterrupt(digitalPinToInterrupt(kKnobB));
-    oled.setPowerSave(1);
-    // Whether the sensor took this is not looked at. There is nothing left to
-    // do about it: the meter sleeps either way, and a sensor that did not
-    // answer is found missing at the next reading.
-    writeSensor(kSensorShutDown);
     esp_deep_sleep_start();
   }
 
   // Starts the program again from setup(), as the board's Reset button does:
   // esp_restart "does not return", and what then started the board is not a
-  // sleep ending, so whatWoke says it was powered up. The chip's pins are not
-  // reset by it (esp_system.h): setup() sets each afresh, as it does on waking.
+  // sleep ending, so wakeCauses names nothing and the meter takes itself to
+  // have been powered up. The chip's pins are not reset by it (esp_system.h):
+  // setup() sets each afresh, as it does on waking.
   void restart() override { ESP.restart(); }
 };
 
@@ -289,7 +302,7 @@ Run run(board);
 }  // namespace
 
 void setup() {
-  Woke woke = whatWoke();
+  WakeCauses causes = wakeCauses();
   // rtc_gpio_deinit refuses only a pin that is not one of the chip's RTC pins
   // (driver/rtc_io.h), and such a pin was never taken for a sleep, so there
   // is nothing its answer would change.
@@ -330,7 +343,7 @@ void setup() {
 
   attachInterrupt(digitalPinToInterrupt(kKnobA), onKnobTurn, CHANGE);
   attachInterrupt(digitalPinToInterrupt(kKnobB), onKnobTurn, CHANGE);
-  run.start(woke, millis());
+  run.start(causes, millis());
 }
 
 void loop() { run.step(millis()); }

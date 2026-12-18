@@ -158,7 +158,10 @@ or `ChipDriver`, the same way:
   sensitivity and does not answer a read. `parts.controlsArm`, `timerArms` and
   `switchArms`, made false, are a chip that will not arm that way of waking;
   `ChipDriver` then wakes the meter only by what was armed, and restarts it
-  if it asks to be restarted. The board's adapter only reports what each
+  if it asks to be restarted. `parts.answersForEveryWay` is a chip that
+  answers "armed" for a way it was not asked to arm. `parts.sensorDeaf` is a
+  sensor that takes nothing it is sent, its shut-down before a sleep among
+  them. The board's adapter only reports what each
   part answered, so that everything that follows from an answer is in `lib/`
   and can be tested so.
 
@@ -481,11 +484,11 @@ The main screen says that the battery is low with the battery mark, which
 takes turns with the rated ISO. Three modules each have one part of that.
 `lib/meter/screen` says whether the battery mark may show, given whose turn it
 is, and what a low battery is in words. `lib/meter/run` keeps the turns by the
-clock: every screen the meter shows goes through its one `show`, which is
-where a round starts, and showing a screen for the battery mark is no touch.
-`lib/display` draws the battery mark in the top right piece's place. In a
-picture's steps in `tools/draw_screens.py`, `"battery mark"` leaves the meter
-alone until the battery mark shows.
+clock: every screen the meter shows while it is awake goes through its one
+`show`, which is where a round starts, and showing a screen for the battery
+mark is no touch. `lib/display` draws the battery mark in the top right
+piece's place. In a picture's steps in `tools/draw_screens.py`,
+`"battery mark"` leaves the meter alone until the battery mark shows.
 
 Then put right what says the screen in words: the spec, the glossary, the
 guide and its picture, and the build guide's table of what the screen should

@@ -38,7 +38,9 @@ inline void driverFailed(const std::string& why);
 struct FakeParts final : Parts {
   ControlStates now{};  // as the controls are held; clicks wait until looked at
   bool sensor = true;
-  bool sensorDeaf = false;  // it is there, and does not take what it is set to
+  // It is there, and takes nothing it is sent: not what it is set to, and not
+  // its shut-down before a sleep.
+  bool sensorDeaf = false;
   // It is there and takes what it is set to, and a read of its counts is not
   // answered. The counts are handed over all the same, as a bus that nobody
   // checked would hand over whatever it held.
@@ -63,6 +65,10 @@ struct FakeParts final : Parts {
   // channel counts twice what its ordinary one does (whiteCountsFor, in
   // lib/sensor).
   int whiteCountsTaken = 0;
+  // How many times the sensor was told to shut down, and how many of those it
+  // took: a sensor that is not there, or is deaf, takes none.
+  int sensorShutDowns = 0;
+  int sensorShutDownsTaken = 0;
   // The battery's voltage, in millivolts. The fake's pin reads half of it each
   // time it is sampled, as the real one does behind its two resistors, so an
   // even number here is the voltage the meter makes of it. A new fake's is a
@@ -71,8 +77,8 @@ struct FakeParts final : Parts {
   uint16_t batteryMillivolts = 3900;
   int batteryMissed = 0;   // the next so many samples of the pin are not taken, and answer 0
   int batterySamples = 0;  // how many times the pin was sampled
-  ScreenText shown;
-  int shows = 0;
+  ScreenText shown{};
+  int shows = 0;  // how many screens were shown that were not dark: how often the screen was lit
   // What the board's memory holds: each block under its name. A test may put
   // one there, or change one, as a fault or another firmware would have.
   std::map<std::string, std::vector<uint8_t>> memory;
@@ -95,6 +101,9 @@ struct FakeParts final : Parts {
   // A chip that cannot arm a way of waking: the controls, the timer or the
   // power switch. It answers so, and that way is then not armed.
   bool controlsArm = true, timerArms = true, switchArms = true;
+  // A chip that answers for every way, whatever the order named: "armed" for
+  // one it was not asked to arm too, unless it is set above to refuse it.
+  bool answersForEveryWay = false;
   bool restarted = false;  // told to restart, in place of a sleep
 
   ControlStates controls() override {
@@ -127,6 +136,14 @@ struct FakeParts final : Parts {
     counts = unsteady ? 2 * unsteadyCounts() : whiteCountsFor(lux, sensitivities.back());
     return sensor && !whiteSilent;
   }
+  bool shutSensorDown() override {
+    if (asleep) driverFailed("the sensor was shut down after it was sent to sleep");
+    if (shown.dark == Dark::No) driverFailed("the sensor was shut down before the screen was dark");
+    sensorShutDowns++;
+    bool taken = sensor && !sensorDeaf;
+    if (taken) sensorShutDownsTaken++;
+    return taken;
+  }
   uint16_t batteryPinMillivolts() override {
     if (asleep) driverFailed("the battery's pin was sampled after it was sent to sleep");
     batterySamples++;
@@ -137,8 +154,9 @@ struct FakeParts final : Parts {
     return batteryMillivolts / 2;
   }
   void show(const ScreenText& text) override {
+    if (asleep) driverFailed("a screen was shown after it was sent to sleep");
     shown = text;
-    shows++;
+    if (text.dark == Dark::No) shows++;
   }
   // What the sensor counts in the light that never steadies, where it is set now.
   uint16_t unsteadyCounts() const { return sensitivities.back().gain == Gain::One ? 3000 : 50; }
@@ -170,7 +188,7 @@ struct FakeParts final : Parts {
   Armed arm(const SleepOrder& asked) override {
     order = asked;
     arms++;
-    armed = everyWayOf(asked);
+    armed = answersForEveryWay ? Armed{true, true, true} : everyWayOf(asked);
     armed.controls = armed.controls && controlsArm;
     armed.timer = armed.timer && timerArms;
     armed.powerSwitch = armed.powerSwitch && switchArms;
@@ -317,9 +335,18 @@ class RunDriver final : public Driver {
   // The meter is powered up, switched on or woken, now. Waking restarts the
   // board, so each start is a new Run on the same parts.
   void start(Woke woke) {
+    WakeCauses causes{};
+    causes.powerSwitch = woke == Woke::PowerSwitch;
+    causes.timer = woke == Woke::Timer;
+    causes.readingButton = woke == Woke::ReadingButton;
+    causes.otherControl = woke == Woke::OtherControl;
+    start(causes);
+  }
+  // The same, told everything a chip named as having woken it.
+  void start(const WakeCauses& causes) {
     parts.asleep = parts.restarted = false;
     run_.emplace(parts);
-    run_->start(woke, nowMs);
+    run_->start(causes, nowMs);
   }
 
  private:

@@ -85,6 +85,75 @@ void test_woken_from_sleep_it_never_shows_the_switch_on_picture(void) {
   }
 }
 
+// The chip can say that more than one thing woke the meter, as when a control
+// is used in the moment the timer's time is up. The meter goes by the first of
+// them that the chip names, in this order: the power switch, the timer, the
+// reading button, any other control (docs/spec-v1.md, "Power and memory").
+// With none named it was powered up. The reading button is held all through,
+// so that each waking would take a reading if the meter went by the button.
+void test_of_the_things_that_woke_it_the_meter_goes_by_the_switch_then_the_timer_then_the_button(
+    void) {
+  // The switch and the button: it is switched on, with its picture, and takes no reading.
+  {
+    FakeParts parts;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    WakeCauses causes{};
+    causes.powerSwitch = causes.timer = causes.readingButton = causes.otherControl = true;
+    run.start(causes);
+    TEST_ASSERT_TRUE(parts.shown.mark);
+    TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  }
+  // The timer and the button: it has looked again by itself, and with one
+  // control closed and the rest open it wakes to its main screen, as a
+  // control would have woken it, and takes no reading.
+  {
+    FakeParts parts;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    WakeCauses causes{};
+    causes.timer = causes.readingButton = causes.otherControl = true;
+    run.start(causes);
+    TEST_ASSERT_FALSE(parts.asleep);
+    TEST_ASSERT_FALSE(parts.shown.mark);
+    TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+    TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  }
+  // The button and another control: the press that woke it takes a reading.
+  {
+    FakeParts parts;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    WakeCauses causes{};
+    causes.readingButton = causes.otherControl = true;
+    run.start(causes);
+    TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
+    TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  }
+  // Another control alone: the main screen, and no reading for a button that
+  // is only still held.
+  {
+    FakeParts parts;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    WakeCauses causes{};
+    causes.otherControl = true;
+    run.start(causes);
+    TEST_ASSERT_FALSE(parts.shown.mark);
+    TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+    TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  }
+  // Nothing: the battery was joined, or the board reset, which is switching on.
+  {
+    FakeParts parts;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    run.start(WakeCauses{});
+    TEST_ASSERT_TRUE(parts.shown.mark);
+    TEST_ASSERT_EQUAL(0, parts.readingsBegun);
+  }
+}
+
 // The picture's second does not count towards sleeping: switched on and left
 // alone, the meter is awake for 61 seconds.
 void test_the_switch_on_pictures_time_does_not_count_towards_sleeping(void) {
@@ -1020,6 +1089,76 @@ void test_it_sleeps_after_60_seconds_untouched(void) {
   TEST_ASSERT_TRUE(parts.asleep);
 }
 
+// A sleeping meter's screen is dark, and it is the meter that says so: the
+// last screen it shows before it sleeps has nothing on it, and says that it
+// is dark because the meter is asleep. Switched off, it says that instead
+// (docs/spec-v1.md, "Power and memory": the meter "darkens the screen and
+// sleeps"). The fake refuses a screen shown after the sleep. The meter is at
+// f/9, a click on from a new meter's f/8, so that there is something on the
+// screen to go.
+void test_before_it_sleeps_it_shows_a_dark_screen_that_says_asleep_or_switched_off(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::No);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+
+  holdFor(run, kUntouched, 60010);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::Asleep);
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.middleLeft.c_str());
+
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::No);
+  holdFor(run, switchedOff(kUntouched), 10);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::Off);
+  TEST_ASSERT_EQUAL_STRING("", parts.shown.middleLeft.c_str());
+}
+
+// The sensor is shut down before each sleep, so that it draws no current
+// through it (docs/spec-v1.md, "Power and memory"): the order is sent once,
+// before the sleep and never while the meter is awake, and the fake refuses
+// one sent after the sleep. Switching the meter off is a sleep as well, and
+// has it too.
+void test_the_sensor_is_shut_down_once_before_each_sleep(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  pressReadingButton(run);
+  holdFor(run, kUntouched, 59000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_EQUAL(0, parts.sensorShutDowns);
+
+  holdFor(run, kUntouched, 2000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.sensorShutDowns);
+
+  run.start(Woke::OtherControl);
+  holdFor(run, switchedOff(kUntouched), 10);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(2, parts.sensorShutDowns);
+}
+
+// A sensor that does not take the order, or is not there to, changes nothing:
+// the meter sleeps all the same, having sent it once. Nothing more can be
+// done for it, and a sensor that does not answer is found missing at the next
+// reading.
+void test_a_sensor_that_does_not_take_its_shut_down_does_not_keep_the_meter_awake(void) {
+  for (bool gone : {false, true}) {
+    FakeParts parts;
+    parts.sensorDeaf = !gone;
+    parts.sensor = !gone;
+    RunDriver run(parts);
+    powerUp(run);
+    holdFor(run, kUntouched, 61000);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_EQUAL(1, parts.sensorShutDowns);
+    TEST_ASSERT_EQUAL(0, parts.sensorShutDownsTaken);
+  }
+}
+
 // Calibrating means reading a phone as well, which takes longer than a minute,
 // so with calibration open the meter stays awake for 5 minutes: 300 seconds
 // from the last touch, which is a turn of the open row.
@@ -1399,10 +1538,14 @@ void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_o
   int shows = parts.shows;
   int writes = parts.writes;
   parts.order = {};
+  // The board's screen starts again with the board, lit and blank.
+  parts.shown = {};
   run.start(Woke::Timer);
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
   TEST_ASSERT_EQUAL(shows, parts.shows);  // the screen was not lit
+  TEST_ASSERT_TRUE(parts.shown.dark == Dark::Asleep);  // and is put out again
+  TEST_ASSERT_EQUAL(2, parts.sensorShutDowns);
   TEST_ASSERT_EQUAL(writes, parts.writes);
 
   // Once one is let go, it wakes.
@@ -1460,6 +1603,8 @@ void test_started_while_switched_off_it_is_off_at_once_and_lights_nothing(void) 
                       parts.order.knobB);
     TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
     TEST_ASSERT_EQUAL(0, parts.shows);
+    TEST_ASSERT_TRUE(parts.shown.dark == Dark::Off);
+    TEST_ASSERT_EQUAL(1, parts.sensorShutDowns);
     TEST_ASSERT_EQUAL(0, parts.readingsBegun);
   }
 }
@@ -3121,6 +3266,9 @@ void test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep(void) {
     TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
     TEST_ASSERT_EQUAL(off, parts.order.switchedOff);
     TEST_ASSERT_EQUAL(1, parts.writes);
+    // It is not asleep, so its screen is not darkened and its sensor not shut down.
+    TEST_ASSERT_TRUE(parts.shown.dark == Dark::No);
+    TEST_ASSERT_EQUAL(0, parts.sensorShutDowns);
 
     parts.now = kUntouched;
     run.start(Woke::PowerUp);
@@ -3128,6 +3276,38 @@ void test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep(void) {
     holdFor(run, kUntouched, 1100);
     TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
   }
+}
+
+// What the parts answer to an order is read only for the ways the order
+// named. A meter left alone sleeps on its controls and the power switch, and
+// names no time. Parts that answer "armed" for the timer all the same have
+// refused nothing, so the order is armed once, and no timer is put in place
+// of anything.
+void test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_no_refusal(void) {
+  FakeParts parts;
+  parts.answersForEveryWay = true;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.arms);
+  TEST_ASSERT_EQUAL(0, parts.order.wakeAfterSeconds);
+}
+
+// Nor is such an answer something to sleep on. Switched off, only the power
+// switch is named. It cannot be armed, and nor can the timer that is tried in
+// its place, so nothing that was asked for is armed and the meter restarts:
+// the "armed" answered for the controls, which the order did not name, would
+// wake it from nothing.
+void test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_nothing_to_sleep_on(void) {
+  FakeParts parts;
+  parts.answersForEveryWay = true;
+  parts.switchArms = parts.timerArms = false;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, switchedOff(kUntouched), kLookMs);
+  TEST_ASSERT_FALSE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.restarted);
 }
 
 // The battery's pin is sampled once a second while the meter is awake,
@@ -3590,6 +3770,7 @@ int main(void) {
   RUN_TEST(test_on_the_main_screen_the_knob_changes_the_set_value);
   RUN_TEST(test_switched_on_it_shows_the_switch_on_picture_for_a_second_and_then_the_main_screen);
   RUN_TEST(test_woken_from_sleep_it_never_shows_the_switch_on_picture);
+  RUN_TEST(test_of_the_things_that_woke_it_the_meter_goes_by_the_switch_then_the_timer_then_the_button);
   RUN_TEST(test_the_switch_on_pictures_time_does_not_count_towards_sleeping);
   RUN_TEST(test_a_turn_while_the_switch_on_picture_shows_ends_it_and_changes_the_set_value);
   RUN_TEST(test_a_click_or_the_settings_button_while_the_switch_on_picture_shows_ends_it_and_acts);
@@ -3620,6 +3801,9 @@ int main(void) {
   RUN_TEST(test_without_a_sensor_it_says_so_until_the_next_reading);
   RUN_TEST(test_a_change_is_stored_3_seconds_after_the_last_touch);
   RUN_TEST(test_it_sleeps_after_60_seconds_untouched);
+  RUN_TEST(test_before_it_sleeps_it_shows_a_dark_screen_that_says_asleep_or_switched_off);
+  RUN_TEST(test_the_sensor_is_shut_down_once_before_each_sleep);
+  RUN_TEST(test_a_sensor_that_does_not_take_its_shut_down_does_not_keep_the_meter_awake);
   RUN_TEST(test_with_calibration_open_it_sleeps_after_5_minutes_untouched);
   RUN_TEST(test_with_calibration_highlighted_but_not_open_it_sleeps_after_60_seconds);
   RUN_TEST(test_it_sleeps_on_time_when_the_millisecond_count_wraps);
@@ -3690,5 +3874,7 @@ int main(void) {
   RUN_TEST(test_the_battery_mark_keeps_its_turns_when_the_millisecond_count_wraps);
   RUN_TEST(test_whether_the_battery_is_low_is_worked_out_afresh_at_each_waking);
   RUN_TEST(test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep);
+  RUN_TEST(test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_no_refusal);
+  RUN_TEST(test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_nothing_to_sleep_on);
   return UNITY_END();
 }

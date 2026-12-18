@@ -245,6 +245,18 @@ ScreenText switchOnText() {
   return screen;
 }
 
+ScreenText asleepText() {
+  ScreenText screen{};
+  screen.dark = Dark::Asleep;
+  return screen;
+}
+
+ScreenText offText() {
+  ScreenText screen{};
+  screen.dark = Dark::Off;
+  return screen;
+}
+
 bool operator==(const ScreenText& one, const ScreenText& other) {
   for (int i = 0; i < kRowCount; i++) {
     if (one.rows[i].name != other.rows[i].name || one.rows[i].value != other.rows[i].value) {
@@ -255,7 +267,8 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
     if (one.*piece.text != other.*piece.text) return false;
   }
   return one.mark == other.mark && one.batteryLow == other.batteryLow &&
-         one.batteryMark == other.batteryMark && one.highlighted == other.highlighted &&
+         one.batteryMark == other.batteryMark && one.dark == other.dark &&
+         one.highlighted == other.highlighted &&
          one.highlightedRow == other.highlightedRow;
 }
 
@@ -264,6 +277,8 @@ std::string rowWords(const Row& row) {
 }
 
 std::string screenWords(const ScreenText& screen) {
+  if (screen.dark == Dark::Asleep) return "The meter is asleep.";
+  if (screen.dark == Dark::Off) return "The meter is switched off.";
   // The switch-on picture is said as its name and then its commit or version,
   // which is named, since nothing on the screen says what it is. The mark has
   // no words.
@@ -286,7 +301,3 @@ std::string screenWords(const ScreenText& screen) {
   }
   return words;
 }
-
-std::string asleepWords() { return "The meter is asleep."; }
-
-std::string offWords() { return "The meter is switched off."; }

@@ -2287,17 +2287,18 @@ void test_the_switch_on_picture_is_given_as_the_name_and_the_firmwares_commit(vo
 // sentence is the one the simulator's page has always given a screen reader,
 // which web/smoke.js looks for.
 void test_a_sleeping_meter_is_said_to_be_asleep(void) {
-  TEST_ASSERT_EQUAL_STRING("The meter is asleep.", asleepWords().c_str());
+  TEST_ASSERT_EQUAL_STRING("The meter is asleep.", screenWords(asleepText()).c_str());
 }
 
 // A meter that is switched off has a dark screen too, and no control wakes
 // it, so it is said to be off and not asleep: someone who cannot see the
 // switch has to be told which. web/smoke.js looks for "switched off".
 void test_a_meter_that_is_switched_off_is_said_to_be_off_and_not_asleep(void) {
-  TEST_ASSERT_EQUAL_STRING("The meter is switched off.", offWords().c_str());
+  TEST_ASSERT_EQUAL_STRING("The meter is switched off.", screenWords(offText()).c_str());
 }
 
-// Two screens are the same only when every piece and the highlight are.
+// Two screens are the same only when every piece and the highlight are, and
+// two dark ones only when they are dark for the same reason.
 void test_two_screens_are_compared_as_wholes(void) {
   Meter meter = newMeter();
   turn(meter, 6);  // f/16
@@ -2335,6 +2336,9 @@ void test_two_screens_are_compared_as_wholes(void) {
   ScreenText unmarked = picture;
   unmarked.mark = false;
   TEST_ASSERT_FALSE(picture == unmarked);
+
+  TEST_ASSERT_TRUE(asleepText() == asleepText());
+  TEST_ASSERT_FALSE(asleepText() == offText());
 }
 
 int main(void) {

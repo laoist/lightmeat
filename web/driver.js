@@ -168,8 +168,8 @@ function createDriver(sim, startMs) {
     },
 
     // For a page. Looks at the controls from now on, by the browser's clock.
-    // `toTell.changed()` is called when the screen, or what is said in its
-    // place, has changed, and `toTell.turned(clicks)` whenever the knob is
+    // `toTell.changed()` is called when the screen has changed, a screen
+    // going dark among them, and `toTell.turned(clicks)` whenever the knob is
     // turned, by the page or by turnTo, so that the page can show both.
     // `toTell.said(words)` is called with the screen's words, for a screen
     // reader: now, and from then on only when they are new ones.

@@ -92,12 +92,24 @@ bool storeIfChanged(Parts& parts, const char* name, const Block& block) {
           std::memcmp(&block, &stored, sizeof block) == 0) ||
          parts.store(name, &block, sizeof block);
 }
+
+// Arms an order, and answers which of its ways of waking were armed. What
+// the parts answer for a way the order did not name is not looked at: it is
+// not armed, whatever they say of it, so it is neither a refusal nor
+// something to sleep on.
+Armed armOrder(Parts& parts, const SleepOrder& order) {
+  Armed asked = everyWayOf(order);
+  Armed armed = parts.arm(order);
+  return {asked.controls && armed.controls, asked.timer && armed.timer,
+          asked.powerSwitch && armed.powerSwitch};
+}
 }  // namespace
 
 // Times are subtracted, never compared, so the millisecond count wrapping round
 // to zero after 49 days does no harm.
 
-void Run::start(Woke woke, uint32_t nowMs) {
+void Run::start(const WakeCauses& causes, uint32_t nowMs) {
+  Woke woke = whatWoke(causes);
   // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
   Saved stored;
   meter_ = restoreMeter(&stored, parts_.load(kSettingsName, &stored, sizeof stored));
@@ -261,9 +273,11 @@ void Run::step(uint32_t nowMs) {
   changePlaces(nowMs);
 }
 
-// Every screen the meter shows goes through here, which keeps when it was
-// shown: a low battery's round is counted from then, so the rated ISO is what
-// shows first after a reading, a turn or anything else that shows a screen.
+// Every screen the meter shows while it is awake goes through here, which
+// keeps when it was shown: a low battery's round is counted from then, so the
+// rated ISO is what shows first after a reading, a turn or anything else that
+// shows a screen. The dark screen before a sleep does not go through here,
+// since nothing is counted from it (sleepBy).
 void Run::show(const ScreenText& text, uint32_t nowMs) {
   placeTakenMs_ = nowMs;
   batteryMarkShown_ = text.batteryMark;
@@ -475,14 +489,23 @@ void Run::sleep(const ControlStates& now) {
 // sleep nothing can end would keep the battery and lose the meter.
 void Run::sleepBy(SleepOrder order) {
   Armed asked = everyWayOf(order);
-  Armed armed = parts_.arm(order);
+  Armed armed = armOrder(parts_, order);
   bool everyWay = armed.controls == asked.controls && armed.timer == asked.timer &&
                   armed.powerSwitch == asked.powerSwitch;
   if (!everyWay && order.wakeAfterSeconds == 0) {
     if (!armed.controls) order.readingButton = order.knobPush = order.knobA = order.knobB = false;
     order.wakeAfterSeconds = kLookAgainSeconds;
-    armed = parts_.arm(order);
+    armed = armOrder(parts_, order);
   }
-  if (armed.controls || armed.timer || armed.powerSwitch) return parts_.sleep();
-  parts_.restart();
+  if (!(armed.controls || armed.timer || armed.powerSwitch)) return parts_.restart();
+  // A sleeping meter's screen is dark, and so is one that is switched off: it
+  // is put out at every sleep, one the screen was never lit in too, since the
+  // board's screen starts again with the board at each waking.
+  parts_.show(order.switchedOff ? offText() : asleepText());
+  // The sensor is shut down, so that it draws nothing through the sleep.
+  // Whether it took that is not looked at: there is nothing left to do about
+  // it. The meter sleeps either way, and a sensor that did not answer is
+  // found missing at the next reading.
+  parts_.shutSensorDown();
+  parts_.sleep();
 }

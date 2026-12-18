@@ -34,9 +34,12 @@ struct SleepOrder {
 // Which of an order's ways of waking the chip took. Each is a call the chip
 // can refuse, and a sleep with none armed is one that only the board's Reset
 // button ends, so the run is told, and decides what to do (run.cpp).
+//
+// The run reads an answer only for the ways its order named, so what an
+// adapter answers for a way it was not asked to arm changes nothing.
 struct Armed {
-  bool controls;     // every control the order names; false if it names none
-  bool timer;        // the time the order names; false if it names none
+  bool controls;     // every control the order names
+  bool timer;        // the time the order names
   bool powerSwitch;  // the power switch, to be moved from where the order says it is
 };
 
@@ -68,6 +71,11 @@ class Parts {
   // shows them beside, and no reading of the light uses them. It answers
   // false if the sensor did not answer.
   virtual bool sensorWhiteCounts(uint16_t& counts) = 0;
+  // The sensor is shut down, so that it draws nothing while the meter sleeps.
+  // Asked once before each sleep, and the sensor is set again before its
+  // counts are next taken, which starts it. It answers false if the sensor
+  // did not answer.
+  virtual bool shutSensorDown() = 0;
 
   // What the pin the battery is read on reads now, in millivolts: one sample
   // of it. 0 is a sample that could not be taken, which is all the board's
@@ -105,7 +113,8 @@ class Parts {
   // Sleeps, to be woken by what was last armed. Waking is a fresh start().
   virtual void sleep() = 0;
   // Starts the board again, as its Reset button does: a fresh start(), told
-  // it was powered up. For when nothing could be armed.
+  // that nothing woke it, which is being powered up. For when nothing could
+  // be armed.
   virtual void restart() = 0;
 
  protected:
@@ -116,10 +125,12 @@ class Run {
  public:
   explicit Run(Parts& parts) : parts_(parts) {}
 
-  // The meter has just woken, been switched on or been powered up. Switched on
-  // or powered up, it shows the switch-on picture for its first second, or
-  // until a control is used.
-  void start(Woke woke, uint32_t nowMs);
+  // The meter has just woken, been switched on or been powered up, and is
+  // told everything the chip says woke it: which of them it goes by is its
+  // own to say (whatWoke, in lib/meter/controls.h). Switched on or powered
+  // up, it shows the switch-on picture for its first second, or until a
+  // control is used.
+  void start(const WakeCauses& causes, uint32_t nowMs);
   // One look at the controls. The board's loop does this many times a second.
   // While the diagnostics screen shows, that screen is told how the controls
   // are at each look and the light is read again and again for it.

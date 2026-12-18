@@ -181,9 +181,9 @@ void test_each_control_reaches_the_meter_as_itself(void) {
 }
 
 // On the main screen, just touched. The meter sleeps after 60 seconds
-// untouched. Nothing is shown to say so, and the look that finds it asleep
-// says that the screen changed all the same: it is the one look in 61 seconds
-// that does. Asleep, the screen is dark and the words say so.
+// untouched, and shows a dark screen before it does, so the look at which it
+// sleeps says that the screen changed: it is the one look in 61 seconds that
+// does. Asleep, the screen is dark and the words say so.
 void test_falling_asleep_is_a_change_to_a_dark_screen(void) {
   TEST_ASSERT_EQUAL(1, changesWhile(kUntouched, 61000));
   TEST_ASSERT_EQUAL_STRING("The meter is asleep.", sim_screen());
@@ -226,9 +226,9 @@ void test_a_button_kept_pressed_is_passed_on_as_pressed_at_every_look(void) {
 }
 
 // Awake on the main screen, and asleep 61 seconds on. A sleeping meter that
-// is switched off shows nothing new, and the look that finds the switch at
-// off says that the screen changed all the same: the words are now that it is
-// off, and not that it is asleep. The look that finds it switched on again
+// is switched off shows a dark screen again, which looks as the one before
+// it did, and the look that finds the switch at off says that the screen
+// changed: the words are now that it is off, and not that it is asleep. The look that finds it switched on again
 // says so too, and the switch-on picture is on the screen.
 void test_switching_off_a_sleeping_meter_is_a_change_and_is_said_as_off(void) {
   holdFor(sim, kUntouched, 61000);
