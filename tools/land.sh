@@ -3,7 +3,8 @@
 
 # Lands work on main, and says how GitHub's workflows ended for it.
 #
-#   tools/land.sh <commit>   puts that one commit on main, then the rest
+#   tools/land.sh <commit>   puts that one commit on main, then the rest. A commit that is on
+#                            main already is left where it is, and the rest is done
 #   tools/land.sh            the rest only, for commits made on main already
 #
 # The rest: the whole check, a push, and a wait for every workflow GitHub starts for the commit.
@@ -19,7 +20,9 @@ if [ "$(git rev-parse --abbrev-ref HEAD)" != main ] || [ -n "$(git status --porc
   exit 1
 fi
 if [ -n "$1" ]; then
-  if ! git cherry-pick "$1" > /dev/null 2>&1; then
+  if git merge-base --is-ancestor "$1" HEAD 2> /dev/null; then
+    echo "land: $1 is on main already"
+  elif ! git cherry-pick "$1" > /dev/null 2>&1; then
     echo "land: $1 does not apply to main. It clashes in:"
     git diff --name-only --diff-filter=U
     git cherry-pick --abort

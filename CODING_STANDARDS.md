@@ -26,6 +26,8 @@ A test's expected value comes from the spec, a maker's data sheet or a sum worke
 
 A size, a capacity, a current or a price of a part that is bought comes from its maker's sheet or a seller's page. The sentence or the table that gives it says which, or says that it has no source yet. This holds in `case/parts/`, the research, the build guide and the spec alike. A figure with neither reads as a fact and is built on: the pocket was drawn round a cell "of about 250 mAh" that is sold as 200 mAh.
 
+A part is drawn with what stands off it: a socket, a plug, bent legs. A drawing that leaves them out says so beside its size. The sensor's board drawn as a bare plate made a case 8.3 mm lower than its sockets allow, and that size was put to the owner.
+
 ## What the screen says comes from the screen code
 
 Every fixed word the meter shows, and every choice of what to show, is in `lib/meter/screen`: "too dark" and the other words for a reading that gave no light, a list's name, whether a result is an aperture, a shutter speed or an exact time, whether a leftover is shown at all. There are two exceptions, below. `lib/screen_text` only writes numbers: it is handed a time, an f-number or a number of thirds of a stop and writes it, and knows nothing of a camera or a result. So a new word goes in `screen`, and a new way of writing a number goes in `screen_text`. Two things on the screen come from elsewhere. A film's name comes with the film, from `lib/films`. The firmware's commit, or its version if it is built at a release, comes from the build, as `tools/commit.py` writes it, and `screen` refuses one too long for its row.
