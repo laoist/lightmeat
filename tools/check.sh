@@ -52,6 +52,15 @@ else
     "To install it: pip install '$(grep -o "reuse\[[^']*" .github/workflows/test.yml)'"
 fi
 
+# The ADRs: no two begin with one number. Two branches that each add the next one give their
+# files different names, so git joins them without a clash.
+twice=$(printf '%s\n' docs/adr/* | cut -d- -f1 | sort | uniq -d)
+if [ -n "$twice" ]; then
+  for number in $twice; do echo "$number"-*; done
+  echo "check: the ADRs on each line above begin with one number. Give the later the next free number"
+  exit 1
+fi
+
 # The simulator's driver: its own test, on a made-up meter, where node is installed (GitHub's runners have it).
 if command -v node > /dev/null; then
   driver=$(node web/driver.test.js 2>&1) || { echo "$driver"; echo "check: the simulator's driver failed its test (which needs node 20.4 or newer)"; exit 1; }

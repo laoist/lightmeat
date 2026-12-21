@@ -7,6 +7,12 @@ a change to the page or to what the screen shows is pushed.
   .venv/bin/python tools/screenshots.py _site [folder for the pictures]
   .venv/bin/python tools/screenshots.py _site --docs
 
+Each state is saved three times. Open the smallest that shows what changed:
+
+  <name>-screen.png    the meter's screen alone
+  <name>-controls.png  the meter and the page's controls, down to the last one
+  <name>.png           the whole page, most of it prose that is the same in each
+
 With --docs it also retakes the two pictures kept in the repo: docs/simulator.png,
 which the README shows, and web/card.png, which a shared link shows.
 
@@ -66,6 +72,12 @@ def main():
             page.locator("#dots").screenshot(path=out / (name + "-screen.png"))
             print("%-22s %s" % (name, page.locator("#spoken").text_content()))
             page.screenshot(path=out / (name + ".png"), full_page=True)
+            # And the meter and the page's controls alone: from the meter down to the prose under
+            # the last control, which is the same in every picture.
+            top, bottom = page.evaluate("""['.meter', '.meter ~ p'].map(
+                part => document.querySelector(part).getBoundingClientRect().top + scrollY)""")
+            page.screenshot(path=out / (name + "-controls.png"), full_page=True, clip={
+                "x": 0, "y": top - 20, "width": page.viewport_size["width"], "height": bottom - top + 20})
 
         def scene(ev):
             page.locator("#scene").evaluate(

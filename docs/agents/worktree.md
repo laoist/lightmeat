@@ -25,14 +25,15 @@ For an agent given one ticket to build in a git worktree of this repo. The brief
 - **Where a hook rewrites commands** (`grep` to `rtk grep`, and the same for git, gh, ls, find, cat, head, tail, wc, diff and curl), write the rewritten form yourself, after a pipe as well. `rtk bypass <command>` gives the plain output.
 - **Where commands run in a sandbox**, three things run outside it: `git commit`, since the signing key is hidden inside; `gh`; and the browser that takes pictures. PlatformIO's registry is `*.platformio.org`, if a build asks for it.
 - **Emscripten's cache** goes in a folder of your own at a real path: `EM_CACHE=<folder> tools/check.sh --all`. On a Mac `/tmp` is a link, so use `/private/tmp/...`.
-- **Pictures** of an SVG or of the simulator's page are taken with Playwright, which is in the main checkout's `.venv`. `tools/screenshots.py` takes the page's. Copy each picture that is to be looked at to a folder outside the worktree, and give its full path in the report.
+- **Pictures** of an SVG or of the simulator's page are taken with Playwright, which is in the main checkout's `.venv`. `tools/screenshots.py` takes the page's, and its first lines say which of each state's three to open. Copy each picture that is to be looked at to a folder outside the worktree, and give its full path in the report.
 
 ### How a change is proved
 
 Each of these goes in the commit's message.
 
 - **Every new test was seen to fail.** Put the old behaviour back in a scratch copy and name the test that catches it.
-- **`tools/check.sh --all` passes**: the tests plainly and under the sanitizers, GCC's warnings, the board build, the notices, the pictures and the simulator. Give the firmware's size before and after.
+- **`tools/check.sh --all` passes**: the tests plainly and under the sanitizers, GCC's warnings, the board build, the notices, the pictures and the simulator.
+- **The firmware's size before and after, only where the commit changes what the firmware is built from**: `lib/`, `src/`, `platformio.ini` or a script it names. For any other commit say that none of those changed, and build nothing more. The size also moves by a few bytes with what the firmware is known by, which is built in and gains a "+" while a tracked file has changes (`tools/commit.py`). So take both sizes with the "+": the before from `pio run -e xiao` at the starting commit with a tracked file outside those changed, and the after from the check, before the commit is made.
 - **`test/test_readings` is untouched**, unless the ticket moves a reading, and then `CONTRIBUTING.md`, "A change that moves a reading", is followed to the letter.
 - **Pictures that changed were looked at.** `python3 tools/draw_screens.py` draws the guide's again. Say what you saw in each that is new or changed.
 
