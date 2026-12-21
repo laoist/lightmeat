@@ -213,7 +213,7 @@ function createDriver(sim, startMs) {
     noBattery() { setBattery(20); },
 
     // Two parts that fail, and a light no reading can be taken of. Each is set
-    // with true and put right with false, and is made in what the page's own
+    // with true and put right with false, and is made in what the page's
     // parts answer (sim.cpp): what the meter does about it is the meter's own
     // code's to say.
     //
@@ -286,7 +286,17 @@ function createDriver(sim, startMs) {
       if (ownClock) throw new Error('start() looks by the browser\'s clock, and this driver keeps its own');
       page = toTell;
       tellWords();
-      setInterval(look, lookMs);
+      // A look that throws is the meter's program having stopped (sim.cpp,
+      // driverFailed). It is not looked at again: the browser shows the error
+      // once, and the screen stays as it was.
+      const looking = setInterval(() => {
+        try {
+          look();
+        } catch (stopped) {
+          clearInterval(looking);
+          throw stopped;
+        }
+      }, lookMs);
     },
 
     // For a check, with the driver's own clock. Leaves the controls as they
@@ -308,7 +318,7 @@ function createDriver(sim, startMs) {
     // and it is switched on, which is when a meter reads its memory. So
     // everything the meter had been set to is gone: all four cameras, the
     // custom films, the calibration and the sleep setting. What the page set
-    // in its own parts is as it was: the battery, a sensor that is gone, a
+    // in its parts is as it was: the battery, a sensor that is gone, a
     // memory that will not store. A press that the driver still holds from
     // before is dropped, and so is a held knob, since a meter that starts
     // with a control closed waits for it.

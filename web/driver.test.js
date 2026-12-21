@@ -329,6 +329,26 @@ test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told w
   assert.throws(() => createDriver(sim, 0).start({}), /keeps its own/);
 });
 
+// The built simulator stops its program when the meter uses a part as a real
+// one never is (web/sim.cpp), and the look that met it throws. What is left is
+// no meter to look at again, so a page's driver stops looking: the error is
+// the browser's to show, once, and the screen stays as it was.
+test('a page\'s meter that has stopped is not looked at again', (t) => {
+  const pass = browsersClock(t);
+  const sim = madeUpMeter(settingsRows);
+  const stopped = {
+    ...sim,
+    cwrap: (name) => (name !== 'sim_step' ? sim.cwrap(name) : (...controls) => {
+      sim.looks.push(controls);
+      throw new Error('Aborted()');
+    }),
+  };
+  createDriver(stopped).start({ changed() {}, said() {}, turned() {} });
+  assert.throws(() => pass(10), /Aborted/, 'the look that met it throws');
+  pass(100);
+  assert.strictEqual(sim.looks.length, 1, 'and no look follows it');
+});
+
 // On a page a scene is set at once: its looks are all taken as it is picked,
 // with none of the browser's time gone by. The meter's clock is put ahead of
 // the browser's for that, 10 ms at each look, and stays ahead, so no look is

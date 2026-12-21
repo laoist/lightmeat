@@ -5,6 +5,7 @@
 
 #include "driver.h"
 
-// The driver and the fake parts (test/driver.h), for a test: when the driver
-// cannot do what it was asked, the test fails and says why.
+// The driver (test/driver.h) and the fake parts (lib/meter/fake_parts.h), for
+// a test: when the driver cannot do what it was asked, or the fake parts are
+// used as real ones never are, the test fails and says why.
 inline void driverFailed(const std::string& why) { TEST_FAIL_MESSAGE(why.c_str()); }

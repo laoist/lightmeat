@@ -226,10 +226,11 @@ inline constexpr Sensitivity kReadingSensitivities[] = {
     {Gain::Two,     IntegrationTime::Ms800},
 };
 
-// A stand-in for the sensor, where there is none: the simulator's page and
-// the tests' fake parts. What an ideal sensor counts for a light at a
-// sensitivity, which is luxFor run backwards, and never more than its 16 bits
-// hold. The board has the real sensor, and does not use this.
+// A stand-in for the sensor, where there is none: in the fake parts, which
+// the tests and the simulator's page run the meter on. What an ideal sensor
+// counts for a light at a sensitivity, which is luxFor run backwards, and
+// never more than its 16 bits hold. The board has the real sensor, and does
+// not use this.
 uint16_t countsFor(float lux, Sensitivity sensitivity);
 // And what it counts on its white channel: twice that, as Vishay's chart has
 // a real sensor do under a white LED ([AN] page 14, Fig. 16), and never more

@@ -933,8 +933,8 @@ void test_a_light_from_outside_the_rule_is_a_reading_only_where_the_rule_could_h
   TEST_ASSERT_FALSE(Reading::light(INFINITY).has_value());
 }
 
-// The simulator's page and the tests' fake parts have no sensor, and stand one
-// in: the counts an ideal sensor would give for a light, which are the sums
+// The fake parts, which the tests and the simulator's page run the meter on,
+// have no sensor, and stand one in: the counts an ideal sensor would give for a light, which are the sums
 // above run backwards. Vishay's example, backwards: its 5581 counts at gain
 // 1/4 and 100 ms came to 1658.349 lx (worked above, to more places than the
 // note prints), so that light is 5581 counts there.

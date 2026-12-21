@@ -156,7 +156,8 @@ or `ChipDriver`, the same way:
   fill its state in.
 - **Make a part fail through the fake.** What the meter does when a part
   refuses is behaviour, and is tested like any other: the fake parts can be
-  told to fail. `parts.storesToFail = 1` is a memory that fails once,
+  told to fail. They are in
+  [`lib/meter/fake_parts.h`](lib/meter/fake_parts.h). `parts.storesToFail = 1` is a memory that fails once,
   `kEveryStore` one that never stores again, and `parts.onlyFailing` names
   the one block that fails. `parts.countsSilent` is a sensor that takes its
   sensitivity and does not answer a read. `parts.controlsArm`, `timerArms` and
@@ -192,14 +193,20 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   screen reader says a line each time it is given it, and the screen can
   change with its words as they were, as when the battery mark and the rated
   ISO change places.
-- **Make a part fail through the page's own parts.** `meter.noSensor(true)`
+- **Make a part fail through the page's parts.** `meter.noSensor(true)`
   takes the sensor away and `meter.noStoring(true)` has the memory refuse to
   store. `meter.unsteady(true)` is no failed part: it makes the light one that
-  never holds steady. `false` puts each right. The page's parts in
-  `web/sim.cpp` then answer as such parts and such a light would, as the fake
-  parts do in a test, and nothing in `lib/` knows that it is in a simulator.
-  Another is made the same way: in what a part answers, and never as a rule
-  in the page.
+  never holds steady. `false` puts each right. The page's parts are the
+  fake parts the tests run the meter on, and `web/sim.cpp` only sets them, so
+  they answer as they do in a test, and nothing in `lib/` knows that it is in
+  a simulator. A fault the fake parts have already is given to the page in a
+  line there. A new one is made in the fake parts, in what a part answers,
+  and never as a rule in the page.
+- **A meter that stops is left stopped.** The fake parts say when the meter
+  uses a part as a real one never is, as when it stores after it was sent to
+  sleep. A test fails on that. The built simulator stops its program and says
+  why where a browser shows a page's errors, the look that met it throws, and
+  the page's driver does not look again: the screen stays as it was.
 - **A scene with a name is the driver's.** `meter.scenes` lists them, each
   with its light, and `meter.pickScene("A landscape at dusk")` sets the meter
   up for one and presses the reading button. The table of them in
@@ -208,7 +215,7 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   the meter's own controls, from a new meter: the driver switches the meter
   off, has the page's memory forget, and switches it on. So nothing the meter
   was set to can change what a scene shows, and all of it is gone. What the
-  page set in its own parts stays, and does show: a sensor that is gone still
+  page set in its parts stays, and does show: a sensor that is gone still
   says "no sensor". On a page a scene is set at once: the driver puts the
   meter's clock ahead of the browser's by the time its presses take.
 
@@ -221,13 +228,12 @@ The simulator's adapter, `web/sim.cpp`, has tests of its own, in
 [`test/test_sim/`](test/test_sim). They run with the rest, on any computer,
 with Emscripten or without: the adapter is built there with a stand-in for
 Emscripten's header, which is beside the tests. They test what the adapter
-does that nothing else does: it keeps what the meter stores, each block under
-its name, and gives it back, starts the meter's clock at the first look,
-passes each control on as itself, says whether the screen changed, gives
-the screen as dots and as words, answers as a sensor that is gone, a
-light that never holds steady and a memory that will not store would, when
-the page sets one, and forgets what the meter stored when the page has it
-forget. They call the adapter's nine functions themselves, since those are
+does that nothing else does: it sets the fake parts as the page asks, starts
+the meter's clock at the first look, passes each control on as itself, says
+whether the screen changed, and gives the screen as dots and as words. What
+the page can ask of the parts is a scene, a battery, a sensor that is gone, a
+light that never holds steady, a memory that will not store and one that
+forgets what it held, and each is seen to reach the meter. They call the adapter's nine functions themselves, since those are
 what they test, and nothing inside it; they hold, press and turn through the
 driver in `test/driver.h`, as every suite does. One meter serves the whole
 suite, as one serves a page, so those tests run in the order they are written
@@ -472,9 +478,11 @@ the sensor is to be read.
 To show one more part on it:
 
 1. If the part does not cross the seam yet, give `Parts` a call for it in
-   `lib/meter/run.h`, and carry it out in each of the three adapters: the
-   board (`src/main.cpp`), the simulator's page (`web/sim.cpp`) and the fake
-   (`test/driver.h`). The stand-in chip passes it on (`lib/meter/chip.h`).
+   `lib/meter/run.h`, and carry it out in the two things that supply
+   `Parts`: the board (`src/main.cpp`) and the fake parts
+   (`lib/meter/fake_parts.h`), which the tests and the simulator's page
+   share. The stand-in chip passes it on
+   (`lib/meter/chip.h`).
    What the controls report crosses already, in `ControlStates`, and needs
    none of this.
 2. Give `Diagnostics` a member for what was seen of it, and a function for
@@ -492,8 +500,10 @@ To show one more part on it:
 
 `Meter`, the settings and the screen code do not learn of the part. A made-up
 battery voltage was shown this way as a trial: nine places in eight files,
-five of them the seam, its three adapters and the stand-in chip, which any
-part new to the seam costs.
+five of them the seam, the three things that then supplied `Parts` and the
+stand-in chip. The page has since given up parts of its own for the fake
+parts, so a part new to the seam now costs four: the seam, the board, the
+fake parts and the stand-in chip.
 
 The real battery is the one part that is not shown this way. Whether the
 battery is low is not only the diagnostics screen's to show: the meter itself

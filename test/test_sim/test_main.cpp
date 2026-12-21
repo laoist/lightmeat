@@ -10,18 +10,20 @@
 #include "driver_unity.h"
 
 // The simulator's adapter, web/sim.cpp, built for this computer: what it does
-// that nothing else does. It keeps what the meter stores and gives it back,
-// starts the meter's clock at the first look, passes each control on as
-// itself, says whether the screen changed, gives the page the screen as
-// dots and as words, answers as a sensor that is gone, a light that never
-// holds steady and a memory that will not store would, when the page sets
-// one, and forgets what the meter stored when the page has it forget. A test
-// here works the meter only as far as it takes to
-// see one of those. What the meter does with a control has its own tests, and
-// that the browser's build behaves is for the page's check (web/smoke.js).
+// that nothing else does. It sets the fake parts as the page asks, starts the
+// meter's clock at the first look, passes each control on as itself, says
+// whether the screen changed, and gives the page the screen as dots and as
+// words. A test here works the meter only as far as it takes to see one of
+// those. What the meter does with a control has its own tests, and that the
+// browser's build behaves is for the page's check (web/smoke.js).
 //
-// What the meter stores is two blocks, each under a name, and the adapter
-// keeps each under its own.
+// The parts behind the adapter are the fake parts every suite runs the meter
+// on (lib/meter/fake_parts.h). What the page can ask of them is a scene, a
+// battery, a sensor that is gone, a light that never holds steady, a memory
+// that will not store and one that forgets what it held. Each is seen here to
+// reach the meter: that what the meter stored comes back when it wakes, each
+// of its two blocks under its own name, and that each fault is said as the
+// meter says it.
 //
 // The adapter is the file itself, taken in whole below, with the stand-in for
 // Emscripten's header that is beside this file. Its main() powers the meter
@@ -42,8 +44,8 @@ namespace {
 
 // Drives the adapter as the tests' driver drives a run or a chip
 // (test/driver.h), so a hold, a press and a turn here are the driver's own.
-// The page's parts are inside the adapter, so the fake parts do one thing
-// here: they hold the controls as the driver last put them. The scene is set
+// The page's parts are fake parts of the adapter's own, inside it, so the fake
+// parts do one thing here: they hold the controls as the driver last put them. The scene is set
 // with sim_scene, and what is shown is asked of sim_dots and sim_screen.
 //
 // The driver's clock is far from zero at the first look, as a page's is that
@@ -347,8 +349,8 @@ void test_a_sensor_the_page_takes_away_is_no_sensor_to_the_meter(void) {
 }
 
 // On the main screen, with a result. The page can make the light one that
-// never holds steady. Its sensor then counts as the tests' fake one does for
-// such a light (test/driver.h): 50 at gains 1/8 and 1/4, and 3000 at gain 1,
+// never holds steady. Its sensor then counts as the fake one does for such a
+// light (lib/meter/fake_parts.h): 50 at gains 1/8 and 1/4, and 3000 at gain 1,
 // which is 201.6 lux there and starts the reading again at every third
 // counts (test_sensor works it). A reading takes fourteen counts at most,
 // and here each is taken 150 ms after the sensor is set (kReadingMs), so the

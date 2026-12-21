@@ -276,6 +276,20 @@ void test_the_controls_states_are_built_by_name(void) {
   TEST_ASSERT_FALSE(off.readingButton);
 }
 
+// The fake counts every screen it is shown, and the ones that are not dark
+// apart: a test asks how often the screen was lit, and the simulator's page
+// says that its screen changed at a dark one too (web/sim.cpp).
+void test_the_fake_counts_every_screen_shown_and_those_not_dark_apart(void) {
+  FakeParts parts;
+  parts.show(ScreenText{});
+  ScreenText asleep{};
+  asleep.dark = Dark::Asleep;
+  parts.show(asleep);
+
+  TEST_ASSERT_EQUAL(2, parts.allShows);
+  TEST_ASSERT_EQUAL(1, parts.shows);
+}
+
 // The real parts are asked nothing more once they have been sent to sleep, so
 // the fake fails if it is stored to then.
 void test_the_fake_parts_fail_when_stored_to_after_being_sent_to_sleep(void) {
@@ -356,6 +370,7 @@ int main(void) {
   RUN_TEST(test_the_clock_moves_as_the_controls_are_held_and_a_meter_left_alone_sleeps_after_60_seconds);
   RUN_TEST(test_driven_before_it_is_started_it_fails);
   RUN_TEST(test_the_controls_states_are_built_by_name);
+  RUN_TEST(test_the_fake_counts_every_screen_shown_and_those_not_dark_apart);
   RUN_TEST(test_the_fake_parts_fail_when_stored_to_after_being_sent_to_sleep);
   return UNITY_END();
 }

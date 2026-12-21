@@ -14,9 +14,9 @@
 // Runs the meter: the order of waking, taking a reading, storing and sleeping,
 // and what each control does meanwhile. It is the one piece of lib/ that calls
 // out: it drives the real parts itself, through Parts, so that the order is
-// written once and tested (docs/adr/0004). The board and the simulator's page
-// each supply their own Parts, and the tests and the tool that draws the
-// guide's pictures share a fake (test/driver.h). The controls' states and
+// written once and tested (docs/adr/0004). The board supplies its own Parts,
+// and the tests, the simulator's page and the tool that draws the guide's
+// pictures share a fake (lib/meter/fake_parts.h). The controls' states and
 // what woke the meter, which cross that seam, are in lib/meter/controls.h.
 
 // Which controls may wake the meter from this sleep. The settings button never

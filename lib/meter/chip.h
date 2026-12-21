@@ -13,8 +13,8 @@
 // It stands between a run and the other parts. It passes everything on but
 // the sleep and the restart, which it keeps: the parts behind it are never
 // told to sleep or to restart. They are asked to arm each sleep, and say
-// which ways of waking were armed: every one, from the simulator's page, and
-// from the tests' fake whichever a test lets it. While the meter is asleep
+// which ways of waking were armed: every one, but for what a test has the fake
+// parts refuse. While the meter is asleep
 // nothing is asked of the run. The controls and the clock are watched as the
 // chip would watch them, and when a control that was armed is used, the
 // power switch is moved, if that was armed, or the time that was armed is up,

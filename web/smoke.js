@@ -255,7 +255,7 @@ require(built)().then((sim) => {
 
   // What the boxes under the page's sliders set besides: a light that keeps
   // changing, a sensor that is gone and a memory that will not store. Each is
-  // made in what the page's own parts answer, and the meter says what the
+  // made in what the page's parts answer, and the meter says what the
   // spec has it say of that.
   //
   // A light that never holds steady. A reading of it takes fourteen counts,

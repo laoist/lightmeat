@@ -6,7 +6,7 @@
 // It reads what to do to the meter from its input, a line at a time, does it
 // to the real code that runs the meter (lib/meter/run), and at "shot" prints
 // the screen the meter last showed, as lib/display draws it. The meter is
-// worked by the driver the tests use, on their fake parts (test/driver.h), so
+// worked by the driver the tests use (test/driver.h), on the fake parts, so
 // a row of a list is reached by its name, as the screen gives it, and not by
 // counting clicks:
 //
