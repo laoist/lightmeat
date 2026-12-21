@@ -13,6 +13,9 @@ std::string timeText(float seconds);
 std::string shutterText(int marking);
 // A time picked from a list and not worked out, as a plain number of seconds: "2s", "0.5s".
 std::string secondsText(float seconds);
+// A time picked from a list that is whole minutes or whole hours, as its
+// number and one letter: "2m", "30m", "1h", "16h". Hours from an hour up.
+std::string minutesOrHoursText(float seconds);
 
 std::string apertureText(float fNumber);  // "f/5.6"
 

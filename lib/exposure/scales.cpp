@@ -106,12 +106,27 @@ float stepExactAperture(float fNumber, int clicks) {
 
 float stepSetSeconds(float seconds, int clicks, float fastestSeconds) {
   // The times that can be set are the shutter speeds, fastest first, and then
-  // these longer ones. A time's place is found by its stops, since the short
-  // times are too close together to tell apart by their difference.
-  static const float kLongSeconds[] = {2.0f, 4.0f, 8.0f, 15.0f, 30.0f, 60.0f};
+  // these longer ones, a stop apart as the speeds are and each at its face
+  // value. A time's place is found by its stops, since the short times are too
+  // close together to tell apart by their difference.
+  static const float kLongSeconds[] = {
+      // A row of seconds, a row of minutes and a row of hours.
+         2.0f,    4.0f,     8.0f,    15.0f,    30.0f, 60.0f,
+       120.0f,  240.0f,   480.0f,   900.0f,  1800.0f,
+      3600.0f, 7200.0f, 14400.0f, 28800.0f, 57600.0f,
+  };
   const int oneSecond = kShutterCount - 1;
   const int last = oneSecond + static_cast<int>(std::size(kLongSeconds));
   int nearest = static_cast<int>(std::lround(std::log2(seconds))) + oneSecond;
+  // That takes each marking for a doubling of the one before, as the shutter
+  // speeds' are. A longer time is its face value, which can be less: 15 m is
+  // 900 s, and ten doublings of a second are 1024 s. So the next of them is
+  // the nearest where the time is nearer to it, as a ratio.
+  const int after = nearest - oneSecond;  // the one after the nearest, counted among them
+  if (after > 0 && nearest < last &&
+      seconds * seconds > kLongSeconds[after - 1] * kLongSeconds[after]) {
+    nearest++;
+  }
   // The camera's fastest speed is the first of them that this camera has.
   const int first = oneSecond - fastestStep(fastestSeconds);
   int place = std::clamp(std::clamp(nearest, first, last) + clicks, first, last);

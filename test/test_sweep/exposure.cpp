@@ -255,16 +255,16 @@ void test_no_result_is_ever_not_a_number_or_off_its_scale(void) {
 // - A set aperture comes back within two markings of its scale, and not
 //   within one. The time between is on a scale of whole stops, so it can be
 //   half a stop from the result, which is a marking and a half of the
-//   aperture's scale, and the markings are nominal besides: 30 s stands where
-//   32 s would be. The first to come back two markings out is Acros II at
-//   f/1.1 in 0.713 lux, EV 4.8: the result is 0.0446 s, 1/22, which is set as
-//   1/15, and 1/15 gives f/1.4.
+//   aperture's scale, and the shutter speeds' markings are nominal besides:
+//   1/30 stands where 1/32 s would be. The first to come back two markings
+//   out is Acros II at f/1.1 in 0.713 lux, EV 4.8: the result is 0.0446 s,
+//   1/22, which is set as 1/15, and 1/15 gives f/1.4.
 //
 // Away from the ends: where the result in between is at an end of its scale
 // it may have stopped there, and the exposure has not stayed where it was. A
-// time has stopped at the camera's fastest speed or at 60 s, the longest that
-// can be set, and an aperture at f/1 or f/1024. About half of the cases are
-// left out so.
+// time has stopped at the camera's fastest speed or at 16 h, the longest that
+// can be set, and an aperture at f/1 or f/1024. About a quarter of the cases
+// are left out so.
 //
 // A camera starts from a marking of its scale. An exact aperture has no
 // marking to come back to: a result's aperture is always one on the scale.

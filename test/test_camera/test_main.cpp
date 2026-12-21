@@ -384,20 +384,25 @@ void test_an_aperture_handed_over_as_a_result_is_put_on_the_scale(void) {
   TEST_ASSERT_EQUAL_FLOAT(8.0f, other.values().fNumber);
 }
 
-// The times that can be set end at 60 s, so a result of 128 s gives 60 s. A
-// result over 24 hours is too long to give, and is no result to start from:
-// the camera's last time, 1/125, comes back. Four days is 345 600 s.
-void test_a_long_result_gives_the_longest_set_time_and_one_too_long_gives_the_cameras_last(void) {
+// A long result gives the nearest time that can be set (docs/spec-v1.md,
+// "Screen and controls"): 128 s is nearest 2 m, which is 120 s. The times that
+// can be set end at 16 h, 57 600 s, so a result of 20 h, 72 000 s, gives 16 h.
+// So does one over 24 hours, which is too long to give: four days is 345 600 s.
+void test_a_long_result_gives_the_nearest_set_time_and_one_past_16_hours_gives_16_hours(void) {
   CameraSlot camera;
   camera.swapSet(resultOf(8.0f, 128.0f));
-  TEST_ASSERT_EQUAL_FLOAT(60.0f, camera.values().seconds);
+  TEST_ASSERT_EQUAL_FLOAT(120.0f, camera.values().seconds);
+
+  CameraSlot longer;
+  longer.swapSet(resultOf(8.0f, 72000.0f));
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, longer.values().seconds);
 
   CameraSlot other;
   Exposure tooLong = resultOf(8.0f, 345600.0f);
   tooLong.tooLong = true;
   other.swapSet(tooLong);
   TEST_ASSERT_TRUE(other.values().set == Set::Time);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, other.values().seconds);
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, other.values().seconds);
 }
 
 // Every value of a camera is on its scale, whatever a stored block says
@@ -463,7 +468,7 @@ int main(void) {
   RUN_TEST(test_with_no_result_the_new_set_value_is_the_cameras_last_of_that_kind);
   RUN_TEST(test_with_a_result_the_new_set_value_starts_from_it);
   RUN_TEST(test_an_aperture_handed_over_as_a_result_is_put_on_the_scale);
-  RUN_TEST(test_a_long_result_gives_the_longest_set_time_and_one_too_long_gives_the_cameras_last);
+  RUN_TEST(test_a_long_result_gives_the_nearest_set_time_and_one_past_16_hours_gives_16_hours);
   RUN_TEST(test_a_stored_number_off_its_scale_is_moved_onto_it);
   return UNITY_END();
 }

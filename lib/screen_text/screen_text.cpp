@@ -39,6 +39,10 @@ std::string shutterText(int marking) {
 
 std::string secondsText(float seconds) { return formatted("%gs", seconds); }
 
+std::string minutesOrHoursText(float seconds) {
+  return seconds < 3600.0f ? formatted("%gm", seconds / 60.0f) : formatted("%gh", seconds / 3600.0f);
+}
+
 std::string apertureText(float fNumber) { return formatted("f/%g", fNumber); }
 
 // The way cameras show them. Plain digits stay clear on a small screen where

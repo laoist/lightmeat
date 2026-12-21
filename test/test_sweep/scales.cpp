@@ -27,15 +27,15 @@ const struct Turned {
   float (*step)(float value, int clicks);
   const std::vector<float>& markings;
 } kTurned[] = {
-    {"rated ISO",         1.0f,           6400.0f, stepRatedIso,         kRatedIsos     },
-    {"compensation",     -5.0f,             20.0f, stepCompensation,     kCompensations },
-    {"aperture",          1.0f,           1024.0f, stepAperture,         kApertures     },
-    {"exact aperture",   32.0f,           1024.0f, stepExactAperture,    kExactApertures},
-    {"set time",          1.0f / 8000.0f,   60.0f, stepSetTime,          kSetTimes      },
-    {"fastest speed",     1.0f / 8000.0f,    1.0f, stepFastestSeconds,   kFastestSpeeds },
-    {"threshold",         0.5f,            120.0f, stepThresholdSeconds, kThresholds    },
-    {"exponent",          1.0f,              2.0f, stepExponent,         kExponents     },
-    {"calibration",      -5.0f,              5.0f, stepCalibration,      kCalibrations  },
+    {"rated ISO",         1.0f,            6400.0f, stepRatedIso,         kRatedIsos     },
+    {"compensation",     -5.0f,              20.0f, stepCompensation,     kCompensations },
+    {"aperture",          1.0f,            1024.0f, stepAperture,         kApertures     },
+    {"exact aperture",   32.0f,            1024.0f, stepExactAperture,    kExactApertures},
+    {"set time",          1.0f / 8000.0f, 57600.0f, stepSetTime,          kSetTimes      },
+    {"fastest speed",     1.0f / 8000.0f,     1.0f, stepFastestSeconds,   kFastestSpeeds },
+    {"threshold",         0.5f,             120.0f, stepThresholdSeconds, kThresholds    },
+    {"exponent",          1.0f,               2.0f, stepExponent,         kExponents     },
+    {"calibration",      -5.0f,               5.0f, stepCalibration,      kCalibrations  },
 };
 
 // The markings a number put on each scale may come to rest on. A scale that
@@ -144,13 +144,13 @@ void test_a_click_on_and_a_click_back_returns_to_the_same_marking_away_from_the_
 
 // docs/spec-v1.md, "Cameras": "The camera's time cannot be set faster than its
 // fastest speed: the knob stops there." So for each fastest speed a camera can
-// have, the set times run from that speed to 60 s, and a click on and a click
-// back returns there too.
+// have, the set times run from that speed to 16 h, which is 57 600 s, and a
+// click on and a click back returns there too.
 void test_a_set_time_returns_to_the_same_marking_whatever_the_cameras_fastest_speed(void) {
   for (float fastest : kFastestSpeeds) {
     auto step = stepSetTimeFrom(fastest);
     std::string name = formatted("set time, fastest speed %.9g s", fastest);
-    assertAClickOnAndBackReturns(name.c_str(), step, markingsOf(step, 60.0f), fastest, 60.0f);
+    assertAClickOnAndBackReturns(name.c_str(), step, markingsOf(step, 60.0f), fastest, 57600.0f);
   }
 }
 

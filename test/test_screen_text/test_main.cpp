@@ -44,6 +44,31 @@ void test_a_set_time_or_a_threshold_is_written_in_seconds(void) {
   TEST_ASSERT_EQUAL_STRING("0.5s", secondsText(0.5f).c_str());
 }
 
+// The set times past 60 s are written short, as a number and one letter
+// (docs/spec-v1.md, "Cameras"): 2m, 4m, 8m, 15m, 30m, 1h, 2h, 4h, 8h and 16h.
+// A minute is 60 s and an hour is 3600 s, so 15 m is 900 s, an hour is 3600 s
+// and 16 h is 57 600 s.
+void test_a_time_of_whole_minutes_or_hours_is_written_as_its_number_and_one_letter(void) {
+  const struct {
+    float seconds;
+    const char* written;
+  } each[] = {
+      {  120.0f, "2m" },
+      {  240.0f, "4m" },
+      {  480.0f, "8m" },
+      {  900.0f, "15m"},
+      { 1800.0f, "30m"},
+      { 3600.0f, "1h" },
+      { 7200.0f, "2h" },
+      {14400.0f, "4h" },
+      {28800.0f, "8h" },
+      {57600.0f, "16h"},
+  };
+  for (const auto& one : each) {
+    TEST_ASSERT_EQUAL_STRING(one.written, minutesOrHoursText(one.seconds).c_str());
+  }
+}
+
 void test_an_aperture_is_written_as_an_f_number(void) {
   TEST_ASSERT_EQUAL_STRING("f/16", apertureText(16.0f).c_str());
   TEST_ASSERT_EQUAL_STRING("f/5.6", apertureText(5.6f).c_str());
@@ -139,6 +164,7 @@ int main(void) {
   RUN_TEST(test_a_time_is_rounded_to_what_is_shown);
   RUN_TEST(test_a_shutter_speed_is_written_as_on_the_dial);
   RUN_TEST(test_a_set_time_or_a_threshold_is_written_in_seconds);
+  RUN_TEST(test_a_time_of_whole_minutes_or_hours_is_written_as_its_number_and_one_letter);
   RUN_TEST(test_an_aperture_is_written_as_an_f_number);
   RUN_TEST(test_thirds_of_a_stop_are_written_as_cameras_show_them);
   RUN_TEST(test_an_iso_is_written_as_a_bare_number);

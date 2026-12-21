@@ -235,6 +235,27 @@ void test_a_block_that_cannot_be_trusted_gives_a_new_meter(void) {
   assertSameScreen(newMeter(), restoreMeter(blank, sizeof blank));
 }
 
+// A set time longer than 60 s is stored and comes back as itself, at each of
+// the ten there are (docs/spec-v1.md, "Cameras" and "Power and memory").
+// Thirteen turns from a new camera's 1/125 reach 60 s.
+void test_a_set_time_longer_than_60_seconds_comes_back_as_itself(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turnTo(meter, "Set");
+  click(meter);  // which value is set: the time
+  pressSettingsButton(meter);
+  turn(meter, 13);
+  const char* const past60Seconds[] = {"2m", "4m", "8m", "15m", "30m",
+                                       "1h", "2h", "4h", "8h",  "16h"};
+  for (const char* time : past60Seconds) {
+    turn(meter, 1);
+    TEST_ASSERT_EQUAL_STRING(time, screenText(meter).middleLeft.c_str());
+    Meter woken = savedAndRestored(meter);
+    TEST_ASSERT_EQUAL_STRING(time, screenText(woken).middleLeft.c_str());
+    assertSameScreen(meter, woken);
+  }
+}
+
 // A block can pass its check and still hold values the knob could never have
 // set, if it was written by a faulty or older build. None may reach the sums.
 // No meter can be given such values to store, so they are put into the block
@@ -402,6 +423,7 @@ int main(void) {
   RUN_TEST(test_a_calibration_block_that_cannot_be_trusted_gives_none);
   RUN_TEST(test_a_stored_calibration_off_its_scale_is_none_and_is_not_moved_onto_it);
   RUN_TEST(test_a_block_that_cannot_be_trusted_gives_a_new_meter);
+  RUN_TEST(test_a_set_time_longer_than_60_seconds_comes_back_as_itself);
   RUN_TEST(test_a_stored_value_off_its_scale_is_moved_onto_it);
   RUN_TEST(test_a_reading_is_not_stored_whatever_became_of_it);
   RUN_TEST(test_a_loaded_film_is_stored_as_its_name);

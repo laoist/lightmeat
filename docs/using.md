@@ -62,6 +62,7 @@ It says that the battery is low and not how much is left: charge the meter befor
 | "37s" | An exact time up to a minute |
 | "2m 14s" | An exact time up to an hour |
 | "4h 12m" | An exact time beyond that |
+| "4m", "2h" | A time you set that is longer than 60 seconds, in whole minutes or whole hours: see [setting the time](#setting-the-time) |
 
 A time over a second is exact, to be timed by hand, and has no leftover.
 
@@ -89,6 +90,25 @@ And for either:
 - **Test the film**, once, at the long times you use, and enter what you find as a [custom film](#a-custom-film). A custom film's figures are your own, so it shows "R" and never "R?" or "+?".
 
 Films whose maker prints a formula with no end to it never show "R?" or "+?": Ilford's, Kentmere's and Harman's. Their makers' graphs stop at a metered 50 seconds all the same, so a very long time on them deserves the same care.
+
+### Setting the time
+
+![The main screen with a time of four minutes set, after a reading. Set value, "4m": The time you chose: four minutes. It is highlighted, so turning the knob changes it. Result, "f/25": The aperture the meter gives for that time. Compensation, "+10.0": Ten stops more exposure, for the filter. Reciprocity mark, "R": Reciprocity correction has opened the aperture, as it lengthens a time.](screens/set-time.svg)
+
+A new meter has the aperture as its set value. To choose the time and be given the aperture, click the Set row of [the settings](#the-settings). The set value is then a time, and each click of the knob is the next one, about a stop apart:
+
+| On the screen | The times you can set |
+|---|---|
+| "1/8000" to "1s" | The shutter speeds, from [the camera's fastest speed](#a-cameras-fastest-speed) |
+| "2s", "4s", "8s", "15s", "30s", "60s" | Seconds |
+| "2m", "4m", "8m", "15m", "30m" | Minutes |
+| "1h", "2h", "4h", "8h", "16h" | Hours |
+
+The knob stops at 16h. From 1/8000 that is 29 clicks.
+
+The result is the aperture for that time: the nearest on the scale, with a leftover. The time you set is the time the shutter stays open, so reciprocity correction opens the aperture where it would have lengthened a time. The "R", "R?" or "+?" beside the aperture means what it means beside a time, and a long set time is often past where a film's figures end: 30m on Tri-X 400 shows "R?". In the picture, Acros II is given four minutes through a ten-stop filter under an overcast sky, and wants f/25.
+
+When you click the Set row with a result on the screen, the set time starts from the result's time, at the nearest time you can set: a result of "3m 1s" gives 4m. A result longer than 16 hours gives 16h, and so does "too long".
 
 ### When there is no result
 
@@ -163,7 +183,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Row | What it is for | When to touch it |
 |---|---|---|
 | Film | The film loaded in the selected camera. A click opens the list of films | When a new roll goes in |
-| Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays right for the light. A time is put on the nearest full stop, so the aperture can then come out up to half a stop from the one you had set. On a locked camera the row does nothing | When the time is what you want to choose |
+| Set | Which value is set, the aperture or the time. When there is a result the new set value starts from it, so the exposure stays right for the light. A time is put on the nearest time you can set, from 1/8000 to 16h, so the aperture can then come out up to half a stop from the one you had set, or more when the result was longer than 16 hours: see [setting the time](#setting-the-time). On a locked camera the row does nothing | When the time is what you want to choose |
 | Lock | The selected camera's lock, on or off | For a pinhole camera, or any camera kept at one aperture |
 | Fastest | The selected camera's fastest speed, from 1s to 1/8000. A result stops there, and so does a set time | Once for each camera whose shutter stops short of 1/8000 |
 | Aperture | The selected camera's aperture, an f-number, which this row can make an [exact aperture](#a-pinhole-cameras-exact-aperture): any whole number from f/32 to f/1024, one to a click. It is not the Set row. While the time is set it shows "--" and does nothing | Once for a pinhole camera, before locking it |

@@ -362,6 +362,37 @@ void test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_dra
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 }
 
+// A set time past 60 s, at each of the ten it can be (docs/spec-v1.md,
+// "Cameras"), where the set value is drawn, beside the longest compensation:
+// 60 thirds on from none is +20.0. Three clicks take the knob on from
+// compensation, past the camera and the rated ISO, to the set value again, and
+// thirteen turns from a new camera's 1/125 reach 60 s.
+void test_every_set_time_past_60_seconds_fits_where_the_set_value_is_drawn(void) {
+  Meter meter = newMeter();
+  pressSettingsButton(meter);
+  turnTo(meter, "Set");
+  click(meter);  // which value is set: the time
+  pressSettingsButton(meter);
+  click(meter);
+  turn(meter, 60);
+  for (int i = 0; i < 3; i++) click(meter);
+  turn(meter, 13);
+  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+
+  const char* const past60Seconds[] = {"2m", "4m", "8m", "15m", "30m",
+                                       "1h", "2h", "4h", "8h",  "16h"};
+  for (const char* time : past60Seconds) {
+    turn(meter, 1);
+    ScreenText text = screenText(meter);
+    TEST_ASSERT_EQUAL_STRING(time, text.middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING("+20.0", text.middleRight.c_str());
+    TEST_ASSERT_TRUE(text.highlighted == Piece::MiddleLeft);
+    bool fits = drawScreen(&display, text);
+    show(time);
+    TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
+  }
+}
+
 // The list of films, with the knob on each film in turn. The custom films
 // have the longest box speed there is, ISO 6400.
 //
@@ -814,6 +845,7 @@ int main(void) {
   RUN_TEST(test_the_calibration_locks_row_fits_at_each_thing_it_says);
   RUN_TEST(test_the_fastest_row_fits_at_every_shutter_speed);
   RUN_TEST(test_the_longest_exact_aperture_fits_its_row_and_where_the_set_value_is_drawn);
+  RUN_TEST(test_every_set_time_past_60_seconds_fits_where_the_set_value_is_drawn);
   RUN_TEST(test_every_row_of_the_film_list_and_every_place_in_it_fits);
   RUN_TEST(test_the_longest_top_line_of_a_list_fits);
   RUN_TEST(test_a_highlighted_row_is_lit_from_edge_to_edge_and_an_open_row_only_at_its_value);

@@ -362,25 +362,56 @@ void test_swapping_which_value_is_set_starts_from_the_result(void) {
   TEST_ASSERT_EQUAL_STRING("1/125", screenText(meter).large.c_str());
 }
 
-// The times that can be set end at 60 s. f/256 is 8 stops smaller than f/16,
-// which wants 1/125 (really 1/128) in EV 15, so f/256 wants 2 s there. EV 9 is
-// 6 stops darker, 862.0 / 64 = 13.47 lux, and wants 2 x 64 = 128 s, which
-// Acros II's reciprocity correction only lengthens.
-void test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest(void) {
+// A long result gives the nearest time that can be set, past 60 s as under it
+// (docs/spec-v1.md, "Screen and controls"). f/256 is 8 stops smaller than
+// f/16, which wants 1/125 (really 1/128) in EV 15, so f/256 wants 2 s there.
+// EV 9 is 6 stops darker, 862.0 / 64 = 13.47 lux, and wants 2 x 64 = 128 s.
+// Acros II is given half a stop from a metered 85 s, which is 1.414 times as
+// long: 181 s, "3m 1s". That is 181 / 120 = 1.51 times 2 m, and 4 m is 240 /
+// 181 = 1.33 times it, so the set time is 4m.
+//
+// The times that can be set end at 16 h, and a result runs to 24 hours, so one
+// between the two gives 16 h. A custom film starts at ISO 100 with no
+// correction. With fifteen stops of compensation the 2 s of f/256 in EV 15 is
+// 2 x 32 768 = 65 536 s, which is 18 hours and 12 minutes. The sensor counts
+// in whole numbers, which is a minute either way at that length, so only the
+// hours are held to.
+//
+// A result over 24 hours is "too long", and gives 16 h as well. HP5+ at ISO
+// 400 and f/256 in EV 10 (26.9 lux) with ten stops of compensation is nearly
+// four days.
+void test_a_long_result_gives_the_nearest_time_that_can_be_set_and_16_hours_at_the_most(void) {
   Meter meter = newMeter();
   turn(meter, 30);  // f/256
   takeReading(meter, lightOf(13.47f));
-
+  TEST_ASSERT_EQUAL_STRING("3m 1s", screenText(meter).large.c_str());
   setTheTime(meter);
-  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("4m", screenText(meter).middleLeft.c_str());
+
+  meter = newMeter();
+  load(meter, "Custom 1");
+  turn(meter, 30);  // f/256
+  click(meter);
+  turn(meter, 45);  // compensation +15
+  takeReading(meter, lightOf(862.0f));
+  TEST_ASSERT_EQUAL_STRING_LEN("18h ", screenText(meter).large.c_str(), 4);
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("16h", screenText(meter).middleLeft.c_str());
+
+  meter = newMeter();
+  load(meter, "HP5+");
+  turn(meter, 30);  // f/256
+  click(meter);
+  turn(meter, 30);  // compensation +10
+  takeReading(meter, lightOf(26.9f));
+  TEST_ASSERT_EQUAL_STRING("too long", screenText(meter).large.c_str());
+  setTheTime(meter);
+  TEST_ASSERT_EQUAL_STRING("16h", screenText(meter).middleLeft.c_str());
 }
 
 // With no result to start from, the new set value is the camera's last value
-// of that kind: here 1/30 and f/8. That is so before any reading, when the
-// last reading gave no light, whichever way, and when the time is too long.
-//
-// Too long is the case in the test further down: HP5+ at ISO 400 and f/256 in
-// EV 10 (26.9 lux) with ten stops of compensation is nearly four days.
+// of that kind: here 1/30 and f/8. That is so before any reading, and when the
+// last reading gave no light, whichever way.
 void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_value(void) {
   Meter meter = newMeter();
   setTheTime(meter);
@@ -408,16 +439,6 @@ void test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_valu
     setTheTime(meter);
     TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
   }
-
-  setTheAperture(meter);
-  load(meter, "HP5+");
-  turn(meter, 30);  // f/256
-  click(meter);
-  turn(meter, 30);  // compensation +10
-  takeReading(meter, lightOf(26.9f));
-  TEST_ASSERT_EQUAL_STRING("too long", screenText(meter).large.c_str());
-  setTheTime(meter);
-  TEST_ASSERT_EQUAL_STRING("1/30", screenText(meter).middleLeft.c_str());
 }
 
 // The settings are a list, three rows at a time under their name. They open
@@ -1979,6 +2000,54 @@ void test_a_film_with_no_figures_shows_the_shortfall_mark_past_its_makers_limit_
   TEST_ASSERT_EQUAL_STRING("+?", screenText(meter).resultMark.c_str());
 }
 
+// A set time is the real time on the shutter at any length, and the mark
+// beside the aperture is the one the rule gives (docs/spec-v1.md, "Film and
+// reciprocity"), past 60 s as under it.
+//
+// Kodak's table for Tri-X 400 gives 50 s for a metered 10 s and 1200 s, which
+// is 20 minutes, for a metered 100 s, where it ends. Between two figures the
+// time follows a straight line in log time, here of slope log 24 / log 10 =
+// 1.38, and past the last it carries on at that slope. At ISO 400 and f/16,
+// 0.5388 lux meters a quarter of 6.734 / 0.5388: 3.125 s.
+//
+// - A set 15m is 900 s, inside the table: "R". It is worth a metered
+//   10 x (900 / 50)^(1 / 1.38) = 81 s, which is 26 times 3.125 s, 4.70 stops.
+//   f/16 is 8 stops past f/1, so this is 12.70, nearest the 38th third: f/81.
+// - A set 30m is 1800 s, past the table's end: "R?". It is worth a metered
+//   100 x (1800 / 1200)^(1 / 1.38) = 134 s, which is 42.9 times 3.125 s, 5.42
+//   stops: 13.42 past f/1, nearest the 40th third, f/102.
+//
+// Kodak gives no figures for Portra 400 past 1 s, and the film is not
+// lengthened at any length. At ISO 400 and f/16, 0.2104 lux meters 8 s, as in
+// the test above. A set 4m is 240 s, 30 times as long, which is 4.91 stops:
+// 12.91 past f/1, nearest the 39th third, 13 stops, f/90. "+?".
+//
+// The clicks to each time are from a new camera's 1/125: thirteen to 60 s.
+void test_a_set_time_past_the_end_of_a_films_figures_shows_its_mark_beside_the_aperture(void) {
+  Meter meter = newMeter();
+  load(meter, "Tri-X 400");
+  setTheTime(meter);
+  turn(meter, 17);  // 60 s, then 2m, 4m, 8m and 15m
+  takeReading(meter, lightOf(0.5388f));
+  TEST_ASSERT_EQUAL_STRING("15m", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/81", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R", screenText(meter).resultMark.c_str());
+  turn(meter, 1);
+  TEST_ASSERT_EQUAL_STRING("30m", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/102", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
+
+  meter = newMeter();
+  load(meter, "Portra 400");
+  setTheTime(meter);
+  turn(meter, 15);  // 60 s, then 2m and 4m
+  takeReading(meter, lightOf(0.2104f));
+  TEST_ASSERT_EQUAL_STRING("4m", screenText(meter).middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("f/90", screenText(meter).large.c_str());
+  TEST_ASSERT_EQUAL_STRING("", screenText(meter).leftover.c_str());
+  TEST_ASSERT_EQUAL_STRING("+?", screenText(meter).resultMark.c_str());
+}
+
 // A custom film never shows the doubt mark or the shortfall mark. Its
 // threshold and its exponent are the user's own figures, and they have no end
 // for the meter to be past. Custom 1 is given an exponent of 1.31 over its
@@ -2068,9 +2137,41 @@ void test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds(void) {
 
   turn(meter, 7);
   TEST_ASSERT_EQUAL_STRING("1s", screenText(meter).middleLeft.c_str());
+  const char* const seconds[] = {"2s", "4s", "8s", "15s", "30s", "60s"};
+  for (const char* written : seconds) {
+    turn(meter, 1);
+    TEST_ASSERT_EQUAL_STRING(written, screenText(meter).middleLeft.c_str());
+  }
+}
+
+// After 60 s the times that can be set go on a stop at a time to 16 h, each
+// written as its number and one letter (docs/spec-v1.md, "Cameras"). The
+// clicks are counted, since a click to each is what is tested: thirteen from a
+// new camera's 1/125 reach 60 s, each of the next ten gives the next of them,
+// and the knob stops at 16h. Turning back retraces them to 60s. The screen as
+// words has each as the screen does, for someone who cannot see it.
+void test_a_set_time_past_60_seconds_is_shown_in_minutes_or_hours_to_16_hours(void) {
+  Meter meter = newMeter();
+  setTheTime(meter);
+  turn(meter, 13);
+  TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
+
+  const char* const past60Seconds[] = {"2m", "4m", "8m", "15m", "30m",
+                                       "1h", "2h", "4h", "8h",  "16h"};
+  for (const char* written : past60Seconds) {
+    turn(meter, 1);
+    TEST_ASSERT_EQUAL_STRING(written, screenText(meter).middleLeft.c_str());
+    TEST_ASSERT_EQUAL_STRING((std::string("1 Acros II, 100, ") + written + ", --, ").c_str(),
+                             screenWords(screenText(meter)).c_str());
+  }
   turn(meter, 1);
-  TEST_ASSERT_EQUAL_STRING("2s", screenText(meter).middleLeft.c_str());
-  turn(meter, 5);
+  TEST_ASSERT_EQUAL_STRING("16h", screenText(meter).middleLeft.c_str());
+
+  for (int i = 8; i >= 0; i--) {
+    turn(meter, -1);
+    TEST_ASSERT_EQUAL_STRING(past60Seconds[i], screenText(meter).middleLeft.c_str());
+  }
+  turn(meter, -1);
   TEST_ASSERT_EQUAL_STRING("60s", screenText(meter).middleLeft.c_str());
 }
 
@@ -2422,7 +2523,7 @@ int main(void) {
   RUN_TEST(test_the_settings_button_goes_back_from_an_open_row_to_the_list_and_then_to_the_main_screen);
   RUN_TEST(test_in_the_settings_a_turn_moves_the_highlight_and_a_click_swaps_which_value_is_set);
   RUN_TEST(test_swapping_which_value_is_set_starts_from_the_result);
-  RUN_TEST(test_a_result_longer_than_the_longest_time_that_can_be_set_gives_the_longest);
+  RUN_TEST(test_a_long_result_gives_the_nearest_time_that_can_be_set_and_16_hours_at_the_most);
   RUN_TEST(test_with_no_result_swapping_which_value_is_set_gives_the_cameras_last_value);
   RUN_TEST(test_opening_the_settings_shows_the_film_row_highlighted_with_the_rows_after_it);
   RUN_TEST(test_turning_moves_the_highlight_through_the_rows_in_order_and_round_again);
@@ -2470,10 +2571,12 @@ int main(void) {
   RUN_TEST(test_a_time_over_24_hours_says_too_long_with_no_leftover_and_no_reciprocity_mark);
   RUN_TEST(test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_films_figures);
   RUN_TEST(test_a_film_with_no_figures_shows_the_shortfall_mark_past_its_makers_limit_and_nothing_inside_it);
+  RUN_TEST(test_a_set_time_past_the_end_of_a_films_figures_shows_its_mark_beside_the_aperture);
   RUN_TEST(test_a_custom_film_shows_the_reciprocity_mark_or_nothing_and_never_the_other_two_marks);
   RUN_TEST(test_past_every_makers_figures_each_built_in_film_shows_the_mark_for_what_its_maker_gives);
   RUN_TEST(test_below_where_its_maker_says_correction_starts_a_film_shows_no_mark);
   RUN_TEST(test_a_set_time_is_shown_as_a_shutter_speed_or_in_seconds);
+  RUN_TEST(test_a_set_time_past_60_seconds_is_shown_in_minutes_or_hours_to_16_hours);
   RUN_TEST(test_a_camera_with_its_time_set_is_given_the_aperture);
   RUN_TEST(test_the_top_line_names_the_camera_and_its_film);
   RUN_TEST(test_the_main_screen_highlights_the_value_the_knob_is_on);

@@ -82,14 +82,43 @@ void test_from_below_f32_a_turn_on_goes_to_f32_and_a_turn_back_does_nothing(void
 
 // A fastest speed is always asked for. Here it is the fast end of the scale,
 // which is a camera with every shutter speed.
-void test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds(void) {
+void test_a_set_time_steps_along_the_shutter_speeds_and_on_through_the_seconds(void) {
   const float wholeScale = kShutterFastEndSeconds;
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, stepSetSeconds(1.0f / 125.0f, 1, wholeScale));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, stepSetSeconds(1.0f / 125.0f, -1, wholeScale));
   TEST_ASSERT_EQUAL_FLOAT(2.0f, stepSetSeconds(1.0f, 1, wholeScale));
   TEST_ASSERT_EQUAL_FLOAT(15.0f, stepSetSeconds(8.0f, 1, wholeScale));
-  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(30.0f, 2, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(15.0f, 2, wholeScale));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, stepSetSeconds(1.0f / 8000.0f, -1, wholeScale));
+}
+
+// After 60 s the times that can be set go on in full stops, as 8 s goes to
+// 15 s: 2, 4, 8, 15 and 30 minutes, then 1, 2, 4, 8 and 16 hours
+// (docs/spec-v1.md, "Cameras"). Each is its face value. A minute is 60 s, so
+// the minutes are 120, 240, 480, 900 and 1800 s, and an hour is 3600 s, so the
+// hours are 3600, 7200, 14 400, 28 800 and 57 600 s. The clicks are counted,
+// since a click to a marking is what is tested. The scale stops at 16 h, and
+// turning back retraces it to 60 s.
+void test_a_set_time_steps_on_from_60_seconds_to_16_hours_and_stops_there(void) {
+  const float wholeScale = kShutterFastEndSeconds;
+  const float past60Seconds[] = {120.0f,  240.0f,  480.0f,   900.0f,   1800.0f,
+                                 3600.0f, 7200.0f, 14400.0f, 28800.0f, 57600.0f};
+  float seconds = 60.0f;
+  for (float next : past60Seconds) {
+    seconds = stepSetSeconds(seconds, 1, wholeScale);
+    TEST_ASSERT_EQUAL_FLOAT(next, seconds);
+  }
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, stepSetSeconds(seconds, 1, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, stepSetSeconds(seconds, 5, wholeScale));
+
+  for (int i = 8; i >= 0; i--) {
+    seconds = stepSetSeconds(seconds, -1, wholeScale);
+    TEST_ASSERT_EQUAL_FLOAT(past60Seconds[i], seconds);
+  }
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(seconds, -1, wholeScale));
+  // Ten clicks at once are the same as ten clicks.
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, stepSetSeconds(60.0f, 10, wholeScale));
+  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(57600.0f, -10, wholeScale));
 }
 
 // A camera's fastest speed is one of the shutter speeds, from 1 s to 1/8000 s,
@@ -107,7 +136,8 @@ void test_a_cameras_fastest_speed_steps_along_the_shutter_speeds_and_no_further(
 // A set time cannot be turned past its camera's fastest speed, here 1/500.
 // With no clicks a time is only put in its place, so one that is faster than
 // the camera's fastest speed is brought to it, and any other is left alone.
-// A camera whose fastest speed is 1 s still has the longer times.
+// A camera whose fastest speed is 1 s still has the longer times, all sixteen
+// of them: six of seconds, five of minutes and five of hours, to 16 h.
 void test_a_set_time_stops_at_the_cameras_fastest_speed(void) {
   const float fastest = 1.0f / 500.0f;
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, stepSetSeconds(1.0f / 250.0f, -1, fastest));
@@ -120,7 +150,7 @@ void test_a_set_time_stops_at_the_cameras_fastest_speed(void) {
   TEST_ASSERT_EQUAL_FLOAT(30.0f, stepSetSeconds(30.0f, 0, fastest));
 
   TEST_ASSERT_EQUAL_FLOAT(1.0f, stepSetSeconds(2.0f, -3, 1.0f));
-  TEST_ASSERT_EQUAL_FLOAT(60.0f, stepSetSeconds(1.0f, 9, 1.0f));
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, stepSetSeconds(1.0f, 16, 1.0f));
 }
 
 void test_a_custom_films_threshold_and_exponent_step_within_their_limits(void) {
@@ -202,8 +232,9 @@ void test_a_fastest_speed_that_is_no_speed_stops_nothing(void) {
 }
 
 // The times that can be set are the shutter speeds from 1/8000 s to 1 s, then
-// 2, 4, 8, 15, 30 and 60 s. Those over a second are timed by hand: they have no
-// marking on the shutter scale, and neither has any other time over a second.
+// 2, 4, 8, 15, 30 and 60 s, and on to 16 h. Those over a second are timed by
+// hand: they have no marking on the shutter scale, and neither has any other
+// time over a second.
 void test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none(void) {
   TEST_ASSERT_EQUAL(8000, nearestShutterSpeed(1.0f / 8000.0f).marking);
   TEST_ASSERT_EQUAL(125, nearestShutterSpeed(1.0f / 125.0f).marking);
@@ -213,11 +244,55 @@ void test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none
   // from the 1/128 s the marking stands for, which is no leftover at all.
   TEST_ASSERT_EQUAL(0, nearestShutterSpeed(1.0f / 125.0f).leftoverThirds);
 
-  const float handTimed[] = {2.0f, 15.0f, 60.0f, 37.8f};
+  const float handTimed[] = {2.0f, 15.0f, 60.0f, 37.8f, 900.0f, 57600.0f};
   for (float seconds : handTimed) {
     TEST_ASSERT_EQUAL(0, nearestShutterSpeed(seconds).marking);
     TEST_ASSERT_EQUAL(0, nearestShutterSpeed(seconds).leftoverThirds);
   }
+}
+
+// A time from elsewhere, such as a result's, is put on the nearest time that
+// can be set (docs/spec-v1.md, "Screen and controls"). Over a second each is
+// its face value, and the nearest is the one fewest stops away, which is the
+// one the time is nearer to as a ratio:
+//
+//   240 s, 4 m, is a marking, and stays.
+//   350 s is 350 / 240 = 1.46 times 4 m, and 8 m is 480 / 350 = 1.37 times it: 8 m.
+//   300 s is 300 / 240 = 1.25 times 4 m, and 8 m is 480 / 300 = 1.60 times it: 4 m.
+//   24 m, 1440 s, is 1.60 times 15 m, and 30 m is 1.25 times it: 30 m.
+//   1 h 30 m, 5400 s, is 1.50 times 1 h, and 2 h is 1.33 times it: 2 h.
+//   22 s is 22 / 15 = 1.47 times 15 s, and 30 s is 30 / 22 = 1.36 times it: 30 s.
+//   20 s is 1.33 times 15 s, and 30 s is 1.50 times it: 15 s.
+//   90 s is 1.50 times 60 s, and 2 m is 1.33 times it: 2 m.
+//
+// Past 16 h there is no marking, so 20 h, 72 000 s, and 24 h, 86 400 s, both
+// go to 16 h.
+//
+// Under a second a time is put where a result's is shown, so that a result of
+// "1/60" becomes a set time of 1/60. The shutter speeds' markings are nominal:
+// 1/60 is really 1/64 s and 1/125 is 1/128 s. 1/88 s is 88 / 64 = 1.38 times
+// as fast as 1/64 s, and 1/128 s is 128 / 88 = 1.45 times as fast as it: 1/60.
+void test_a_time_is_put_on_the_nearest_time_that_can_be_set(void) {
+  const float kFallback = 3.0f;
+  const struct {
+    float seconds, nearest;
+  } each[] = {
+      {  240.0f,   240.0f},
+      {  350.0f,   480.0f},
+      {  300.0f,   240.0f},
+      { 1440.0f,  1800.0f},
+      { 5400.0f,  7200.0f},
+      {   22.0f,    30.0f},
+      {   20.0f,    15.0f},
+      {   90.0f,   120.0f},
+      {72000.0f, 57600.0f},
+      {86400.0f, 57600.0f},
+  };
+  for (const auto& one : each) {
+    TEST_ASSERT_EQUAL_FLOAT(one.nearest, onScale(Scale::SetSeconds, one.seconds, kFallback));
+  }
+  TEST_ASSERT_EQUAL(60, nearestShutterSpeed(1.0f / 88.0f).marking);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 60.0f, onScale(Scale::SetSeconds, 1.0f / 88.0f, kFallback));
 }
 
 // An aperture is given as stops smaller than f/1. Each stop doubles the
@@ -271,10 +346,10 @@ void test_a_stored_number_is_put_on_its_scale_or_given_its_fallback(void) {
   TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::SetSeconds, -1.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::SetSeconds, NAN, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, onScale(Scale::SetSeconds, 1e-30f, kFallback));
-  TEST_ASSERT_EQUAL_FLOAT(60.0f, onScale(Scale::SetSeconds, 1e30f, kFallback));
+  TEST_ASSERT_EQUAL_FLOAT(57600.0f, onScale(Scale::SetSeconds, 1e30f, kFallback));
 
   // A camera's fastest speed is a time as well, and its scale is the shutter
-  // speeds: it ends at 1 s, where a set time goes on to 60 s.
+  // speeds: it ends at 1 s, where a set time goes on to 16 h.
   TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, 0.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, -1.0f, kFallback));
   TEST_ASSERT_EQUAL_FLOAT(kFallback, onScale(Scale::FastestSeconds, NAN, kFallback));
@@ -318,7 +393,8 @@ int main(void) {
   RUN_TEST(test_aperture_steps_in_thirds_from_f1_to_f1024);
   RUN_TEST(test_an_exact_aperture_steps_in_whole_numbers_from_f32_to_f1024);
   RUN_TEST(test_from_below_f32_a_turn_on_goes_to_f32_and_a_turn_back_does_nothing);
-  RUN_TEST(test_a_set_time_steps_along_the_shutter_speeds_and_on_to_60_seconds);
+  RUN_TEST(test_a_set_time_steps_along_the_shutter_speeds_and_on_through_the_seconds);
+  RUN_TEST(test_a_set_time_steps_on_from_60_seconds_to_16_hours_and_stops_there);
   RUN_TEST(test_a_cameras_fastest_speed_steps_along_the_shutter_speeds_and_no_further);
   RUN_TEST(test_a_set_time_stops_at_the_cameras_fastest_speed);
   RUN_TEST(test_a_custom_films_threshold_and_exponent_step_within_their_limits);
@@ -326,6 +402,7 @@ int main(void) {
   RUN_TEST(test_a_time_faster_than_the_cameras_fastest_speed_stops_there_with_its_leftover);
   RUN_TEST(test_a_fastest_speed_that_is_no_speed_stops_nothing);
   RUN_TEST(test_a_set_time_says_which_shutter_marking_it_is_and_a_longer_time_has_none);
+  RUN_TEST(test_a_time_is_put_on_the_nearest_time_that_can_be_set);
   RUN_TEST(test_a_results_aperture_is_moved_to_the_nearest_third_of_a_stop_with_its_leftover);
   RUN_TEST(test_a_stored_number_is_put_on_its_scale_or_given_its_fallback);
   return UNITY_END();

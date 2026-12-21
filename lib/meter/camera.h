@@ -71,9 +71,9 @@ class CameraSlot {
   void load(LoadedFilm film, const Film* customFilms);
   // Swaps which value is set, the aperture or the time. The new set value
   // starts from the result, put on its scale, so that the exposure stays where
-  // it was. With no result, or one whose time is too long to give, it is the
-  // camera's last value of that kind. A locked camera's does not swap: unlock
-  // it first.
+  // it was. A time past the end of the scale gets the end, one too long to
+  // give among them. With no result it is the camera's last value of that
+  // kind. A locked camera's does not swap: unlock it first.
   void swapSet(const std::optional<Exposure>& result);
   void flipLock();
   // Its fastest speed, through the shutter speeds. It turns on a locked

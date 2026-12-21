@@ -189,6 +189,20 @@ PICTURES = [
             ("resultMark", "Shortfall mark", "The film's maker gives no figures for a time this long."),
         ]),
     ]),
+    ("set-time", "The main screen with a time of four minutes set, after a reading.", 3, [
+        # Acros II at 4 minutes through a ten-stop filter, under an overcast sky.
+        (MAIN_SCREEN + [
+            "settings", "to Set", "click", "settings",  # which value is set: the time
+            "turn 15",                                  # 1/125 to 60s, then 2m and 4m
+            "click", "turn 30",                         # on to compensation: +10.0
+            "sensor 112.5", "read",                     # the knob goes back to the set value
+        ], [
+            ("middleLeft", "Set value", "The time you chose: four minutes. It is highlighted, so turning the knob changes it."),
+            ("large", "Result", "The aperture the meter gives for that time."),
+            ("middleRight", "Compensation", "Ten stops more exposure, for the filter."),
+            ("resultMark", "Reciprocity mark", "Reciprocity correction has opened the aperture, as it lengthens a time."),
+        ]),
+    ]),
     ("settings", "The settings, as they open.", 3, [
         (MAIN_SCREEN + ["settings"], [
             ("topLeft", "The list's name", "Three rows show under it."),

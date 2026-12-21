@@ -65,12 +65,18 @@ const char* const kShortfallWords = "film needs more exposure by an unknown amou
 // who cannot see the screen is given them.
 const char* const kBatteryLowWords = "battery low";
 
+// A set time up to this long is written in seconds, so a minute is "60s".
+const float kWrittenInSecondsTo = 60.0f;
+
 // The set value: an aperture, or a time. A set time of a second or less is a
-// marking on the shutter scale, and a longer one is whole seconds.
+// marking on the shutter scale. A longer one is whole seconds, and past a
+// minute whole minutes or whole hours.
 std::string setValueText(const Camera& camera) {
   if (camera.set == Set::Aperture) return apertureText(camera.fNumber);
   int marking = nearestShutterSpeed(camera.seconds).marking;
-  return marking > 0 ? shutterText(marking) : secondsText(camera.seconds);
+  if (marking > 0) return shutterText(marking);
+  return camera.seconds > kWrittenInSecondsTo ? minutesOrHoursText(camera.seconds)
+                                              : secondsText(camera.seconds);
 }
 
 // The result, with its leftover and its mark: the aperture when the time is
