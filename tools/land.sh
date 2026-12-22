@@ -46,6 +46,15 @@ git push --quiet origin main
 commit=$(git rev-parse HEAD)
 echo "land: pushed $(git log --oneline -1)"
 
+# Each workflow that starts on a push has to be seen to pass: one GitHub has not started yet is not
+# in its list, and the rest passing says nothing of it.
+wanted=$(for file in .github/workflows/*.yml; do
+  if grep -q '^  push:' "$file"; then sed -n 's/^name: //p' "$file"; fi
+done)
+unstarted() {
+  echo "$wanted" | while read -r name; do echo "$runs" | grep -q "^$name: " || echo "$name"; done
+}
+
 # GitHub takes a little while to start each workflow, and asks for the commit's whole name.
 sleep 60
 waited=60
@@ -53,11 +62,12 @@ while :; do
   # A question GitHub does not answer is asked again: the commit is pushed, and the wait goes on.
   runs=$(gh run list --commit "$commit" --json name,status,conclusion \
     --jq '.[] | "\(.name): \(if .status == "completed" then .conclusion else .status end)"') || runs=""
-  if [ -n "$runs" ] && ! echo "$runs" | grep -qvE ": (success|failure|cancelled|skipped|timed_out|neutral|action_required|startup_failure)$"; then
+  if [ -n "$runs" ] && [ -z "$(unstarted)" ] && ! echo "$runs" | grep -qvE ": (success|failure|cancelled|skipped|timed_out|neutral|action_required|startup_failure)$"; then
     break
   fi
   if [ "$waited" -ge 1500 ]; then
     echo "$runs"
+    unstarted | sed 's/^/land: GitHub has not started /'
     echo "land: not known to have passed after 25 minutes: still running, or GitHub did not answer"
     exit 1
   fi
@@ -65,7 +75,8 @@ while :; do
   waited=$((waited + 20))
 done
 echo "$runs"
-if echo "$runs" | grep -qvE ": (success|skipped)$"; then
+if echo "$runs" | grep -qvE ": (success|skipped)$" ||
+  echo "$wanted" | while read -r name; do echo "$runs" | grep -qx "$name: success" || echo "$name"; done | grep -q .; then
   echo "land: a workflow did not pass"
   exit 1
 fi
