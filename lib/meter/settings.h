@@ -52,6 +52,10 @@ class Settings {
   LoadedFilm film_;
   int customFilm_ = 0;
   CustomNumber customNumber_ = CustomNumber::BoxSpeed;
+  // CustomFilmNumbers: the cameras that were at the film's box speed when its
+  // numbers were opened, a bit to each. They follow it, and no other does,
+  // whatever ISO the box speed is turned past.
+  unsigned atBoxSpeed_ = 0;
 
   friend void turnInSettings(Meter& meter, int clicks);
   friend void clickInSettings(Meter& meter);

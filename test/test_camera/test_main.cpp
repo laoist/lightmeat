@@ -196,26 +196,23 @@ void test_loading_the_film_already_loaded_leaves_the_rated_iso(void) {
 }
 
 // Custom 2 is the custom film counted 1 from 0. A custom film starts at ISO
-// 100, and 200 is three clicks on: 125, 160, 200. When Custom 2's box speed
-// becomes 400, the camera that has it loaded goes there from wherever it was
-// rated. A camera with another custom film, or a built-in one, stays.
-void test_a_camera_follows_the_new_box_speed_of_the_custom_film_it_has_loaded_and_no_other(void) {
+// 100, and 200 is three clicks on: 125, 160, 200. A camera is at a custom
+// film's box speed if it has that film loaded and is rated there. Told to
+// follow, it goes to the new box speed.
+void test_a_camera_knows_a_custom_films_box_speed_from_an_iso_it_was_rated_at(void) {
   CustomFilms custom;
-  CameraSlot withCustom2, withCustom1, withHp5;
-  withCustom2.load(filmCalled("Custom 2"), custom.films);
+  CameraSlot atBoxSpeed, ratedAt200, withCustom1;
+  atBoxSpeed.load(filmCalled("Custom 2"), custom.films);
+  ratedAt200.load(filmCalled("Custom 2"), custom.films);
+  ratedAt200.turnRatedIso(3);
   withCustom1.load(filmCalled("Custom 1"), custom.films);
-  withHp5.load(filmCalled("HP5+"), custom.films);
-  TEST_ASSERT_EQUAL_FLOAT(100.0f, withCustom2.values().ratedIso);
-  for (CameraSlot* camera : {&withCustom2, &withCustom1, &withHp5}) camera->turnRatedIso(3);
-  TEST_ASSERT_EQUAL_FLOAT(200.0f, withCustom2.values().ratedIso);
+  TEST_ASSERT_TRUE(atBoxSpeed.isAtBoxSpeedOf(1, custom.films));
+  TEST_ASSERT_FALSE(ratedAt200.isAtBoxSpeedOf(1, custom.films));
+  TEST_ASSERT_FALSE(withCustom1.isAtBoxSpeedOf(1, custom.films));
 
   custom.films[1].boxSpeed = 400.0f;
-  for (CameraSlot* camera : {&withCustom2, &withCustom1, &withHp5}) {
-    camera->followBoxSpeed(1, custom.films);
-  }
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, withCustom2.values().ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(200.0f, withCustom1.values().ratedIso);
-  TEST_ASSERT_EQUAL_FLOAT(800.0f, withHp5.values().ratedIso);
+  atBoxSpeed.followBoxSpeed(custom.films);
+  TEST_ASSERT_EQUAL_FLOAT(400.0f, atBoxSpeed.values().ratedIso);
 }
 
 // A stored camera keeps the ISO its roll was rated at: Tri-X 400 rated at
@@ -458,7 +455,7 @@ int main(void) {
   RUN_TEST(test_a_new_camera_has_the_first_film_loaded_and_is_rated_at_its_box_speed);
   RUN_TEST(test_loading_a_different_film_rates_the_camera_at_that_films_box_speed);
   RUN_TEST(test_loading_the_film_already_loaded_leaves_the_rated_iso);
-  RUN_TEST(test_a_camera_follows_the_new_box_speed_of_the_custom_film_it_has_loaded_and_no_other);
+  RUN_TEST(test_a_camera_knows_a_custom_films_box_speed_from_an_iso_it_was_rated_at);
   RUN_TEST(test_a_stored_camera_keeps_its_rated_iso_unless_its_film_is_not_known);
   RUN_TEST(test_a_locked_cameras_set_value_does_not_turn);
   RUN_TEST(test_which_value_is_set_does_not_swap_on_a_locked_camera);

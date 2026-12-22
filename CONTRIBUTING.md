@@ -393,8 +393,9 @@ four rules have it:
    camera's time, `setTime`, and one its fastest speed, `setFastest`, and the
    rule is those two.
 2. Its rated ISO starts at the box speed of the film that is loaded, and goes
-   back there when a different film is loaded or that film's box speed is
-   changed. One function takes a rated ISO from a film, `rateAtBoxSpeed`.
+   back there when a different film is loaded. When a custom film's box speed
+   is changed it goes along, if it was the box speed as the changing began.
+   One function takes a rated ISO from a film, `rateAtBoxSpeed`.
 3. While it is locked its set value is left alone: `turnSetValue` and
    `swapSet` do nothing. Where the knob may be on the main screen follows from
    the lock, and is one function in `lib/meter/meter.cpp`, `knobMayBeOn`.

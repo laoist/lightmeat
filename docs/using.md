@@ -308,7 +308,7 @@ A film that is not built in goes in one of four slots, "Custom 1" to "Custom 4".
 - A click on one opens its three numbers: box speed, threshold and exponent. The highlighted one is the one the knob is on. Turning changes it, and a click moves the knob on to the next and round again.
 - The settings button goes back one level at each press: to the list of custom films, to the settings and to the main screen.
 
-Setting a custom film's numbers loads nothing and changes no camera's film. To use the film, load it from the end of the list of films. Changing its box speed puts the rated ISO at the new box speed in every camera that has it loaded.
+Setting a custom film's numbers loads nothing and changes no camera's film. To use the film, load it from the end of the list of films. Changing its box speed changes the rated ISO with it in a camera that has the film loaded and is rated at its box speed. A camera you rated at another ISO stays there.
 
 Its reciprocity correction is a threshold and an exponent: times longer than the threshold are lengthened, the more so the larger the exponent. A built-in film has [what its maker publishes](#what-each-films-maker-gives) instead, which is often a table, and for a few films is no figures. A custom film starts at ISO 100 with no correction, and never shows "R?" or "+?": its figures are yours. A turn moves the box speed a third of a stop, the threshold to the next of its nine times, from 0.5 to 120 seconds, and the exponent by 0.01, from 1.00 to 2.00. The sum is in the spec, under ["Film and reciprocity"](spec-v1.md#film-and-reciprocity).
 

@@ -106,6 +106,9 @@ void CameraSlot::turnExactAperture(int clicks) {
   values_.fNumber = stepExactAperture(values_.fNumber, clicks);
 }
 
-void CameraSlot::followBoxSpeed(int customFilm, const Film* customFilms) {
-  if (customSlot(film_) == customFilm) rateAtBoxSpeed(customFilms);
+bool CameraSlot::isAtBoxSpeedOf(int customFilm, const Film* customFilms) const {
+  return customSlot(film_) == customFilm &&
+         values_.ratedIso == filmOf(film_, customFilms).boxSpeed;
 }
+
+void CameraSlot::followBoxSpeed(const Film* customFilms) { rateAtBoxSpeed(customFilms); }

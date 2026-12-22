@@ -167,19 +167,17 @@ const int kSettingCount = sizeof kSettingRows / sizeof kSettingRows[0];
 static_assert(kSettingCount >= kRowCount, "the list of settings fills the screen's rows");
 
 // A turn with a custom film's numbers showing changes the one the knob is on.
-void turnCustomNumber(Meter& meter, int customFilm, CustomNumber number, int clicks) {
+// `atBoxSpeed` has a bit for each camera that is to follow the box speed.
+void turnCustomNumber(Meter& meter, int customFilm, CustomNumber number, unsigned atBoxSpeed,
+                      int clicks) {
   Film& film = meter.customFilms[customFilm];
   switch (number) {
-    case CustomNumber::BoxSpeed: {
-      float was = film.boxSpeed;
+    case CustomNumber::BoxSpeed:
       film.boxSpeed = stepRatedIso(film.boxSpeed, clicks);
-      // A turn at the end of the scale changes nothing, and resets nothing.
-      if (film.boxSpeed == was) break;
-      // The rated ISO starts at box speed, so it follows in every camera
-      // that has this film loaded.
-      for (CameraSlot& camera : meter.cameras) camera.followBoxSpeed(customFilm, meter.customFilms);
+      for (int i = 0; i < kCameraCount; i++) {
+        if (atBoxSpeed & (1u << i)) meter.cameras[i].followBoxSpeed(meter.customFilms);
+      }
       break;
-    }
     case CustomNumber::Threshold:
       film.reciprocity.thresholdSeconds =
           stepThresholdSeconds(film.reciprocity.thresholdSeconds, clicks);
@@ -226,7 +224,8 @@ void turnInSettings(Meter& meter, int clicks) {
       settings.customFilm_ = around(settings.customFilm_, clicks, kCustomFilmCount);
       break;
     case Where::CustomFilmNumbers:
-      turnCustomNumber(meter, settings.customFilm_, settings.customNumber_, clicks);
+      turnCustomNumber(meter, settings.customFilm_, settings.customNumber_, settings.atBoxSpeed_,
+                       clicks);
       break;
     case Where::Diagnostics:
       meter.diagnostics.turn(clicks);  // what a turn does there is that screen's to say
@@ -260,6 +259,12 @@ void clickInSettings(Meter& meter) {
       // A click on a custom film opens its three numbers, with the knob on the
       // first.
       settings.customNumber_ = CustomNumber::BoxSpeed;
+      settings.atBoxSpeed_ = 0;
+      for (int i = 0; i < kCameraCount; i++) {
+        if (meter.cameras[i].isAtBoxSpeedOf(settings.customFilm_, meter.customFilms)) {
+          settings.atBoxSpeed_ |= 1u << i;
+        }
+      }
       settings.where_ = Where::CustomFilmNumbers;
       break;
     case Where::CustomFilmNumbers:

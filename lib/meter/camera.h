@@ -15,8 +15,8 @@
 //
 //   1. Its set time is never faster than its fastest speed.
 //   2. Its rated ISO starts at the box speed of the film that is loaded, and
-//      goes back there when a different film is loaded or that film's box
-//      speed is changed.
+//      goes back there when a different film is loaded. When a custom film's
+//      box speed is changed it goes along, if that is what it was.
 //   3. While it is locked its set value is left alone: the knob does not turn
 //      it, and which value is set does not swap.
 //   4. A result becomes its set value only through swapSet, which is handed
@@ -84,10 +84,13 @@ class CameraSlot {
   // a pinhole camera its aperture.
   void turnExactAperture(int clicks);
 
-  // The box speed of a custom film has been changed, to what `customFilms`
-  // now has for it. A camera that has that film loaded goes to the new box
-  // speed, and any other stays as it is. `customFilm` is counted from 0.
-  void followBoxSpeed(int customFilm, const Film* customFilms);
+  // Whether that custom film, counted from 0, is loaded and the camera is
+  // rated at its box speed. One rated at anything else was rated by hand.
+  bool isAtBoxSpeedOf(int customFilm, const Film* customFilms) const;
+  // The box speed of the custom film that is loaded has been changed, to what
+  // `customFilms` now has for it: the camera is rated there. It is for a camera
+  // that was at the box speed when the changing began (lib/meter/settings).
+  void followBoxSpeed(const Film* customFilms);
 
  private:
   void setTime(float seconds, int clicks);

@@ -879,15 +879,16 @@ void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
 
 // Editing a custom film loads nothing and changes no camera's film: Custom 2
 // is edited here with Acros II loaded in the selected camera. A box speed is
-// where a roll's rated ISO starts, so changing a custom film's box speed puts
-// the rated ISO there in every camera that has that film loaded, as loading a
-// film does, and in no other camera. Its threshold and exponent move no rated
-// ISO.
+// where a roll's rated ISO starts, so changing a custom film's box speed takes
+// the rated ISO with it in a camera that has that film loaded and is rated at
+// its box speed. A camera rated at anything else was rated by the
+// photographer, and keeps that, though the box speed passes it on the way: 100
+// to 400 goes by 200. Its threshold and exponent move no rated ISO.
 //
 // Camera 1 has Acros II rated at 125, a third of a stop up from 100. Camera 2
 // has Custom 2 rated at 200, three thirds up. Camera 3 has Custom 2 at its box
 // speed, 100. Camera 4 has Custom 1 rated at 125.
-void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_where_it_is_loaded(void) {
+void test_editing_a_custom_film_loads_nothing_and_moves_the_rated_iso_only_where_it_was_the_box_speed(void) {
   Meter meter = newMeter();
   clicks(meter, 3);  // the knob on the rated ISO
   turn(meter, 1);
@@ -922,24 +923,24 @@ void test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_wher
   TEST_ASSERT_EQUAL_STRING("Acros II", filmIn(meter, 0));
   TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[0].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 1));
-  TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[1].values().ratedIso);
+  TEST_ASSERT_EQUAL_FLOAT(200.0f, meter.cameras[1].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 2", filmIn(meter, 2));
   TEST_ASSERT_EQUAL_FLOAT(400.0f, meter.cameras[2].values().ratedIso);
   TEST_ASSERT_EQUAL_STRING("Custom 1", filmIn(meter, 3));
   TEST_ASSERT_EQUAL_FLOAT(125.0f, meter.cameras[3].values().ratedIso);
 }
 
-// Only a box speed that changes resets a rated ISO. Custom 1 is loaded and its
-// box speed turned to the end of its scale, ISO 6400, and the camera is then
-// rated a stop down, at 3200: three thirds. A turn up changes no box speed
-// there, so the rated ISO stays. A turn down does, to 5000, and takes the
-// rated ISO with it.
-void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rated_iso(void) {
+// Custom 1 is loaded and its box speed turned to the end of its scale, ISO
+// 6400, which the camera follows. The camera is then rated a stop down, at
+// 3200: three thirds. The box speed turned down past that and back up leaves
+// it there.
+void test_a_box_speed_changed_and_put_back_leaves_a_rated_iso_the_photographer_chose(void) {
   Meter meter = newMeter();
   load(meter, "Custom 1");
   openCustomFilm(meter, "Custom 1");
   turn(meter, 100);
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
+  TEST_ASSERT_EQUAL_FLOAT(6400.0f, camera(meter).ratedIso);
   pressSettingsButton(meter);
   pressSettingsButton(meter);
   pressSettingsButton(meter);
@@ -952,9 +953,11 @@ void test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rat
   TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
   TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
 
-  turn(meter, -1);
-  TEST_ASSERT_EQUAL_FLOAT(5000.0f, meter.customFilms[0].boxSpeed);
-  TEST_ASSERT_EQUAL_FLOAT(5000.0f, camera(meter).ratedIso);
+  for (int i = 0; i < 5; i++) turn(meter, -1);
+  TEST_ASSERT_EQUAL_FLOAT(2000.0f, meter.customFilms[0].boxSpeed);
+  for (int i = 0; i < 5; i++) turn(meter, 1);
+  TEST_ASSERT_EQUAL_FLOAT(6400.0f, meter.customFilms[0].boxSpeed);
+  TEST_ASSERT_EQUAL_FLOAT(3200.0f, camera(meter).ratedIso);
 }
 
 // The settings button goes back one level from each of these too: from a
@@ -2595,8 +2598,8 @@ int main(void) {
   RUN_TEST(test_a_result_uses_the_loaded_films_reciprocity_correction);
   RUN_TEST(test_the_custom_films_row_opens_the_list_of_the_four_custom_films);
   RUN_TEST(test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned);
-  RUN_TEST(test_editing_a_custom_film_loads_nothing_and_resets_the_rated_iso_only_where_it_is_loaded);
-  RUN_TEST(test_a_turn_that_leaves_a_custom_films_box_speed_where_it_was_resets_no_rated_iso);
+  RUN_TEST(test_editing_a_custom_film_loads_nothing_and_moves_the_rated_iso_only_where_it_was_the_box_speed);
+  RUN_TEST(test_a_box_speed_changed_and_put_back_leaves_a_rated_iso_the_photographer_chose);
   RUN_TEST(test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time);
   RUN_TEST(test_the_sleep_row_flips_on_a_click);
   RUN_TEST(test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open);
