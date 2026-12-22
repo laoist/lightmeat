@@ -30,6 +30,13 @@ class Calibration {
   // would be a wrong reading with nothing to say so (docs/adr/0009).
   static Calibration restored(float stops);
 
+  // One that was stored and could not be got back, because the memory could not
+  // be read or what it held is damaged. It has no figure, and nothing is added
+  // to an EV, but the meter was calibrated, so it is not the same as none:
+  // the screen warns of it. A turn sets another in its place.
+  static Calibration lost();
+  bool isLost() const { return lost_ && !stops_; }
+
   std::optional<float> stops() const { return stops_; }
   bool locked() const { return stops_ && !unlocked_; }
 
@@ -40,4 +47,5 @@ class Calibration {
  private:
   std::optional<float> stops_;
   bool unlocked_ = false;
+  bool lost_ = false;
 };

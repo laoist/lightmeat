@@ -144,9 +144,13 @@ SavedCalibration calibrationOf(float stops) {
   return saved;
 }
 
-Calibration restoreCalibration(const std::optional<SavedCalibration>& saved) {
-  if (!saved || saved->check != checkOf(*saved)) return {};
-  return Calibration::restored(saved->tenths / kTenthsToAStop);
+// A block that is not there is no calibration. One that could not be read, or
+// that cannot be trusted, is a calibration that was lost.
+Calibration restoreCalibration(const std::optional<SavedCalibration>& saved, bool unread) {
+  if (!saved) return unread ? Calibration::lost() : Calibration();
+  if (saved->check != checkOf(*saved)) return Calibration::lost();
+  Calibration calibration = Calibration::restored(saved->tenths / kTenthsToAStop);
+  return calibration.stops() ? calibration : Calibration::lost();
 }
 
 // The block the memory holds under a name, or none if it has none of that
@@ -181,11 +185,11 @@ Meter SavedMeter::wake() {
   // With settings unread there is a store to fail, so that the screen says so.
   unstored_ = settingsUnread_;
   Meter meter = restoreSettings(settings_);
-  // Read whatever became of the settings. One that could not be read is none
+  // Read whatever became of the settings. One that could not be read is lost
   // until the next waking. It is not written over unless another is set.
   bool unread;
   calibration_ = loadBlock<SavedCalibration>(parts_, kCalibrationName, unread);
-  meter.calibration = restoreCalibration(calibration_);
+  meter.calibration = restoreCalibration(calibration_, unread);
   return meter;
 }
 

@@ -91,7 +91,10 @@ struct FakeParts final : Parts {
   std::string onlyFailing;
   int failedWrites = 0;  // how many stores were not stored
   int loads = 0;         // how many times a block was asked for
-  int loadsToFail = 0;   // the next so many cannot be read, and answer so
+  // The next so many blocks asked for cannot be read, and answer so. With a
+  // name, only that block is among them.
+  int loadsToFail = 0;
+  std::string onlyUnread;
   bool asleep = false;
   // The last order a sleep was armed for, what of it was armed, and how many
   // orders have been.
@@ -169,7 +172,7 @@ struct FakeParts final : Parts {
   uint16_t unsteadyCounts() const { return sensitivities.back().gain == Gain::One ? 3000 : 50; }
   std::optional<size_t> load(const char* name, void* bytes, size_t length) override {
     loads++;
-    if (loadsToFail > 0) {
+    if (loadsToFail > 0 && (onlyUnread.empty() || onlyUnread == name)) {
       loadsToFail--;
       return std::nullopt;
     }

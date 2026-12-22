@@ -92,7 +92,8 @@ int settingCount();
 Row settingRow(const Meter& meter, int row);
 
 // Calibration's row, as the list shows it: its name, and the calibration as
-// its value, or "not set" on a meter that has none. The diagnostics screen
+// its value, "not set" on a meter that has none, or "not read" on one whose
+// calibration was lost. The diagnostics screen
 // says what the calibration is with this row, so the two never differ
 // (lib/meter/diagnostics).
 Row calibrationRow(const Meter& meter);

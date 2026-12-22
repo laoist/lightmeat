@@ -247,7 +247,7 @@ A commit on `main` that has a number, its version, such as 0.3.0. It is the comm
 _Avoid_: Build, version
 
 **Calibration**:
-The adjustment, in stops, that makes a particular meter agree with a reference when both read the same evenly lit surface, after the reference's constant is allowed for: every meter is calibrated to K = 12.5. It is made once for a meter, its tube and its firmware, and again if the tube is changed for another or the firmware is updated across a change that moves its readings. It is no setting: the meter stores it apart from its settings, and a meter that has none says "not set" and adds nothing. The settings and the diagnostics screen both say what it is, and the calibration lock keeps it from a turn made by accident.
+The adjustment, in stops, that makes a particular meter agree with a reference when both read the same evenly lit surface, after the reference's constant is allowed for: every meter is calibrated to K = 12.5. It is made once for a meter, its tube and its firmware, and again if the tube is changed for another or the firmware is updated across a change that moves its readings. It is no setting: the meter stores it apart from its settings, and a meter that has none says "not set" and adds nothing. One that has one it cannot read or trust adds nothing either, says "not read", and warns of it on the main screen: its calibration is **lost**. The settings and the diagnostics screen both say what it is, and the calibration lock keeps it from a turn made by accident.
 _Avoid_: Offset, trim, tuning
 
 **Calibration lock**:

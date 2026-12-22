@@ -65,6 +65,16 @@ The meter keeps what it is set to 3 seconds after you last touch it. If its memo
 - **While the knob is on the camera it does not show**, and nor does it in the settings: it shows once you are back on the main screen.
 - **A meter switched off, or asleep, before it could show says nothing.** The last try is made as the screen goes dark, so leave the meter on for about six seconds after a change you care about.
 
+### When the meter cannot read its calibration
+
+"Cal not read" at the top left, in the place of the camera and film, means that the meter was calibrated and could not get the figure back as it woke. **Its results are out by that figure until this goes.** A meter calibrated to "-0.7" is then seven tenths of a stop out, which matters on slide film.
+
+- Switch the meter off and on. It reads its memory again, and if the figure is there the warning goes and the results are right.
+- If it stays, the figure is damaged. Set it again from the tape in the lid, under [Calibration](#calibration): the row says "not read" until you turn it.
+- It shows all the time, not by turns. To see which camera and film you are on, click the knob on to the camera.
+
+A meter that was never calibrated does not show it.
+
 ### How a time is written
 
 | On the screen | What it is |
@@ -202,7 +212,7 @@ The settings button opens them, on their first row. Three rows show at a time.
 | Custom films | The four custom films. A click opens the list of them, and a click on one opens its numbers | When entering a film that is not built in |
 | Sleep | "after 60s" or "never" | When the meter has to stay awake, as to keep a reading on its screen for more than a minute. It costs battery |
 | Cal lock | The lock on the Calibrate row, "on" or "off", so that the calibration is not changed by accident. A click takes it off, and it goes back on by itself when you leave the settings. On a meter with no calibration it shows "--" and does nothing | Only just before changing the calibration |
-| Calibrate | The meter's calibration, in tenths of a stop, or "not set" on a meter that has none. Once it has one, a click opens the row only while Cal lock says "off" | Once, when the meter is built, and again if its tube is changed or an update of the firmware moves its readings |
+| Calibrate | The meter's calibration, in tenths of a stop, "not set" on a meter that has none, or "not read" on one that could not get it back. Once it has one, a click opens the row only while Cal lock says "off" | Once, when the meter is built, and again if its tube is changed or an update of the firmware moves its readings |
 | Firmware | The firmware's version, such as "v0.3.0", if it was built at a release, and otherwise the commit it was built from. It cannot be opened | When reporting a problem |
 | Diagnostics | A click opens the [diagnostics screen](#the-diagnostics-screen), which shows what the sensor and each control are reporting | When the meter is built, or when a control or the sensor seems wrong |
 
@@ -310,7 +320,7 @@ The Calibrate row holds the meter's calibration: one figure, in tenths of a stop
 
 The steps are in the build guide, under ["Calibration"](build.md#calibration), and how to find out whether a calibrated meter can be trusted is under ["Checking the meter"](build.md#checking-the-meter). The readings for both are taken on the first page of the [diagnostics screen](#the-diagnostics-screen), where a turn of the knob changes nothing. This row is opened only to set the figure.
 
-A meter that has no calibration says "not set" in the row, and adds nothing: its readings are then the sum's own, uncorrected for that meter, and may be most of a stop out. It says so on a meter that was never calibrated, and on one whose stored calibration was erased or damaged; it never shows a figure it cannot trust. Turning the open row sets the calibration, counted from nothing added, so opening the row and closing it again sets nothing.
+A meter that has no calibration says "not set" in the row, and adds nothing: its readings are then the sum's own, uncorrected for that meter, and may be most of a stop out. It says so on a meter that was never calibrated, and on one whose memory was erased. One that is stored and cannot be read, or is damaged, says "not read", and [the main screen warns of it](#when-the-meter-cannot-read-its-calibration). It never shows a figure it cannot trust. Turning the open row sets the calibration, counted from nothing added, so opening the row and closing it again sets nothing.
 
 **Once the meter has a calibration, the row is locked**, so that a click and a turn made by accident cannot change it. The row above, Cal lock, says "on", and a click on Calibrate then opens nothing: the knob goes on moving the highlight. To change the calibration:
 

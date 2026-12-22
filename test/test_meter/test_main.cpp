@@ -2392,6 +2392,23 @@ void test_a_failed_store_is_said_in_the_same_words_at_either_turn(void) {
                            screenWords(screenText(meter, true)).c_str());
 }
 
+// A calibration that was lost is said in words too, before a failed store, so
+// both are heard whichever has the camera and film's place on the screen:
+// "Store failed" at its turn, and "Cal not read" the rest of the time.
+void test_a_lost_calibration_and_a_failed_store_are_both_said_and_share_one_place(void) {
+  Meter meter = newMeter();
+  meter.calibration = Calibration::lost();
+  meter.diagnostics.seeStore(false);
+  for (bool warningsTurn : {false, true}) {
+    ScreenText screen = screenText(meter, warningsTurn);
+    TEST_ASSERT_EQUAL(warningsTurn, screen.storeFailedShows);
+    TEST_ASSERT_EQUAL(!warningsTurn, screen.calibrationLostShows);
+    TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), --, Cal not read, Store failed, ",
+                             screenWords(screen).c_str());
+  }
+  TEST_ASSERT_TRUE(waitingText(meter, true).calibrationLostShows);
+}
+
 // A low battery is said in words, last on the line, for as long as the main
 // screen shows with the battery low: at the rated ISO's turn and at the
 // battery mark's the words are the same, the ISO among them, so that someone
@@ -2626,6 +2643,7 @@ int main(void) {
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
   RUN_TEST(test_the_words_say_which_piece_of_the_main_screen_the_knob_is_on);
   RUN_TEST(test_a_failed_store_is_said_in_the_same_words_at_either_turn);
+  RUN_TEST(test_a_lost_calibration_and_a_failed_store_are_both_said_and_share_one_place);
   RUN_TEST(test_a_low_battery_is_said_in_the_same_words_whichever_has_the_rated_isos_place);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
   RUN_TEST(test_the_custom_films_are_given_as_words);

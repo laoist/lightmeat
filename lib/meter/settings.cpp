@@ -101,13 +101,15 @@ Where flipSleep(Meter& meter) {
   return Where::SettingsList;
 }
 
-// The calibration, in stops. A meter that has none says so, and never shows
+// The calibration, in stops. A meter that has none says so, or that the one it
+// had could not be got back, and never shows
 // "+0.0" as if someone had set that. Only a turn of the open row sets it: a
 // row that is opened and closed sets nothing.
 const char* const kCalibrationRowName = "Calibrate";
 std::string calibrationValue(const Meter& meter) {
   std::optional<float> stops = meter.calibration.stops();
-  return stops ? stopsText(*stops) : "not set";
+  if (stops) return stopsText(*stops);
+  return meter.calibration.isLost() ? "not read" : "not set";
 }
 void turnCalibration(Meter& meter, int clicks) { meter.calibration.turn(clicks); }
 

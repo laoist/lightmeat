@@ -40,6 +40,8 @@ enum class Dark { No, Asleep, Off };
 
 // What the screen says when the board's memory did not keep the meter.
 inline constexpr const char* kStoreFailed = "Store failed";
+// And when the meter's calibration could not be got back from it.
+inline constexpr const char* kCalibrationLost = "Cal not read";
 
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
@@ -71,6 +73,13 @@ struct ScreenText {
   // drawn. It has the same turn as the battery mark, at the other end of the
   // line, so a screen has it only while storeFailed.
   bool storeFailedShows;
+  // The meter's calibration was lost (lib/meter/calibration), so its results
+  // are out, and this is the main screen: said in words for as long as it is so.
+  bool calibrationLost;
+  // kCalibrationLost stands in the top left piece's place, which is then not
+  // drawn. It takes no turns, since every result is out: only kStoreFailed, at
+  // its turn, and the knob on the camera take it away.
+  bool calibrationLostShows;
   // The screen is dark, and has nothing on it: only the two screens the meter
   // shows before it sleeps are (asleepText, offText), and it shows no other
   // after one until it has slept. What shows a screen puts a dark one out,
@@ -109,10 +118,11 @@ inline constexpr ScreenPiece kScreenPieces[] = {
 // and why it is dark.
 bool operator==(const ScreenText& one, const ScreenText& other);
 
-// The screen as the meter is. The main screen's top line has two warnings: a
-// low battery, by the battery mark in the rated ISO's place, and that the last
-// store failed, in the camera and film's. They take turns with what they stand
-// in for, both at once. Whose turn it is comes from what keeps the turns by
+// The screen as the meter is. The main screen's top line has three warnings: a
+// low battery, by the battery mark in the rated ISO's place, and in the camera
+// and film's, that the last store failed and that the calibration was lost. The
+// first two take turns with what they stand in for, both at once. The third is
+// steady. Whose turn it is comes from what keeps the turns by
 // the clock (lib/meter/showing), and with none named it is not the warnings'.
 // Whether each then shows is said here.
 ScreenText screenText(const Meter& meter, bool warningsTurn = false);

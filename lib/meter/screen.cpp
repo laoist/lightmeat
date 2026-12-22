@@ -215,6 +215,10 @@ ScreenText screenText(const Meter& meter, bool warningsTurn) {
   // never while the knob is on the camera.
   screen.storeFailed = meter.diagnostics.storeFailed();
   screen.storeFailedShows = screen.storeFailed && warningsTurn && meter.field != Field::Camera;
+  // A calibration that was lost, in the same place whenever that is not up.
+  screen.calibrationLost = meter.calibration.isLost();
+  screen.calibrationLostShows =
+      screen.calibrationLost && !screen.storeFailedShows && meter.field != Field::Camera;
   screen.middleLeft = setValueText(camera);
   // No compensation is left out, except while the knob is on it: the highlight
   // needs something to sit on.
@@ -289,7 +293,9 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
   }
   return one.mark == other.mark && one.batteryLow == other.batteryLow &&
          one.batteryMark == other.batteryMark && one.storeFailed == other.storeFailed &&
-         one.storeFailedShows == other.storeFailedShows && one.dark == other.dark &&
+         one.storeFailedShows == other.storeFailedShows &&
+         one.calibrationLost == other.calibrationLost &&
+         one.calibrationLostShows == other.calibrationLostShows && one.dark == other.dark &&
          one.highlighted == other.highlighted &&
          one.highlightedRow == other.highlightedRow;
 }
@@ -318,7 +324,9 @@ std::string screenWords(const ScreenText& screen) {
   // the top right place, and the ISO is said above at both, so that the words
   // do not change each time the two change places.
   if (screen.batteryLow) words += kBatteryLowWords + std::string(", ");
-  // So is a store that failed, with the camera and film said above.
+  // So are a calibration that was lost and a store that failed, with the camera
+  // and film said above.
+  if (screen.calibrationLost) words += kCalibrationLost + std::string(", ");
   if (screen.storeFailed) words += kStoreFailed + std::string(", ");
   for (int i = 0; i < kRowCount; i++) {
     const Row& row = screen.rows[i];

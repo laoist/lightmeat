@@ -2589,7 +2589,7 @@ void test_a_meter_that_lost_its_settings_starts_as_new_and_reads_with_its_calibr
 }
 
 // With its calibration's block damaged, its settings are as they were, at f/9,
-// its row says "not set" and nothing is added to a reading. Sleeping writes
+// its row says "not read" and nothing is added to a reading. Sleeping writes
 // nothing in the block's place. It has nothing to lock, though it had its lock
 // on when it last slept: the lock's row shows "--", and the calibration's
 // opens to be set with no unlocking.
@@ -2600,7 +2600,7 @@ void test_a_meter_that_lost_its_calibration_adds_nothing_and_can_be_set_with_no_
 
   RunDriver run = switchedOn(parts);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("not read", settingShown(run, "Calibrate").c_str());
   TEST_ASSERT_EQUAL_STRING("--", settingShown(run, "Cal lock").c_str());
   TEST_ASSERT_EQUAL_STRING("1/500 +0.3", readingInSun(run).c_str());
 
@@ -2798,6 +2798,57 @@ void test_settings_that_could_not_be_read_at_waking_are_never_written_over(void)
   parts.asleep = false;
   run.start(Woke::OtherControl);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// A calibration that was stored and cannot be got back is not the same as none:
+// the readings are out by it, so the main screen says so from the moment the
+// meter wakes. It is so if the memory cannot be read, and if the block is
+// damaged. "Cal not read" is steady in the camera and film's place, and gives
+// way only while the knob is on the camera. Nothing is written over the block.
+// A meter that never had a calibration has no such warning.
+void test_a_calibration_that_cannot_be_got_back_is_warned_of_from_waking(void) {
+  for (bool damaged : {false, true}) {
+    FakeParts parts;
+    leaveACalibratedMeter(parts);
+    if (damaged) parts.memory["calibration"][0] ^= 0x10;
+    const auto left = parts.memory;
+
+    parts.asleep = false;
+    parts.now = kReadingButtonDown;
+    RunDriver run(parts);
+    if (!damaged) {
+      parts.loadsToFail = 1;
+      parts.onlyUnread = "calibration";
+    }
+    run.start(Woke::ReadingButton);
+    TEST_ASSERT_TRUE(parts.shown.calibrationLostShows);
+    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());  // the settings came back
+    holdFor(run, kUntouched, 10000);
+    TEST_ASSERT_TRUE(parts.shown.calibrationLostShows);
+    TEST_ASSERT_FALSE(parts.shown.storeFailed);
+    click(run);
+    click(run);
+    TEST_ASSERT_TRUE(parts.shown.calibrationLost);
+    TEST_ASSERT_FALSE(parts.shown.calibrationLostShows);
+    TEST_ASSERT_EQUAL_STRING("not read", settingShown(run, "Calibrate").c_str());
+    holdFor(run, kUntouched, 61000);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_TRUE(parts.memory == left);
+
+    // Read at the next waking, or set again, it is said no more.
+    parts.asleep = false;
+    run.start(Woke::OtherControl);
+    TEST_ASSERT_EQUAL(damaged, parts.shown.calibrationLost);
+    holdFor(run, kUntouched, 100);
+    if (damaged) calibrateBy(run, -7);
+    TEST_ASSERT_FALSE(parts.shown.calibrationLost);
+    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+  }
+
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  TEST_ASSERT_FALSE(parts.shown.calibrationLost);
 }
 
 // A turn at the end of a scale changes nothing, so the screen, which is as it
@@ -3541,6 +3592,7 @@ int main(void) {
   RUN_TEST(test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works);
   RUN_TEST(test_the_main_screen_says_that_the_last_store_failed_until_one_works);
   RUN_TEST(test_settings_that_could_not_be_read_at_waking_are_never_written_over);
+  RUN_TEST(test_a_calibration_that_cannot_be_got_back_is_warned_of_from_waking);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);

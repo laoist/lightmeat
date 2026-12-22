@@ -11,6 +11,12 @@ Calibration Calibration::restored(float stops) {
   return calibration;
 }
 
+Calibration Calibration::lost() {
+  Calibration calibration;
+  calibration.lost_ = true;
+  return calibration;
+}
+
 void Calibration::turn(int clicks) {
   if (clicks == 0 || locked()) return;
   // A first figure leaves the lock off, so that it can be turned again.

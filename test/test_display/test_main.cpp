@@ -165,30 +165,39 @@ void test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_
   TEST_ASSERT_FALSE(drawScreen(&display, text));
 }
 
-// "Store failed" is drawn just as a camera and film of those words would be,
-// and the film it stands in for is not drawn under it. It fits beside the
-// longest rated ISO and beside the battery mark, which can show with it.
-void test_a_failed_store_is_drawn_in_the_films_place_and_fits_beside_the_iso_and_the_battery_mark(
-    void) {
-  for (bool batteryMark : {false, true}) {
-    ScreenText text{};
-    text.highlighted = Piece::MiddleLeft;
-    text.topRight = "6400";
-    text.batteryLow = text.batteryMark = batteryMark;
-    text.topLeft = "Store failed";
-    TEST_ASSERT_TRUE(drawScreen(&display, text));
-    std::vector<bool> wanted;
-    for (int y = 0; y < 64; y++) {
-      for (int x = 0; x < 128; x++) wanted.push_back(lit(x, y));
-    }
+// "Store failed" and "Cal not read" are each drawn just as a camera and film of
+// those words would be, and the film they stand in for is not drawn under them.
+// Each fits beside the longest rated ISO and beside the battery mark, which can
+// show with it.
+void test_each_warning_in_the_films_place_fits_beside_the_iso_and_the_battery_mark(void) {
+  const struct {
+    const char* words;
+    bool ScreenText::* shows;
+  } warnings[] = {
+      {"Store failed", &ScreenText::storeFailedShows    },
+      {"Cal not read", &ScreenText::calibrationLostShows},
+  };
+  for (const auto& warning : warnings) {
+    for (bool batteryMark : {false, true}) {
+      ScreenText text{};
+      text.highlighted = Piece::MiddleLeft;
+      text.topRight = "6400";
+      text.batteryLow = text.batteryMark = batteryMark;
+      text.topLeft = warning.words;
+      TEST_ASSERT_TRUE(drawScreen(&display, text));
+      std::vector<bool> wanted;
+      for (int y = 0; y < 64; y++) {
+        for (int x = 0; x < 128; x++) wanted.push_back(lit(x, y));
+      }
 
-    text.topLeft = "4 Fomapan 400";
-    text.storeFailed = text.storeFailedShows = true;
-    bool fits = drawScreen(&display, text);
-    show("a failed store");
-    TEST_ASSERT_TRUE(fits);
-    for (int y = 0; y < 64; y++) {
-      for (int x = 0; x < 128; x++) TEST_ASSERT_EQUAL(wanted[y * 128 + x], lit(x, y));
+      text.topLeft = "4 Fomapan 400";
+      text.*warning.shows = true;
+      bool fits = drawScreen(&display, text);
+      show(warning.words);
+      TEST_ASSERT_TRUE(fits);
+      for (int y = 0; y < 64; y++) {
+        for (int x = 0; x < 128; x++) TEST_ASSERT_EQUAL(wanted[y * 128 + x], lit(x, y));
+      }
     }
   }
 }
@@ -729,8 +738,8 @@ void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
 // of millivolts hold, 65.53 V, which is no battery's and fits all the same.
 //
 // The calibration's line, under it, is "Calibrate" and what that row of the
-// settings shows: at its longest "not set", on a meter with no calibration,
-// and otherwise a figure of four characters, from "-5.0" to "+5.0". Each
+// settings shows: at its longest "not read", on a meter whose calibration was
+// lost, "not set" on one with none, and otherwise a figure of four characters, from "-5.0" to "+5.0". Each
 // thing the battery's line says is drawn over both. The top line is at its
 // longest with the most calibration, as above: EV 26.9. With none, 2^16.61
 // lux and 5.25 make EV 21.9, and with the least, 5 less, EV 16.9. Nothing is
@@ -741,13 +750,15 @@ void test_the_batterys_page_of_the_diagnostics_screen_fits_at_its_longest(void) 
     const char* shown;
     const char* ev;
   } kEachCalibration[] = {
-      { 5.0f,        "+5.0",    "EV 26.9"},
-      {-5.0f,        "-5.0",    "EV 16.9"},
-      {std::nullopt, "not set", "EV 21.9"},
+      { 5.0f,        "+5.0",     "EV 26.9"},
+      {-5.0f,        "-5.0",     "EV 16.9"},
+      {std::nullopt, "not set",  "EV 21.9"},
+      {std::nullopt, "not read", "EV 21.9"},
   };
   for (const auto& calibration : kEachCalibration) {
     Meter meter = newMeter();
     if (calibration.stops) meter.calibration = Calibration::restored(*calibration.stops);
+    if (std::string(calibration.shown) == "not read") meter.calibration = Calibration::lost();
     openDiagnostics(meter);
     click(meter);
     click(meter);
@@ -868,7 +879,7 @@ int main(void) {
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_longest_film);
-  RUN_TEST(test_a_failed_store_is_drawn_in_the_films_place_and_fits_beside_the_iso_and_the_battery_mark);
+  RUN_TEST(test_each_warning_in_the_films_place_fits_beside_the_iso_and_the_battery_mark);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_the_main_screen_fits_whatever_became_of_the_reading);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);
