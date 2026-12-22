@@ -10,6 +10,49 @@ of the commits since the release before, and lists what is new, fixed or
 faster. How a release is made is in
 [`CONTRIBUTING.md`](CONTRIBUTING.md#making-a-release).
 
+## [0.3.0](https://github.com/laoist/lightmeat/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### New
+
+* give the simulator four named scenes to pick, a pinhole camera's among them ([4d35dbb](https://github.com/laoist/lightmeat/commit/4d35dbb2c5fbf86f40b3b0b6bd01e55f185829c3456ddcd70144c70a22ac1f72)), closes [#81](https://github.com/laoist/lightmeat/issues/81)
+* let a time of up to 16 hours be the set value ([f487b61](https://github.com/laoist/lightmeat/commit/f487b615beddd9c3e92a4393f117e165343d03109ebb9509ed3fe22e41be7181)), closes [#84](https://github.com/laoist/lightmeat/issues/84)
+* let the simulator's sensor go missing, its light go unsteady and its storing be refused ([09611cf](https://github.com/laoist/lightmeat/commit/09611cf5a523b8ec3a3334bfa29e316840c884b5740bd5c76918e977b05ddd47)), closes [#80](https://github.com/laoist/lightmeat/issues/80)
+* show "+?" beside a long time on a film whose maker gives no figures ([cdfa3c2](https://github.com/laoist/lightmeat/commit/cdfa3c2a36358b48d1916899894103ce41c93de02878d0d2db76edee52300fbd)), closes [#77](https://github.com/laoist/lightmeat/issues/77)
+* show a low battery on the main screen, by turns with the rated ISO ([43e0e3d](https://github.com/laoist/lightmeat/commit/43e0e3d938a5674bd4b35b9694c0705e8b2df0283504ea1cd0cf639cdadd5b50))
+* show the calibration on the diagnostics screen, and lock its row against a stray turn ([30e5610](https://github.com/laoist/lightmeat/commit/30e5610b878555985c46cc1d687f5142a19f948fac6b05e9c625ef6b9abaa053)), closes [#71](https://github.com/laoist/lightmeat/issues/71)
+
+
+### Fixed
+
+* bring a camera's time back when its fastest speed is put back ([1b8a7fd](https://github.com/laoist/lightmeat/commit/1b8a7fd04713975912d202ce52df4eda1c4b9b97cc9a281dfdf933c7a1c7d397))
+* call a build a release only when it is one that is on GitHub ([f02054b](https://github.com/laoist/lightmeat/commit/f02054b0a10ab1d1ce0a5d045394bf91df5f7ed39a4844b8b71f55ed6cf48f2e))
+* give a warning its second however often the meter is used ([ab58386](https://github.com/laoist/lightmeat/commit/ab583866b46095773912fed73fad52224459572de9c532ae5583938f2779f6fe))
+* give the leftover as exposure on a film that is being corrected ([bfb85b3](https://github.com/laoist/lightmeat/commit/bfb85b30f2b3a7cddfa40c85158b7339510ed34253b904d5b5ade4ed09447c38))
+* ignore a sideways scroll over the simulator's knob ([85d6255](https://github.com/laoist/lightmeat/commit/85d62552b58593c8ff18f6b72cf1cdc784dec30c905afe46d18cd39faeb06f8c))
+* keep a knob that is still turning from changing what a push confirms ([46adaca](https://github.com/laoist/lightmeat/commit/46adacabd7941012cd91e91dd75298f7325fe10484dbd00667a174f2368e050e))
+* keep an exact aperture when the time is set and then the aperture again ([7750271](https://github.com/laoist/lightmeat/commit/775027135f934bdfda9c09d66ce0bece7ed027f990237a3bbc2ad78a703bd445))
+* keep the cameras when the memory cannot be read, and say when settings are not kept ([ff628f8](https://github.com/laoist/lightmeat/commit/ff628f8e0163b9e90eae7638886157b150d056bb7a136ac87d332bfe2bf1d445))
+* leave a camera's rated ISO alone when its custom film is edited ([3f9ca78](https://github.com/laoist/lightmeat/commit/3f9ca78af7b670cafdeb87d5b35135b48c722b2c335038f13cca7f61bcbc3388))
+* let Enter open a link on the simulator's page ([e6b665e](https://github.com/laoist/lightmeat/commit/e6b665e25b0a0d613bf7b01a980b23760bcb7e70ba1a54d6d497fd326eb8af08))
+* push the commit that was checked and no other ([59f0045](https://github.com/laoist/lightmeat/commit/59f004507f421f121635dc5789c81b2a32b48a09c3b16f748a15f0948898603b))
+* show an EV just under zero as 0.0, not -0.0 ([f6dde39](https://github.com/laoist/lightmeat/commit/f6dde39c9838b4e4d4d481675daf7dbfc4fa6c7e82cbea25b5cef8354545cf20))
+* shut the sensor down when a reading fails because its counts could not be read ([fceebcf](https://github.com/laoist/lightmeat/commit/fceebcf296468fa0a5e6f6a0633f796c3a8445cb8a3757df57a672726ea75143))
+* store the settings on time while the calibration cannot be stored ([01a552b](https://github.com/laoist/lightmeat/commit/01a552bae88c027575d55d9f86286e4383140a5d149d6e6569976e6af850aa8f))
+* take a press made just before the meter would sleep ([be9853c](https://github.com/laoist/lightmeat/commit/be9853ccfb322317b59c88d46e7a87996b0ee7ac417256331a91c27b032c9b8b))
+* take one reading for a held button whose contact flickers ([7ff0739](https://github.com/laoist/lightmeat/commit/7ff073982613eb9cc443b43db13c722d56d6e76c9bb676bc3e06557d0bfe9f89))
+* turn the simulator's knob as far for a scroll in lines or pages as in px ([f5c53f9](https://github.com/laoist/lightmeat/commit/f5c53f983b9a55b103c73552abda39b15d8f7930baf68a44e50deea47f7dbd27))
+* turn the simulator's knob by how far a scroll goes, and count both of two quick clicks ([f9cff51](https://github.com/laoist/lightmeat/commit/f9cff5149ce0ff65dc51dcd6e061360ad4e38cddf613e7b6a0d3603d818d9942))
+* turn the simulator's knob by how far a scroll goes, not by its events ([ce67d54](https://github.com/laoist/lightmeat/commit/ce67d5414ee3c539d667889e993af1a9a6750835771c88a473c82dfe437e1ba1))
+* warn on the main screen when the calibration cannot be read ([3bcadf9](https://github.com/laoist/lightmeat/commit/3bcadf9ac9063962b8e20b7c127e44a595e710c5f525337f6c9327de13be6387))
+
+
+### Faster
+
+* leave the screen alone while the knob hides a warning ([736bf6a](https://github.com/laoist/lightmeat/commit/736bf6a0545db02ca98f6f1794d37053b4d70b824698be6e939a39d19bdb4756))
+* read dim light in half the time by passing over settings that cannot be enough ([399018c](https://github.com/laoist/lightmeat/commit/399018cecfbb574b06b66a129516cccf09c3cb99cd39b1de8627b1e695ef9a3d))
+* work the diagnostics screen out only when it may have changed ([1be3120](https://github.com/laoist/lightmeat/commit/1be312044814027b425652c6139642a91bef592cda59d3d20cd286a8184864d6))
+
 ## [0.2.0](https://github.com/laoist/lightmeat/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 
