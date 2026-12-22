@@ -2851,6 +2851,62 @@ void test_a_calibration_that_cannot_be_got_back_is_warned_of_from_waking(void) {
   TEST_ASSERT_FALSE(parts.shown.calibrationLost);
 }
 
+// Everything at once: a calibration that cannot be read, a memory that stores
+// nothing, and a sensor that stops answering, first with the settings unread as
+// well and then with them read. No fault hides another. "Cal not read" shows
+// from waking, "Store failed" takes turns with it once a store has failed, and
+// the reading says "no sensor" and leaves the sensor shut down. The meter still
+// sleeps on time and nothing stored is touched, so with the faults gone it wakes
+// as it was left, at f/9 and calibrated to -0.7.
+void test_a_lost_calibration_a_failed_store_and_a_silent_sensor_are_all_said_at_once(void) {
+  for (bool settingsRead : {false, true}) {
+    FakeParts parts;
+    leaveACalibratedMeter(parts);
+    const auto left = parts.memory;
+
+    parts.asleep = false;
+    parts.now = kReadingButtonDown;
+    parts.loadsToFail = settingsRead ? 1 : 2;
+    if (settingsRead) parts.onlyUnread = "calibration";
+    parts.storesToFail = kEveryStore;
+    parts.countsSilent = true;
+    RunDriver run(parts);
+    run.start(Woke::ReadingButton);
+    TEST_ASSERT_TRUE(parts.shown.calibrationLostShows);
+    TEST_ASSERT_EQUAL_STRING(settingsRead ? "f/9" : "f/8", parts.shown.middleLeft.c_str());
+    holdFor(run, kUntouched, 3000);
+    TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+    TEST_ASSERT_FALSE(parts.sensorOn);
+
+    turn(run, 1);
+    holdFor(run, kUntouched, 3000);
+    bool storeSeen = false, calibrationSeen = false;
+    for (int i = 0; i < 400; i++) {  // a round of four seconds
+      run.look();
+      TEST_ASSERT_TRUE(parts.shown.storeFailed && parts.shown.calibrationLost);
+      TEST_ASSERT_TRUE(parts.shown.storeFailedShows != parts.shown.calibrationLostShows);
+      TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+      storeSeen |= parts.shown.storeFailedShows;
+      calibrationSeen |= parts.shown.calibrationLostShows;
+    }
+    TEST_ASSERT_TRUE(storeSeen && calibrationSeen);
+
+    holdFor(run, kUntouched, 53100);
+    TEST_ASSERT_TRUE(parts.asleep);
+    TEST_ASSERT_TRUE(parts.memory == left);
+
+    parts.asleep = false;
+    parts.storesToFail = 0;
+    parts.countsSilent = false;
+    run.start(Woke::OtherControl);
+    TEST_ASSERT_FALSE(parts.shown.storeFailed || parts.shown.calibrationLost);
+    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+    holdFor(run, kUntouched, 100);
+    // EV 15 less 0.7 at f/9 is 81 / 2^14.3 = 1/249 of a second.
+    TEST_ASSERT_EQUAL_STRING("1/250", readingInSun(run).c_str());
+  }
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3593,6 +3649,7 @@ int main(void) {
   RUN_TEST(test_the_main_screen_says_that_the_last_store_failed_until_one_works);
   RUN_TEST(test_settings_that_could_not_be_read_at_waking_are_never_written_over);
   RUN_TEST(test_a_calibration_that_cannot_be_got_back_is_warned_of_from_waking);
+  RUN_TEST(test_a_lost_calibration_a_failed_store_and_a_silent_sensor_are_all_said_at_once);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);
