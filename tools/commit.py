@@ -5,13 +5,14 @@ settings and on its switch-on picture: its version if it was made at a release,
 and otherwise its commit.
 
 The version is written as "v0.3.0". The commit is a short hash of 7 characters,
-with a + after it when files that git tracks have changed since that commit. A
-build made outside a git checkout, or where there is no git, has neither, and
+with a + after it when files that git tracks have changed since that commit, or
+when a file it does not track is where the builds take their code from. A build
+made outside a git checkout, or where there is no git, has neither, and
 the meter says so itself.
 
 A build is made at a release when its commit is the one on main that raised the
-version in version.txt, or made the file, and no file that git tracks has
-changed since. That commit is the release: release-please changes version.txt
+version in version.txt, or made the file, and nothing has changed since that
+would put the + there. That commit is the release: release-please changes version.txt
 only in the pull request that makes a release, and tags the commit that pull
 request becomes on main. So the commit says it, with no need of the tag, which
 a workflow's checkout does not fetch and which may not have been made yet when
@@ -20,9 +21,10 @@ a workflow builds.
 Where it cannot be sure, it shows the commit. It takes the commit before to see
 the version rise, so a checkout that has only one commit cannot tell: a
 workflow that builds what the meter shows asks for two (fetch-depth: 2). And a
-commit that is not on the checkout's main or origin/main is no release, as a
-pull request that raises the version is none until it is merged, unless it has
-the release's tag on it, as a checkout of the tag alone has.
+commit that is not on the checkout's origin/main is no release, as a pull
+request that raises the version is none until it is merged, unless it has the
+release's tag on it, as a checkout of the tag alone has. The checkout's own
+main does not say it: a release's commit that somebody amended is on that.
 
   python3 tools/commit.py       prints it. web/build.sh gives it to the
                                 simulator's build.
@@ -39,6 +41,11 @@ import sys
 import tempfile
 
 
+# Where the builds take whatever code they find, whether or not git tracks it: PlatformIO from
+# the first four, and web/build.sh from lib and web.
+BUILT_FROM = ("src", "lib", "include", "boards", "web")
+
+
 def shown(folder=None):
     """What a build made from the checkout that holds this folder is known by."""
     def git(*args):
@@ -47,7 +54,8 @@ def shown(folder=None):
 
     try:
         folder = git("rev-parse", "--show-toplevel")  # version.txt is at the top of the checkout
-        changed = git("status", "--porcelain", "--untracked-files=no")
+        changed = (git("status", "--porcelain", "--untracked-files=no") or
+                   git("-C", folder, "ls-files", "--others", "--exclude-standard", "--", *BUILT_FROM))
         # Cut to 7 characters even where git would give more, so the row always fits.
         commit = git("rev-parse", "--short=7", "HEAD")[:7]
     except (OSError, subprocess.CalledProcessError):
@@ -82,7 +90,7 @@ def shown(folder=None):
     # And a release is on main. A pull request that raises the version, as release-please's own
     # does, is not a release until it is merged. Where there is no main to look on, as in a
     # checkout of the release's tag alone, the tag says it.
-    released = on("main") or on("origin/main") or release in git("tag", "--points-at", "HEAD").split()
+    released = on("origin/main") or release in git("tag", "--points-at", "HEAD").split()
     return release if released else commit
 
 
@@ -107,6 +115,10 @@ def test():
         git(folder, "commit", "-m", "a commit")
         return git(folder, "rev-parse", "HEAD")[:7]
 
+    def pushed(folder):
+        """The checkout's main is on GitHub: its origin/main is there too."""
+        git(folder, "update-ref", "refs/remotes/origin/main", "main")
+
     with tempfile.TemporaryDirectory() as top:
         # Not a git checkout: neither a version nor a commit.
         os.environ["GIT_CEILING_DIRECTORIES"] = top
@@ -120,22 +132,34 @@ def test():
         assert len(first) == 7 and shown(work) == first, shown(work)
 
         # The commit that makes version.txt is a release, as the commit that adds releases is 0.1.0.
-        commit(work, {"version.txt": "0.1.0\n"})
+        local = commit(work, {"version.txt": "0.1.0\n"})
+        # Until it is on GitHub it is nobody's release.
+        assert shown(work) == local, shown(work)
+        pushed(work)
         assert shown(work) == "v0.1.0", shown(work)
         # It is the checkout that is asked, from any folder in it.
         os.mkdir(os.path.join(work, "tools"))
         assert shown(os.path.join(work, "tools")) == "v0.1.0", shown(os.path.join(work, "tools"))
-        # A file git does not track changes nothing, as it changes no commit's +.
+        # A file git does not track changes nothing, unless it is where a build would compile it.
         open(os.path.join(work, "notes"), "w").close()
         assert shown(work) == "v0.1.0", shown(work)
         os.remove(os.path.join(work, "notes"))
+        os.makedirs(os.path.join(work, "lib", "extra"))
+        added = os.path.join(work, "lib", "extra", "extra.cpp")
+        open(added, "w").close()
+        assert shown(work) == local + "+", shown(work)
+        assert shown(os.path.join(work, "tools")) == local + "+", shown(os.path.join(work, "tools"))
+        os.remove(added)
 
         # A build with a tracked file changed is never a release: it is the commit, with its +.
         release = git(work, "rev-parse", "HEAD")[:7]
         with open(os.path.join(work, "main.cpp"), "w") as file:
             file.write("changed")
         assert shown(work) == release + "+", shown(work)
-        git(work, "checkout", "--quiet", "main.cpp")
+        # Nor is the release's commit with that change amended into it.
+        git(work, "commit", "--quiet", "--all", "--amend", "-m", "amended")
+        assert shown(work) == git(work, "rev-parse", "HEAD")[:7], shown(work)
+        git(work, "reset", "--quiet", "--keep", "origin/main")
 
         # The commit after a release is not one, though version.txt still says 0.1.0.
         after = commit(work, {"main.cpp": "two"})
@@ -143,6 +167,7 @@ def test():
 
         # The next release: release-please changes version.txt, as it writes it, with the change list.
         commit(work, {"version.txt": "0.2.0", "CHANGELOG.md": "## 0.2.0\n"})
+        pushed(work)
         assert shown(work) == "v0.2.0", shown(work)
 
         # A checkout with that one commit cannot tell, and shows the commit. With two, it can.
@@ -158,6 +183,7 @@ def test():
         # Up is by the numbers, not the letters: 0.10.0 is after 0.9.0.
         commit(work, {"version.txt": "0.9.0\n"})
         commit(work, {"version.txt": "0.10.0\n"})
+        pushed(work)
         assert shown(work) == "v0.10.0", shown(work)
 
         # release-please's pull request raises the version on a branch of its own. Until it is
@@ -181,6 +207,7 @@ def test():
         # Merged, it is the release.
         git(work, "checkout", "--quiet", "main")
         git(work, "merge", "--quiet", "--ff-only", "release-please--branches--main")
+        pushed(work)
         assert shown(work) == "v0.11.0", shown(work)
         # A checkout of the release's tag alone has no main beside it. The tag says it.
         git(work, "tag", "v0.11.0")

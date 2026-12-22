@@ -874,8 +874,9 @@ the commits' titles, in the Release workflow:
 
 A meter built from that commit shows "v0.3.0" in the "Firmware" row of its settings
 and on its switch-on picture, where any other build shows its commit. A build
-knows it is at a release because its commit is the one on `main` that raised
-the version in `version.txt` (`tools/commit.py`). So `version.txt`,
+knows it is at a release because its commit is the one on GitHub's `main` that
+raised the version in `version.txt` (`tools/commit.py`), with nothing changed
+since and no untracked file among the code. So `version.txt`,
 `.release-please-manifest.json` and `CHANGELOG.md` are changed by the release
 pull request and by nothing else.
 
