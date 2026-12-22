@@ -36,7 +36,8 @@ tools/check.sh
 ```
 
 That runs the tests (`pio test -e native`) and fails on a compiler warning in
-the project's own code. The workflows run the same script. A Mac builds the
+the project's own code, which it compiles afresh each time so that no warning
+is missed. The workflows run the same script. A Mac builds the
 tests with clang and GitHub builds them with GCC, which warns of other things,
 so where Homebrew's GCC is installed the check compiles `lib/` with that too.
 

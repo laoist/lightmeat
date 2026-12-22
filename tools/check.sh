@@ -107,6 +107,11 @@ run_tests() {
     exit 1
   fi
 }
+# The compiler warns only of what it compiles, so our own code is compiled afresh each time. Else
+# a warning would fail the check once, and the next run, with nothing changed, would pass.
+if [ -d .pio/build/native ]; then
+  find .pio/build/native -name '*.o' ! -path '*/U8g2/*' ! -path '*/Unity/*' -delete
+fi
 run_tests native "the tests failed"
 
 # Warnings from libraries we did not write are theirs to fix. Ours are not allowed.

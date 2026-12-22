@@ -10,7 +10,8 @@
 # The rest: the whole check, a push, and a wait for every workflow GitHub starts for the commit.
 # It stops at the first thing that fails and says which. A commit that does not apply cleanly is
 # taken off again, and so is each one put on before it, with the files that clashed named, so that
-# whoever wrote it can rebase it. Commits whose check fails are left on main, unpushed, to be
+# whoever wrote it can rebase it. The same goes for one git cannot put on at all, such as a
+# mistyped hash. Commits whose check fails are left on main, unpushed, to be
 # looked at.
 #
 # It signs, pushes and asks GitHub, so where commands run in a sandbox it runs outside it.
@@ -24,10 +25,17 @@ start=$(git rev-parse HEAD)
 for commit in "$@"; do
   if git merge-base --is-ancestor "$commit" HEAD 2> /dev/null; then
     echo "land: $commit is on main already"
-  elif ! git cherry-pick "$commit" > /dev/null 2>&1; then
-    echo "land: $commit does not apply to main. It clashes in:"
-    git diff --name-only --diff-filter=U
-    git cherry-pick --abort
+  elif ! said=$(git cherry-pick "$commit" 2>&1); then
+    clashes=$(git diff --name-only --diff-filter=U)
+    if [ -n "$clashes" ]; then
+      echo "land: $commit does not apply to main. It clashes in:"
+      echo "$clashes"
+    else
+      echo "land: $commit cannot be put on main. git says:"
+      echo "$said"
+    fi
+    # There is nothing to abort where git never began, as with a hash it does not know.
+    git cherry-pick --abort 2> /dev/null || true
     # --keep moves main back and refuses if that would lose a change to a file, where --hard would not.
     git reset --quiet --keep "$start"
     exit 1
