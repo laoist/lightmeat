@@ -67,13 +67,16 @@ class SavedMeter {
   Meter wake();
 
   // The meter has been touched, so it may not be as the memory holds it.
-  void touched() { unstored_ = true; }
+  void touched() { settingsTries_.unstored = calibrationTries_.unstored = true; }
 
   // Whether to store it now: it may not be as the memory holds it, it has been
-  // left alone for long enough, and a store that failed has had its wait. The
+  // left alone for long enough, and a store that failed has had its wait. That
+  // is so of either block: one that fails holds up only its own tries. The
   // run says when the settings were last left alone.
   bool due(uint32_t leftAloneSinceMs, uint32_t nowMs) const;
 
+  // Stores each block that is due. Answers as store does.
+  bool storeDue(const Meter& meter, uint32_t nowMs);
   // Stores the meter now, due or not, writing only what has changed since it
   // was read or stored: the memory is read at waking and not again. Answers
   // whether the memory now holds the meter.
@@ -85,9 +88,16 @@ class SavedMeter {
   std::optional<Saved> settings_;
   std::optional<SavedCalibration> calibration_;
   bool settingsUnread_ = false;  // the memory could not read them as the meter woke
-  // The meter is not known to be as stored: it has been touched since it was,
-  // or a store of it failed.
-  bool unstored_ = false;
-  int storesFailed_ = 0;       // how many tries to store it have failed, one after another
-  uint32_t storeTriedMs_ = 0;  // when the last try was made
+  // The tries to store a block.
+  struct Tries {
+    // The block is not known to be as the meter is: that has been touched since
+    // it was stored, or a store of it failed.
+    bool unstored = false;
+    int failed = 0;         // how many have failed, one after another
+    uint32_t lastMs = 0;    // when the last was made
+
+    bool due(uint32_t nowMs) const;
+    void made(bool stored, uint32_t nowMs);
+  };
+  Tries settingsTries_, calibrationTries_;
 };

@@ -223,7 +223,7 @@ void Run::step(uint32_t nowMs) {
     return sleep(now);
   }
   bool storeDue = saved_.due(settingsLeftMs_, nowMs);
-  if (storeDue) store(nowMs);
+  if (storeDue) meter_.diagnostics.seeStore(saved_.storeDue(meter_, nowMs));
   // Whatever this look changed is on the screen by its end. A control that was
   // used has shown the meter already. That leaves the battery, a store, and what
   // the diagnostics screen is told: the controls and the light. Anything new

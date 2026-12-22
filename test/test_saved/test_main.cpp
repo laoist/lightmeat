@@ -421,7 +421,7 @@ struct KeptMeter {
   }
   void look() {
     nowMs += kLookMs;
-    if (saved.due(touchedMs, nowMs)) saved.store(meter, nowMs);
+    if (saved.due(touchedMs, nowMs)) saved.storeDue(meter, nowMs);
   }
   void leaveFor(uint32_t ms) {
     for (uint32_t gone = 0; gone < ms; gone += kLookMs) look();
@@ -806,6 +806,39 @@ void test_a_time_held_at_the_fastest_speed_is_still_the_one_chosen_after_waking(
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, woken.cameras[0].values().seconds);
 }
 
+// A block that goes on failing holds up its own tries and no other's. The
+// calibration has failed three times, at 3, 13 and 33 seconds, and is next
+// tried at 73. A turn at 40 s is of the settings, which are stored 3 seconds
+// after it, with no try of the calibration. The other way about is the same.
+void test_a_block_that_goes_on_failing_does_not_hold_up_the_other(void) {
+  for (const char* failing : {"calibration", "meter"}) {
+    const bool settingsFail = std::string(failing) == "meter";
+    const char* healthy = settingsFail ? "calibration" : "meter";
+    FakeParts parts;
+    parts.storesToFail = kEveryStore;
+    parts.onlyFailing = failing;
+    KeptMeter kept(parts);
+    kept.meter.calibration.turn(-7);
+    kept.turnBy(1);
+    kept.leaveFor(40000);
+    TEST_ASSERT_EQUAL_MESSAGE(3, parts.failedWrites, failing);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[healthy], failing);
+
+    if (settingsFail) kept.meter.calibration.turn(1);
+    kept.turnBy(settingsFail ? 0 : 1);
+    kept.leaveFor(2990);
+    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[healthy], failing);
+    kept.look();
+    TEST_ASSERT_EQUAL_MESSAGE(2, parts.writesTo[healthy], failing);
+    TEST_ASSERT_EQUAL_MESSAGE(3, parts.failedWrites, failing);
+
+    kept.leaveFor(29990);
+    TEST_ASSERT_EQUAL_MESSAGE(3, parts.failedWrites, failing);
+    kept.look();
+    TEST_ASSERT_EQUAL_MESSAGE(4, parts.failedWrites, failing);
+  }
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value);
@@ -834,5 +867,6 @@ int main(void) {
   RUN_TEST(test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward);
   RUN_TEST(test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once);
   RUN_TEST(test_a_time_held_at_the_fastest_speed_is_still_the_one_chosen_after_waking);
+  RUN_TEST(test_a_block_that_goes_on_failing_does_not_hold_up_the_other);
   return UNITY_END();
 }

@@ -180,10 +180,10 @@ bool storeIfChanged(Parts& parts, const char* name, std::optional<Block>& held,
 }  // namespace
 
 Meter SavedMeter::wake() {
-  storesFailed_ = 0;
+  settingsTries_ = calibrationTries_ = Tries();
   settings_ = loadBlock<Saved>(parts_, kSettingsName, settingsUnread_);
   // With settings unread there is a store to fail, so that the screen says so.
-  unstored_ = settingsUnread_;
+  settingsTries_.unstored = settingsUnread_;
   Meter meter = restoreSettings(settings_);
   // Read whatever became of the settings. One that could not be read is lost
   // until the next waking. It is not written over unless another is set.
@@ -196,24 +196,46 @@ Meter SavedMeter::wake() {
 // Times are subtracted, never compared, so the millisecond count wrapping round
 // to zero after 49 days does no harm.
 bool SavedMeter::due(uint32_t leftAloneSinceMs, uint32_t nowMs) const {
-  if (!unstored_ || nowMs - leftAloneSinceMs < kStoreMs) return false;
-  return storesFailed_ == 0 ||
-         nowMs - storeTriedMs_ >= kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
+  return nowMs - leftAloneSinceMs >= kStoreMs &&
+         (settingsTries_.due(nowMs) || calibrationTries_.due(nowMs));
+}
+
+bool SavedMeter::Tries::due(uint32_t nowMs) const {
+  return unstored &&
+         (failed == 0 || nowMs - lastMs >= kStoreAgainMs << std::min(failed - 1, kMostDoublings));
+}
+
+void SavedMeter::Tries::made(bool stored, uint32_t nowMs) {
+  unstored = !stored;
+  failed = stored ? 0 : failed + 1;
+  lastMs = nowMs;
 }
 
 // A meter with no calibration has no block of one to store, and one that is
 // there is the figure that was last set, so its block is written only when
 // the calibration is set to another figure: storing a camera's settings,
 // sleeping and switching off never write it.
-bool SavedMeter::store(const Meter& meter, uint32_t nowMs) {
-  bool stored =
-      !settingsUnread_ && storeIfChanged(parts_, kSettingsName, settings_, settingsOf(meter));
-  if (std::optional<float> stops = meter.calibration.stops()) {
-    // Tried whatever became of the settings: each block is stored by itself.
-    stored = storeIfChanged(parts_, kCalibrationName, calibration_, calibrationOf(*stops)) && stored;
+bool SavedMeter::storeDue(const Meter& meter, uint32_t nowMs) {
+  // Each is tried whatever became of the other: they are stored by themselves.
+  if (settingsTries_.due(nowMs)) {
+    settingsTries_.made(!settingsUnread_ && storeIfChanged(parts_, kSettingsName, settings_,
+                                                           settingsOf(meter)),
+                        nowMs);
   }
-  unstored_ = !stored;
-  storesFailed_ = stored ? 0 : storesFailed_ + 1;
-  storeTriedMs_ = nowMs;
-  return stored;
+  if (calibrationTries_.due(nowMs)) {
+    std::optional<float> stops = meter.calibration.stops();
+    calibrationTries_.made(!stops || storeIfChanged(parts_, kCalibrationName, calibration_,
+                                                    calibrationOf(*stops)),
+                           nowMs);
+  }
+  return !settingsTries_.unstored && !calibrationTries_.unstored;
+}
+
+// Both blocks are made due, whatever wait either is in.
+bool SavedMeter::store(const Meter& meter, uint32_t nowMs) {
+  for (Tries* tries : {&settingsTries_, &calibrationTries_}) {
+    tries->unstored = true;
+    tries->lastMs = nowMs - (kStoreAgainMs << kMostDoublings);
+  }
+  return storeDue(meter, nowMs);
 }
