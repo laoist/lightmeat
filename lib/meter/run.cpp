@@ -186,14 +186,15 @@ void Run::step(uint32_t nowMs) {
   bool diagnosing = meter_.settings.where() == Where::Diagnostics;
   bool readingOnlyShown = readingPressed && (wasDiagnosing || diagnosing);
   bool touched = clicks != 0 || clicked || settingsPressed || readingOnlyShown;
-  if (diagnosing) meter_.diagnostics.seeControls(now);
+  bool controlsChanged = diagnosing && meter_.diagnostics.seeControls(now);
   if (touched) {
     lastTouchedMs_ = settingsLeftMs_ = nowMs;
     saved_.touched();
     showing_.show(meter_, nowMs);  // in place of the switch-on picture too
   }
+  bool lightSeen = false;
   if (diagnosing) {
-    readForDiagnostics(nowMs);
+    lightSeen = readForDiagnostics(nowMs);
   } else {
     // A reading being taken for that screen is given up when it is left.
     if (lightBegun_) parts_.shutSensorDown();
@@ -228,7 +229,7 @@ void Run::step(uint32_t nowMs) {
   // used has shown the meter already. That leaves the battery, a store, and what
   // the diagnostics screen is told: the controls and the light. Anything new
   // that changes the meter by itself is to be named here.
-  showing_.look(meter_, diagnosing || batteryDue || storeDue, nowMs);
+  showing_.look(meter_, controlsChanged || lightSeen || batteryDue || storeDue, nowMs);
 }
 
 // The battery's pin is sampled, one sample straight after another, and the
@@ -320,14 +321,15 @@ std::optional<Reading> Run::takeFromSensor(uint32_t nowMs) {
 // only once the reading is over: straight after the counts it ended on, with
 // nothing sent to the sensor between, so they are of the same sensitivity,
 // and the reading is over before they are asked for.
-void Run::readForDiagnostics(uint32_t nowMs) {
+// Answers whether that screen was told of a light, or of no sensor.
+bool Run::readForDiagnostics(uint32_t nowMs) {
   Diagnostics& diagnostics = meter_.diagnostics;
   // The knob has chosen another way to read the sensor since this one began:
   // it is given up, and one is begun as chosen in this same look.
   if (lightBegun_ && !(sensorReading_.heldAt() == diagnostics.heldAt())) lightBegun_ = false;
   if (lightBegun_) {
     std::optional<Reading> reading = takeFromSensor(nowMs);
-    if (!reading) return;
+    if (!reading) return false;
     lightBegun_ = false;
     uint16_t white = 0;
     bool answered = reading->kind() != Reading::Kind::NoAnswer &&
@@ -339,15 +341,16 @@ void Run::readForDiagnostics(uint32_t nowMs) {
       diagnostics.seeNoSensor(nowMs);
     }
     parts_.shutSensorDown();
-    return;
+    return true;
   }
-  if (!diagnostics.readingDue(nowMs)) return;
+  if (!diagnostics.readingDue(nowMs)) return false;
   if (parts_.hasSensor()) {
     beginSensorReading(SensorReading(diagnostics.heldAt()));
     lightBegun_ = true;
-  } else {
-    diagnostics.seeNoSensor(nowMs);
+    return false;
   }
+  diagnostics.seeNoSensor(nowMs);
+  return true;
 }
 
 // Stores the meter, and keeps how it went, for the screen to say. What is

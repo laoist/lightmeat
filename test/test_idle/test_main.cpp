@@ -23,13 +23,17 @@ float evFromLux(float lux, float calibrationStops);
 
 namespace {
 int exposures = 0;
+int evs = 0;
 }  // namespace
 
 Exposure expose(float ev, const Camera& camera) {
   exposures++;
   return realExpose(ev, camera);
 }
-float evFromLux(float lux, float calibrationStops) { return realEvFromLux(lux, calibrationStops); }
+float evFromLux(float lux, float calibrationStops) {
+  evs++;
+  return realEvFromLux(lux, calibrationStops);
+}
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -107,11 +111,40 @@ void test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_
   TEST_ASSERT_EQUAL(10 + 3, exposures);
 }
 
+// The diagnostics screen has an EV on it, so that is worked out each time the
+// screen is. Left alone it may change as a reading of the light comes in,
+// which is every 1.16 seconds or so, 8 or 9 times in ten seconds, and as the
+// battery is read, 10 times at the most: a read that falls due while the light
+// is being read waits for it, and is shown with it. A control that closes shows at once, and so
+// does its opening: each is worked out twice, to find the change and to show it.
+void test_the_diagnostics_screen_is_worked_out_only_when_it_may_have_changed(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 1200);
+  openDiagnostics(run);
+  holdFor(run, kUntouched, 4000);  // its first readings are in, and the meter stored
+  TEST_ASSERT_EQUAL_STRING("EV 15.0", parts.shown.topRight.c_str());
+  evs = 0;
+  holdFor(run, kUntouched, 10000);
+  TEST_ASSERT_GREATER_OR_EQUAL(8, evs);
+  TEST_ASSERT_LESS_OR_EQUAL(9 + 10, evs);
+
+  const Row before = parts.shown.rows[1];
+  evs = 0;
+  holdFor(run, closed({&ControlStates::knobA}), 10);
+  TEST_ASSERT_TRUE(parts.shown.rows[1].name != before.name);
+  holdFor(run, kUntouched, 10);
+  TEST_ASSERT_TRUE(parts.shown.rows[1].name == before.name);
+  TEST_ASSERT_LESS_OR_EQUAL(4, evs);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_result_left_alone_is_worked_out_only_when_the_battery_is_read);
   RUN_TEST(test_with_a_low_battery_it_is_worked_out_for_the_marks_turns_too);
   RUN_TEST(test_a_low_battery_with_the_knob_on_the_iso_is_not_worked_out_at_every_look);
   RUN_TEST(test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_look);
+  RUN_TEST(test_the_diagnostics_screen_is_worked_out_only_when_it_may_have_changed);
   return UNITY_END();
 }

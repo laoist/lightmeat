@@ -145,7 +145,7 @@ class Run {
 
  private:
   void beginReading(uint32_t nowMs);
-  void readForDiagnostics(uint32_t nowMs);
+  bool readForDiagnostics(uint32_t nowMs);
   void beginSensorReading(const SensorReading& reading);
   void setSensor();
   std::optional<Reading> takeFromSensor(uint32_t nowMs);

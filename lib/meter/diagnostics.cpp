@@ -115,7 +115,12 @@ void Diagnostics::turn(int clicks) {
   }
 }
 
-void Diagnostics::seeControls(const ControlStates& now) { controls_ = now; }
+bool Diagnostics::seeControls(const ControlStates& now) {
+  const ControlStates was = controls_;
+  controls_ = now;
+  return now.readingButton != was.readingButton || now.settingsButton != was.settingsButton ||
+         now.knobPush != was.knobPush || now.knobA != was.knobA || now.knobB != was.knobB;
+}
 
 void Diagnostics::seeStore(bool worked) { storeFailed_ = !worked; }
 
