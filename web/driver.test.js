@@ -140,7 +140,7 @@ test('a press made while the one before it lasts lets go first, so that the two 
 
 // A notch of a mouse's wheel is one event of about 100 px, or of a few px on a
 // Mac. A trackpad's swipe is a stream of small ones, 16 ms or so apart.
-test('a scroll turns the knob a click as it begins, and then a click for each 100 px', () => {
+test('a scroll turns the knob a click as it begins and at each 100 px, however its events are batched', () => {
   const scrolled = (events, apartMs) => {
     const sim = madeUpMeter(settingsRows);
     const meter = createDriver(sim, 0);
@@ -151,10 +151,15 @@ test('a scroll turns the knob a click as it begins, and then a click for each 10
     return each(sim, knobClicks).reduce((sum, clicks) => sum + clicks, 0);
   };
   assert.strictEqual(scrolled(Array(30).fill(2), 20), 1, 'a swipe of 60 px');
-  assert.strictEqual(scrolled(Array(51).fill(-10), 20), -6, 'a swipe back of 510 px: 1, and 5 for the 500 after it');
+  assert.strictEqual(scrolled(Array(51).fill(-10), 20), -6, 'a swipe back of 510 px');
   assert.strictEqual(scrolled(Array(5).fill(100), 50), 5, 'five quick notches of a wheel');
   assert.strictEqual(scrolled(Array(3).fill(4), 300), 3, 'three slow notches on a Mac');
   assert.strictEqual(scrolled([0, 0], 300), 0, 'a sideways scroll');
+  // A browser that is busy hands over in one event what it would have in many.
+  for (const events of [[500], [250, 250], [1, 499], [499, 1], Array(50).fill(10), Array(500).fill(1)]) {
+    assert.strictEqual(scrolled(events, 1), 5, `500 px in ${events.length}`);
+  }
+  assert.strictEqual(scrolled([300, -300], 20), 0, 'on, and as far back');
 });
 
 // A browser may give a scroll in lines or in pages (WheelEvent.deltaMode, 1
@@ -173,7 +178,7 @@ test('a scroll in lines or in pages turns the knob as far as the same scroll in 
   assert.strictEqual(scrolled([100, 100, 100, 100, 100], 0), 5, 'five quick notches in px');
   assert.strictEqual(scrolled([3, 3, 3, 3, 3], 1), 5, 'in lines');
   assert.strictEqual(scrolled([-3, -3, -3, -3, -3], 1), -5, 'and back');
-  assert.strictEqual(scrolled([1, 1, 1, 1], 1), 2, 'four single lines: 1, and 1 for the 3 after it');
+  assert.strictEqual(scrolled([1, 1, 1, 1], 1), 2, 'four single lines: 133 px');
   assert.strictEqual(scrolled([1, 1, 1, 1, 1], 2), 5, 'in pages');
 });
 

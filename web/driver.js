@@ -58,7 +58,8 @@ function createDriver(sim, startMs) {
   let clicks = 0;         // turns of the knob not yet passed on
   let switchedOff = false;
   let scrolledAt = -Infinity;  // when the knob was last scrolled
-  let scrolled = 0;            // how far since, in px, that has not turned it yet
+  let scrolled = 0;            // how far this scroll has gone, in px
+  let scrollTurned = 0;        // and how many clicks it has turned the knob
 
   // A press from now on. One made while the one before it lasts, as a double
   // click makes, ends that one early and lets go first.
@@ -277,21 +278,21 @@ function createDriver(sim, startMs) {
     // Turns the knob for a scroll over it, `delta` down the page, or up it if
     // under 0, in the `unit` the wheel event's deltaMode names. It turns a
     // click as the scroll begins, so that a slow notch of any wheel is one, and
-    // then by how far the scroll goes: a trackpad sends dozens of small ones
-    // for a swipe.
+    // another as it passes each 100 px: a trackpad sends dozens of small ones
+    // for a swipe. Only how far the scroll has gone counts, and not in how
+    // many events, since a busy browser puts several into one.
     scroll(delta, unit = 0) {
       const px = delta * pxPerUnit[unit];
       if (px === 0) return;  // a sideways scroll has no way to turn the knob
       const at = now();
       if (at - scrolledAt > scrollPauseMs) {
-        scrolled = 0;
-        turn(Math.sign(px));
-      } else {
-        scrolled += px;
-        const by = Math.trunc(scrolled / scrollPx);
-        scrolled -= by * scrollPx;
-        if (by !== 0) turn(by);
+        scrolled = scrollTurned = 0;
       }
+      scrolled += px;
+      // Less a hair, for thirds of a notch that add up to a whole one and a hair.
+      const clicks = Math.sign(scrolled) * Math.ceil(Math.abs(scrolled) / scrollPx - 1e-6);
+      if (clicks !== scrollTurned) turn(clicks - scrollTurned);
+      scrollTurned = clicks;
       scrolledAt = at;
     },
 
