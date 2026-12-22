@@ -75,13 +75,13 @@ void clickInSettings(Meter& meter);
 // to the main screen.
 void pressSettingsButton(Meter& meter);
 
-// The calibration lock is worked by those three too, and is the meter's
-// (calibrationUnlocked). While it is on, a click on calibration's row opens
-// nothing. A click on its own row, the one above, flips it. It goes back on
-// whenever the settings are left for the main screen: by their button from
-// the list, and by the click that loads a film. A meter with no calibration
-// has nothing to lock: its row always opens, and its first figure leaves the
-// calibration lock off until the settings are left.
+// The calibration lock is worked by those three too. It is the meter's, and its
+// rules are in lib/meter/calibration. While it is on, a click on calibration's
+// row opens nothing. A click on its own row, the one above, flips it. It goes
+// back on whenever the settings are left for the main screen: by their button
+// from the list, and by the click that loads a film. A meter with no
+// calibration has nothing to lock: its row always opens, and its first figure
+// leaves the calibration lock off until the settings are left.
 
 // The rows of the settings, in their order: how many there are, and each one
 // as the screen shows it, with its name and its value for the selected camera

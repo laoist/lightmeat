@@ -1037,12 +1037,12 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   TEST_ASSERT_EQUAL_STRING("Calibrate", highlightedRow(meter).name.c_str());
   TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
   turn(meter, 3);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibration.stops());
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.3f, readingEv(meter).value_or(NAN));
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("EV 15.3", screenText(meter).topRight.c_str());
   turn(meter, -100);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibration.stops());
   assertRow("Calibrate", "-5.0", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("EV 10.0", screenText(meter).topRight.c_str());
 
@@ -1051,7 +1051,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
   assertRow("Calibrate", "-5.0", highlightedRow(meter));
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());  // only while it is open
   turn(meter, 1);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, *meter.calibration.stops());
   TEST_ASSERT_EQUAL_STRING("Firmware", highlightedRow(meter).name.c_str());
 
   // With no reading there is no EV to show, and none when the last reading
@@ -1081,7 +1081,7 @@ void test_calibration_opens_to_be_turned_and_shows_the_ev_while_it_is_open(void)
 void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_one(void) {
   Meter meter = newMeter();
   takeReading(meter, lightOf(862.0f));
-  TEST_ASSERT_FALSE(meter.calibrationStops.has_value());
+  TEST_ASSERT_FALSE(meter.calibration.stops().has_value());
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, readingEv(meter).value_or(NAN));
 
   pressSettingsButton(meter);
@@ -1092,14 +1092,14 @@ void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_
   TEST_ASSERT_EQUAL_STRING("EV 15.0", screenText(meter).topRight.c_str());
   click(meter);  // and closed again, with no turn
   assertRow("Calibrate", "not set", highlightedRow(meter));
-  TEST_ASSERT_FALSE(meter.calibrationStops.has_value());
+  TEST_ASSERT_FALSE(meter.calibration.stops().has_value());
 
   click(meter);
   turn(meter, 0);
   assertRow("Calibrate", "not set", highlightedRow(meter));
   turn(meter, 3);
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibration.stops());
 
   meter = newMeter();
   pressSettingsButton(meter);
@@ -1108,8 +1108,8 @@ void test_a_meter_with_no_calibration_says_so_until_a_turn_of_its_open_row_sets_
   turn(meter, 1);
   turn(meter, -1);
   assertRow("Calibrate", "+0.0", highlightedRow(meter));
-  TEST_ASSERT_TRUE(meter.calibrationStops.has_value());
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, *meter.calibrationStops);
+  TEST_ASSERT_TRUE(meter.calibration.stops().has_value());
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, *meter.calibration.stops());
 }
 
 // The accident the calibration lock is for (docs/spec-v1.md, "Screen and
@@ -1134,7 +1134,7 @@ void test_a_click_and_a_turn_on_a_locked_calibration_only_move_the_highlight(voi
   turn(meter, 4);
   TEST_ASSERT_EQUAL_STRING("Set", highlightedRow(meter).name.c_str());
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-  TEST_ASSERT_EQUAL_FLOAT(0.3f, *meter.calibrationStops);
+  TEST_ASSERT_EQUAL_FLOAT(0.3f, *meter.calibration.stops());
   turnTo(meter, "Calibrate");
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
 }
@@ -1184,7 +1184,7 @@ void test_a_meter_with_no_calibration_has_nothing_to_lock_and_its_first_figure_l
   assertRow("Cal lock", "on", screenText(meter).rows[0]);
   click(meter);
   TEST_ASSERT_FALSE(calibrating(meter));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2f, *meter.calibration.stops());
 }
 
 // The deliberate change (docs/spec-v1.md, "Screen and controls"): a click on
@@ -1207,7 +1207,7 @@ void test_the_calibration_is_unlocked_by_a_click_on_its_lock_which_goes_back_on_
   click(meter);
   assertRow("Cal lock", "off", highlightedRow(meter));
   TEST_ASSERT_TRUE(screenText(meter).highlighted == Piece::Row);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibration.stops());
 
   turn(meter, 1);  // counted: "Calibrate" is the row after its lock
   assertRow("Calibrate", "+0.3", highlightedRow(meter));
@@ -1217,7 +1217,7 @@ void test_the_calibration_is_unlocked_by_a_click_on_its_lock_which_goes_back_on_
   click(meter);
   TEST_ASSERT_FALSE(calibrating(meter));
   assertRow("Calibrate", "+0.7", highlightedRow(meter));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibration.stops());
 
   turnTo(meter, "Diagnostics");  // there and back: the lock is as it was
   click(meter);
@@ -1250,7 +1250,7 @@ void test_the_calibration_is_unlocked_by_a_click_on_its_lock_which_goes_back_on_
   click(meter);
   TEST_ASSERT_FALSE(inSettings(meter));
   TEST_ASSERT_EQUAL_STRING("on", settingShown(meter, "Cal lock").c_str());
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.7f, *meter.calibration.stops());
 }
 
 // The build guide's calibration steps (docs/build.md, "Calibration"), with

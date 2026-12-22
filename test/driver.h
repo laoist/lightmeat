@@ -264,7 +264,7 @@ void flipTheLock(AMeter& meter) {
 // (lib/meter/run).
 inline Meter calibratedMeter(float stops) {
   Meter meter = newMeter();
-  meter.calibrationStops = stops;
+  meter.calibration = Calibration::restored(stops);
   return meter;
 }
 

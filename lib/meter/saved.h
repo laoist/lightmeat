@@ -3,7 +3,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 
 #include "meter.h"
 
@@ -57,8 +56,6 @@ Meter restoreMeter(const void* bytes, size_t length);
 SavedCalibration saveCalibration(float stops);
 
 // The calibration a block holds, or none: for a block of the wrong length, a
-// damaged one, and one whose figure is not on the scale. A figure off the
-// scale is not moved onto it, as a setting is: a calibration nobody set would
-// be a wrong reading with nothing to say so. So nothing stored can make the
-// calibration a figure the knob could not have set.
-std::optional<float> restoreCalibration(const void* bytes, size_t length);
+// damaged one, and one whose figure is not on the scale, which is
+// Calibration's to say (lib/meter/calibration).
+Calibration restoreCalibration(const void* bytes, size_t length);

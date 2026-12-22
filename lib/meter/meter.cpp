@@ -61,7 +61,7 @@ const Film& loadedFilm(const Meter& meter) {
   return filmOf(selected(meter).film(), meter.customFilms);
 }
 
-float calibrationInUse(const Meter& meter) { return meter.calibrationStops.value_or(0.0f); }
+float calibrationInUse(const Meter& meter) { return meter.calibration.stops().value_or(0.0f); }
 
 std::optional<float> heldLux(const Meter& meter) {
   return meter.reading ? meter.reading->lux() : std::nullopt;

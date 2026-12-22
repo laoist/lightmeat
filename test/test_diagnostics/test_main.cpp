@@ -169,7 +169,7 @@ void test_it_shows_the_light_in_lux_and_the_ev_it_makes(void) {
       "215 lux, EV 13.0, Read - Settings -, Push - A - B - 0, Woken by power-up, ",
       screenWords(screenText(meter)).c_str());
 
-  meter.calibrationStops = 0.3f;
+  meter.calibration = Calibration::restored(0.3f);
   TEST_ASSERT_EQUAL_STRING("EV 13.3", screenText(meter).topRight.c_str());
 
   diagnostics.seeLight({Reading::tooDark(), 7, kTwo800, 0}, 0);
@@ -686,7 +686,7 @@ void test_the_batterys_page_says_what_the_calibration_is_as_its_row_of_the_setti
   };
   for (const auto& each : kEach) {
     Meter meter = newMeter();
-    meter.calibrationStops = each.stops;
+    if (each.stops) meter.calibration = Calibration::restored(*each.stops);
     TEST_ASSERT_EQUAL_STRING(each.shown, settingShown(meter, "Calibrate").c_str());
     openDiagnostics(meter);
     click(meter);
@@ -714,7 +714,7 @@ void test_the_batterys_page_says_what_the_calibration_is_as_its_row_of_the_setti
   click(meter);
   click(meter);  // round to the battery's page again
   assertRow("Calibrate", "+0.3", screenText(meter).rows[1]);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.3f, *meter.calibration.stops());
 
   pressSettingsButton(meter);  // to the settings, and from them to the main screen
   pressSettingsButton(meter);

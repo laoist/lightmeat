@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <optional>
 
 #include "scales.h"
 
@@ -108,14 +109,10 @@ SavedCalibration saveCalibration(float stops) {
   return saved;
 }
 
-std::optional<float> restoreCalibration(const void* bytes, size_t length) {
+Calibration restoreCalibration(const void* bytes, size_t length) {
   SavedCalibration saved;
-  if (length != sizeof saved) return std::nullopt;
+  if (length != sizeof saved) return {};
   std::memcpy(&saved, bytes, sizeof saved);
-  if (saved.check != checkOf(saved)) return std::nullopt;
-  // The scale's figure nearest that many tenths. Past an end of the scale
-  // that is the end, which is not that many tenths.
-  float stops = onScale(Scale::Calibration, saved.tenths / kTenthsToAStop, 0.0f);
-  if (std::lround(stops * kTenthsToAStop) != saved.tenths) return std::nullopt;
-  return stops;
+  if (saved.check != checkOf(saved)) return {};
+  return Calibration::restored(saved.tenths / kTenthsToAStop);
 }

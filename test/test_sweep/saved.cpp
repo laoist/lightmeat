@@ -93,8 +93,8 @@ std::string whatTheKnobCouldNotReach(const Meter& meter) {
     }
     if (!wrong.empty()) return formatted("custom film %d's %s", i + 1, wrong.c_str());
   }
-  if (meter.calibrationStops && !isMarking(kCalibrations, *meter.calibrationStops)) {
-    return formatted("the calibration is %.9g", *meter.calibrationStops);
+  if (meter.calibration.stops() && !isMarking(kCalibrations, *meter.calibration.stops())) {
+    return formatted("the calibration is %.9g", *meter.calibration.stops());
   }
   if (meter.reading) return "it holds a reading";
   if (meter.settings.where() != Where::MainScreen) return "it is not on the main screen";
@@ -129,7 +129,7 @@ Meter usedMeter() {
     film.boxSpeed = stepRatedIso(film.boxSpeed, i + 1);
     film.reciprocity = formula(stepThresholdSeconds(1.0f, i + 1), stepExponent(1.0f, 10 * i + 7));
   }
-  meter.calibrationStops = stepCalibration(0.0f, -7);
+  meter.calibration.turn(-7);
   meter.sleeps = false;
   meter.selectedCamera = 2;
   restKnob(meter);
@@ -184,7 +184,7 @@ uint16_t checkOf(const SavedCalibration& saved) {
 std::optional<float> calibrationFrom(const void* bytes, size_t length) {
   const uint8_t* from = static_cast<const uint8_t*>(bytes);
   std::vector<uint8_t> room(from, from + length);
-  return restoreCalibration(room.data(), room.size());
+  return restoreCalibration(room.data(), room.size()).stops();
 }
 std::optional<float> calibrationFrom(const SavedCalibration& saved) {
   return calibrationFrom(&saved, sizeof saved);
@@ -268,10 +268,10 @@ void test_every_byte_of_a_block_changed_in_turn_gives_a_meter_the_knob_could_hav
         SWEEP_FAIL("byte %d changed to 0x%02X, with its check: %s", at, value, wrong.c_str());
       }
       // The calibration is not in this block, so no byte of it is one.
-      if (meter.calibrationStops) {
+      if (meter.calibration.stops()) {
         SWEEP_FAIL("byte %d changed to 0x%02X, with its check: the settings' block gave the meter "
                    "a calibration, %.9g",
-                   at, value, *meter.calibrationStops);
+                   at, value, *meter.calibration.stops());
       }
     }
   }

@@ -73,9 +73,9 @@ Meter usedMeter() {
 Meter savedAndRestored(const Meter& meter) {
   Saved saved = saveMeter(meter);
   Meter restored = restoreMeter(&saved, sizeof saved);
-  if (meter.calibrationStops) {
-    SavedCalibration calibration = saveCalibration(*meter.calibrationStops);
-    restored.calibrationStops = restoreCalibration(&calibration, sizeof calibration);
+  if (std::optional<float> stops = meter.calibration.stops()) {
+    SavedCalibration calibration = saveCalibration(*stops);
+    restored.calibration = restoreCalibration(&calibration, sizeof calibration);
   }
   return restored;
 }
@@ -145,7 +145,7 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
   TEST_ASSERT_EQUAL_FLOAT(4.0f, loadedFilm(after).reciprocity.thresholdSeconds);
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.31f, loadedFilm(after).reciprocity.exponent);
   TEST_ASSERT_FALSE(after.sleeps);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, -0.7f, *after.calibrationStops);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -0.7f, *after.calibration.stops());
   TEST_ASSERT_TRUE(after.settings.where() == Where::MainScreen);
 }
 
@@ -154,9 +154,9 @@ void test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value(void) {
 // can reach the calibration.
 void test_the_settings_block_holds_no_calibration(void) {
   Meter used = usedMeter();
-  TEST_ASSERT_TRUE(used.calibrationStops.has_value());
+  TEST_ASSERT_TRUE(used.calibration.stops().has_value());
   Saved saved = saveMeter(used);
-  TEST_ASSERT_FALSE(restoreMeter(&saved, sizeof saved).calibrationStops.has_value());
+  TEST_ASSERT_FALSE(restoreMeter(&saved, sizeof saved).calibration.stops().has_value());
 }
 
 // A calibration is one of the scale's figures, a tenth of a stop apart from
@@ -165,7 +165,7 @@ void test_the_settings_block_holds_no_calibration(void) {
 void test_a_calibration_comes_back_from_its_own_block(void) {
   for (float stops : {-5.0f, -0.7f, 0.0f, 0.3f, 5.0f}) {
     SavedCalibration saved = saveCalibration(stops);
-    std::optional<float> restored = restoreCalibration(&saved, sizeof saved);
+    std::optional<float> restored = restoreCalibration(&saved, sizeof saved).stops();
     TEST_ASSERT_TRUE(restored.has_value());
     TEST_ASSERT_FLOAT_WITHIN(0.001f, stops, *restored);
   }
@@ -179,18 +179,18 @@ void test_a_calibration_block_that_cannot_be_trusted_gives_none(void) {
 
   SavedCalibration damaged = saved;
   damaged.tenths = 3;  // changed without the check being redone
-  TEST_ASSERT_FALSE(restoreCalibration(&damaged, sizeof damaged).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(&damaged, sizeof damaged).stops().has_value());
 
-  TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved - 1).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved - 1).stops().has_value());
   SavedCalibration twice[2] = {saved, saved};
-  TEST_ASSERT_FALSE(restoreCalibration(twice, sizeof twice).has_value());
-  TEST_ASSERT_FALSE(restoreCalibration(&saved, 0).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(twice, sizeof twice).stops().has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(&saved, 0).stops().has_value());
 
   uint8_t neverWritten[sizeof(SavedCalibration)];
   for (uint8_t& byte : neverWritten) byte = 0xFF;
-  TEST_ASSERT_FALSE(restoreCalibration(neverWritten, sizeof neverWritten).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(neverWritten, sizeof neverWritten).stops().has_value());
   const uint8_t wiped[sizeof(SavedCalibration)] = {};
-  TEST_ASSERT_FALSE(restoreCalibration(wiped, sizeof wiped).has_value());
+  TEST_ASSERT_FALSE(restoreCalibration(wiped, sizeof wiped).stops().has_value());
 }
 
 // A block can pass its check and still hold a figure the knob could never
@@ -204,13 +204,13 @@ void test_a_stored_calibration_off_its_scale_is_none_and_is_not_moved_onto_it(vo
   for (int tenths : {51, 400, -51, -32768}) {
     for (int check = 0; check <= 0xFFFF; check++) {
       SavedCalibration saved = {static_cast<int16_t>(tenths), static_cast<uint16_t>(check)};
-      TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved).has_value());
+      TEST_ASSERT_FALSE(restoreCalibration(&saved, sizeof saved).stops().has_value());
     }
   }
   int read = 0;
   for (int check = 0; check <= 0xFFFF; check++) {
     SavedCalibration saved = {50, static_cast<uint16_t>(check)};
-    std::optional<float> restored = restoreCalibration(&saved, sizeof saved);
+    std::optional<float> restored = restoreCalibration(&saved, sizeof saved).stops();
     if (!restored) continue;
     read++;
     TEST_ASSERT_EQUAL_FLOAT(5.0f, *restored);

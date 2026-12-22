@@ -343,10 +343,15 @@ it joins the stored block in `lib/meter/saved`, whose layout number then
 changes. The calibration is the one stored value that is not in that block:
 it has a block of its own, so that no change of layout loses it
 ([ADR 0009](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md)).
-A value that is not kept is a field of `Meter` and nothing more: the
-calibration lock is `calibrationUnlocked`, which no block has, so a meter
-starts with it on, and the settings put it back on where they are left for
-the main screen.
+A value that is not kept is a field of `Meter` and nothing more.
+
+The calibration and its lock are not two such fields but one type,
+`Calibration`, in [`lib/meter/calibration.h`](lib/meter/calibration.h), and
+nothing outside it can write either: their rules are there, and their tests
+are in `test/test_calibration/`. The lock is not kept, so a meter starts with
+it on, and the settings put it back on where they are left for the main
+screen.
+
 A new value of a camera's is not a field of `Meter`: it goes in the
 camera, [as below](#a-cameras-rules-and-adding-a-value-to-a-camera), and the
 row calls the camera's operation.

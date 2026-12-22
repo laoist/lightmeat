@@ -102,45 +102,36 @@ Where flipSleep(Meter& meter) {
 }
 
 // The calibration, in stops. A meter that has none says so, and never shows
-// "+0.0" as if someone had set that. Only a turn of the open row sets it,
-// counted from nothing added: a row that is opened and closed sets nothing,
-// and neither does a turn of no clicks.
+// "+0.0" as if someone had set that. Only a turn of the open row sets it: a
+// row that is opened and closed sets nothing.
 const char* const kCalibrationRowName = "Calibrate";
 std::string calibrationValue(const Meter& meter) {
-  return meter.calibrationStops ? stopsText(*meter.calibrationStops) : "not set";
+  std::optional<float> stops = meter.calibration.stops();
+  return stops ? stopsText(*stops) : "not set";
 }
-void turnCalibration(Meter& meter, int clicks) {
-  if (clicks == 0) return;
-  // A first figure leaves the calibration lock off, so that it can be turned again.
-  if (!meter.calibrationStops) meter.calibrationUnlocked = true;
-  meter.calibrationStops = stepCalibration(calibrationInUse(meter), clicks);
-}
+void turnCalibration(Meter& meter, int clicks) { meter.calibration.turn(clicks); }
 
 // The calibration lock, which keeps the calibration's row from opening, so
 // that a click and a turn made by accident change nothing. A meter with no
 // calibration has nothing to lock, so its row always opens.
-bool calibrationLocked(const Meter& meter) {
-  return meter.calibrationStops && !meter.calibrationUnlocked;
-}
 Where clickCalibration(Meter& meter) {
-  return calibrationLocked(meter) ? Where::SettingsList : Where::OpenRow;
+  return meter.calibration.locked() ? Where::SettingsList : Where::OpenRow;
 }
 // It has the row above the calibration's. A click flips it, as a click flips
 // a camera's lock. With nothing to lock it has no value to show, and a click
-// then does nothing that shows: a first figure leaves it off whichever way
-// the click left it.
+// then does nothing that shows.
 std::string calibrationLockValue(const Meter& meter) {
-  return meter.calibrationStops ? onOrOff(calibrationLocked(meter)) : kNothingToShow;
+  return meter.calibration.stops() ? onOrOff(meter.calibration.locked()) : kNothingToShow;
 }
 Where flipCalibrationLock(Meter& meter) {
-  meter.calibrationUnlocked = !meter.calibrationUnlocked;
+  meter.calibration.flipLock();
   return Where::SettingsList;
 }
 // It goes back on by itself when the settings are left for the main screen,
 // however they are left: by their button, or by loading a film. Going to the
 // diagnostics screen and back is not leaving them.
 void lockCalibrationIfLeft(Meter& meter) {
-  if (meter.settings.where() == Where::MainScreen) meter.calibrationUnlocked = false;
+  if (meter.settings.where() == Where::MainScreen) meter.calibration.lock();
 }
 
 // The commit the firmware was built from, or its version.

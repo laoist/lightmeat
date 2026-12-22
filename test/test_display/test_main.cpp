@@ -569,7 +569,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   TEST_ASSERT_EQUAL(0, litInColumn(0));
   TEST_ASSERT_EQUAL(0, litInColumn(127));
 
-  meter.calibrationStops = 5.0f;
+  meter.calibration = Calibration::restored(5.0f);
   meter.diagnostics.seeLight(figuresOf(100000.0f), 0);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("100000 lux", text.topLeft.c_str());
@@ -578,7 +578,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
   show("the diagnostics screen, at its longest");
   TEST_ASSERT_TRUE_MESSAGE(fits, screenWords(text).c_str());
 
-  meter.calibrationStops = -5.0f;
+  meter.calibration = Calibration::restored(-5.0f);
   meter.diagnostics.seeLight(figuresOf(0.07f), 0);
   text = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("0.07 lux", text.topLeft.c_str());
@@ -635,7 +635,7 @@ void test_the_diagnostics_screen_fits_at_its_longest_and_nothing_on_it_is_highli
 // line's value is highlighted, so the left edge is dark and the right is lit.
 void test_the_sensors_page_of_the_diagnostics_screen_fits_at_its_longest(void) {
   Meter meter = newMeter();
-  meter.calibrationStops = 5.0f;
+  meter.calibration = Calibration::restored(5.0f);
   openDiagnostics(meter);
   click(meter);
   ScreenText text = screenText(meter);
@@ -718,7 +718,7 @@ void test_the_batterys_page_of_the_diagnostics_screen_fits_at_its_longest(void) 
   };
   for (const auto& calibration : kEachCalibration) {
     Meter meter = newMeter();
-    meter.calibrationStops = calibration.stops;
+    if (calibration.stops) meter.calibration = Calibration::restored(*calibration.stops);
     openDiagnostics(meter);
     click(meter);
     click(meter);

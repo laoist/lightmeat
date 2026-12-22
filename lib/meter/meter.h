@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "battery.h"
+#include "calibration.h"
 #include "camera.h"
 #include "controls.h"
 #include "diagnostics.h"
@@ -17,7 +18,8 @@
 // Where the meter is in its settings, and what its knob and the settings
 // button do there, is in lib/meter/settings. What a camera is, and the rules
 // it keeps whatever changes it, is in lib/meter/camera: the meter has four,
-// and changes one only through its operations. What the diagnostics screen
+// and changes one only through its operations. The calibration and its lock
+// are in lib/meter/calibration, in the same way. What the diagnostics screen
 // has been told of the parts is state too, and is all in
 // lib/meter/diagnostics: the meter only has one, and asks the parts nothing.
 // What it knows of its battery is in lib/meter/battery, in the same way.
@@ -40,14 +42,8 @@ struct Meter {
   CameraSlot cameras[kCameraCount];
   int selectedCamera;
   Film customFilms[kCustomFilmCount];
-  // Its calibration, in stops. It has none until one is set, and says so
-  // (docs/spec-v1.md, "Calibration").
-  std::optional<float> calibrationStops;
-  // The calibration lock is off (lib/meter/settings). It is not stored, so a
-  // meter wakes and starts with it on, and the settings put it back on when
-  // they are left.
-  bool calibrationUnlocked;
-  bool sleeps;  // false: it stays awake
+  Calibration calibration;  // and its lock
+  bool sleeps;              // false: it stays awake
 
   // What became of the last reading (lib/sensor), and none until one has been
   // taken in this waking: it is not stored, so a meter wakes and starts with

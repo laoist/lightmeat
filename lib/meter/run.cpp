@@ -116,7 +116,7 @@ void Run::start(const WakeCauses& causes, uint32_t nowMs) {
   // The calibration is in a block of its own, read whatever became of the
   // settings, and checked by restoreCalibration; nothing stored gives none.
   SavedCalibration calibration;
-  meter_.calibrationStops = restoreCalibration(
+  meter_.calibration = restoreCalibration(
       &calibration, parts_.load(kCalibrationName, &calibration, sizeof calibration));
   meter_.diagnostics.wokenBy(woke);
   // Whatever press or turn woke it must do nothing more, so the controls start
@@ -440,10 +440,9 @@ void Run::readForDiagnostics(uint32_t nowMs) {
 // showing and that changes what it says.
 void Run::store(uint32_t nowMs) {
   bool stored = storeIfChanged(parts_, kSettingsName, saveMeter(meter_));
-  if (meter_.calibrationStops) {
+  if (std::optional<float> stops = meter_.calibration.stops()) {
     // Tried whatever became of the settings: each block is stored by itself.
-    stored = storeIfChanged(parts_, kCalibrationName, saveCalibration(*meter_.calibrationStops)) &&
-             stored;
+    stored = storeIfChanged(parts_, kCalibrationName, saveCalibration(*stops)) && stored;
   }
   unstored_ = !stored;
   storesFailed_ = stored ? 0 : storesFailed_ + 1;
