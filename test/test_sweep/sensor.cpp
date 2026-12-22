@@ -342,13 +342,14 @@ void test_a_dim_light_ends_at_the_setting_the_chart_would_try_every_step_to_reac
 // under it, to 100 lux, 64 to a stop.
 void test_counts_that_are_a_little_out_still_end_in_the_light(void) {
   const int kMostOut = 2, kWays = 5;
+  // An order is a number of four digits in base five, a digit to a try.
+  const int kPlaces[] = {1, kWays, kWays * kWays, kWays * kWays * kWays};
   for (float lux : lightsBetween(kFloorLux * 4.0f, 100.0f, 64)) {
     for (int order = 0; order < kWays * kWays * kWays * kWays; order++) {
       SensorReading reading;
-      int taken = 0, left = order;
+      int taken = 0;
       for (bool over = false; !over;) {
-        int out = left % kWays - kMostOut;
-        left = left >= kWays ? left / kWays : order;
+        int out = order / kPlaces[taken % 4] % kWays - kMostOut;
         int counts = countsFor(lux, reading.sensitivity()) + out;
         over = reading.take(static_cast<uint16_t>(std::max(counts, 0)));
         if (++taken > 7) SWEEP_FAIL("%.9g lux is not read in seven counts, order %d", lux, order);
