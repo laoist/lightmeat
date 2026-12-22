@@ -34,7 +34,13 @@ void Showing::show(const Meter& meter, uint32_t nowMs) {
     overdue_ = true;
     overdueMs_ = nowMs;
   }
-  if (overdue_) screen = screenText(meter, true);
+  if (overdue_) {
+    // With the knob on what they would stand in for they have no turn to give,
+    // so none has begun, and they are as overdue at the next screen.
+    ScreenText warning = screenText(meter, true);
+    overdue_ = !(warning == screen);
+    screen = warning;
+  }
   // Drawing takes far longer than comparing: the whole screen goes over a wire.
   if (screen == shown_) {
     shownMs_ = nowMs;

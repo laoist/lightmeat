@@ -111,6 +111,29 @@ void test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_
   TEST_ASSERT_EQUAL(10 + 3, exposures);
 }
 
+// A warning that is overdue has nowhere to show there either. The camera is
+// turned once, long after the store first failed, and the meter then left
+// alone. The turn has it stored again 3 seconds after, so the ten seconds from
+// 4 seconds on have the battery's ten reads, and a turn asked about every
+// three seconds. A store tried again meanwhile would be one more.
+void test_an_overdue_warning_with_the_knob_on_the_camera_is_not_worked_out_at_every_look(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 1200);
+  pressReadingButton(run);
+  for (int i = 0; i < 2; i++) click(run);
+  holdFor(run, kUntouched, 13500);
+  TEST_ASSERT_TRUE(parts.shown.storeFailed);
+  turn(run, 1);
+  holdFor(run, kUntouched, 4000);
+  exposures = 0;
+  holdFor(run, kUntouched, 10000);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+  TEST_ASSERT_LESS_OR_EQUAL(10 + 3 + 1, exposures);
+}
+
 // The diagnostics screen has an EV on it, so that is worked out each time the
 // screen is. Left alone it may change as a reading of the light comes in,
 // which is every 1.16 seconds or so, 8 or 9 times in ten seconds, and as the
@@ -145,6 +168,7 @@ int main(void) {
   RUN_TEST(test_with_a_low_battery_it_is_worked_out_for_the_marks_turns_too);
   RUN_TEST(test_a_low_battery_with_the_knob_on_the_iso_is_not_worked_out_at_every_look);
   RUN_TEST(test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_look);
+  RUN_TEST(test_an_overdue_warning_with_the_knob_on_the_camera_is_not_worked_out_at_every_look);
   RUN_TEST(test_the_diagnostics_screen_is_worked_out_only_when_it_may_have_changed);
   return UNITY_END();
 }

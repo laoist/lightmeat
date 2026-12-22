@@ -3029,6 +3029,28 @@ void test_readings_one_after_another_put_off_neither_a_store_nor_its_warning(voi
   TEST_ASSERT_LESS_OR_EQUAL(1010, longest);
 }
 
+// With the knob on the camera a failed store has nowhere to be said, however
+// long it is overdue. It has had no turn there, so it is said as soon as the
+// knob goes on, and for its whole second.
+void test_an_overdue_warning_the_knob_was_in_the_way_of_comes_when_the_knob_goes_on(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  for (int i = 0; i < 2; i++) click(run);
+  holdFor(run, kUntouched, 13500);
+  TEST_ASSERT_TRUE(parts.shown.storeFailed);
+  turn(run, 1);
+  holdFor(run, kUntouched, 2000);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+  click(run);
+  TEST_ASSERT_TRUE(parts.shown.storeFailedShows);
+  holdFor(run, kUntouched, 800);
+  TEST_ASSERT_TRUE(parts.shown.storeFailedShows);
+  holdFor(run, kUntouched, 300);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3778,6 +3800,7 @@ int main(void) {
   RUN_TEST(test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flickers);
   RUN_TEST(test_a_press_just_before_the_meter_would_sleep_is_taken);
   RUN_TEST(test_readings_one_after_another_put_off_neither_a_store_nor_its_warning);
+  RUN_TEST(test_an_overdue_warning_the_knob_was_in_the_way_of_comes_when_the_knob_goes_on);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);
