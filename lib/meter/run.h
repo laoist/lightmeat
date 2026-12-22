@@ -166,6 +166,9 @@ class Run {
   bool settling_;  // just woken: nothing counts until every control is let go
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
+  // The same, but for a reading, which changes nothing that is stored: readings
+  // one after another do not put a store off.
+  uint32_t settingsLeftMs_;
   bool reading_;    // a reading is in progress
   bool hasSensor_;  // and there is a sensor taking it
   uint32_t readingBeganMs_;

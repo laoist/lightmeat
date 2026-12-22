@@ -21,6 +21,9 @@ class Parts;  // run.h
 //   - While the battery is low the battery mark takes turns with the rated
 //     ISO, and while the last store failed "Store failed" does with the camera
 //     and film. A round starts whenever a screen is shown, with no warning.
+//     A meter in use shows one screen after another, and each starts the round
+//     again, so a warning that has not had its second for 8 seconds is given
+//     it with the next screen, and keeps it through those that follow.
 //   - A turn that would change nothing shows nothing, as with the knob on what
 //     the warning would stand in for.
 //
@@ -61,5 +64,8 @@ class Showing {
 
   Parts& parts_;
   ScreenText shown_{};
-  uint32_t shownMs_ = 0;  // when it was shown
+  uint32_t shownMs_ = 0;    // when it was shown
+  uint32_t warnedMs_ = 0;   // when the warnings last ended a turn, or there was first one to give
+  bool overdue_ = false;    // they have a turn that no change of the screen cuts short
+  uint32_t overdueMs_ = 0;  // since then
 };

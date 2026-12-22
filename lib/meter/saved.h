@@ -71,7 +71,7 @@ class SavedMeter {
 
   // Whether to store it now: it may not be as the memory holds it, it has been
   // left alone for long enough, and a store that failed has had its wait. The
-  // run says when the meter was last left alone, since it sleeps by that too.
+  // run says when the settings were last left alone.
   bool due(uint32_t leftAloneSinceMs, uint32_t nowMs) const;
 
   // Stores the meter now, due or not, writing only what has changed since it

@@ -15,12 +15,26 @@ const uint32_t kPictureMs = 1000;  // how long the switch-on picture shows
 // and controls").
 const uint32_t kRoundMs = 4000;
 const uint32_t kWarningsMs = 1000;
+// A warning kept off the screen for this long, by a meter in use, is given its
+// turn at the next screen: two rounds.
+const uint32_t kOverdueMs = 2 * kRoundMs;
+
+bool hasWarning(const ScreenText& screen) { return screen.batteryLow || screen.storeFailed; }
 }  // namespace
 
 void Showing::switchOnPicture(uint32_t nowMs) { put(switchOnText(), nowMs); }
 
 void Showing::show(const Meter& meter, uint32_t nowMs) {
   ScreenText screen = screenText(meter);
+  bool served = overdue_ && nowMs - overdueMs_ >= kWarningsMs;
+  if (!hasWarning(screen) || !hasWarning(shown_) || served) {
+    warnedMs_ = nowMs;
+    overdue_ = false;
+  } else if (!overdue_ && nowMs - warnedMs_ >= kOverdueMs) {
+    overdue_ = true;
+    overdueMs_ = nowMs;
+  }
+  if (overdue_) screen = screenText(meter, true);
   // Drawing takes far longer than comparing: the whole screen goes over a wire.
   if (screen == shown_) {
     shownMs_ = nowMs;
@@ -30,6 +44,8 @@ void Showing::show(const Meter& meter, uint32_t nowMs) {
 }
 
 void Showing::showWaiting(const Meter& meter, bool sensorFound, uint32_t nowMs) {
+  // It shows no warning, so one that is cut short here has its second again.
+  overdue_ = false;
   put(waitingText(meter, sensorFound), nowMs);
 }
 
@@ -45,7 +61,8 @@ void Showing::look(const Meter& meter, bool mayHaveChanged, uint32_t nowMs) {
   bool warningsTurn = shown_.batteryMark || shown_.storeFailedShows;
   if (mayHaveChanged && !(screenText(meter, warningsTurn) == shown_)) return show(meter, nowMs);
   // Only a warning has turns.
-  if (!shown_.batteryLow && !shown_.storeFailed) return;
+  if (!hasWarning(shown_)) return;
+  if (overdue_) shownForMs = nowMs - overdueMs_;
   if (shownForMs < (warningsTurn ? kWarningsMs : kRoundMs - kWarningsMs)) return;
   ScreenText next = screenText(meter, !warningsTurn);
   // With the knob on what a warning would stand in for, it is given no turn,
@@ -53,6 +70,10 @@ void Showing::look(const Meter& meter, bool mayHaveChanged, uint32_t nowMs) {
   if (next == shown_) {
     shownMs_ = nowMs;
     return;
+  }
+  if (warningsTurn) {
+    warnedMs_ = nowMs;
+    overdue_ = false;
   }
   put(next, nowMs);
 }

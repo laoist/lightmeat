@@ -47,7 +47,7 @@ Pressing the reading button puts the knob back on the set value, and so does wak
 
 When the battery is getting low, a small battery with one bar left in it shows at the top right, in the rated ISO's place, for one second in every four. The rated ISO has the other three. Nothing else on the screen changes, and the result is worked out from the rated ISO whichever of the two is showing.
 
-- **After a reading, a turn or a click the rated ISO shows first**, for three seconds, so it is there when you look.
+- **After a reading, a turn or a click the rated ISO shows first**, for three seconds, so it is there when you look. If you keep using the meter without a pause, a warning still gets its second about every eight.
 - **While the knob is on the rated ISO the battery does not show**, so the ISO stays put while you change it.
 - **In the first seconds after the meter wakes it does not show either.** The meter has to read its battery first, about a second after it wakes, and the battery shows three seconds after that at the soonest.
 

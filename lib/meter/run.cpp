@@ -58,7 +58,7 @@ void Run::start(const WakeCauses& causes, uint32_t nowMs) {
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
-  wokeMs_ = lastTouchedMs_ = batteryReadMs_ = nowMs;
+  wokeMs_ = lastTouchedMs_ = settingsLeftMs_ = batteryReadMs_ = nowMs;
   reading_ = lightBegun_ = false;
 
   ControlStates now = parts_.controls();
@@ -141,14 +141,14 @@ void Run::step(uint32_t nowMs) {
     return;
   }
   // The time the switch-on picture shows for does not count towards sleeping.
-  if (showing_.pictureShows()) lastTouchedMs_ = nowMs;
+  if (showing_.pictureShows()) lastTouchedMs_ = settingsLeftMs_ = nowMs;
   if (settling_) {
     followPresses(now, nowMs);
     // A control stuck closed (a button pressed in a bag, a knob left between
     // clicks) is waited for only so long, or the meter would never sleep again.
     bool inUse = now.readingButton || now.knobPush || now.knobA || now.knobB ||
                  now.settingsButton;
-    lastTouchedMs_ = nowMs;
+    lastTouchedMs_ = settingsLeftMs_ = nowMs;
     if (!inUse || nowMs - wokeMs_ >= kSettleMs) {
       settling_ = false;
       // A control still pressed is stuck, or is the press that woke the meter.
@@ -188,7 +188,7 @@ void Run::step(uint32_t nowMs) {
   bool touched = clicks != 0 || clicked || settingsPressed || readingOnlyShown;
   if (diagnosing) meter_.diagnostics.seeControls(now);
   if (touched) {
-    lastTouchedMs_ = nowMs;
+    lastTouchedMs_ = settingsLeftMs_ = nowMs;
     saved_.touched();
     showing_.show(meter_, nowMs);  // in place of the switch-on picture too
   }
@@ -222,7 +222,7 @@ void Run::step(uint32_t nowMs) {
     store(nowMs);
     return sleep(now);
   }
-  bool storeDue = saved_.due(lastTouchedMs_, nowMs);
+  bool storeDue = saved_.due(settingsLeftMs_, nowMs);
   if (storeDue) store(nowMs);
   // Whatever this look changed is on the screen by its end. A control that was
   // used has shown the meter already. That leaves the battery, a store, and what

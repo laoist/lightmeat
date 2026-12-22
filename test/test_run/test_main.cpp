@@ -3005,6 +3005,30 @@ void test_a_press_just_before_the_meter_would_sleep_is_taken(void) {
   }
 }
 
+// Readings taken one after another, one every two seconds, for a minute. The
+// setting changed before them is stored all the same, 3 seconds after it was
+// changed, since a reading is not one. That store fails, and though each
+// result starts the round of the top line again, "Store failed" gets its
+// second.
+void test_readings_one_after_another_put_off_neither_a_store_nor_its_warning(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  int shownFor = 0, longest = 0;
+  for (int reading = 0; reading < 30; reading++) {
+    for (int i = 0; i < 200; i++) {
+      holdFor(run, i < 10 ? kReadingButtonDown : kUntouched, 10);
+      shownFor = parts.shown.storeFailedShows ? shownFor + 10 : 0;
+      if (shownFor > longest) longest = shownFor;
+    }
+    if (reading == 2) TEST_ASSERT_GREATER_THAN(0, parts.failedWrites);
+  }
+  TEST_ASSERT_GREATER_OR_EQUAL(1000, longest);
+  TEST_ASSERT_LESS_OR_EQUAL(1010, longest);
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3753,6 +3777,7 @@ int main(void) {
   RUN_TEST(test_a_button_held_through_a_reading_takes_one_though_its_contact_flickers);
   RUN_TEST(test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flickers);
   RUN_TEST(test_a_press_just_before_the_meter_would_sleep_is_taken);
+  RUN_TEST(test_readings_one_after_another_put_off_neither_a_store_nor_its_warning);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);
