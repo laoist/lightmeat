@@ -2,13 +2,48 @@
 
 #include "saved.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <optional>
+#include <string>
 
+#include "run.h"
 #include "scales.h"
 
+static_assert(std::char_traits<char>::length(kSettingsName) <= kBlockNameLength &&
+                  std::char_traits<char>::length(kCalibrationName) <= kBlockNameLength,
+              "the board's memory refuses a longer name");
+
 namespace {
+const uint32_t kStoreMs = 3000;  // how long the meter is left alone before it is stored
+// A store that fails is tried again, and how soon is set by what a try may
+// cost. The board's memory is a log in flash, five pages of 126 entries, and a
+// page is erased when the log has filled it; a store of the settings adds 9
+// entries, so a page is erased once in about fourteen stores, and flash is
+// commonly good for 100,000 erases of a page (docs/adr/0009, which has these
+// from Espressif's account of the memory and from the core's table of
+// partitions). Espressif does not say what a store that fails leaves behind,
+// so each is counted here as the most it could cost, an erase of a page.
+// Tried again at every look, a hundred times a second, a memory that had
+// stopped storing would then be through a page's 100,000 in 17 minutes.
+//
+// So the first try after a failure waits 10 seconds, and each failure after
+// it doubles the wait: 10, 20, 40 seconds and on. A fault that passes is
+// caught soon: Espressif names a weak battery as one, whose erases "may
+// occasionally fail to complete" (the same account, "Unstable Power
+// Conditions"). A memory that never stores again is tried less and less:
+// three times in the minute a meter is awake, 3, 13 and 33 seconds after the
+// last touch, with one more as it sleeps; five times and one more in the five
+// minutes it stays awake where it is being checked; and about thirty times
+// in a year for a meter that is never let sleep. At four tries a waking, a
+// meter woken a hundred times a day takes 250 days to make the 100,000 tries
+// that, at the worst, one page is good for.
+const uint32_t kStoreAgainMs = 10000;
+// The wait is doubled this many times at most, which is 30 days: twice that
+// would not fit in the millisecond count.
+const int kMostDoublings = 18;
+
 const uint8_t kLayout = 7;
 
 // A sum of a block's bytes up to its check, enough to catch a block that was
@@ -32,9 +67,8 @@ uint16_t checkOf(const SavedCalibration& saved) {
 // The block holds tenths of a stop, whatever a click of the knob is.
 const float kTenthsToAStop = 10.0f;
 static_assert(sizeof(SavedCalibration) == 4, "the block has no gap for the check to miss");
-}  // namespace
 
-Saved saveMeter(const Meter& meter) {
+Saved settingsOf(const Meter& meter) {
   Saved saved;
   std::memset(&saved, 0, sizeof saved);  // the gaps between fields too, so the check is steady
   saved.layout = kLayout;
@@ -62,11 +96,12 @@ Saved saveMeter(const Meter& meter) {
   return saved;
 }
 
-Meter restoreMeter(const void* bytes, size_t length) {
+// The settings in the memory, as a meter with no calibration: that is in the
+// other block.
+Meter restoreSettings(Parts& parts) {
   Meter meter = newMeter();  // also the answer when the block cannot be used
-  if (length != sizeof(Saved)) return meter;
   Saved saved;
-  std::memcpy(&saved, bytes, sizeof saved);
+  if (parts.load(kSettingsName, &saved, sizeof saved) != sizeof saved) return meter;
   if (saved.layout != kLayout || saved.check != checkOf(saved)) return meter;
 
   // From here on each value is checked on its own. `meter` holds a new meter's
@@ -102,17 +137,61 @@ Meter restoreMeter(const void* bytes, size_t length) {
   return meter;
 }
 
-SavedCalibration saveCalibration(float stops) {
+SavedCalibration calibrationOf(float stops) {
   SavedCalibration saved;
   saved.tenths = static_cast<int16_t>(std::lround(stops * kTenthsToAStop));
   saved.check = checkOf(saved);
   return saved;
 }
 
-Calibration restoreCalibration(const void* bytes, size_t length) {
+Calibration restoreCalibration(Parts& parts) {
   SavedCalibration saved;
-  if (length != sizeof saved) return {};
-  std::memcpy(&saved, bytes, sizeof saved);
+  if (parts.load(kCalibrationName, &saved, sizeof saved) != sizeof saved) return {};
   if (saved.check != checkOf(saved)) return {};
   return Calibration::restored(saved.tenths / kTenthsToAStop);
+}
+
+// The board's memory wears a little with each write, so a block is written
+// only if it is not what the memory holds under that name already. Answers
+// whether the memory now holds it: it did already, or the store worked.
+template <class Block>
+bool storeIfChanged(Parts& parts, const char* name, const Block& block) {
+  Block stored;
+  return (parts.load(name, &stored, sizeof stored) == sizeof stored &&
+          std::memcmp(&block, &stored, sizeof block) == 0) ||
+         parts.store(name, &block, sizeof block);
+}
+}  // namespace
+
+Meter SavedMeter::wake() {
+  unstored_ = false;
+  storesFailed_ = 0;
+  Meter meter = restoreSettings(parts_);
+  // Read whatever became of the settings.
+  meter.calibration = restoreCalibration(parts_);
+  return meter;
+}
+
+// Times are subtracted, never compared, so the millisecond count wrapping round
+// to zero after 49 days does no harm.
+bool SavedMeter::due(uint32_t leftAloneSinceMs, uint32_t nowMs) const {
+  if (!unstored_ || nowMs - leftAloneSinceMs < kStoreMs) return false;
+  return storesFailed_ == 0 ||
+         nowMs - storeTriedMs_ >= kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
+}
+
+// A meter with no calibration has no block of one to store, and one that is
+// there is the figure that was last set, so its block is written only when
+// the calibration is set to another figure: storing a camera's settings,
+// sleeping and switching off never write it.
+bool SavedMeter::store(const Meter& meter, uint32_t nowMs) {
+  bool stored = storeIfChanged(parts_, kSettingsName, settingsOf(meter));
+  if (std::optional<float> stops = meter.calibration.stops()) {
+    // Tried whatever became of the settings: each block is stored by itself.
+    stored = storeIfChanged(parts_, kCalibrationName, calibrationOf(*stops)) && stored;
+  }
+  unstored_ = !stored;
+  storesFailed_ = stored ? 0 : storesFailed_ + 1;
+  storeTriedMs_ = nowMs;
+  return stored;
 }

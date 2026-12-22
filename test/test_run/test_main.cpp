@@ -2,12 +2,8 @@
 
 #include <unity.h>
 
-#include <cstddef>
-#include <cstring>
-
 #include "driver_unity.h"
 #include "run.h"
-#include "saved.h"
 
 // The meter run from waking to sleeping, with stand-ins for the real parts
 // (docs/spec-v1.md, "Reading", "Screen and controls" and "Power and memory").
@@ -2425,23 +2421,6 @@ RunDriver switchedOn(FakeParts& parts) {
   return run;
 }
 
-// The check of a settings block, which is two bytes, four from its end: two
-// more are room it does not use. It is the sum lib/meter/saved.cpp works out,
-// which only the meter's own code has. This copy of it is held to the
-// meter's, where it is used: it has to be the check of a block the meter
-// stored itself.
-uint16_t settingsCheckOf(const std::vector<uint8_t>& settings) {
-  uint16_t sum = 0;
-  for (size_t i = 0; i < settings.size() - 4; i++) {
-    sum = static_cast<uint16_t>(sum * 31 + settings[i]);
-  }
-  return sum;
-}
-void putItsCheckRight(std::vector<uint8_t>& settings) {
-  const uint16_t right = settingsCheckOf(settings);
-  std::memcpy(&settings[settings.size() - 4], &right, sizeof right);
-}
-
 // The result of a reading in sunny 16's light, and then its leftover if it
 // has one.
 std::string readingInSun(RunDriver& run) {
@@ -2578,291 +2557,56 @@ void test_the_calibration_lock_is_not_stored_and_is_on_again_at_each_waking_and_
   TEST_ASSERT_EQUAL_STRING("-1.4", settingShown(again, "Calibrate").c_str());
 }
 
-// A firmware reads the settings only if their block has its own layout
-// number, which is 7, and starts as new on a block with any other. The
-// calibration is not in that block, so it is as it was. Here the memory of a
-// calibrated meter is given, under the settings' name, the block a firmware
-// of another layout leaves there: one to come, 8, whose block is as long as
-// this one's or longer, and the two before this one, 6 and 5, whose blocks
-// were 4 and 8 bytes longer. Each is a whole block of that firmware's own:
-// this one's bytes with that number, more bytes after them where it is
-// longer, and the check that is right for it, so that nothing is wrong with
-// it but its layout. Layout 6 is tried at this one's length too, where only
-// the number tells the two apart.
+// What the memory holds is not trusted, and each block is by itself: which
+// blocks can be read, and when a store that failed is tried again, is tested
+// on the memory alone in test_saved. These two are what the whole meter makes
+// of a block it cannot read.
 //
-// Layout 6 held the reading, which this one does not (docs/spec-v1.md,
-// "Reading"): whether one was held in its fourth byte, and its light, in lux,
-// in the four bytes before its check. Its longer block here is given both, as
-// a meter that was switched off showing sunny 16's result stored them.
-//
-// Switched on, the meter has a new meter's f/8 and no result, and its
-// calibration is -0.7 still.
-//
-// The check is the sum lib/meter/saved.cpp works out, which only the meter's
-// own code has. The test's copy of it (settingsCheckOf, above) is held to the
-// meter's here: it has to be the check of the block the meter stored itself.
-void test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration(
-    void) {
-  struct Other {
-    uint8_t layout;
-    size_t longer;
-    bool holdsAReading;  // as layout 6 held one
-  };
-  for (Other other : {Other{8, 0, false}, Other{8, 12, false}, Other{6, 0, false},
-                      Other{6, 4, true}, Other{5, 8, false}}) {
-    FakeParts parts;
-    leaveACalibratedMeter(parts);
-    const std::vector<uint8_t> calibration = parts.memory["calibration"];
-    {
-      // This firmware reads what it stored itself: the settings are not new.
-      RunDriver same = switchedOn(parts);
-      TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-      holdFor(same, switchedOff(kUntouched), kLookMs);
-    }
-
-    std::vector<uint8_t>& settings = parts.memory["meter"];
-    uint16_t stored;
-    std::memcpy(&stored, &settings[settings.size() - 4], sizeof stored);
-    TEST_ASSERT_EQUAL(sizeof(Saved), settings.size());
-    TEST_ASSERT_EQUAL(offsetof(Saved, check), settings.size() - 4);
-    TEST_ASSERT_EQUAL_HEX16(stored, settingsCheckOf(settings));
-
-    TEST_ASSERT_EQUAL(7, settings[offsetof(Saved, layout)]);
-    settings[offsetof(Saved, layout)] = other.layout;
-    settings.resize(settings.size() + other.longer);
-    if (other.holdsAReading) {
-      const float sunny16 = 862.0f;
-      settings[3] = 1;
-      std::memcpy(&settings[settings.size() - 8], &sunny16, sizeof sunny16);
-    }
-    putItsCheckRight(settings);
-
-    RunDriver run = switchedOn(parts);
-    TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
-    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
-    TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
-
-    // And it stays so: the new firmware stores its own settings, and the
-    // calibration's block is not written.
-    holdFor(run, switchedOff(kUntouched), kLookMs);
-    TEST_ASSERT_EQUAL(7, parts.memory["meter"][offsetof(Saved, layout)]);
-    TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);
-    TEST_ASSERT_TRUE(calibration == parts.memory["calibration"]);
-  }
-}
-
-// A settings block that cannot be read, however it came to be so, gives a new
-// meter's settings and leaves the calibration: one with a byte changed and
-// its check not, one cut short, one that is wiped, and none at all.
-void test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration(void) {
-  for (int damage = 0; damage < 4; damage++) {
-    FakeParts parts;
-    leaveACalibratedMeter(parts);
-    std::vector<uint8_t>& settings = parts.memory["meter"];
-    if (damage == 0) settings[settings.size() / 2] ^= 0x10;
-    if (damage == 1) settings.resize(settings.size() - 1);
-    if (damage == 2) settings.assign(settings.size(), 0xFF);
-    if (damage == 3) parts.memory.erase("meter");
-
-    RunDriver run = switchedOn(parts);
-    TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
-    TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
-  }
-}
-
-// A calibration block that cannot be read is no calibration, and never a
-// figure: the row says "not set" and nothing is added to a reading. Each of
-// its four bytes changed in turn, then a block cut short, one that is wiped to
-// 0xFF and to nothing, and none at all. The settings are as they were, at
-// f/9. The block is left as it is, and nothing is written in its place, until
-// a calibration is set. A meter that has lost its calibration has nothing to
-// lock, though it had its lock on when it last slept: the lock's row shows
-// "--", and the calibration's opens to be set with no unlocking.
-void test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings(void) {
-  for (int damage = 0; damage < 8; damage++) {
-    FakeParts parts;
-    leaveACalibratedMeter(parts);
-    std::vector<uint8_t>& calibration = parts.memory["calibration"];
-    TEST_ASSERT_EQUAL(4, calibration.size());
-    if (damage < 4) calibration[damage] ^= 0x01;
-    if (damage == 4) calibration.resize(3);
-    if (damage == 5) calibration.assign(4, 0xFF);
-    if (damage == 6) calibration.assign(4, 0);
-    if (damage == 7) parts.memory.erase("calibration");
-    const std::map<std::string, std::vector<uint8_t>> damaged = parts.memory;
-
-    RunDriver run = switchedOn(parts);
-    TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
-    TEST_ASSERT_EQUAL_STRING("--", settingShown(run, "Cal lock").c_str());
-    TEST_ASSERT_EQUAL_STRING("1/500 +0.3", readingInSun(run).c_str());
-
-    holdFor(run, kUntouched, 61000);
-    TEST_ASSERT_TRUE(parts.asleep);
-    TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);  // the once it was set, before
-    TEST_ASSERT_TRUE(damaged.count("calibration") == parts.memory.count("calibration"));
-    if (damage != 7) TEST_ASSERT_TRUE(damaged.at("calibration") == parts.memory["calibration"]);
-
-    run.start(Woke::OtherControl);
-    holdFor(run, kUntouched, kPressMs);
-    pressSettingsButton(run);
-    turnTo(run, "Calibrate");
-    click(run);
-    turn(run, 3);
-    click(run);
-    pressSettingsButton(run);
-    holdFor(run, kUntouched, 3000);
-    TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
-    TEST_ASSERT_EQUAL_STRING("+0.3", settingShown(run, "Calibrate").c_str());
-  }
-}
-
-// A store that fails (docs/spec-v1.md, "Power and memory"). The memory says
-// whether it stored a block, and the meter is as stored only when it did.
-//
-// Here the memory fails once. The knob is turned a click, from f/8 to f/9,
-// and the store 3 seconds after the turn fails. The next try is 10 seconds
-// after that one, 13 seconds after the turn and not a look sooner, and it
-// works. Nothing more is written after that, to the meter's sleep 60 seconds
-// after the turn or at it, and it wakes at f/9.
-void test_a_store_that_fails_is_tried_again_10_seconds_later(void) {
+// With its settings' block damaged, it starts as a new meter, at f/8 and with
+// no result, and its calibration is still in a reading.
+void test_a_meter_that_lost_its_settings_starts_as_new_and_reads_with_its_calibration(void) {
   FakeParts parts;
-  parts.storesToFail = 1;
-  RunDriver run(parts);
-  powerUp(run);
-  turn(run, 1);
-  holdFor(run, kUntouched, 3000);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-  TEST_ASSERT_EQUAL(0, parts.writes);
+  leaveACalibratedMeter(parts);
+  parts.memory["meter"][100] ^= 0x10;
 
-  holdFor(run, kUntouched, 9990);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-  TEST_ASSERT_EQUAL(0, parts.writes);
-  holdFor(run, kUntouched, 10);
-  TEST_ASSERT_EQUAL(1, parts.writes);
+  RunDriver run = switchedOn(parts);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("--", parts.shown.large.c_str());
+  TEST_ASSERT_EQUAL_STRING("-0.7", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/250 -0.3", readingInSun(run).c_str());
+}
 
-  holdFor(run, kUntouched, 47000);
-  TEST_ASSERT_TRUE(parts.asleep);
-  TEST_ASSERT_EQUAL(1, parts.writes);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-  run.start(Woke::OtherControl);
+// With its calibration's block damaged, its settings are as they were, at f/9,
+// its row says "not set" and nothing is added to a reading. Sleeping writes
+// nothing in the block's place. It has nothing to lock, though it had its lock
+// on when it last slept: the lock's row shows "--", and the calibration's
+// opens to be set with no unlocking.
+void test_a_meter_that_lost_its_calibration_adds_nothing_and_can_be_set_with_no_unlocking(void) {
+  FakeParts parts;
+  leaveACalibratedMeter(parts);
+  parts.memory["calibration"][0] ^= 0x01;
+
+  RunDriver run = switchedOn(parts);
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-}
+  TEST_ASSERT_EQUAL_STRING("not set", settingShown(run, "Calibrate").c_str());
+  TEST_ASSERT_EQUAL_STRING("--", settingShown(run, "Cal lock").c_str());
+  TEST_ASSERT_EQUAL_STRING("1/500 +0.3", readingInSun(run).c_str());
 
-namespace {
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_EQUAL(1, parts.writesTo["calibration"]);  // the once it was set, before
 
-// Sets the meter never to sleep, from the main screen, and goes back to it: a
-// click on the sleep row of the settings flips it.
-void setNeverToSleep(RunDriver& run) {
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, kPressMs);
   pressSettingsButton(run);
-  turnTo(run, "Sleep");
+  turnTo(run, "Calibrate");
   click(run);
-  TEST_ASSERT_EQUAL_STRING("never", run.parts.shown.rows[1].value.c_str());
+  turn(run, 3);
+  click(run);
   pressSettingsButton(run);
-}
-
-}  // namespace
-
-// A memory that never stores again must not be worn out by being tried, so
-// each try that fails puts the next off for twice as long: 10 seconds after
-// the first, 20 after the second, 40 after the third. The meter is set never
-// to sleep, so that nothing but the waits is seen, and then turned a click.
-// The tries come 3 seconds after the turn, and 13, 33 and 73 seconds after
-// it, each at its look and none between.
-void test_a_store_that_goes_on_failing_is_tried_after_10_seconds_then_20_then_40(void) {
-  FakeParts parts;
-  parts.storesToFail = kEveryStore;
-  RunDriver run(parts);
-  powerUp(run);
-  setNeverToSleep(run);
-  turn(run, 1);
-
-  const struct {
-    uint32_t wait;  // from the look before, in milliseconds
-    int failed;     // how many tries have failed by then
-  } looks[] = {
-      { 2990, 0}, {10, 1},  //  3 s after the turn
-      { 9990, 1}, {10, 2},  // 13 s
-      {19990, 2}, {10, 3},  // 33 s
-      {39990, 3}, {10, 4},  // 73 s
-  };
-  for (const auto& look : looks) {
-    holdFor(run, kUntouched, look.wait);
-    TEST_ASSERT_EQUAL(look.failed, parts.failedWrites);
-  }
-  TEST_ASSERT_EQUAL(0, parts.writes);
-  TEST_ASSERT_FALSE(parts.asleep);
-}
-
-// The wait stops doubling after 18 doublings, at 2,621,440 seconds, a little
-// over 30 days: twice that, in milliseconds, is more than the millisecond
-// count holds, and would come round to a wait of about 11 days. So a memory
-// that never stores is tried every 30 days from then on, and never sooner.
-//
-// The test's own clock is moved on to two looks before each try is due,
-// since 60 days of looks would take hours: no try is made at the look before
-// it is due, and one is at the look it is due. The waits are doubled here from
-// 10 seconds until they reach that most, and five more tries follow at it.
-// The clock wraps round to zero every 49 days, and so several times here.
-void test_the_wait_between_tries_stops_doubling_at_30_days(void) {
-  FakeParts parts;
-  parts.storesToFail = kEveryStore;
-  RunDriver run(parts);
-  powerUp(run);
-  setNeverToSleep(run);
-  turn(run, 1);
   holdFor(run, kUntouched, 3000);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-
-  const uint32_t kMostMs = 2621440000u;
-  uint32_t waitMs = 10000;
-  int failed = 1;
-  for (int atTheMost = 0; atTheMost < 6;) {
-    run.nowMs += waitMs - 2 * kLookMs;
-    run.look();
-    TEST_ASSERT_EQUAL(failed, parts.failedWrites);
-    run.look();
-    TEST_ASSERT_EQUAL(++failed, parts.failedWrites);
-    if (waitMs == kMostMs) {
-      atTheMost++;
-    } else {
-      waitMs *= 2;
-    }
-  }
-  TEST_ASSERT_EQUAL(1 + 18 + 6, failed);  // the first, one after each doubling, and six at the most
-  TEST_ASSERT_EQUAL(0, parts.writes);
-}
-
-// A touch does not bring a try forward. The first try fails 3 seconds after
-// a turn, so the next is due 10 seconds later, 13 seconds after that turn.
-// The knob is turned again at 5 seconds. Three seconds after that, at 8, the
-// meter has been left alone as long as a store asks, and still does not try:
-// it tries at 13, and stores both turns, f/8 to f/10.
-void test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward(void) {
-  FakeParts parts;
-  parts.storesToFail = 1;
-  RunDriver run(parts);
-  powerUp(run);
-  turn(run, 1);
-  holdFor(run, kUntouched, 3000);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-
-  holdFor(run, kUntouched, 1990);
-  turn(run, 1);  // 5 s after the first turn
-  holdFor(run, kUntouched, 7990);
-  TEST_ASSERT_EQUAL(0, parts.writes);
-  run.look();  // 13 s
-  TEST_ASSERT_EQUAL(1, parts.writes);
-  TEST_ASSERT_EQUAL(1, parts.failedWrites);
-
-  holdFor(run, switchedOff(kUntouched), kLookMs);
-  parts.now = kUntouched;
-  run.start(Woke::PowerSwitch);
-  holdFor(run, kUntouched, 1100);
-  TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_EQUAL(1, parts.writes);
+  TEST_ASSERT_EQUAL(2, parts.writesTo["calibration"]);
+  TEST_ASSERT_EQUAL_STRING("+0.3", settingShown(run, "Calibrate").c_str());
 }
 
 // A meter cannot wait for ever on a memory that does not store: one that
@@ -2909,56 +2653,6 @@ void test_switched_off_with_a_store_that_has_not_worked_it_tries_once_more_and_i
   TEST_ASSERT_TRUE(parts.order.switchedOff);
   TEST_ASSERT_EQUAL(2, parts.failedWrites);
   TEST_ASSERT_EQUAL(0, parts.writes);
-}
-
-// The settings and the calibration are two blocks, and each is stored or not
-// by itself. A meter is turned a click, to f/9, calibrated to -0.7, and
-// turned a click more, to f/10, with a memory that stores one of its two
-// blocks and not the other. 3 seconds after that last turn the one is stored
-// and the other fails. The meter is not as stored, so 10 seconds later it
-// tries again: the block that failed, and that one alone, since the other is
-// in the memory already and is not written twice. The memory is then mended,
-// and the try 20 seconds after that stores the block, once. Woken, the meter
-// has both: f/10, and -0.7.
-void test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once(void) {
-  const struct {
-    const char* failing;
-    const char* stored;
-  } cases[] = {
-      {"calibration", "meter"      },
-      {"meter",       "calibration"},
-  };
-  for (const auto& one : cases) {
-    FakeParts parts;
-    parts.storesToFail = kEveryStore;
-    parts.onlyFailing = one.failing;
-    RunDriver run(parts);
-    powerUp(run);
-    turn(run, 1);
-    calibrateBy(run, -7);
-    turn(run, 1);
-    holdFor(run, kUntouched, 3000);
-    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
-    TEST_ASSERT_EQUAL_MESSAGE(0, parts.writesTo[one.failing], one.failing);
-    TEST_ASSERT_EQUAL_MESSAGE(1, parts.failedWrites, one.failing);
-
-    holdFor(run, kUntouched, 10000);
-    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
-    TEST_ASSERT_EQUAL_MESSAGE(2, parts.failedWrites, one.failing);
-
-    parts.storesToFail = 0;
-    holdFor(run, kUntouched, 20000);
-    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
-    TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.failing], one.failing);
-    holdFor(run, kUntouched, 27000);
-    TEST_ASSERT_TRUE(parts.asleep);
-    TEST_ASSERT_EQUAL_MESSAGE(2, parts.writes, one.failing);
-
-    run.start(Woke::OtherControl);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("f/10", parts.shown.middleLeft.c_str(), one.failing);
-    holdFor(run, kUntouched, kPressMs);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("-0.7", settingShown(run, "Calibrate").c_str(), one.failing);
-  }
 }
 
 // The run tells the diagnostics screen how each store went, and the screen is
@@ -3762,7 +3456,7 @@ void test_whether_the_battery_is_low_is_worked_out_afresh_at_each_waking(void) {
   TEST_ASSERT_EQUAL_STRING("Battery", parts.shown.rows[0].name.c_str());
   TEST_ASSERT_EQUAL_STRING("3.55 V", parts.shown.rows[0].value.c_str());
   TEST_ASSERT_EQUAL(1, parts.memory.size());
-  TEST_ASSERT_EQUAL(1, parts.memory.count(kSettingsName));
+  TEST_ASSERT_EQUAL(1, parts.memory.count("meter"));
 }
 
 int main(void) {
@@ -3842,16 +3536,10 @@ int main(void) {
   RUN_TEST(test_a_calibration_is_stored_under_its_own_name_when_it_is_set_and_wakes_as_it_was);
   RUN_TEST(test_a_click_and_a_turn_on_a_locked_calibration_change_nothing_and_store_nothing);
   RUN_TEST(test_the_calibration_lock_is_not_stored_and_is_on_again_at_each_waking_and_switch_on);
-  RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
-  RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);
-  RUN_TEST(test_a_damaged_calibration_is_no_calibration_and_leaves_the_settings);
-  RUN_TEST(test_a_store_that_fails_is_tried_again_10_seconds_later);
-  RUN_TEST(test_a_store_that_goes_on_failing_is_tried_after_10_seconds_then_20_then_40);
-  RUN_TEST(test_the_wait_between_tries_stops_doubling_at_30_days);
-  RUN_TEST(test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward);
+  RUN_TEST(test_a_meter_that_lost_its_settings_starts_as_new_and_reads_with_its_calibration);
+  RUN_TEST(test_a_meter_that_lost_its_calibration_adds_nothing_and_can_be_set_with_no_unlocking);
   RUN_TEST(test_a_meter_whose_store_has_not_worked_tries_once_more_as_it_sleeps_and_sleeps);
   RUN_TEST(test_switched_off_with_a_store_that_has_not_worked_it_tries_once_more_and_is_off);
-  RUN_TEST(test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once);
   RUN_TEST(test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works);
   RUN_TEST(test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_store_failed);
   RUN_TEST(test_when_the_controls_cannot_be_armed_the_timer_is_armed_in_their_place);

@@ -11,8 +11,10 @@
 #include <string>
 #include <vector>
 
+#include "driver_unity.h"
 #include "saved.h"
 #include "scales.h"
+#include "stored.h"
 #include "sweep.h"
 
 // What is stored, swept: whatever bytes the board's memory hands back, the
@@ -142,53 +144,13 @@ const int kLayoutAt = offsetof(Saved, layout);
 const int kCheckAt = offsetof(Saved, check);
 uint8_t& byteAt(Saved& saved, int at) { return reinterpret_cast<uint8_t*>(&saved)[at]; }
 
-// The block's check, as lib/meter/saved.cpp works it out, so that a changed
-// block can be given the check that is right for it: without that a sweep
-// tests only the check, which turns nearly every changed block away. Only the
-// meter's own code has the sum, and test_saved finds a block's check by
-// trying all 65 536, which the sweep's tens of thousands of blocks cannot
-// each do. So this is a copy, and it is held to the meter's own: the first
-// test here fails if it is not the check the meter gives its own block, and
+// A changed block is given the check that is right for it (withItsCheck, in
+// test/stored.h): without that a sweep tests only the check, which turns
+// nearly every changed block away. That copy of the sum is held to the meter's
+// own by the first test here and the first of the calibration's below, and
 // every block that is changed and given its check has to be seen to be read.
-uint16_t sumOf(const void* block, int count, uint16_t from) {
-  const uint8_t* bytes = static_cast<const uint8_t*>(block);
-  uint16_t sum = from;
-  for (int i = 0; i < count; i++) sum = static_cast<uint16_t>(sum * 31 + bytes[i]);
-  return sum;
-}
-uint16_t checkOf(const Saved& saved) { return sumOf(&saved, kCheckAt, 0); }
-
-// The meter a block gives. The bytes are handed over in room of exactly their
-// length, so that a read past the end of them is one a sanitized run sees.
-Meter restored(const void* bytes, size_t length) {
-  const uint8_t* from = static_cast<const uint8_t*>(bytes);
-  std::vector<uint8_t> room(from, from + length);
-  return restoreMeter(room.data(), room.size());
-}
-Meter restored(const Saved& saved) { return restored(&saved, sizeof saved); }
-Meter restoredWithItsCheck(Saved saved) {
-  saved.check = checkOf(saved);
-  return restored(saved);
-}
-
-// The calibration's block, the same way. Its check is the same sum, begun
-// from a number of its own, and this copy of it is held to the meter's own as
-// the other is: by the first of the calibration's tests below.
 const int kCalibrationBytes = sizeof(SavedCalibration);
 uint8_t& byteAt(SavedCalibration& saved, int at) { return reinterpret_cast<uint8_t*>(&saved)[at]; }
-uint16_t checkOf(const SavedCalibration& saved) {
-  return sumOf(&saved, offsetof(SavedCalibration, check), 0xCA1B);
-}
-
-// The calibration a block gives, from room of exactly its length.
-std::optional<float> calibrationFrom(const void* bytes, size_t length) {
-  const uint8_t* from = static_cast<const uint8_t*>(bytes);
-  std::vector<uint8_t> room(from, from + length);
-  return restoreCalibration(room.data(), room.size()).stops();
-}
-std::optional<float> calibrationFrom(const SavedCalibration& saved) {
-  return calibrationFrom(&saved, sizeof saved);
-}
 
 // What a block with its check right is to give, by the spec and not by the
 // meter's code: calibration moves in tenths of a stop from -5 to +5
@@ -213,8 +175,8 @@ std::string wrongCalibration(const SavedCalibration& saved, std::optional<float>
 }
 
 bool asNew(const Meter& meter) {
-  static const Saved fresh = saveMeter(newMeter());
-  const Saved saved = saveMeter(meter);
+  static const Saved fresh = settingsStoredBy(newMeter());
+  const Saved saved = settingsStoredBy(meter);
   return std::memcmp(&saved, &fresh, sizeof saved) == 0;
 }
 
@@ -225,15 +187,15 @@ bool asNew(const Meter& meter) {
 // by this suite's own account of that. And its block comes back as it was,
 // and is nothing like a new meter's.
 void test_the_sweeps_check_is_the_meters_and_its_block_is_one_the_meter_reads(void) {
-  const Saved used = saveMeter(usedMeter()), fresh = saveMeter(newMeter());
+  const Saved used = settingsStoredBy(usedMeter()), fresh = settingsStoredBy(newMeter());
   TEST_ASSERT_EQUAL_HEX16(fresh.check, checkOf(fresh));
   TEST_ASSERT_EQUAL_HEX16(used.check, checkOf(used));
   TEST_ASSERT_EQUAL_STRING("", whatTheKnobCouldNotReach(usedMeter()).c_str());
   TEST_ASSERT_EQUAL_STRING("", whatTheKnobCouldNotReach(newMeter()).c_str());
 
-  const Saved again = saveMeter(restored(used));
+  const Saved again = settingsStoredBy(wokenOn(used));
   TEST_ASSERT_EQUAL_MEMORY(&used, &again, sizeof used);
-  TEST_ASSERT_FALSE(asNew(restored(used)));
+  TEST_ASSERT_FALSE(asNew(wokenOn(used)));
 }
 
 // Every byte of a good block, changed in turn to each of the 255 other values
@@ -246,11 +208,11 @@ void test_the_sweeps_check_is_the_meters_and_its_block_is_one_the_meter_reads(vo
 // two bytes after the check are room the block does not use.) That is tried
 // once a byte, with all its bits turned over.
 void test_every_byte_of_a_block_changed_in_turn_gives_a_meter_the_knob_could_have_reached(void) {
-  const Saved good = saveMeter(usedMeter());
+  const Saved good = settingsStoredBy(usedMeter());
   for (int at = 0; at < kBlockBytes; at++) {
     Saved damaged = good;
     byteAt(damaged, at) ^= 0xFF;
-    if (at < kCheckAt + static_cast<int>(sizeof good.check) && !asNew(restored(damaged))) {
+    if (at < kCheckAt + static_cast<int>(sizeof good.check) && !asNew(wokenOn(damaged))) {
       SWEEP_FAIL("byte %d changed, its check left alone: the block is read", at);
     }
 
@@ -258,7 +220,7 @@ void test_every_byte_of_a_block_changed_in_turn_gives_a_meter_the_knob_could_hav
       Saved changed = good;
       if (byteAt(changed, at) == value) continue;
       byteAt(changed, at) = static_cast<uint8_t>(value);
-      Meter meter = restoredWithItsCheck(changed);
+      Meter meter = wokenOn(withItsCheck(changed));
       if (asNew(meter) != (at == kLayoutAt)) {
         SWEEP_FAIL("byte %d changed to 0x%02X, with its check: the block is %s", at, value,
                    asNew(meter) ? "not read, and the sweep has tested nothing" : "read");
@@ -283,12 +245,12 @@ void test_every_byte_of_a_block_changed_in_turn_gives_a_meter_the_knob_could_hav
 // nothing, too small and too large for any scale, and numbers between a
 // scale's markings.
 void test_every_number_of_a_block_made_an_odd_one_gives_a_meter_the_knob_could_have_reached(void) {
-  const Saved good = saveMeter(usedMeter());
+  const Saved good = settingsStoredBy(usedMeter());
   for (int at = 0; at + static_cast<int>(sizeof(float)) <= kCheckAt; at += sizeof(float)) {
     for (float odd : kOddNumbers) {
       Saved changed = good;
       std::memcpy(&byteAt(changed, at), &odd, sizeof odd);
-      std::string wrong = whatTheKnobCouldNotReach(restoredWithItsCheck(changed));
+      std::string wrong = whatTheKnobCouldNotReach(wokenOn(withItsCheck(changed)));
       if (!wrong.empty()) {
         SWEEP_FAIL("the number at byte %d made %.9g, with its check: %s", at, odd, wrong.c_str());
       }
@@ -301,15 +263,15 @@ void test_every_number_of_a_block_made_an_odd_one_gives_a_meter_the_knob_could_h
 // block has, so that it is read. A block of 0xFF has no number in it at all,
 // and no film's name ends.
 void test_a_block_of_any_one_byte_gives_a_meter_the_knob_could_have_reached(void) {
-  const Saved good = saveMeter(usedMeter());
+  const Saved good = settingsStoredBy(usedMeter());
   for (int value = 0; value < 256; value++) {
     Saved filled;
     std::memset(&filled, value, sizeof filled);
-    if (!asNew(restored(filled)) && value != good.layout) {
+    if (!asNew(wokenOn(filled)) && value != good.layout) {
       SWEEP_FAIL("a block of 0x%02X, as it is: the block is read", value);
     }
     filled.layout = good.layout;
-    std::string wrong = whatTheKnobCouldNotReach(restoredWithItsCheck(filled));
+    std::string wrong = whatTheKnobCouldNotReach(wokenOn(withItsCheck(filled)));
     if (!wrong.empty()) SWEEP_FAIL("a block of 0x%02X, with its check: %s", value, wrong.c_str());
   }
 }
@@ -318,13 +280,13 @@ void test_a_block_of_any_one_byte_gives_a_meter_the_knob_could_have_reached(void
 // none to twice a block's, but a block's own: the bytes are a good block's,
 // cut short, or a good block and then more.
 void test_a_block_of_any_wrong_length_gives_a_new_meter(void) {
-  const Saved good = saveMeter(usedMeter());
+  const Saved good = settingsStoredBy(usedMeter());
   uint8_t twice[2 * sizeof(Saved)];
   std::memcpy(twice, &good, sizeof good);
   std::memcpy(twice + sizeof good, &good, sizeof good);
   for (int length = 0; length <= 2 * kBlockBytes; length++) {
     if (length == kBlockBytes) continue;
-    if (!asNew(restored(twice, length))) SWEEP_FAIL("%d bytes of a block are read", length);
+    if (!asNew(wokenOn(kSettingsName, twice, length))) SWEEP_FAIL("%d bytes of a block are read", length);
   }
 }
 
@@ -341,11 +303,11 @@ void test_every_figure_of_the_calibrations_scale_comes_back_from_its_block_as_it
     }
   }
   for (float figure : kCalibrations) {
-    const SavedCalibration saved = saveCalibration(figure);
+    const SavedCalibration saved = calibrationStoredAt(figure);
     if (saved.check != checkOf(saved)) {
       SWEEP_FAIL("the block of %.9g: the sweep's check is not the meter's", figure);
     }
-    std::optional<float> back = calibrationFrom(saved);
+    std::optional<float> back = calibrationWokenOn(saved);
     if (!(back == figure)) {
       SWEEP_FAIL("the block of %.9g gives %s", figure,
                  back ? formatted("%.9g", *back).c_str() : "no calibration");
@@ -362,18 +324,18 @@ void test_every_figure_of_the_calibrations_scale_comes_back_from_its_block_as_it
 // there is nothing in it that could be read as not a number.
 void test_every_byte_of_a_calibration_block_changed_in_turn_gives_a_figure_of_the_scale_or_none(
     void) {
-  const SavedCalibration good = saveCalibration(-0.7f);
+  const SavedCalibration good = calibrationStoredAt(-0.7f);
   for (int at = 0; at < kCalibrationBytes; at++) {
     for (int value = 0; value < 256; value++) {
       SavedCalibration changed = good;
       if (byteAt(changed, at) == value) continue;
       byteAt(changed, at) = static_cast<uint8_t>(value);
-      if (std::optional<float> read = calibrationFrom(changed)) {
+      if (std::optional<float> read = calibrationWokenOn(changed)) {
         SWEEP_FAIL("byte %d changed to 0x%02X, its check left alone: the block is read, as %.9g",
                    at, value, *read);
       }
       changed.check = checkOf(changed);
-      std::string wrong = wrongCalibration(changed, calibrationFrom(changed));
+      std::string wrong = wrongCalibration(changed, calibrationWokenOn(changed));
       if (!wrong.empty()) {
         SWEEP_FAIL("byte %d changed to 0x%02X, with its check: %s", at, value, wrong.c_str());
       }
@@ -392,7 +354,7 @@ void test_every_figure_a_calibration_block_can_hold_is_one_of_the_scale_or_none(
     SavedCalibration saved;
     saved.tenths = static_cast<int16_t>(tenths);
     saved.check = checkOf(saved);
-    std::optional<float> gave = calibrationFrom(saved);
+    std::optional<float> gave = calibrationWokenOn(saved);
     std::string wrong = wrongCalibration(saved, gave);
     if (!wrong.empty()) SWEEP_FAIL("with its check: %s", wrong.c_str());
     if (gave) read++;
@@ -404,16 +366,16 @@ void test_every_figure_a_calibration_block_can_hold_is_one_of_the_scale_or_none(
 // scale has not: the good figure is read with one check of the 65 536, its
 // own, and the other with none.
 void test_a_calibration_block_is_read_with_its_own_check_and_no_other(void) {
-  const SavedCalibration good = saveCalibration(-0.7f);
+  const SavedCalibration good = calibrationStoredAt(-0.7f);
   for (int check = 0; check <= 0xFFFF; check++) {
     SavedCalibration saved = good;
     saved.check = static_cast<uint16_t>(check);
-    if (calibrationFrom(saved).has_value() != (saved.check == good.check)) {
+    if (calibrationWokenOn(saved).has_value() != (saved.check == good.check)) {
       SWEEP_FAIL("-0.7 with the check 0x%04X: the block is %s", check,
                  saved.check == good.check ? "not read" : "read");
     }
     saved.tenths = 51;
-    if (calibrationFrom(saved)) SWEEP_FAIL("+5.1 with the check 0x%04X: the block is read", check);
+    if (calibrationWokenOn(saved)) SWEEP_FAIL("+5.1 with the check 0x%04X: the block is read", check);
   }
 }
 
@@ -425,11 +387,11 @@ void test_a_calibration_block_of_any_one_byte_is_no_calibration(void) {
   for (int value = 0; value < 256; value++) {
     SavedCalibration filled;
     std::memset(&filled, value, sizeof filled);
-    if (std::optional<float> read = calibrationFrom(filled)) {
+    if (std::optional<float> read = calibrationWokenOn(filled)) {
       SWEEP_FAIL("a block of 0x%02X, as it is: the block is read, as %.9g", value, *read);
     }
     filled.check = checkOf(filled);
-    std::string wrong = wrongCalibration(filled, calibrationFrom(filled));
+    std::string wrong = wrongCalibration(filled, calibrationWokenOn(filled));
     if (!wrong.empty()) SWEEP_FAIL("a block of 0x%02X, with its check: %s", value, wrong.c_str());
   }
 }
@@ -437,11 +399,11 @@ void test_a_calibration_block_of_any_one_byte_is_no_calibration(void) {
 // Every length from none to four times a block's, but a block's own: the
 // bytes are a good block's, cut short, or a good block and then more.
 void test_a_calibration_block_of_any_wrong_length_is_no_calibration(void) {
-  const SavedCalibration good = saveCalibration(-0.7f);
+  const SavedCalibration good = calibrationStoredAt(-0.7f);
   const SavedCalibration four[4] = {good, good, good, good};
   for (int length = 0; length <= 4 * kCalibrationBytes; length++) {
     if (length == kCalibrationBytes) continue;
-    if (calibrationFrom(four, length)) SWEEP_FAIL("%d bytes of a block are read", length);
+    if (calibrationWokenOn(four, length)) SWEEP_FAIL("%d bytes of a block are read", length);
   }
 }
 

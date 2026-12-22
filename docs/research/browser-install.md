@@ -182,12 +182,12 @@ This section was written when the calibration was in the settings' block, and wa
 
 ### 5.1 How the meter stores them
 
-Read from `src/main.cpp` and `lib/meter/saved.h`, `saved.cpp` and `run.cpp`:
+Read from `src/main.cpp` and `lib/meter/saved.h` and `saved.cpp`:
 
 - **Two blocks, in the chip's NVS.** `Preferences` is opened as `lightmeat`. The settings are one blob under the key `meter`, and the calibration is another, of four bytes, under the key `calibration`.
 - **The settings' block holds everything else the meter remembers**: the four cameras, the custom films and the sleep setting. No reading is stored ([#62](https://github.com/laoist/lightmeat/issues/62)).
 - **It carries a layout number and a check.** `kLayout` is 7 today. The check is a sum over the block's bytes. The calibration's block has a check of its own and no layout number.
-- **Nothing stored gives a new meter.** `restoreMeter` returns a new meter for a block of the wrong length, and an empty NVS gives a length of 0. The Arduino core starts NVS itself, and wipes and restarts it if it is full or was left by a newer NVS [26].
+- **Nothing stored gives a new meter.** `SavedMeter::wake` gives a new meter's settings for a block of the wrong length, and an empty NVS gives a length of 0. The Arduino core starts NVS itself, and wipes and restarts it if it is full or was left by a newer NVS [26].
 - **An old layout gives a new meter too, with its calibration as it was.** A settings block whose layout number is not this firmware's is not read at all, and the calibration is not in it. The spec says so: "settings are not carried across a change of layout" ([`docs/spec-v1.md`](../spec-v1.md)).
 - **Each value is put back on its scale**, so a stored value this firmware cannot show does not survive as it was. A calibration that cannot be read, or is off its scale, is no calibration: the "Calibrate" row says "not set" and shows no figure.
 

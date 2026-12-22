@@ -8,13 +8,15 @@
 #include "controls.h"
 #include "input.h"
 #include "meter.h"
+#include "saved.h"
 #include "screen.h"
 #include "sensor.h"
 
 // Runs the meter: the order of waking, taking a reading, storing and sleeping,
-// and what each control does meanwhile. It is the one piece of lib/ that calls
-// out: it drives the real parts itself, through Parts, so that the order is
-// written once and tested (docs/adr/0004). The board supplies its own Parts,
+// and what each control does meanwhile. It calls out: it drives the real parts
+// itself, through Parts, so that the order is written once and tested
+// (docs/adr/0004). The one part it does not call is the board's memory, which
+// lib/meter/saved does when the run tells it to. The board supplies its own Parts,
 // and the tests, the simulator's page and the tool that draws the guide's
 // pictures share a fake (lib/meter/fake_parts.h). The controls' states and
 // what woke the meter, which cross that seam, are in lib/meter/controls.h.
@@ -123,7 +125,7 @@ class Parts {
 
 class Run {
  public:
-  explicit Run(Parts& parts) : parts_(parts) {}
+  explicit Run(Parts& parts) : parts_(parts), saved_(parts) {}
 
   // The meter has just woken, been switched on or been powered up, and is
   // told everything the chip says woke it: which of them it goes by is its
@@ -152,17 +154,13 @@ class Run {
   void sleepBy(SleepOrder order);
 
   Parts& parts_;
+  SavedMeter saved_;  // the meter as the board's memory holds it
   Meter meter_;
   Switch readingButton_, knobPush_, settingsButton_;
   bool settling_;  // just woken: nothing counts until every control is let go
   bool picture_;   // the switch-on picture is showing
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
-  // The meter is not known to be as stored: it has changed since it was, or a
-  // store of it failed.
-  bool unstored_;
-  int storesFailed_;       // how many tries to store it have failed, one after another
-  uint32_t storeTriedMs_;  // when the last of them was made
   bool reading_;    // a reading is in progress
   bool hasSensor_;  // and there is a sensor taking it
   uint32_t readingBeganMs_;

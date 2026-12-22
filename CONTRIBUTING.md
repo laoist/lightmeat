@@ -339,9 +339,17 @@ rows beside the new one. The tests and `tools/check.sh` say which.
 
 What the row changes is the meter's and not the row's. A new value of the
 meter's own is a new field of `Meter`, and if it is kept while the meter sleeps
-it joins the stored block in `lib/meter/saved`, whose layout number then
-changes. The calibration is the one stored value that is not in that block:
-it has a block of its own, so that no change of layout loses it
+it joins the settings' block: a field of `Saved` in `lib/meter/saved.h`, a
+line each way in `settingsOf` and `restoreSettings` in `lib/meter/saved.cpp`,
+and a new layout number. Nothing else in `lib/` has to learn of it:
+`SavedMeter`, in the same files, is everything about storing the meter, and the
+run only tells it when. What the value may be when the meter wakes is a line of
+[the sweep](#the-sweeps) of what is stored. The tests of `SavedMeter` are in
+`test/test_saved/`, on the fake parts' memory, and
+[`test/stored.h`](test/stored.h) has what they share with the sweep, the
+tests' copy of the blocks' checks among it. The calibration is the one stored
+value that is not in that block: it has a block of its own, so that no change
+of layout loses it
 ([ADR 0009](docs/adr/0009-calibration-is-stored-apart-and-the-settings-stay-one-block.md)).
 A value that is not kept is a field of `Meter` and nothing more.
 
@@ -407,9 +415,10 @@ To give a camera a new value:
 4. Add its tests to `test/test_camera/`, at the camera's own interface, and
    see them fail first.
 5. If it is kept while the meter sleeps, it is a field of `SavedCamera` in
-   `lib/meter/saved.h` and a line each way in `lib/meter/saved.cpp`, and the
-   layout number changes. What it may be when the meter wakes is a line of
-   [the sweep](#the-sweeps) of what is stored.
+   `lib/meter/saved.h` and a line each way in `settingsOf` and
+   `restoreSettings` in `lib/meter/saved.cpp`, and the layout number changes.
+   What it may be when the meter wakes is a line of [the sweep](#the-sweeps) of
+   what is stored.
 6. If the user changes it in the settings, it has a row, as above, which calls
    the operation.
 

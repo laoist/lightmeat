@@ -2,47 +2,10 @@
 
 #include "run.h"
 
-#include <algorithm>
-#include <cstring>
-#include <string>
-
-#include "saved.h"
-
-static_assert(std::char_traits<char>::length(kSettingsName) <= kBlockNameLength &&
-                  std::char_traits<char>::length(kCalibrationName) <= kBlockNameLength,
-              "the board's memory refuses a longer name");
-
 namespace {
 const uint32_t kSettleMs = 2000;    // how long a control stuck at waking is waited for
 const uint32_t kPictureMs = 1000;   // how long the switch-on picture shows
 const uint32_t kNoSensorMs = 1500;  // how long a reading that fails takes, saying "no sensor"
-const uint32_t kStoreMs = 3000;     // how long the meter is left alone before it is stored
-// A store that fails is tried again, and how soon is set by what a try may
-// cost. The board's memory is a log in flash, five pages of 126 entries, and a
-// page is erased when the log has filled it; a store of the settings adds 9
-// entries, so a page is erased once in about fourteen stores, and flash is
-// commonly good for 100,000 erases of a page (docs/adr/0009, which has these
-// from Espressif's account of the memory and from the core's table of
-// partitions). Espressif does not say what a store that fails leaves behind,
-// so each is counted here as the most it could cost, an erase of a page.
-// Tried again at every look, a hundred times a second, a memory that had
-// stopped storing would then be through a page's 100,000 in 17 minutes.
-//
-// So the first try after a failure waits 10 seconds, and each failure after
-// it doubles the wait: 10, 20, 40 seconds and on. A fault that passes is
-// caught soon: Espressif names a weak battery as one, whose erases "may
-// occasionally fail to complete" (the same account, "Unstable Power
-// Conditions"). A memory that never stores again is tried less and less:
-// three times in the minute a meter is awake, 3, 13 and 33 seconds after the
-// last touch, with one more as it sleeps; five times and one more in the five
-// minutes it stays awake where it is being checked; and about thirty times
-// in a year for a meter that is never let sleep. At four tries a waking, a
-// meter woken a hundred times a day takes 250 days to make the 100,000 tries
-// that, at the worst, one page is good for.
-const uint32_t kStoreAgainMs = 10000;
-// The wait is doubled this many times at most, which is 30 days: twice that
-// would not fit in the millisecond count.
-const int kMostDoublings = 18;
 // How long a meter sleeps before it wakes by itself to look again: when every
 // control that can wake it is stuck closed as it sleeps, and when a way of
 // waking it could not be armed (sleepBy).
@@ -82,17 +45,6 @@ bool noWakingControlClosed(const ControlStates& now) {
   return !(now.readingButton || now.knobPush || now.knobA || now.knobB);
 }
 
-// The board's memory wears a little with each write, so a block is written
-// only if it is not what the memory holds under that name already. Answers
-// whether the memory now holds it: it did already, or the store worked.
-template <class Block>
-bool storeIfChanged(Parts& parts, const char* name, const Block& block) {
-  Block stored;
-  return (parts.load(name, &stored, sizeof stored) == sizeof stored &&
-          std::memcmp(&block, &stored, sizeof block) == 0) ||
-         parts.store(name, &block, sizeof block);
-}
-
 // Arms an order, and answers which of its ways of waking were armed. What
 // the parts answer for a way the order did not name is not looked at: it is
 // not armed, whatever they say of it, so it is neither a refusal nor
@@ -110,21 +62,13 @@ Armed armOrder(Parts& parts, const SleepOrder& order) {
 
 void Run::start(const WakeCauses& causes, uint32_t nowMs) {
   Woke woke = whatWoke(causes);
-  // Whatever was stored is checked by restoreMeter; nothing stored gives a new meter.
-  Saved stored;
-  meter_ = restoreMeter(&stored, parts_.load(kSettingsName, &stored, sizeof stored));
-  // The calibration is in a block of its own, read whatever became of the
-  // settings, and checked by restoreCalibration; nothing stored gives none.
-  SavedCalibration calibration;
-  meter_.calibration = restoreCalibration(
-      &calibration, parts_.load(kCalibrationName, &calibration, sizeof calibration));
+  meter_ = saved_.wake();
   meter_.diagnostics.wokenBy(woke);
   // Whatever press or turn woke it must do nothing more, so the controls start
   // out settling.
   settling_ = true;
   wokeMs_ = lastTouchedMs_ = batteryReadMs_ = placeTakenMs_ = nowMs;
-  reading_ = unstored_ = picture_ = lightBegun_ = batteryMarkShown_ = false;
-  storesFailed_ = 0;
+  reading_ = picture_ = lightBegun_ = batteryMarkShown_ = false;
 
   ControlStates now = parts_.controls();
   // A meter that starts switched off is off at once, without lighting the
@@ -240,7 +184,7 @@ void Run::step(uint32_t nowMs) {
   bool changed = diagnosing && meter_.diagnostics.seeControls(now);
   if (touched) {
     lastTouchedMs_ = nowMs;
-    unstored_ = true;
+    saved_.touched();
     picture_ = false;  // a control that is used ends the switch-on picture, and acts
   }
   if (touched || changed) show(screenText(meter_), nowMs);
@@ -265,11 +209,7 @@ void Run::step(uint32_t nowMs) {
     store(nowMs);
     return sleep(now);
   }
-  // After a store that failed, the next waits its turn as well (kStoreAgainMs).
-  bool storeDue = storesFailed_ == 0 ||
-                  nowMs - storeTriedMs_ >=
-                      kStoreAgainMs << std::min(storesFailed_ - 1, kMostDoublings);
-  if (unstored_ && nowMs - lastTouchedMs_ >= kStoreMs && storeDue) store(nowMs);
+  if (saved_.due(lastTouchedMs_, nowMs)) store(nowMs);
   changePlaces(nowMs);
 }
 
@@ -428,25 +368,12 @@ void Run::readForDiagnostics(uint32_t nowMs) {
   }
 }
 
-// The settings and the calibration are two blocks, each under its own name.
-// A meter with no calibration has no block of one to store, and one that is
-// there is the figure that was last set, so its block is written only when
-// the calibration is set to another figure: storing a camera's settings,
-// sleeping and switching off never write it.
-//
-// The memory says whether it stored each, and the meter is as stored only
-// when it holds both. Until then it is tried again, when step says. The
-// diagnostics screen is told how it went, and is shown again if it is
-// showing and that changes what it says.
+// Stores the meter, and tells the diagnostics screen how it went. That screen
+// is shown again if it is showing and that changes what it says. What is
+// written, and when a store that failed is tried again, are lib/meter/saved's
+// to say.
 void Run::store(uint32_t nowMs) {
-  bool stored = storeIfChanged(parts_, kSettingsName, saveMeter(meter_));
-  if (std::optional<float> stops = meter_.calibration.stops()) {
-    // Tried whatever became of the settings: each block is stored by itself.
-    stored = storeIfChanged(parts_, kCalibrationName, saveCalibration(*stops)) && stored;
-  }
-  unstored_ = !stored;
-  storesFailed_ = stored ? 0 : storesFailed_ + 1;
-  storeTriedMs_ = nowMs;
+  bool stored = saved_.store(meter_, nowMs);
   if (meter_.diagnostics.seeStore(stored) && meter_.settings.where() == Where::Diagnostics) {
     show(screenText(meter_), nowMs);
   }
