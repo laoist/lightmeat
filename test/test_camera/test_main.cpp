@@ -469,6 +469,26 @@ void test_a_stored_number_off_its_scale_is_moved_onto_it(void) {
   TEST_ASSERT_TRUE(camera.values().fNumber == 300.0f);
 }
 
+// An exact aperture is the camera's own, as a pinhole camera's is, and a
+// result's aperture never is one: it is on the scale. So with the time made
+// the set value and then the aperture again, with results to start from, the
+// camera has its f/300 still. f/8 turned a click is f/32, and 268 more f/300.
+// An aperture on the scale starts from the result as ever: f/16.
+void test_an_exact_aperture_outlasts_a_change_to_setting_the_time_and_back(void) {
+  CameraSlot pinhole;
+  pinhole.turnExactAperture(269);
+  pinhole.swapSet(resultOf(300.0f, 5.5f));
+  TEST_ASSERT_TRUE(pinhole.values().set == Set::Time);
+  pinhole.swapSet(resultOf(256.0f, 4.0f));
+  TEST_ASSERT_TRUE(pinhole.values().set == Set::Aperture);
+  TEST_ASSERT_EQUAL_FLOAT(300.0f, pinhole.values().fNumber);
+
+  CameraSlot other;
+  other.swapSet(resultOf(8.0f, 5.5f));
+  other.swapSet(resultOf(16.0f, 4.0f));
+  TEST_ASSERT_EQUAL_FLOAT(16.0f, other.values().fNumber);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_set_time_turns_as_far_as_the_cameras_fastest_speed_and_no_further);
@@ -492,5 +512,6 @@ int main(void) {
   RUN_TEST(test_an_aperture_handed_over_as_a_result_is_put_on_the_scale);
   RUN_TEST(test_a_long_result_gives_the_nearest_set_time_and_one_past_16_hours_gives_16_hours);
   RUN_TEST(test_a_stored_number_off_its_scale_is_moved_onto_it);
+  RUN_TEST(test_an_exact_aperture_outlasts_a_change_to_setting_the_time_and_back);
   return UNITY_END();
 }

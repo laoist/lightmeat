@@ -78,7 +78,7 @@ class CameraSlot {
   // starts from the result, put on its scale, so that the exposure stays where
   // it was. A time past the end of the scale gets the end, one too long to
   // give among them. With no result it is the camera's last value of that
-  // kind. A locked camera's does not swap: unlock it first.
+  // kind, and so it is of an exact aperture that is not on the scale. A locked camera's does not swap: unlock it first.
   void swapSet(const std::optional<Exposure>& result);
   void flipLock();
   // Its fastest speed, through the shutter speeds. It turns on a locked

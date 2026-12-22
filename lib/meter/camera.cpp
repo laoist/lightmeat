@@ -88,7 +88,10 @@ void CameraSlot::swapSet(const std::optional<Exposure>& result) {
   if (result) {
     if (values_.set == Set::Time) {
       // A result's aperture is on the scale already. Whatever is handed over is put there.
-      values_.fNumber = onScale(Scale::Aperture, result->fNumber, values_.fNumber);
+      // One that is not on the scale was entered as an exact aperture. It is the
+      // camera's own, and no result can stand for it.
+      bool exact = stepAperture(values_.fNumber, 0) != values_.fNumber;
+      if (!exact) values_.fNumber = onScale(Scale::Aperture, result->fNumber, values_.fNumber);
     } else {
       // A result that stopped at the camera's fastest speed gives that speed,
       // and one past the longest time that can be set, too long to give or

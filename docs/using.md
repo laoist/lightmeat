@@ -130,7 +130,7 @@ The knob stops at 16h. From 1/8000 that is 29 clicks.
 
 The result is the aperture for that time: the nearest on the scale, with a leftover. The time you set is the time the shutter stays open, so reciprocity correction opens the aperture where it would have lengthened a time. The "R", "R?" or "+?" beside the aperture means what it means beside a time, and a long set time is often past where a film's figures end: 30m on Tri-X 400 shows "R?". In the picture, Acros II is given four minutes through a ten-stop filter under an overcast sky, and wants f/25.
 
-When you click the Set row with a result on the screen, the set time starts from the result's time, at the nearest time you can set: a result of "3m 1s" gives 4m. A result longer than 16 hours gives 16h, and so does "too long".
+When you click the Set row with a result on the screen, the set time starts from the result's time, at the nearest time you can set: a result of "3m 1s" gives 4m. A result longer than 16 hours gives 16h, and so does "too long". Click it again to go back to the aperture, and it starts from the result's aperture. [An exact aperture](#a-pinhole-cameras-exact-aperture) comes back as you set it, unless it is also on the scale, as f/256 is.
 
 ### When there is no result
 
