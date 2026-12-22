@@ -2,6 +2,8 @@
 
 #include <unity.h>
 
+#include <cmath>
+
 #include "exposure.h"
 
 void setUp(void) {}
@@ -460,6 +462,34 @@ void test_calibration_shifts_the_ev_by_its_stops(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.01f, 14.0f, evFromLux(862.0f, -1.0f));
 }
 
+// The leftover is exposure, and on a film that is being corrected a stop of
+// time is less than a stop of that. The film is corrected from 0.5 s at an
+// exponent of 2, so 1 s is worth 0.5 x (1 / 0.5)^(1/2) = 0.7071 s to it.
+//
+// A metered 0.65 s is corrected to 0.5 x 1.3^2 = 0.845 s, and 1 s is given.
+// That is a quarter of a stop longer, but log2(0.7071 / 0.65) = 0.12 of a stop
+// too much exposure, which is no third. A metered 0.05 s on a camera that goes
+// no faster than 1 s is log2(0.7071 / 0.05) = 3.82 stops too much, 11 thirds,
+// and not the 4.32 of the time alone.
+void test_the_leftover_is_exposure_on_a_film_that_is_being_corrected(void) {
+  Camera camera{};
+  camera.set = Set::Aperture;
+  camera.fNumber = 8.0f;
+  camera.ratedIso = 100.0f;
+  camera.fastestSeconds = 1.0f;
+  camera.reciprocity.thresholdSeconds = 0.5f;
+  camera.reciprocity.exponent = 2.0f;
+
+  Exposure result = expose(std::log2(64.0f / 0.65f), camera);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.845f, result.correctedSeconds);
+  TEST_ASSERT_EQUAL(1, result.shutterDenominator);
+  TEST_ASSERT_EQUAL(0, result.leftoverThirds);
+
+  result = expose(std::log2(64.0f / 0.05f), camera);
+  TEST_ASSERT_EQUAL(1, result.shutterDenominator);
+  TEST_ASSERT_EQUAL(-11, result.leftoverThirds);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_pinhole_at_f256_in_full_sun_meters_two_seconds);
@@ -498,5 +528,6 @@ int main(void) {
   RUN_TEST(test_a_sunny_scene_through_the_metering_angle_reads_ev_15);
   RUN_TEST(test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_3);
   RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
+  RUN_TEST(test_the_leftover_is_exposure_on_a_film_that_is_being_corrected);
   return UNITY_END();
 }
