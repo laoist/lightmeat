@@ -47,7 +47,7 @@ jobs:
         run: python3 tools/radio.py
       - name: Check that the notices name everything the firmware links
         run: python3 tools/notices.py built
-      - name: Report the firmware's size
+      - name: Report the firmware's size, and check it is within its budget
         run: python3 tools/summary.py firmware build.log
       # A built firmware is given out with its licence and with the notices of what it is built
       # from (THIRD-PARTY-NOTICES.md). They go beside it, so that what is kept is one flat folder.

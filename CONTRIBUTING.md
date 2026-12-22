@@ -920,6 +920,10 @@ Things to know:
   made, with no firmware on it. Run the failed jobs again from the run's page,
   and the file is attached once they pass. If a test fails for a fault in the
   code, fix it and release again: the release before stays without firmware.
+- **The firmware has a budget** of flash and RAM, in `tools/summary.py`. The
+  Firmware workflow and `tools/check.sh --all` fail a build that is over it.
+  It is far under what the board holds, so that growth is noticed. A change
+  that is worth more raises the number in the same commit, and says why.
 - **0.1.0 was made by hand**, on the commit that began releases: its entry in
   `CHANGELOG.md` says what the firmware did then, and its tag and its release
   on GitHub were made by hand. release-please gathers from there on.

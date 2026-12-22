@@ -172,7 +172,9 @@ fi
 
 if [ -n "$all" ]; then
   pio run -e xiao > "$log" 2>&1 || { grep -E "error|FAILED" "$log"; echo "check: the board build failed"; exit 1; }
-  grep -E "Flash:|SUCCESS" "$log"
+  grep -E "Flash:|RAM:|SUCCESS" "$log"
+  # Within its budget of flash and RAM. On GitHub the Firmware workflow writes the summary itself.
+  GITHUB_STEP_SUMMARY="" python3 tools/summary.py firmware "$log" > /dev/null
   # The board has a radio the meter does not use: the firmware links nothing that could start it.
   python3 tools/radio.py
   # And the notices name every library it links, and no other.
