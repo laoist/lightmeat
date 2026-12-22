@@ -129,10 +129,20 @@ const float kMostLuxAtHighGain = 100.0f;
 // counts under a sixth of them.
 const float kMostFittedLux = 100000.0f;
 
-// A steady light is read in seven counts at most: the four gains, and then
-// the three longer times. A light that changes once while it is read takes
-// twice that at most. One that never steadies is not waited for beyond it.
+// By the chart, a step at a time, a steady light is read in seven counts at
+// most: the four gains, and then the three longer times. A light that changes
+// once while it is read takes twice that at most. One that never steadies is
+// not waited for beyond it. The meter passes over steps and needs fewer.
 const int kMostCountsTaken = 14;
+
+// The chart's next more sensitive setting: more gain first, a step at a time
+// to 2, and then more time, a step at a time to 800 ms ([AN] page 9). None
+// from there.
+std::optional<Sensitivity> moreSensitive(Sensitivity than) {
+  if (than.gain != Gain::Two) return Sensitivity{next(than.gain, 1), than.time};
+  if (than.time != IntegrationTime::Ms800) return Sensitivity{than.gain, next(than.time, 1)};
+  return std::nullopt;
+}
 
 }  // namespace
 
@@ -205,12 +215,19 @@ std::optional<Sensitivity> SensorReading::goesTo(uint16_t counts) const {
   Gain gain = sensitivity_.gain;
   IntegrationTime time = sensitivity_.time;
   if (counts <= kTooFewCounts) {
-    // More gain first, a step at a time to 2, and then more time, a step at a
-    // time to 800 ms ([AN] page 9). There the reading ends however few they
-    // are: in range from the floor up, and too dark under it.
-    if (gain != Gain::Two) return Sensitivity{next(gain, 1), time};
-    if (time != IntegrationTime::Ms800) return Sensitivity{gain, next(time, 1)};
-    return std::nullopt;
+    // At the most sensitive setting the reading ends however few they are: in
+    // range from the floor up, and too dark under it.
+    std::optional<Sensitivity> to = moreSensitive(sensitivity_);
+    // The chart would try every step. One where a count more than these would
+    // still be too few is passed over, since the chart would only leave it
+    // again. The count more is for the rounding: none may be nearly one.
+    float mostLux = static_cast<float>(counts + 1) * luxACount(sensitivity_);
+    while (to && mostLux <= static_cast<float>(kTooFewCounts) * luxACount(*to)) {
+      std::optional<Sensitivity> further = moreSensitive(*to);
+      if (!further) break;
+      to = further;
+    }
+    return to;
   }
   // The chart never has gain 1 or 2 in a light this bright, since a steady
   // light gets to them only on 100 counts or fewer at gain 1/4, which is

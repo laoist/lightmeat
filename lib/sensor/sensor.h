@@ -127,9 +127,12 @@ constexpr SensorWrite kSensorShutDown = {0x00, 0x0001};  // [DS] page 7, table 1
 // One reading of the light, by Vishay's flow chart ([AN] page 21, Fig. 23, and
 // its words on page 9). It starts at the least gain, so that no light is too
 // much for it, and goes to a more sensitive setting while the counts are too
-// few to trust, or to a shorter time while they are too many. It ends on
-// counts that are in range at their own sensitivity, which are a light the
-// meter stands behind. This is the one statement of what those are:
+// few to trust, or to a shorter time while they are too many. On the way to a
+// more sensitive one it passes over the chart's steps where a count more than
+// it saw would still be too few: it ends where the chart would, in fewer
+// tries. It ends on counts that are in range at their own sensitivity, which
+// are a light the meter stands behind. This is the one statement of what
+// those are:
 //
 //   - more than 100 of them, or at gain 2 and 800 ms, where nothing is more
 //     sensitive, 15 or more, which is the floor;
@@ -145,8 +148,9 @@ constexpr SensorWrite kSensorShutDown = {0x00, 0x0001};  // [DS] page 7, table 1
 // A steady light gets there only at gain 1/8, the least sensitive setting
 // there is.
 //
-// Three things here are not in the chart, which is drawn for a steady light
-// and makes a lux of any counts at 25 ms. Counts at gain 1 or 2 that come to
+// Four things here are not in the chart, which is drawn for a steady light,
+// tries every step and makes a lux of any counts at 25 ms. Steps are passed
+// over, as above. Counts at gain 1 or 2 that come to
 // more than the 100 lx Vishay keeps those gains to start the reading again.
 // Counts at 25 ms that make more light than the correction is fitted for end
 // the reading as too bright, and so does a full sensor there, whose light is

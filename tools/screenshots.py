@@ -150,7 +150,7 @@ def main():
         click()  # its second page, the sensor's
         click()  # and its third, the battery's
         # The meter reads its battery between this screen's readings of the light, which in this
-        # dim scene take two and a half seconds each, with a second between: 4 seconds is one round.
+        # dim scene take up to two seconds each, with a second between: 4 seconds is over one round.
         shot("6c-diagnostics-battery", wait=4000)
         battery(3.42)  # under the 3.50 V at which the meter says its battery is low
         shot("6d-diagnostics-battery-low", wait=4000)

@@ -161,7 +161,7 @@ PICTURES = [
         (MAIN_SCREEN,
          [("large", "No reading yet", "Press the reading button.")]),
         (MAIN_SCREEN + ["hold read"],
-         [("large", "A reading is being taken", "Wait. In the dark it takes about 2.5 seconds.")]),
+         [("large", "A reading is being taken", "Wait. In the dark it takes up to 2 seconds.")]),
         (MAIN_SCREEN + ["sensor none", "read"],  # it says so until the next reading
          [("large", "No sensor was found", "Check the sensor's wiring.")]),
         (MAIN_SCREEN + ["sensor 0.01", "read"],

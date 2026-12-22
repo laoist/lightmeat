@@ -211,13 +211,13 @@ require(built)().then((sim) => {
   shows('f/16, +1.3, --,',
         'the knob wakes the meter, which shows its screen at once, with no result, and changes nothing');
 
-  // A dark scene, which takes the meter about two and a half seconds to read,
-  // as it goes through the sensor's sensitivities: EV 1.5, since under about
+  // A dark scene, which takes the meter 1.2 seconds to read, nearly all of
+  // it at the sensor's most sensitive setting: EV 1.5, since under about
   // EV 1.3 the meter says "too dark" and gives no result.
   meter.wait(61000);
   meter.scene(1.5);
   meter.pressReadingButton();
-  meter.wait(2150);
+  meter.wait(900);
   shows('...', 'the reading button wakes the meter and starts a reading');
   meter.wait(1000);
   assert.ok(!screen().includes('...') && !screen().includes('--') && !screen().includes('too dark'),

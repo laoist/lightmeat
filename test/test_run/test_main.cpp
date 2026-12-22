@@ -495,45 +495,41 @@ void test_the_reading_button_takes_a_reading_which_shows_dots_until_the_sensor_h
   TEST_ASSERT_EQUAL(1, parts.sensitivities.size());
 }
 
-// In the dark the rule goes through seven sensitivities before it has the
-// light: the four gains at 100 ms, and then 200, 400 and 800 ms at gain 2.
-// Each is rested before its counts are taken, the longer times for longer:
-// 150 ms from one being set to the next for each of the first four, then 280,
-// 540 and 1060 (test/driver.h works them), which is 2480 ms, about two and a
-// half seconds. The result shows "..." all the while.
+// In a dim light the rule goes through three sensitivities before it has the
+// light, passing over those that could not be enough (test_sensor): gain 1/8
+// at 100 ms, and then gain 2 at 400 and 800 ms. Each is rested before its
+// counts are taken, the longer times for longer: 150 ms from the first being
+// set to the next, then 540 and 1060 (test/driver.h works them), which is
+// 1750 ms. The result shows "..." all the while.
 //
 // 0.5 lux is under the 0.84 lux that 100 counts at gain 2 and 400 ms come to,
 // so it is read at 800 ms. It is not too dark, so there is a result.
-void test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds(void) {
+void test_a_reading_in_a_dim_light_goes_through_three_sensitivities_in_under_two_seconds(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
 
   parts.lux = 0.5f;
   holdFor(run, kReadingButtonDown, 30);
-  holdFor(run, kUntouched, 2470);
+  holdFor(run, kUntouched, 1740);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
-  TEST_ASSERT_EQUAL(7, parts.sensitivities.size());
+  TEST_ASSERT_EQUAL(3, parts.sensitivities.size());
 
   run.look();
-  const Sensitivity kSeven[] = {
+  const Sensitivity kThree[] = {
       {Gain::Eighth,  IntegrationTime::Ms100},
-      {Gain::Quarter, IntegrationTime::Ms100},
-      {Gain::One,     IntegrationTime::Ms100},
-      {Gain::Two,     IntegrationTime::Ms100},
-      {Gain::Two,     IntegrationTime::Ms200},
       {Gain::Two,     IntegrationTime::Ms400},
       {Gain::Two,     IntegrationTime::Ms800},
   };
-  TEST_ASSERT_EQUAL(7, parts.sensitivities.size());
-  for (int nth = 0; nth < 7; nth++) TEST_ASSERT_TRUE(parts.sensitivities[nth] == kSeven[nth]);
+  TEST_ASSERT_EQUAL(3, parts.sensitivities.size());
+  for (int nth = 0; nth < 3; nth++) TEST_ASSERT_TRUE(parts.sensitivities[nth] == kThree[nth]);
   const std::string result = parts.shown.large;
   TEST_ASSERT_TRUE(result != "..." && result != "--" && result != "too dark");
 }
 
 // Fewer than 15 counts at the most sensitive setting are too dark to read
 // (test_sensor): 0.05 lux is 0.05 / 0.0042 = 12 of them. The meter says so
-// once it has been through the seven sensitivities, and not before.
+// once it has tried that setting, and not before.
 void test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried(void) {
   FakeParts parts;
   RunDriver run(parts);
@@ -705,7 +701,7 @@ void test_whatever_became_of_a_reading_the_meter_wakes_from_sleep_with_none(void
     parts.unsteady = one.unsteady;
     parts.sensor = one.sensor;
     pressReadingButton(run);
-    holdFor(run, kUntouched, kDarkReadingMs);
+    holdFor(run, kUntouched, 14 * kReadingMs);  // the unsteady one, which takes the longest
     TEST_ASSERT_EQUAL_STRING(one.shown, parts.shown.large.c_str());
 
     holdFor(run, kUntouched, 61000);
@@ -823,7 +819,7 @@ void test_a_sensor_that_does_not_take_its_sensitivity_says_no_sensor(void) {
 
 // While a reading is taken the controls are looked at and do nothing, and
 // turns made then are dropped, not kept for later. The reading here is a slow
-// one, in a dim light of 0.5 lux: it is over 2480 ms after the press counts,
+// one, in a dim light of 0.5 lux: it is over 1750 ms after the press counts,
 // which is 30 ms after it begins.
 void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_are_dropped(void) {
   FakeParts parts;
@@ -841,7 +837,7 @@ void test_the_controls_do_nothing_while_a_reading_is_taken_and_turns_made_then_a
 
   // Two more clicks, handed over at the look that ends the reading: 1210 ms
   // have gone since the press began.
-  holdFor(run, kUntouched, kPressCountsMs + kDarkReadingMs - 1210 - 10);
+  holdFor(run, kUntouched, kPressCountsMs + kDimReadingMs - 1210 - 10);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   parts.now = kUntouched;
   parts.now.knobClicks = 2;
@@ -1227,8 +1223,8 @@ void test_set_never_to_sleep_it_stays_awake_and_still_stores(void) {
   TEST_ASSERT_EQUAL(1, parts.writes);
 }
 
-// A reading in the dark takes about two and a half seconds. They do not count
-// towards sleeping. In 0.5 lux the reading is over 2480 ms after the press
+// A reading in a dim light takes nearly two seconds. They do not count
+// towards sleeping. In 0.5 lux the reading is over 1750 ms after the press
 // counts, which is 30 ms after it begins (test/driver.h).
 void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
   FakeParts parts;
@@ -1236,7 +1232,7 @@ void test_the_time_a_reading_takes_does_not_count_towards_sleeping(void) {
   powerUp(run);
   parts.lux = 0.5f;
   holdFor(run, kReadingButtonDown, 100);
-  holdFor(run, kUntouched, kPressCountsMs + kDarkReadingMs - 100 - 10);
+  holdFor(run, kUntouched, kPressCountsMs + kDimReadingMs - 100 - 10);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   run.look();
   TEST_ASSERT_TRUE(parts.shown.large != "...");
@@ -1828,7 +1824,7 @@ void test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened
 // set. The light before it stays until it is in.
 //
 // 0.03 lux is 7 counts at the most sensitive setting, which is too dark, and
-// takes the 2480 ms of a reading in the dark. The controls are shown all the
+// takes the 1210 ms of a reading in the dark. The controls are shown all the
 // while, and the next reading begins a second after it came in.
 void test_on_the_diagnostics_screen_the_light_is_read_again_a_second_after_each_reading(void) {
   FakeParts parts;
@@ -2017,8 +2013,8 @@ void test_on_the_sensors_page_a_turn_holds_the_sensor_at_each_sensitivity_and_sh
 
 // A choice takes effect at once: a reading being taken the other way is given
 // up, and one is begun the way now chosen in the same look. Here the light is
-// 0.5 lux, which the rule takes two and a half seconds to read, through seven
-// sensitivities. Half a second after the sensor's page opens the rule is part
+// 0.5 lux, which the rule takes 1750 ms to read, through three
+// sensitivities. A fifth of a second after the sensor's page opens the rule is part
 // way through them, and the knob is turned a click back, to gain 2 and
 // 800 ms: the sensor is set to that at once, and its counts are in after
 // that one rest, 1060 ms after it was set (1044 ms of rest, counted from the
@@ -2034,7 +2030,7 @@ void test_on_the_sensors_page_a_turn_gives_up_the_reading_under_way_and_begins_o
   parts.lux = 0.5f;
   openDiagnostics(run);
   click(run);
-  holdFor(run, kUntouched, 500);
+  holdFor(run, kUntouched, 200);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   TEST_ASSERT_FALSE(kTwo800 == parts.sensitivities.back());
 
@@ -2236,8 +2232,7 @@ void test_on_the_diagnostics_screen_a_full_sensor_is_too_bright_and_a_changing_l
 // One that stops answering while it is being read is said to be missing too.
 // The light is made dim, so that two seconds on one of the screen's readings is
 // certainly under way: any reading of the light before is over within 150 ms,
-// the next begins a second after that, and in the dark it takes two and a half
-// seconds. The sensor is taken away then, and its counts are next asked for
+// the next begins a second after that, and in 0.5 lux it takes 1750 ms. The sensor is taken away then, and its counts are next asked for
 // within the longest rest, about a second.
 void test_on_the_diagnostics_screen_a_missing_sensor_is_said_for_as_long_as_it_shows(void) {
   FakeParts parts;
@@ -2386,7 +2381,7 @@ void test_the_diagnostics_screen_says_what_the_run_was_told_woke_the_meter(void)
 
 // Switched off while the diagnostics screen shows, the meter is off at once,
 // as it is anywhere: in the middle of one of the screen's readings too, which
-// in this dim light takes about two and a half seconds. The order to sleep
+// in this dim light takes nearly two seconds. The order to sleep
 // names no control, so only the switch wakes it.
 void test_switched_off_on_the_diagnostics_screen_it_is_off_at_once(void) {
   FakeParts parts;
@@ -3031,7 +3026,7 @@ void test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_nothing_to_slee
 //
 // While a reading is taken it is not sampled at all, so that nothing comes
 // between the sensor's rest and its counts: a reading in the dark still
-// takes its 2480 ms from the press counting, 30 ms in, and the pin is
+// takes its 1750 ms from the press counting, 30 ms in, and the pin is
 // sampled at the look after it is over, being due by then.
 void test_the_battery_is_read_each_second_from_a_second_after_starting_and_never_during_a_reading(
     void) {
@@ -3052,7 +3047,7 @@ void test_the_battery_is_read_each_second_from_a_second_after_starting_and_never
   holdFor(run, kReadingButtonDown, kPressCountsMs);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   int samples = parts.batterySamples;
-  holdFor(run, kUntouched, kDarkReadingMs - 10);
+  holdFor(run, kUntouched, kDimReadingMs - 10);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL(samples, parts.batterySamples);
   run.look();
@@ -3064,10 +3059,10 @@ void test_the_battery_is_read_each_second_from_a_second_after_starting_and_never
 
 // The diagnostics screen's own readings of the light are left alone as well:
 // the readings a meter is calibrated by are taken there. In the dark each
-// takes 2480 ms. The first begins as the screen opens, at the click of the
+// takes 1750 ms. The first begins as the screen opens, at the click of the
 // knob, which counts 30 ms into a press of 100 ms and is followed by 100 ms
 // let go: so the reading is 170 ms old when the screen is open, and still
-// being taken 2 seconds later, with the pin not sampled in all that time,
+// being taken 1.5 seconds later, with the pin not sampled in all that time,
 // though it is due every second. It is sampled at the look that the reading
 // comes in at, once the sensor's counts have been taken, and not again in the
 // second before the next reading begins.
@@ -3080,10 +3075,10 @@ void test_the_battery_is_not_read_while_the_diagnostics_screen_reads_the_light(v
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   int samples = parts.batterySamples;
 
-  holdFor(run, kUntouched, 2000);
+  holdFor(run, kUntouched, 1500);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL(samples, parts.batterySamples);
-  holdFor(run, kUntouched, kDarkReadingMs - 170 - 2000 - 10);
+  holdFor(run, kUntouched, kDimReadingMs - 170 - 1500 - 10);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.topLeft.c_str());
   TEST_ASSERT_EQUAL(samples, parts.batterySamples);
 
@@ -3214,7 +3209,7 @@ void test_with_a_low_battery_the_meter_still_sleeps_60_seconds_after_the_last_to
 // waking, and the battery mark shows from 3 seconds after that until 4: the
 // reading button is pressed half a second into that. The press counts 30 ms
 // in, and the screen then says "..." with the rated ISO in its place. In 0.5
-// lux the reading takes 2480 ms more, and the screen is not shown again in
+// lux the reading takes 1750 ms more, and the screen is not shown again in
 // that time. The result shows the ISO too, and starts the round: the battery
 // mark comes 3 seconds after it.
 void test_no_battery_mark_comes_while_a_reading_is_taken(void) {
@@ -3230,7 +3225,7 @@ void test_no_battery_mark_comes_while_a_reading_is_taken(void) {
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   TEST_ASSERT_FALSE(parts.shown.batteryMark);
   int shows = parts.shows;
-  holdFor(run, kUntouched, kDarkReadingMs - 10);
+  holdFor(run, kUntouched, kDimReadingMs - 10);
   TEST_ASSERT_EQUAL_STRING("...", parts.shown.large.c_str());
   TEST_ASSERT_EQUAL(shows, parts.shows);
 
@@ -3344,7 +3339,7 @@ int main(void) {
   RUN_TEST(test_a_long_press_of_the_knob_is_one_click_on_the_main_screen_and_in_the_settings);
   RUN_TEST(test_a_press_of_the_knob_that_outlasts_the_time_to_sleep_is_still_a_click);
   RUN_TEST(test_the_reading_button_takes_a_reading_which_shows_dots_until_the_sensor_has_rested);
-  RUN_TEST(test_a_reading_in_the_dark_goes_through_seven_sensitivities_in_two_and_a_half_seconds);
+  RUN_TEST(test_a_reading_in_a_dim_light_goes_through_three_sensitivities_in_under_two_seconds);
   RUN_TEST(test_a_light_too_dark_to_read_says_so_once_the_most_sensitive_setting_has_been_tried);
   RUN_TEST(test_a_light_too_bright_to_count_says_so_once_the_least_sensitive_setting_has_been_tried);
   RUN_TEST(test_a_light_is_read_up_to_100_000_lux_and_past_it_is_too_bright_though_the_sensor_is_not_full);

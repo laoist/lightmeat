@@ -246,8 +246,8 @@ const char* nameOf(Reading::Kind kind) {
 
 // docs/spec-v1.md: a reading starts at gain 1/8 and 100 ms and goes to a more
 // sensitive setting or a shorter time until its counts are the reading, and "A
-// steady light needs seven at most". So every steady light from the floor to
-// the most the meter reads ends as a light the meter stands behind: in seven
+// steady light needs three at most". So every steady light from the floor to
+// the most the meter reads ends as a light the meter stands behind: in three
 // counts or fewer, and within half a count of the light at the sensitivity it
 // ended at.
 //
@@ -264,7 +264,7 @@ const char* nameOf(Reading::Kind kind) {
 // 10 000. So for every sensitivity the lights that are exactly 100, 101,
 // 10 000 and 10 001 counts there are read as well, which are both sides of
 // both questions wherever a reading passes through.
-void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_counts_or_fewer(
+void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_three_counts_or_fewer(
     void) {
   const float brightest = brightestRead();
   std::vector<float> lights = lightsBetween(kFloorLux, brightest, 1024);
@@ -286,8 +286,8 @@ void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_c
       endedAt = reading.sensitivity();
       counts = countsFor(lux, endedAt);
       over = reading.take(counts);
-      if (++taken > 7) {
-        SWEEP_FAIL("%.9g lux is not read in seven counts: it is at %s", lux,
+      if (++taken > 3) {
+        SWEEP_FAIL("%.9g lux is not read in three counts: it is at %s", lux,
                    named(reading.sensitivity()).name.c_str());
       }
     }
@@ -305,10 +305,69 @@ void test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_c
   }
 }
 
+// docs/spec-v1.md: the meter passes over the chart's steps that cannot be
+// enough, and "ends at the setting the chart would". The chart is worked here
+// by its own words: from gain 1/8 and 100 ms, the first setting in order with
+// more than 100 counts, or the last. Every light from a thousandth of the
+// floor to 100 lux, 1024 to a stop, on both of the sensors here. The brighter
+// ones pass over nothing.
+void test_a_dim_light_ends_at_the_setting_the_chart_would_try_every_step_to_reach(void) {
+  const int start = 2;  // gain 1/8 and 100 ms, of the nine
+  TEST_ASSERT_TRUE(kReadingSensitivities[start] ==
+                   (Sensitivity{Gain::Eighth, IntegrationTime::Ms100}));
+  for (bool byTheTable : {false, true}) {
+    auto counted = [&](float lux, Sensitivity at) {
+      return byTheTable ? countedByTheTable(lux, named(at)) : countsFor(lux, at);
+    };
+    for (float lux : lightsBetween(kFloorLux / 1000.0f, 100.0f, 1024)) {
+      int step = start;
+      const int last = static_cast<int>(std::size(kReadingSensitivities)) - 1;
+      while (step < last && counted(lux, kReadingSensitivities[step]) <= 100) step++;
+      SensorReading reading;
+      while (!reading.take(counted(lux, reading.sensitivity()))) continue;
+      if (!(reading.sensitivity() == kReadingSensitivities[step])) {
+        SWEEP_FAIL("%.9g lux ends at %s, and by the chart at %s", lux,
+                   named(reading.sensitivity()).name.c_str(),
+                   named(kReadingSensitivities[step]).name.c_str());
+      }
+    }
+  }
+}
+
+// A real sensor's counts are not steady to the count. Here each is up to two
+// out, either way, in every order over four tries: the reading may end at a
+// setting beside the chart's, but it is still a light, out by no more than
+// those counts and the half count of any reading, and in no more tries than
+// the chart's seven. From four times the floor, where two counts out are not
+// under it, to 100 lux, 64 to a stop.
+void test_counts_that_are_a_little_out_still_end_in_the_light(void) {
+  const int kMostOut = 2, kWays = 5;
+  for (float lux : lightsBetween(kFloorLux * 4.0f, 100.0f, 64)) {
+    for (int order = 0; order < kWays * kWays * kWays * kWays; order++) {
+      SensorReading reading;
+      int taken = 0, left = order;
+      for (bool over = false; !over;) {
+        int out = left % kWays - kMostOut;
+        left = left >= kWays ? left / kWays : order;
+        int counts = countsFor(lux, reading.sensitivity()) + out;
+        over = reading.take(static_cast<uint16_t>(std::max(counts, 0)));
+        if (++taken > 7) SWEEP_FAIL("%.9g lux is not read in seven counts, order %d", lux, order);
+      }
+      std::optional<float> read = reading.reading().lux();
+      if (!read) SWEEP_FAIL("%.9g lux is %s, order %d", lux, nameOf(reading.reading().kind()), order);
+      float allowed = (kMostOut + kHalfACount) * aCountAt(reading.counts(), reading.sensitivity());
+      if (!(std::fabs(*read - lux) <= allowed)) {
+        SWEEP_FAIL("%.9g lux is read as %.9g lux at %s, order %d", lux, *read,
+                   named(reading.sensitivity()).name.c_str(), order);
+      }
+    }
+  }
+}
+
 // The two ends of that range. docs/spec-v1.md: "Fewer than 15 counts at the
 // most sensitive setting are too dark to read", and "More than 100 000 lux on
 // the sensor is too bright to read". So a steady light under the floor ends
-// as too dark, and one past the most as too bright, each still in seven
+// as too dark, and one past the most as too bright, each still in three
 // counts or fewer, and neither as a light.
 //
 // The sensor counts to the nearest count, so the last half count on each side
@@ -333,7 +392,7 @@ void test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_l
     SensorReading reading;
     int taken = 1;
     while (!reading.take(countsFor(lux, reading.sensitivity()))) {
-      if (++taken > 7) SWEEP_FAIL("%.9g lux is not read in seven counts", lux);
+      if (++taken > 3) SWEEP_FAIL("%.9g lux is not read in three counts", lux);
     }
     Reading::Kind kind = reading.reading().kind();
     uint16_t counts = reading.counts();
@@ -567,7 +626,9 @@ void sweepTheSensorRule(void) {
   RUN_TEST(test_a_light_turned_into_counts_and_back_is_the_same_light_to_within_half_a_count);
   RUN_TEST(test_the_same_light_at_two_neighbouring_sensitivities_is_the_same_lux_to_within_their_counts);
   RUN_TEST(test_at_each_change_of_sensitivity_a_light_counted_by_the_table_reads_the_same_on_both_sides);
-  RUN_TEST(test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_seven_counts_or_fewer);
+  RUN_TEST(test_every_light_from_the_floor_to_the_brightest_ends_as_a_light_in_three_counts_or_fewer);
+  RUN_TEST(test_a_dim_light_ends_at_the_setting_the_chart_would_try_every_step_to_reach);
+  RUN_TEST(test_counts_that_are_a_little_out_still_end_in_the_light);
   RUN_TEST(test_a_steady_light_past_either_end_is_too_dark_or_too_bright_and_never_a_light);
   RUN_TEST(test_whatever_the_counts_a_reading_ends_as_one_of_four_and_none_full_or_past_the_most_is_a_light);
   RUN_TEST(test_held_at_any_sensitivity_none_full_or_past_the_most_is_a_light);

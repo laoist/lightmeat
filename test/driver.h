@@ -85,11 +85,15 @@ const uint32_t kPressMs = 100;  // how long a press lasts, and how long after it
 //
 // In ordinary light, 54 to 5400 lux or so, the first counts are the reading.
 const uint32_t kReadingMs = 150;
-// In the dark, under 0.84 lux, the sensor is set seven times: four gains at
-// 100 ms, and then 200, 400 and 800 ms, whose rests of 262.5, 522.5 and
-// 1042.5 ms are seen at 270, 530 and 1050.
-// 4 x 150 + (10 + 270) + (10 + 530) + (10 + 1050) = 2480.
-const uint32_t kDarkReadingMs = 2480;
+// In the dark, where the first counts are none, under 0.27 lux, the sensor is
+// set twice: the second is at 800 ms, whose rest of 1042.5 ms is seen at 1050.
+// 150 + (10 + 1050) = 1210.
+const uint32_t kDarkReadingMs = 1210;
+// In a dim light of 0.5 lux the first counts are 1, and 400 ms might be enough:
+// it is tried, and its rest of 522.5 ms is seen at 530. It is not, and 800 ms
+// is next. No steady light takes longer.
+// 150 + (10 + 530) + (10 + 1050) = 1750.
+const uint32_t kDimReadingMs = 1750;
 // A press of a button counts at the third look at it: it has to have stayed
 // pressed for 20 ms (lib/input). So a reading begins 30 ms into a press.
 const uint32_t kPressCountsMs = 30;

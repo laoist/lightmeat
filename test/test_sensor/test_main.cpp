@@ -464,69 +464,123 @@ void test_with_100_counts_or_fewer_the_gain_goes_up_to_a_quarter(void) {
 }
 
 // "If they are still <= 100 counts, increase the gain to 1" ([AN] page 9).
-// 10 lx is 19 counts at gain 1/8, 37 at 1/4 and 10 / 0.0672 = 149 at gain 1:
+// 10 lx is 19 counts at gain 1/8. Gain 1/4 is passed over: a count more than
+// 19 would be 20 x 2 = 40 there, too few again, and at gain 1 it would be
+// 20 x 8 = 160, which is enough. 10 / 0.0672 = 149 at gain 1:
 // 149 x 0.0672 = 10.0128 lx.
 void test_still_too_few_the_gain_goes_up_to_1(void) {
   Taken taken = take(SteadyLight{10.0f});
-  assertSetTo({kEighth100, kQuarter100, kOne100}, taken);
+  assertSetTo({kEighth100, kOne100}, taken);
   TEST_ASSERT_EQUAL_FLOAT(10.0128f, taken.lux);
 }
 
 // "If they are still <= 100 counts, increase the gain to 2" ([AN] page 9).
-// 5 lx is 9 counts at gain 1/8, 19 at 1/4, 74 at 1 and 5 / 0.0336 = 149 at
-// gain 2: 149 x 0.0336 = 5.0064 lx.
+// 5 lx is 9 counts at gain 1/8. A count more would be 10 x 8 = 80 at gain 1,
+// still too few, and 10 x 16 = 160 at gain 2. 5 / 0.0336 = 149 there:
+// 149 x 0.0336 = 5.0064 lx.
 void test_still_too_few_the_gain_goes_up_to_2(void) {
   Taken taken = take(SteadyLight{5.0f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100}, taken);
+  assertSetTo({kEighth100, kTwo100}, taken);
   TEST_ASSERT_EQUAL_FLOAT(5.0064f, taken.lux);
 }
 
 // "If they are still <= 100 counts, increase the integration time from 100 ms
 // to 200 ms, and continue the procedure up to the longest integration time of
-// 800 ms" ([AN] page 9).
+// 800 ms" ([AN] page 9). At gain 2 and 100, 200, 400 and 800 ms the sensor
+// counts 16, 32, 64 and 128 times what it does at the start.
 //
-// 2 lx is 60 counts at gain 2 and 100 ms and 2 / 0.0168 = 119 at 200 ms:
-// 119 x 0.0168 = 1.9992 lx.
-// 1 lx is 30, then 60, and 1 / 0.0084 = 119 at 400 ms: 119 x 0.0084 = 0.9996.
-// 0.5 lx is 15, 30, 60, and 0.5 / 0.0042 = 119 at 800 ms: 119 x 0.0042 =
-// 0.4998.
-void test_at_gain_2_the_integration_time_goes_up_a_step_at_a_time_to_800_ms(void) {
+// 2 lx is 2 / 0.5376 = 4 counts at the start. A count more is 5 x 16 = 80 at
+// 100 ms and 5 x 32 = 160 at 200 ms, where 2 / 0.0168 = 119: 119 x 0.0168 =
+// 1.9992 lx.
+// 1 lx is 2 counts: 3 x 32 = 96, and 3 x 64 = 192 at 400 ms, where
+// 1 / 0.0084 = 119: 119 x 0.0084 = 0.9996.
+// 0.5 lx is 1 count: 2 x 32 = 64, and 2 x 64 = 128 at 400 ms. It might have
+// been enough and is not: 0.5 / 0.0084 = 60. So 800 ms is next, with
+// 0.5 / 0.0042 = 119: 119 x 0.0042 = 0.4998.
+void test_at_gain_2_the_integration_time_goes_up_to_800_ms(void) {
   Taken taken = take(SteadyLight{2.0f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200}, taken);
+  assertSetTo({kEighth100, kTwo200}, taken);
   TEST_ASSERT_EQUAL_FLOAT(1.9992f, taken.lux);
 
   taken = take(SteadyLight{1.0f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200, kTwo400}, taken);
+  assertSetTo({kEighth100, kTwo400}, taken);
   TEST_ASSERT_EQUAL_FLOAT(0.9996f, taken.lux);
 
   taken = take(SteadyLight{0.5f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200, kTwo400, kTwo800}, taken);
+  assertSetTo({kEighth100, kTwo400, kTwo800}, taken);
   TEST_ASSERT_EQUAL_FLOAT(0.4998f, taken.lux);
 }
 
 // At gain 2 and 800 ms there is nothing more sensitive to go to, so the
 // reading ends there however few the counts (Fig. 23: "IT = 4?" yes, "Output
-// = LUX_VEML"; the chart's IT is 3 at 800 ms, and 4 is one past it). 0.2 lx is 0.2 / 0.0042 = 48 counts: 48 x 0.0042 = 0.2016 lx.
+// = LUX_VEML"; the chart's IT is 3 at 800 ms, and 4 is one past it).
+//
+// 0.2 lx is no counts at the start. One would be 1 x 64 = 64 at 400 ms, still
+// too few, so 800 ms is next: 0.2 / 0.0042 = 48 counts, and 48 x 0.0042 =
+// 0.2016 lx.
 // And 0.05 lx is 12 counts, 0.0504 lx, which is under the floor's 15 counts:
 // the reading is too dark, and has no light.
 void test_at_the_most_sensitive_setting_the_reading_ends_however_few_the_counts(void) {
   Taken taken = take(SteadyLight{0.2f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200, kTwo400, kTwo800}, taken);
+  assertSetTo({kEighth100, kTwo800}, taken);
   assertIs(Reading::Kind::Light, taken.kind);
   TEST_ASSERT_EQUAL_FLOAT(0.2016f, taken.lux);
 
   taken = take(SteadyLight{0.05f});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200, kTwo400, kTwo800}, taken);
+  assertSetTo({kEighth100, kTwo800}, taken);
   assertIs(Reading::Kind::TooDark, taken.kind);
+}
+
+// The one place the rule leaves Vishay's chart in a steady light: the chart
+// tries every step, and the meter passes over those that a count more than it
+// saw would still be too few at. The corners of it, from the start, where gain
+// 1/4 counts twice as much and gain 1 eight times:
+//
+//   49 counts  50 x 2 = 100 at gain 1/4, too few: passed over
+//   50         51 x 2 = 102: not passed over
+//   11         12 x 8 = 96 at gain 1, too few: passed over too
+//   12         13 x 8 = 104: not passed over
+void test_a_step_is_passed_over_only_where_a_count_more_would_still_be_too_few(void) {
+  assertSetTo({kEighth100, kOne100}, take(Counts{{49, 400}}));
+  assertSetTo({kEighth100, kQuarter100}, take(Counts{{50, 101}}));
+  assertSetTo({kEighth100, kTwo100}, take(Counts{{11, 200}}));
+  assertSetTo({kEighth100, kOne100}, take(Counts{{12, 101}}));
+}
+
+// A first count that is wrong, none at all in a light that has plenty, sends
+// the rule to the most sensitive setting at once. It costs time, and the
+// reading is still true:
+//
+//   40 lx    40 / 0.0042 = 9524 counts at 800 ms, in range: 40.0008 lx
+//   60 lx    14 286, too many, and 7143 at 400 ms: 60.0012 lx
+//   1000 lx  a full sensor, over 100 lx at gain 2: it starts again, and is
+//            1860 counts at gain 1/8, 1074.924 lx (worked above)
+void test_a_first_count_of_none_in_a_good_light_still_ends_in_the_true_light(void) {
+  auto wrongAtFirst = [](float lux) {
+    return take([lux](Sensitivity sensitivity, int nth) -> uint16_t {
+      return nth == 0 ? 0 : SteadyLight{lux}(sensitivity, nth);
+    });
+  };
+  Taken taken = wrongAtFirst(40.0f);
+  assertSetTo({kEighth100, kTwo800}, taken);
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 40.0008f, taken.lux);
+
+  taken = wrongAtFirst(60.0f);
+  assertSetTo({kEighth100, kTwo800, kTwo400}, taken);
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 60.0012f, taken.lux);
+
+  taken = wrongAtFirst(1000.0f);
+  assertSetTo({kEighth100, kTwo800, kEighth100}, taken);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 1074.924f, taken.lux);
 }
 
 // The floor's two sides, as a reading: 14 counts at gain 2 and 800 ms end it
 // as too dark, and 15 as a light of 15 x 0.0042 = 0.063 lx.
 void test_a_reading_of_14_counts_at_the_most_sensitive_setting_is_too_dark_and_of_15_is_a_light(
     void) {
-  assertIs(Reading::Kind::TooDark, take(Counts{{0, 0, 0, 0, 0, 0, 14}}).kind);
+  assertIs(Reading::Kind::TooDark, take(Counts{{0, 14}}).kind);
 
-  Taken taken = take(Counts{{0, 0, 0, 0, 0, 0, 15}});
+  Taken taken = take(Counts{{0, 15}});
   assertIs(Reading::Kind::Light, taken.kind);
   TEST_ASSERT_EQUAL_FLOAT(0.063f, taken.lux);
 }
@@ -729,16 +783,15 @@ void test_100_lux_at_gain_1_is_a_reading_and_a_count_more_is_not(void) {
 // answer holds: a shorter time. 60 lx is 60 / 0.0042 = 14 286 counts at
 // 800 ms and 60 / 0.0084 = 7143 at 400 ms: 7143 x 0.0084 = 60.0012 lx.
 void test_too_many_counts_of_100_lux_or_less_at_gain_2_bring_the_time_down(void) {
-  Taken taken = take(Counts{{0, 0, 0, 0, 0, 0, 14286, 7143}});
-  assertSetTo({kEighth100, kQuarter100, kOne100, kTwo100, kTwo200, kTwo400, kTwo800, kTwo400},
-              taken);
+  Taken taken = take(Counts{{0, 14286, 7143}});
+  assertSetTo({kEighth100, kTwo800, kTwo400}, taken);
   TEST_ASSERT_EQUAL_FLOAT(60.0012f, taken.lux);
 }
 
 // A light that never steadies, a strobe say, could keep a reading starting
-// again for ever, and the meter with it. A steady light takes counts at seven
-// sensitivities at most, and a light that changes once at twice that, so the
-// fourteenth counts are the last. They are asked what any counts are. Where
+// again for ever, and the meter with it. By Vishay's chart, a step at a time, a
+// steady light takes counts at seven sensitivities at most, and a light that
+// changes once at twice that, so the fourteenth counts are the last. They are asked what any counts are. Where
 // the rule would go on from them there is nowhere left to go, and the reading
 // is unsteady: it has no light, and no average of the fourteen is taken.
 //
@@ -849,17 +902,17 @@ void test_the_fourteenth_counts_at_gain_a_quarter_and_25_ms_are_a_light_or_too_b
 }
 
 // The two ends end a reading whatever the try, since nothing is further on
-// there. A light that changes once and is then steady gets its true result
-// at the fourteenth counts, which is what fourteen are for.
+// there.
 //
-// The dark end. Seven counts of the dark bring the rule to gain 2 and 800 ms,
+// The dark end. No counts at the start bring the rule to gain 2 and 800 ms,
 // where 30 000 counts are 30 000 x 0.0042 = 126 lx and start it again. Six
-// more of the dark, and the fourteenth is at gain 2 and 800 ms: 14 counts are
+// rounds of that, a seventh start in the dark, and the fourteenth is at gain 2
+// and 800 ms: 14 counts are
 // too dark, 15 are a light of 0.063 lx, and 100, too few anywhere else, are
 // 100 x 0.0042 = 0.42 lx.
 void test_the_fourteenth_counts_at_the_most_sensitive_setting_are_too_dark_or_a_light(void) {
   auto fourteenthAtTwo800 = [](uint16_t fourteenth) {
-    return Counts{{0, 0, 0, 0, 0, 0, 30000, 0, 0, 0, 0, 0, 0, fourteenth}};
+    return Counts{{0, 30000, 0, 30000, 0, 30000, 0, 30000, 0, 30000, 0, 30000, 0, fourteenth}};
   };
   Taken taken = take(fourteenthAtTwo800(14));
   TEST_ASSERT_EQUAL(14, taken.at.size());
@@ -1004,8 +1057,10 @@ int main(void) {
   RUN_TEST(test_with_100_counts_or_fewer_the_gain_goes_up_to_a_quarter);
   RUN_TEST(test_still_too_few_the_gain_goes_up_to_1);
   RUN_TEST(test_still_too_few_the_gain_goes_up_to_2);
-  RUN_TEST(test_at_gain_2_the_integration_time_goes_up_a_step_at_a_time_to_800_ms);
+  RUN_TEST(test_at_gain_2_the_integration_time_goes_up_to_800_ms);
   RUN_TEST(test_at_the_most_sensitive_setting_the_reading_ends_however_few_the_counts);
+  RUN_TEST(test_a_step_is_passed_over_only_where_a_count_more_would_still_be_too_few);
+  RUN_TEST(test_a_first_count_of_none_in_a_good_light_still_ends_in_the_true_light);
   RUN_TEST(test_a_reading_of_14_counts_at_the_most_sensitive_setting_is_too_dark_and_of_15_is_a_light);
   RUN_TEST(test_100_counts_are_too_few_and_101_are_a_reading);
   RUN_TEST(test_with_more_than_10_000_counts_the_integration_time_comes_down_to_50_ms);

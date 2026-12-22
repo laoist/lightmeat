@@ -205,9 +205,10 @@ int main() {
       parts->unsteady = value == "unsteady";
       if (parts->sensor && !parts->unsteady) parts->lux = std::stof(value);
     } else if (what == "read") {
-      // As long as the longest reading takes, which is one in the dark.
+      // As long as the longest reading drawn takes, which is an unsteady one:
+      // fourteen counts.
       pressReadingButton(*meter);
-      holdFor(*meter, kUntouched, kDarkReadingMs);
+      holdFor(*meter, kUntouched, 14 * kReadingMs);
     } else if (line == "hold read") {
       holdFor(*meter, kReadingButtonDown, kPressMs);
     } else if (what == "wait") {

@@ -126,7 +126,7 @@ The last line says what woke the meter, which checks the pins that wake the boar
 
 Three things to know while checking:
 
-- **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes about two and a half seconds, and the light on the screen is the last one until the next is in.
+- **The light is read about once a second.** The controls show at once, whether or not a reading is being taken. In the dark a reading takes up to two seconds, and the light on the screen is the last one until the next is in.
 - **No control changes a setting on this screen**, so nothing can be set wrongly from it. The reading button takes no reading, and what the main screen holds is as it was afterwards. A click of the knob turns to its second page, which has the sensor's own figures, a second click to its third, which has the battery's voltage and says what the meter's calibration is, and a third back to the first. The settings button is the way out, from any page.
 - **The meter stays awake there for 5 minutes untouched**, not its usual 60 seconds.
 
@@ -318,7 +318,7 @@ Keep the [rules for a fair comparison](#a-fair-comparison), and stay on the firs
 
 1. Move the surface, or wait for the light, until the reference shows about the EV the station aims for.
 2. Check that the surface is evenly lit, by the tilt.
-3. Point the meter square at the surface, hold it still, and write down the lux and the EV it shows. Count ten seconds and write both down again. Count ten more and write them down a third time. The screen reads again by itself, so there is nothing to press. In the dark a reading takes about two and a half seconds, and ten seconds is long enough for a new one at any station.
+3. Point the meter square at the surface, hold it still, and write down the lux and the EV it shows. Count ten seconds and write both down again. Count ten more and write them down a third time. The screen reads again by itself, so there is nothing to press. In the dark a reading takes up to two seconds, and ten seconds is long enough for a new one at any station.
 4. Read the same part of the surface with the reference, straight afterwards, and write down its EV.
 5. Add the correction for the reference's constant to the reference's EV.
 6. Of the meter's three EVs, take the middle one in size, and take the answer to step 5 from it. That is the station's difference.
@@ -356,15 +356,16 @@ Click the knob when it is done. That turns back to the first page, and puts the 
 
 The second page of the diagnostics screen shows what the sensor itself gave: its counts, the counts of its white channel, and the gain and integration time they were taken at. A click of the knob on the diagnostics screen turns to it, and a click turns back. On it a turn of the knob holds the sensor at one sensitivity, which the bottom line names, as "Held at x2 800ms". Turned to "By rule", the meter chooses as it does for a reading. More about the page is in [Using a lightmeat](using.md#the-diagnostics-screen).
 
-Three more checks use it. **Nobody has run them.** None is marked, and the meter passes or fails without them. They answer questions the design still has, so write down what you find and [report](https://github.com/laoist/lightmeat/issues/6) it. Why each is asked is in [`research/reading-darker.md`](research/reading-darker.md), section 7.
+Four more checks use it. **Nobody has run them.** None is marked, and the meter passes or fails without them. They answer questions the design still has, so write down what you find and [report](https://github.com/laoist/lightmeat/issues/6) it. Why each is asked is in [`research/reading-darker.md`](research/reading-darker.md), section 7, but for the third, which is in the [spec](spec-v1.md) under "The sensor's rest".
 
 | Check | Hold the sensor at | Do this | Write down |
 |---|---|---|---|
 | Whether the counts halve when the light halves | "x2 800ms": gain 2 and 800 ms | In a dark room, with one small steady lamp and the meter on a table, find the distance at which it counts about 80. Move the lamp to 1.41 times that distance, which halves the light, and again, until it counts about 5 | The distance and the counts at each step, and the counts with the tube covered. Less the covered counts, they should halve at each step. Where they stop halving is as dark as this sensor reads |
 | Which lux a count is | "x2 100ms": gain 2 and 100 ms | Put the bare sensor board, with no tube, beside a lux meter in even light of about 50 lux | The lux meter's figure and the counts. At 50 lux the figure the meter uses makes about 1490 counts, and the sensor maker's older figure about 1740 |
+| Whether the meter gets the same light by its own steps | "By rule", and then the setting the bottom line showed | In a dark room, with one small steady lamp, find places where the meter shows about EV 2, 5, 7 and 9. At each, read by the rule, and then hold the setting it chose, with nothing moved | The lux and the counts both ways, five of each. In the dark the meter passes over settings that could not be enough, and goes a long way in one change. The two should agree as well as five readings of one kind do. If the rule's are lower, or "too dark", the sensor needs a longer rest after a change |
 | The white channel in three lights | "By rule" | Read daylight, a white LED bulb and a halogen lamp, one after another | "Counts" and "White" in each. The maker says that a light with much infrared in it, such as a halogen lamp, counts over twice as much on the white channel as other lights of the same lux. It shows no daylight |
 
-Held at a sensitivity, the lux and the EV at the top are still worked out from the counts. They are the light only where the counts are not very few. At 65535 the sensor is full, as many as it counts: the top line then says "--" and "too bright", for that sensitivity, and no lux or EV is made. It says the same of counts that make more than 100 000 lux, at any sensitivity, since the meter reads no light past that. For the three checks above, a full sensor means the light is too much for the sensitivity named: move the lamp away.
+Held at a sensitivity, the lux and the EV at the top are still worked out from the counts. They are the light only where the counts are not very few. At 65535 the sensor is full, as many as it counts: the top line then says "--" and "too bright", for that sensitivity, and no lux or EV is made. It says the same of counts that make more than 100 000 lux, at any sensitivity, since the meter reads no light past that. For the checks above, a full sensor means the light is too much for the sensitivity named: move the lamp away.
 
 ### If the reference cannot read that dark
 
