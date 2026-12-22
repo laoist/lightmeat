@@ -114,12 +114,13 @@ Exposure expose(float ev, const Camera& camera) {
   exposure.shutterDenominator = speed.marking;
   exposure.leftoverThirds = speed.leftoverThirds;
   // That is of time. The leftover is exposure, which is the same until the film
-  // is corrected: there it is by what the speed given is worth to the film. The
-  // speeds are whole stops from a second: 1/125 is really 1/128 s.
+  // is corrected, at the time asked for or at the speed given: there it is by
+  // what the speed is worth to the film. The speeds are whole stops from a
+  // second: 1/125 is really 1/128 s.
   if (speed.marking != 0) {
     float given = std::exp2(-std::round(std::log2(static_cast<float>(speed.marking))));
     float worth = uncorrect(film, given);
-    if (worth != given) {
+    if (worth != given || exposure.correctedSeconds != exposure.meteredSeconds) {
       exposure.leftoverThirds =
           static_cast<int>(std::lround(3.0f * std::log2(exposure.meteredSeconds / worth)));
     }

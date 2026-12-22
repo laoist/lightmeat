@@ -490,6 +490,21 @@ void test_the_leftover_is_exposure_on_a_film_that_is_being_corrected(void) {
   TEST_ASSERT_EQUAL(-11, result.leftoverThirds);
 }
 
+// The same film, where the speed given is one it is not corrected at and the
+// time asked for is one it is. A metered 0.54 s is corrected to 0.5 x 1.08^2 =
+// 0.5832 s, and 1/2 is given, which is worth its own half second. That is
+// log2(0.54 / 0.5) = 0.11 of a stop too little exposure, which is no third, and
+// not the log2(0.5832 / 0.5) = 0.22 of the time, which is one.
+void test_the_leftover_is_exposure_where_only_the_time_asked_for_is_corrected(void) {
+  Camera camera = cameraAt(8.0f);
+  camera.reciprocity = formula(0.5f, 2.0f);
+
+  Exposure result = expose(std::log2(64.0f / 0.54f), camera);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.5832f, result.correctedSeconds);
+  TEST_ASSERT_EQUAL(2, result.shutterDenominator);
+  TEST_ASSERT_EQUAL(0, result.leftoverThirds);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_pinhole_at_f256_in_full_sun_meters_two_seconds);
@@ -529,5 +544,6 @@ int main(void) {
   RUN_TEST(test_the_least_light_the_meter_reads_is_a_scene_of_ev_1_3);
   RUN_TEST(test_calibration_shifts_the_ev_by_its_stops);
   RUN_TEST(test_the_leftover_is_exposure_on_a_film_that_is_being_corrected);
+  RUN_TEST(test_the_leftover_is_exposure_where_only_the_time_asked_for_is_corrected);
   return UNITY_END();
 }
