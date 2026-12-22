@@ -8,6 +8,7 @@
 #include <string>
 
 #include "driver_unity.h"
+#include "saved.h"
 #include "meter.h"
 #include "screen.h"
 
@@ -874,6 +875,77 @@ void test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned(void) {
     TEST_ASSERT_EQUAL_FLOAT(100.0f, meter.customFilms[other].boxSpeed);
     TEST_ASSERT_EQUAL_FLOAT(1.0f, meter.customFilms[other].reciprocity.thresholdSeconds);
     TEST_ASSERT_EQUAL_FLOAT(1.0f, meter.customFilms[other].reciprocity.exponent);
+  }
+}
+
+// Each camera given settings of its own, one after another, and then all four
+// looked at: nothing done to one reached another, nor does it when the meter
+// has slept and woken. Rated ISO and compensation go in thirds of a stop, 100
+// to 125 and 400 to 800; f/9 is the aperture after f/8; 1/250 is one speed
+// faster than 1/125 and 1/500 four slower than 1/8000; f/300 is 269 clicks on
+// from f/8, by way of f/32.
+void test_four_cameras_set_differently_each_keep_their_own_settings(void) {
+  Meter meter = newMeter();
+  auto select = [&meter](int camera) {
+    while (meter.field != Field::Camera) click(meter);
+    turn(meter, camera - meter.selectedCamera);
+  };
+  auto turnField = [&meter](Field field, int clicksOn) {
+    while (meter.field != field) click(meter);
+    turn(meter, clicksOn);
+  };
+  // Camera 1: Acros II.
+  turnField(Field::SetValue, 1);
+  turnField(Field::Compensation, 3);
+  turnField(Field::RatedIso, 1);
+  // Camera 2: HP5+ at 800, its time set, and locked.
+  select(1);
+  load(meter, "HP5+");
+  turnField(Field::RatedIso, 3);
+  setTheTime(meter);
+  turnField(Field::SetValue, -1);
+  flipTheLock(meter);
+  // Camera 3: a custom film, less a stop, and a slow shutter.
+  select(2);
+  load(meter, "Custom 2");
+  turnField(Field::Compensation, -3);
+  turnTheFastestSpeed(meter, 4);
+  // Camera 4: a pinhole camera, locked.
+  select(3);
+  load(meter, "FP4+");
+  pressSettingsButton(meter);
+  turnTo(meter, "Aperture");
+  click(meter);
+  turn(meter, 269);
+  pressSettingsButton(meter);
+  pressSettingsButton(meter);
+  flipTheLock(meter);
+
+  FakeParts parts;
+  SavedMeter(parts).store(meter, 0);
+  for (const Meter& kept : {meter, SavedMeter(parts).wake()}) {
+    const struct {
+      const char* film;
+      Set set;
+      float fNumber, seconds, fastest, iso, compensation;
+      bool locked;
+    } expected[kCameraCount] = {
+        {"Acros II", Set::Aperture, 9.0f,   1.0f / 125, 1.0f / 8000, 125.0f, 1.0f,  false},
+        {"HP5+",     Set::Time,     8.0f,   1.0f / 250, 1.0f / 8000, 800.0f, 0.0f,  true },
+        {"Custom 2", Set::Aperture, 8.0f,   1.0f / 125, 1.0f / 500,  100.0f, -1.0f, false},
+        {"FP4+",     Set::Aperture, 300.0f, 1.0f / 125, 1.0f / 8000, 125.0f, 0.0f,  true },
+    };
+    for (int i = 0; i < kCameraCount; i++) {
+      const Camera& camera = kept.cameras[i].values();
+      TEST_ASSERT_EQUAL_STRING(expected[i].film, filmIn(kept, i));
+      TEST_ASSERT_TRUE(expected[i].set == camera.set);
+      TEST_ASSERT_EQUAL_FLOAT(expected[i].fNumber, camera.fNumber);
+      TEST_ASSERT_EQUAL_FLOAT(expected[i].seconds, camera.seconds);
+      TEST_ASSERT_EQUAL_FLOAT(expected[i].fastest, camera.fastestSeconds);
+      TEST_ASSERT_EQUAL_FLOAT(expected[i].iso, camera.ratedIso);
+      TEST_ASSERT_FLOAT_WITHIN(0.001f, expected[i].compensation, camera.compensationStops);
+      TEST_ASSERT_EQUAL(expected[i].locked, kept.cameras[i].locked());
+    }
   }
 }
 
@@ -2598,6 +2670,7 @@ int main(void) {
   RUN_TEST(test_a_result_uses_the_loaded_films_reciprocity_correction);
   RUN_TEST(test_the_custom_films_row_opens_the_list_of_the_four_custom_films);
   RUN_TEST(test_a_click_on_a_custom_film_opens_its_three_numbers_to_be_turned);
+  RUN_TEST(test_four_cameras_set_differently_each_keep_their_own_settings);
   RUN_TEST(test_editing_a_custom_film_loads_nothing_and_moves_the_rated_iso_only_where_it_was_the_box_speed);
   RUN_TEST(test_a_box_speed_changed_and_put_back_leaves_a_rated_iso_the_photographer_chose);
   RUN_TEST(test_the_settings_button_goes_back_from_a_custom_films_numbers_one_level_at_a_time);
