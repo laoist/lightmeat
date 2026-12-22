@@ -2951,6 +2951,43 @@ void test_a_push_contact_that_only_bounces_loses_no_turn(void) {
   TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
 }
 
+// The button is held from before a reading until after it, and its contact
+// opens for a moment as the reading ends, or the look before. It is one press
+// still, and one reading. So is the press that woke the meter. Let go and
+// pressed again, it takes another.
+void test_a_button_held_through_a_reading_takes_one_though_its_contact_flickers(void) {
+  for (bool woken : {false, true}) {
+    for (uint32_t heldMs = 100; heldMs <= 220; heldMs += 10) {
+      FakeParts parts;
+      parts.now = woken ? kReadingButtonDown : kUntouched;
+      RunDriver run(parts);
+      run.start(woken ? Woke::ReadingButton : Woke::PowerUp);
+      if (!woken) holdFor(run, kUntouched, 1100);
+      holdFor(run, kReadingButtonDown, heldMs);
+      holdFor(run, kUntouched, 10);
+      holdFor(run, kReadingButtonDown, 1000);
+      TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+      holdFor(run, kUntouched, 100);
+      pressReadingButton(run);
+      TEST_ASSERT_EQUAL(2, parts.readingsBegun);
+    }
+  }
+}
+
+// Woken by a push of the knob that is held, the meter does nothing for it,
+// though the contact opens for a moment while the meter waits for it.
+void test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flickers(void) {
+  FakeParts parts;
+  parts.now = kKnobPushed;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  holdFor(run, kKnobPushed, 100);
+  holdFor(run, kUntouched, 10);
+  holdFor(run, kKnobPushed, 500);
+  holdFor(run, kUntouched, 100);
+  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3696,6 +3733,8 @@ int main(void) {
   RUN_TEST(test_a_lost_calibration_a_failed_store_and_a_silent_sensor_are_all_said_at_once);
   RUN_TEST(test_turns_made_as_the_knob_is_pushed_do_not_change_what_is_being_confirmed);
   RUN_TEST(test_a_push_contact_that_only_bounces_loses_no_turn);
+  RUN_TEST(test_a_button_held_through_a_reading_takes_one_though_its_contact_flickers);
+  RUN_TEST(test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flickers);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);

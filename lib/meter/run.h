@@ -149,7 +149,8 @@ class Run {
   void beginSensorReading(const SensorReading& reading);
   void setSensor();
   std::optional<Reading> takeFromSensor(uint32_t nowMs);
-  void spendPresses(const ControlStates& now);
+  void followPresses(const ControlStates& now, uint32_t nowMs);
+  void spendPresses();
   void readBattery(uint32_t nowMs);
   void store(uint32_t nowMs);
   void sleep(const ControlStates& now);

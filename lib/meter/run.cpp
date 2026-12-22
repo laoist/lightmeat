@@ -62,6 +62,9 @@ void Run::start(const WakeCauses& causes, uint32_t nowMs) {
   reading_ = lightBegun_ = false;
 
   ControlStates now = parts_.controls();
+  readingButton_ = Switch(now.readingButton);
+  knobPush_ = Switch(now.knobPush);
+  settingsButton_ = Switch(now.settingsButton);
   // A meter that starts switched off is off at once, without lighting the
   // screen, whatever started it: the battery being joined, or the switch being
   // turned off as it slept.
@@ -102,6 +105,7 @@ void Run::step(uint32_t nowMs) {
     return switchOff();
   }
   if (reading_) {
+    followPresses(now, nowMs);
     // With no sensor the reading fails: it ends by the clock, as no answer,
     // which takes the reading before with it as any other does.
     if (hasSensor_) {
@@ -130,7 +134,7 @@ void Run::step(uint32_t nowMs) {
     settling_ = false;
     // A press that began before now does nothing more: a click of the knob
     // would move it off the set value again.
-    spendPresses(now);
+    spendPresses();
     lastTouchedMs_ = nowMs;  // the time it took does not count towards sleeping
     // The meter is as stored still: a reading is not stored.
     showing_.show(meter_, nowMs);
@@ -139,6 +143,7 @@ void Run::step(uint32_t nowMs) {
   // The time the switch-on picture shows for does not count towards sleeping.
   if (showing_.pictureShows()) lastTouchedMs_ = nowMs;
   if (settling_) {
+    followPresses(now, nowMs);
     // A control stuck closed (a button pressed in a bag, a knob left between
     // clicks) is waited for only so long, or the meter would never sleep again.
     bool inUse = now.readingButton || now.knobPush || now.knobA || now.knobB ||
@@ -148,7 +153,7 @@ void Run::step(uint32_t nowMs) {
       settling_ = false;
       // A control still pressed is stuck, or is the press that woke the meter.
       // Either way that press does nothing more, however long it lasts.
-      spendPresses(now);
+      spendPresses();
     }
     // The switch-on picture gives way to the main screen by the clock, whether
     // or not the controls have settled: a button stuck closed does not keep it up.
@@ -231,13 +236,19 @@ void Run::readBattery(uint32_t nowMs) {
   meter_.battery.see(batteryFromPin(samples));
 }
 
-// Each switch starts again from the state it is in, and one that is pressed
-// starts out spent.
-void Run::spendPresses(const ControlStates& now) {
-  readingButton_ = Switch(now.readingButton);
-  knobPush_ = Switch(now.knobPush);
+// While the controls do nothing the switches are followed all the same, so
+// that a contact that opens for a moment is known from a button let go.
+void Run::followPresses(const ControlStates& now, uint32_t nowMs) {
+  readingButton_.update(now.readingButton, nowMs);
+  knobPush_.update(now.knobPush, nowMs);
+  settingsButton_.update(now.settingsButton, nowMs);
+}
+
+void Run::spendPresses() {
+  readingButton_.spend();
+  knobPush_.spend();
+  settingsButton_.spend();
   turnedAsPushed_ = 0;
-  settingsButton_ = Switch(now.settingsButton);
 }
 
 void Run::beginReading(uint32_t nowMs) {
