@@ -147,6 +147,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          gh release upload "$TAG" firmware.bin LICENSE THIRD-PARTY-NOTICES.md arduino-esp32-*.tar.gz platformio-build.py
+          gh release upload --clobber "$TAG" firmware.bin LICENSE THIRD-PARTY-NOTICES.md arduino-esp32-*.tar.gz platformio-build.py
           echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "\`firmware.bin\`, built from the release's commit, is attached to [the release]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG), with \`LICENSE\`, \`THIRD-PARTY-NOTICES.md\`, the source of the Arduino core that is in it, and \`platformio-build.py\`, the script PlatformIO built that core with. It has not yet run on a board." >> "$GITHUB_STEP_SUMMARY"

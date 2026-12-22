@@ -927,7 +927,8 @@ Things to know:
   checked as the workflow's `core-source` job does it.
 - **If the tests, the build or the attaching fails**, the release is already
   made, with no firmware on it. Run the failed jobs again from the run's page,
-  and the file is attached once they pass. If a test fails for a fault in the
+  and the file is attached once they pass. Files that an upload cut short had
+  already attached are replaced. If a test fails for a fault in the
   code, fix it and release again: the release before stays without firmware.
 - **The firmware has a budget** of flash and RAM, in `tools/summary.py`. The
   Firmware workflow and `tools/check.sh --all` fail a build that is over it.
