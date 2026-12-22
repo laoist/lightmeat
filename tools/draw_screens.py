@@ -95,6 +95,12 @@ def battery_page(millivolts):
 LOW_BATTERY = MAIN_SCREEN + ["battery 3420", "wait 1200", "sensor 862", "read"]
 
 
+# The main screen of a meter whose memory stores nothing, after a turn and a
+# reading in bright sun. The store is tried 3 seconds after the reading's
+# press, and the screen shows the camera and film for three seconds after that.
+STORE_FAILED = MAIN_SCREEN + ["memory fails", "sensor 862", "turn 1", "read", "wait 3500"]
+
+
 # The light is given in lux at the sensor, behind the meter's 30 degree tube,
 # where a scene's 2^EV is its lux x 38.01 (lib/exposure): 1724 lux is EV 16.0,
 # 530 is EV 14.3, 112.5 is EV 12.1, 7.8 is EV 8.2, 0.5388 is EV 4.4, 0.2104 is
@@ -130,6 +136,14 @@ PICTURES = [
         ]),
         (LOW_BATTERY + ["battery mark"], [  # left until the battery mark's turn comes
             ("batteryMark", "Low battery", "A battery with one bar left, in the rated ISO's place for a second. Charge the meter."),
+        ]),
+    ]),
+    ("store-failed", "The main screen of a meter whose last store failed: with the camera and film at its top left, and with \"Store failed\" in their place.", 2, [
+        (STORE_FAILED, [
+            ("topLeft", "Camera and film", "In their place for three seconds in every four, and whenever the knob is on the camera."),
+        ]),
+        (STORE_FAILED + ["store failed"], [  # left until its turn comes
+            ("storeFailed", "Store failed", "In their place for a second. The meter could not keep its settings, and may lose them when it sleeps."),
         ]),
     ]),
     ("locked", "The main screen of a locked camera after a reading: a pinhole camera at f/300.", 3, [

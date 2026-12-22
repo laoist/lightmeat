@@ -53,6 +53,18 @@ When the battery is getting low, a small battery with one bar left in it shows a
 
 It says that the battery is low and not how much is left: charge the meter before going out. What "low" is, and what charging does to it, is under [the diagnostics screen](#the-diagnostics-screen), whose third page has the battery's voltage. A meter built without the three small parts that read its battery never shows it.
 
+### When the meter cannot keep its settings
+
+![The main screen of a meter whose last store failed: with the camera and film at its top left, and with "Store failed" in their place. Camera and film, "1 Acros II": In their place for three seconds in every four, and whenever the knob is on the camera. Store failed, "Store failed": In their place for a second. The meter could not keep its settings, and may lose them when it sleeps.](screens/store-failed.svg)
+
+The meter keeps what it is set to 3 seconds after you last touch it. If its memory does not take that, "Store failed" shows at the top left, in the place of the camera and film, for one second in every four, starting three seconds after the failure. The result is still good, and the meter goes on working.
+
+- **Until it goes, take what you have changed as not kept.** A meter that sleeps or is switched off while it shows wakes as it was last stored. Set up a second camera and see "Store failed", and that camera may be back as it was after the next sleep: write its settings down.
+- **If the cameras are not as you left them as well**, the meter could not read its memory as it woke. What you had set is still there, and is not written over: switch the meter off and on, and it reads it again. If it keeps saying so, its memory is damaged.
+- **It goes by itself when a store works**, and then everything you changed is kept. The meter goes on trying for as long as it is awake.
+- **While the knob is on the camera it does not show**, and nor does it in the settings: it shows once you are back on the main screen.
+- **A meter switched off, or asleep, before it could show says nothing.** The last try is made as the screen goes dark, so leave the meter on for about six seconds after a change you care about.
+
 ### How a time is written
 
 | On the screen | What it is |

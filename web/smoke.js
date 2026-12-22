@@ -69,7 +69,7 @@ require(built)().then((sim) => {
   meter.wait(900);
   shows(`lightmeat, Firmware ${known}`, 'the switch-on picture, 0.9 seconds on');
   meter.wait(200);
-  shows('1 Acros II, 100, f/8, --', 'a new meter, once the picture is over');
+  shows('1 Acros II, 100, f/8 (highlighted), --', 'a new meter, once the picture is over');
   assert.ok(litDots() > 300, 'the screen is drawn');
 
   // Sunny 16: ISO 100 at f/16 in EV 15 is 1/125. The turns are counted here,
@@ -82,7 +82,7 @@ require(built)().then((sim) => {
   meter.wait(150);
   shows('...', 'while the reading is taken');
   meter.wait(600);
-  shows('f/16, 1/125', 'after a reading');
+  shows('f/16 (highlighted), 1/125', 'after a reading');
 
   press(meter.click);
   meter.turn(4);
@@ -186,7 +186,7 @@ require(built)().then((sim) => {
   // speed, 1/60, is three of them, so a third is left over.
   meter.battery(3.42);
   meter.wait(1100);
-  shows('100, f/16, +1.3, 1/60, +0.3, battery low,', 'a low battery is said on the main screen');
+  shows('100, f/16, +1.3 (highlighted), 1/60, +0.3, battery low,', 'a low battery is said on the main screen');
   const lowWords = screen();
   const isoDots = meter.dots().slice();
   const isoShows = () => meter.dots().every((byte, at) => byte === isoDots[at]);
@@ -208,7 +208,7 @@ require(built)().then((sim) => {
   // The reading it slept with is not kept: "--" stands where the result was.
   meter.turn(1);
   meter.wait(310);
-  shows('f/16, +1.3, --,',
+  shows('f/16 (highlighted), +1.3, --,',
         'the knob wakes the meter, which shows its screen at once, with no result, and changes nothing');
 
   // A dark scene, which takes the meter 1.2 seconds to read, nearly all of
@@ -232,7 +232,7 @@ require(built)().then((sim) => {
   meter.flood();
   press(meter.pressReadingButton);
   meter.wait(400);
-  shows('f/16, +1.3, too bright,', 'a flooded sensor is too bright, and has no result');
+  shows('f/16 (highlighted), +1.3, too bright,', 'a flooded sensor is too bright, and has no result');
   // Its diagnostics screen says the same, and makes no lux of the full
   // sensor: "--" stands for the lux. Its second page still shows the counts,
   // all 65 535 of them, taken at gain 1/8 and 25 ms.
@@ -251,7 +251,7 @@ require(built)().then((sim) => {
   meter.scene(15);
   press(meter.pressReadingButton);
   meter.wait(400);
-  shows('f/16, +1.3, 1/60', 'and a scene the slider has is read as ever');
+  shows('f/16 (highlighted), +1.3, 1/60', 'and a scene the slider has is read as ever');
 
   // What the boxes under the page's sliders set besides: a light that keeps
   // changing, a sensor that is gone and a memory that will not store. Each is
@@ -267,7 +267,7 @@ require(built)().then((sim) => {
   meter.wait(1500);
   shows('...', 'a light that never holds steady is still being read a second and a half on');
   meter.wait(1000);
-  shows('f/16, +1.3, unsteady,', 'and the reading runs out of tries, with no result');
+  shows('f/16 (highlighted), +1.3, unsteady,', 'and the reading runs out of tries, with no result');
   press(meter.pressSettingsButton);
   meter.turnTo('Diagnostics', -1);
   meter.click();
@@ -290,26 +290,27 @@ require(built)().then((sim) => {
   shows('no sensor, Counts --, White --,', 'and its second page has no counts to show');
   press(meter.pressSettingsButton);
   press(meter.pressSettingsButton);
-  shows('f/16, +1.3, unsteady,', 'back on the main screen, the reading is as it ended');
+  shows('f/16 (highlighted), +1.3, unsteady,', 'back on the main screen, the reading is as it ended');
   press(meter.pressReadingButton);
-  shows('f/16, +1.3, no sensor,', 'a reading with no sensor says so, and has no result');
+  shows('f/16 (highlighted), +1.3, no sensor,', 'a reading with no sensor says so, and has no result');
   meter.wait(1500);
   meter.noSensor(false);
   press(meter.pressReadingButton);
   meter.wait(400);
-  shows('f/16, +1.3, 1/60', 'and with the sensor back the scene is read as ever');
+  shows('f/16 (highlighted), +1.3, 1/60', 'and with the sensor back the scene is read as ever');
 
   // A memory that refuses to store. A click of turning sets f/18, a third of
   // a stop on from f/16. The meter tries to store that 3 seconds after the
-  // last touch, which is the click that opens the diagnostics screen, and the
-  // screen's first page then says "Store failed" where it said what woke the
-  // meter. The meter sleeps all the same, and wakes as it was last stored: at
-  // f/16. That the memory stores again once it is let is for the adapter's
+  // turn, and the main screen then says "Store failed", as the diagnostics
+  // screen's first page does where it said what woke the meter. The meter
+  // sleeps all the same, and wakes as it was last stored: at f/16. That the memory stores again once it is let is for the adapter's
   // own tests (test/test_sim).
   meter.noStoring(true);
   meter.turn(1);
   meter.wait(110);
-  shows('f/18, +1.3,', 'a turn sets the aperture, whatever the memory does');
+  shows('f/18 (highlighted), +1.3,', 'a turn sets the aperture, whatever the memory does');
+  meter.wait(3500);
+  shows('Store failed,', 'a memory that refuses to store is said on the main screen');
   press(meter.pressSettingsButton);
   meter.turnTo('Diagnostics', -1);
   meter.click();
@@ -321,7 +322,7 @@ require(built)().then((sim) => {
   shows('asleep', 'the meter sleeps whether or not it was stored');
   meter.turn(1);
   meter.wait(310);
-  shows('f/16, +1.3, --,', 'and wakes as it was last stored, without what the memory refused');
+  shows('f/16 (highlighted), +1.3, --,', 'and wakes as it was last stored, without what the memory refused');
   meter.noStoring(false);
 
   // The power switch. Switched off, the screen is blank and the meter is said
@@ -345,7 +346,7 @@ require(built)().then((sim) => {
   shows('lightmeat', 'switched on, the meter shows the switch-on picture');
   assert.ok(litDots() > 300, 'the screen is drawn again');
   meter.wait(1000);
-  shows('f/16, +1.3, --,', 'and then its settings as they were, with no result');
+  shows('f/16 (highlighted), +1.3, --,', 'and then its settings as they were, with no result');
 
   // The scenes the page offers by name. Each is a light, whose source
   // driver.js names, and the camera it is taken with, and picking one starts
@@ -372,7 +373,7 @@ require(built)().then((sim) => {
   press(meter.click);
   meter.turn(1);
   meter.wait(110);
-  shows('2 Acros II, 125, f/8,', 'another camera, rated at another ISO');
+  shows('2 Acros II, 125 (highlighted), f/8,', 'another camera, rated at another ISO');
   press(meter.pressSettingsButton);
   meter.turnTo('Set');
   press(meter.click);
@@ -386,7 +387,7 @@ require(built)().then((sim) => {
   shows('Calibrate +0.3 (open)', 'and a calibration, with its row left open');
   // A street in daylight is EV 15, with the film and the aperture of a new
   // meter: 64 / 2^15 = 1/512, which is 1/500.
-  pick('A street in daylight', '1 Acros II, 100, f/8, 1/500, ',
+  pick('A street in daylight', '1 Acros II, 100, f/8 (highlighted), 1/500, ',
        'a street in daylight, picked from the settings of a meter set to something else');
 
   // A pinhole camera at f/225 in EV 12, picked while the meter sleeps. Its
@@ -398,14 +399,14 @@ require(built)().then((sim) => {
   // is locked, so the knob is on compensation, and the words give that too.
   meter.wait(61000);
   shows('asleep', 'left alone for 61 seconds again');
-  pick('A pinhole camera at f/225', '1 Fomapan 100, 100, f/225, 0.0, 1m 45s, R, ',
+  pick('A pinhole camera at f/225', '1 Fomapan 100, 100, f/225, 0.0 (highlighted), 1m 45s, R, ',
        'a pinhole camera at f/225, picked while the meter sleeps');
 
   // A portrait indoors is EV 5.9, on HP5+ at f/2, picked with the pinhole
   // camera still set: the lock and the exact aperture are gone. HP5+ is
   // ISO 400, two stops faster than ISO 100, so the time is that of EV 7.9:
   // 4 / 2^7.9 = 4 / 238.9 = 1/59.7, which is 1/60.
-  pick('A portrait indoors', '1 HP5+, 400, f/2, 1/60, ',
+  pick('A portrait indoors', '1 HP5+, 400, f/2 (highlighted), 1/60, ',
        'a portrait indoors, picked after the pinhole camera');
 
   // A landscape at dusk is EV 9.9, with a new meter's film and aperture
@@ -417,7 +418,7 @@ require(built)().then((sim) => {
   meter.flipPowerSwitch();
   meter.wait(100);
   shows('switched off', 'switched off on the diagnostics screen');
-  pick('A landscape at dusk', '1 Acros II, 100, f/8, 1/15, ',
+  pick('A landscape at dusk', '1 Acros II, 100, f/8 (highlighted), 1/15, ',
        'a landscape at dusk, picked with the meter switched off');
 
   // A scene is a press and no more: the controls work after it as they did.
@@ -426,7 +427,7 @@ require(built)().then((sim) => {
   meter.scene(15);
   press(meter.pressReadingButton);
   meter.wait(400);
-  shows('1 Acros II, 100, f/16, 1/125, ', 'after a scene the knob, the scene and the reading button work as ever');
+  shows('1 Acros II, 100, f/16 (highlighted), 1/125, ', 'after a scene the knob, the scene and the reading button work as ever');
 
   console.log('simulator check passed');
 }).catch((error) => {

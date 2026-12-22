@@ -141,7 +141,7 @@ void test_the_meters_clock_starts_at_the_first_look(void) {
 
   TEST_ASSERT_EQUAL(1, changesWhile(kUntouched, kLookMs));
   TEST_ASSERT_DOES_NOT_SHOW("lightmeat");
-  TEST_ASSERT_SHOWS("f/8,");
+  TEST_ASSERT_SHOWS("f/8 (highlighted),");
 }
 
 // On the main screen, a new meter: ISO 100 at f/8. An exposure at EV 13 is
@@ -165,7 +165,7 @@ void test_a_look_says_that_the_screen_changed_only_when_it_did(void) {
 
   turn(sim, 1);
   TEST_ASSERT_TRUE(sim.changed);
-  TEST_ASSERT_SHOWS("f/9,");
+  TEST_ASSERT_SHOWS("f/9");
   TEST_ASSERT_EQUAL(0, changesWhile(kUntouched, 1000));
 }
 
@@ -177,7 +177,7 @@ void test_a_look_says_that_the_screen_changed_only_when_it_did(void) {
 void test_each_control_reaches_the_meter_as_itself(void) {
   click(sim);
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/9,");
+  TEST_ASSERT_SHOWS("f/9");
   TEST_ASSERT_SHOWS("+0.3");
 
   pressSettingsButton(sim);
@@ -204,7 +204,7 @@ void test_falling_asleep_is_a_change_to_a_dark_screen(void) {
 void test_what_the_meter_stored_is_given_back_when_it_wakes(void) {
   turn(sim, 1);
   TEST_ASSERT_TRUE(sim.changed);
-  TEST_ASSERT_SHOWS("f/9,");
+  TEST_ASSERT_SHOWS("f/9");
   TEST_ASSERT_SHOWS("+0.3");
   TEST_ASSERT_GREATER_THAN(0, litDots());
 }
@@ -272,12 +272,12 @@ void test_each_block_the_meter_stores_is_kept_under_its_own_name(void) {
   click(sim);
   pressSettingsButton(sim);
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/10,");
+  TEST_ASSERT_SHOWS("f/10");
 
   holdFor(sim, kUntouched, 61000);
   TEST_ASSERT_SHOWS("asleep");
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/10,");
+  TEST_ASSERT_SHOWS("f/10");
   holdFor(sim, kUntouched, kPressMs);
   pressSettingsButton(sim);
   turnToRow("Calibrate");
@@ -382,7 +382,7 @@ void test_a_light_the_page_makes_unsteady_runs_a_reading_out_of_tries(void) {
 void test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so(void) {
   sim_no_storing(1);
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/11,");
+  TEST_ASSERT_SHOWS("f/11");
   pressSettingsButton(sim);
   turnToRow("Diagnostics");
   click(sim);
@@ -394,16 +394,16 @@ void test_a_memory_the_page_has_refuse_keeps_nothing_and_answers_so(void) {
   holdFor(sim, kUntouched, 61000);
   TEST_ASSERT_SHOWS("asleep");
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/10,");
+  TEST_ASSERT_SHOWS("f/10");
 
   sim_no_storing(0);
   holdFor(sim, kUntouched, kPressMs);
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/11,");
+  TEST_ASSERT_SHOWS("f/11");
   holdFor(sim, kUntouched, 61000);
   TEST_ASSERT_SHOWS("asleep");
   turn(sim, 1);
-  TEST_ASSERT_SHOWS("f/11,");
+  TEST_ASSERT_SHOWS("f/11");
 }
 
 // Awake on the main screen at f/11, with a calibration of +0.2, and the
@@ -417,7 +417,7 @@ void test_a_memory_the_page_has_forget_gives_nothing_back(void) {
   holdFor(sim, switchedOff(kUntouched), kLookMs);
   sim_forget();
   holdFor(sim, kUntouched, 1100);
-  TEST_ASSERT_SHOWS("f/8,");
+  TEST_ASSERT_SHOWS("f/8");
 
   pressSettingsButton(sim);
   turnToRow("Calibrate");

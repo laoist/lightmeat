@@ -75,8 +75,9 @@ class Parts {
   // shows them beside, and no reading of the light uses them. It answers
   // false if the sensor did not answer.
   virtual bool sensorWhiteCounts(uint16_t& counts) = 0;
-  // The sensor is shut down, so that it draws nothing while the meter sleeps.
-  // Asked once before each sleep, and the sensor is set again before its
+  // The sensor is shut down, so that it draws nothing while no light is being
+  // read. Asked as each reading ends or is given up, and once more before each
+  // sleep, and the sensor is set again before its
   // counts are next taken, which starts it. It answers false if the sensor
   // did not answer.
   virtual bool shutSensorDown() = 0;
@@ -103,8 +104,10 @@ class Parts {
   // leaves every other as it was (docs/adr/0009). load gives the block of
   // that name, if it is no longer than `length`, and answers how many bytes
   // it had: none for a longer one, and when there is no block of that name.
-  // store answers whether the block was stored.
-  virtual size_t load(const char* name, void* bytes, size_t length) = 0;
+  // It answers nothing at all when the memory could not be read, so that a
+  // block may be there and not have been seen. store answers whether the block
+  // was stored.
+  virtual std::optional<size_t> load(const char* name, void* bytes, size_t length) = 0;
   virtual bool store(const char* name, const void* bytes, size_t length) = 0;
 
   // Going to sleep is two calls, so that the meter never sleeps with nothing

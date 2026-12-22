@@ -186,7 +186,7 @@ ScreenText settingsText(const Meter& meter) {
 
 }  // namespace
 
-ScreenText screenText(const Meter& meter, bool batteryMarksTurn) {
+ScreenText screenText(const Meter& meter, bool warningsTurn) {
   switch (meter.settings.where()) {
     case Where::MainScreen:
       break;
@@ -210,7 +210,11 @@ ScreenText screenText(const Meter& meter, bool batteryMarksTurn) {
   // A low battery: the battery mark has the rated ISO's place at its turn,
   // and never while the knob is on the ISO, which is then being changed.
   screen.batteryLow = meter.battery.low();
-  screen.batteryMark = screen.batteryLow && batteryMarksTurn && meter.field != Field::RatedIso;
+  screen.batteryMark = screen.batteryLow && warningsTurn && meter.field != Field::RatedIso;
+  // A store that failed, in the same way: in the camera and film's place, and
+  // never while the knob is on the camera.
+  screen.storeFailed = meter.diagnostics.storeFailed();
+  screen.storeFailedShows = screen.storeFailed && warningsTurn && meter.field != Field::Camera;
   screen.middleLeft = setValueText(camera);
   // No compensation is left out, except while the knob is on it: the highlight
   // needs something to sit on.
@@ -284,7 +288,8 @@ bool operator==(const ScreenText& one, const ScreenText& other) {
     if (one.*piece.text != other.*piece.text) return false;
   }
   return one.mark == other.mark && one.batteryLow == other.batteryLow &&
-         one.batteryMark == other.batteryMark && one.dark == other.dark &&
+         one.batteryMark == other.batteryMark && one.storeFailed == other.storeFailed &&
+         one.storeFailedShows == other.storeFailedShows && one.dark == other.dark &&
          one.highlighted == other.highlighted &&
          one.highlightedRow == other.highlightedRow;
 }
@@ -305,12 +310,16 @@ std::string screenWords(const ScreenText& screen) {
     const std::string& text = screen.*piece.text;
     if (text.empty()) continue;
     bool shortfall = piece.text == &ScreenText::resultMark && text == kShortfallMark;
-    words += (shortfall ? kShortfallWords : text) + ", ";
+    words += shortfall ? kShortfallWords : text;
+    if (piece.knobPlace == screen.highlighted) words += " (highlighted)";
+    words += ", ";
   }
   // A low battery is said whichever of the rated ISO and the battery mark has
   // the top right place, and the ISO is said above at both, so that the words
   // do not change each time the two change places.
   if (screen.batteryLow) words += kBatteryLowWords + std::string(", ");
+  // So is a store that failed, with the camera and film said above.
+  if (screen.storeFailed) words += kStoreFailed + std::string(", ");
   for (int i = 0; i < kRowCount; i++) {
     const Row& row = screen.rows[i];
     if (row.name.empty()) continue;

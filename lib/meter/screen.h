@@ -38,6 +38,9 @@ const int kRowCount = 3;
 // the screen (screenWords).
 enum class Dark { No, Asleep, Off };
 
+// What the screen says when the board's memory did not keep the meter.
+inline constexpr const char* kStoreFailed = "Store failed";
+
 struct ScreenText {
   std::string topLeft, topRight, middleLeft, middleRight, large;
   std::string leftover;         // small, beside the large piece
@@ -61,6 +64,13 @@ struct ScreenText {
   // with that piece, so a screen has it only while batteryLow, and only at
   // the battery mark's turn.
   bool batteryMark;
+  // The meter's last store failed, and this is the main screen: said in words
+  // for as long as it is so, as a low battery is.
+  bool storeFailed;
+  // kStoreFailed stands in the top left piece's place, which is then not
+  // drawn. It has the same turn as the battery mark, at the other end of the
+  // line, so a screen has it only while storeFailed.
+  bool storeFailedShows;
   // The screen is dark, and has nothing on it: only the two screens the meter
   // shows before it sleeps are (asleepText, offText), and it shows no other
   // after one until it has slept. What shows a screen puts a dark one out,
@@ -99,16 +109,17 @@ inline constexpr ScreenPiece kScreenPieces[] = {
 // and why it is dark.
 bool operator==(const ScreenText& one, const ScreenText& other);
 
-// The screen as the meter is. On the main screen a low battery is said by the
-// battery mark, which takes turns with the rated ISO at the right of the top
-// line. Whose turn it is comes from what keeps the turns by the clock
-// (lib/meter/showing), and with no turn named it is the ISO's. Whether the
-// battery mark then shows is said here.
-ScreenText screenText(const Meter& meter, bool batteryMarksTurn = false);
+// The screen as the meter is. The main screen's top line has two warnings: a
+// low battery, by the battery mark in the rated ISO's place, and that the last
+// store failed, in the camera and film's. They take turns with what they stand
+// in for, both at once. Whose turn it is comes from what keeps the turns by
+// the clock (lib/meter/showing), and with none named it is not the warnings'.
+// Whether each then shows is said here.
+ScreenText screenText(const Meter& meter, bool warningsTurn = false);
 
-// What the screen shows while a reading is being taken, which takes about two
-// and a half seconds in the dark, or when a reading is asked for and the
-// sensor gives no answer. It never has the battery mark.
+// What the screen shows while a reading is being taken, which takes up to
+// two seconds in the dark, or when a reading is asked for and the
+// sensor gives no answer. It never has a warning's turn.
 ScreenText waitingText(const Meter& meter, bool sensorFound);
 
 // The switch-on picture, shown when the meter is switched on: the mark, with

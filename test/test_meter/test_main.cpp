@@ -1703,7 +1703,7 @@ void test_the_aperture_row_stops_at_f32_and_at_f1024_and_writes_each_whole_numbe
   TEST_ASSERT_EQUAL_STRING("f/225", screenText(meter).middleLeft.c_str());
   turnTheApertureRow(meter, 75);
   TEST_ASSERT_EQUAL_STRING("f/300", screenText(meter).middleLeft.c_str());
-  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/300, --, ", screenWords(screenText(meter)).c_str());
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/300 (highlighted), --, ", screenWords(screenText(meter)).c_str());
   turnTheApertureRow(meter, 724);
   TEST_ASSERT_EQUAL_STRING("f/1024", screenText(meter).middleLeft.c_str());
 }
@@ -1945,7 +1945,7 @@ void test_the_doubt_mark_takes_the_reciprocity_marks_place_past_the_end_of_a_fil
   TEST_ASSERT_EQUAL_STRING("1h 6m", screenText(meter).large.c_str());
   TEST_ASSERT_EQUAL_STRING("R?", screenText(meter).resultMark.c_str());
   // The screen as words says it too, for someone who cannot see it.
-  TEST_ASSERT_EQUAL_STRING("1 Fomapan 100, 100, f/64, 1h 6m, R?, ",
+  TEST_ASSERT_EQUAL_STRING("1 Fomapan 100, 100, f/64 (highlighted), 1h 6m, R?, ",
                            screenWords(screenText(meter)).c_str());
 
   // With the time set, the mark is beside the aperture. Adox's table for CHS
@@ -1988,7 +1988,7 @@ void test_a_film_with_no_figures_shows_the_shortfall_mark_past_its_makers_limit_
   // The screen as words has it as words, for someone who cannot see it: "+?"
   // is two signs, and a letter is not among them.
   TEST_ASSERT_EQUAL_STRING(
-      "1 Portra 400, 400, f/16, 8.0s, film needs more exposure by an unknown amount, ",
+      "1 Portra 400, 400, f/16 (highlighted), 8.0s, film needs more exposure by an unknown amount, ",
       screenWords(screenText(meter)).c_str());
 
   // With the time set it is the aperture that gives too little. 15 s at ISO
@@ -2161,7 +2161,7 @@ void test_a_set_time_past_60_seconds_is_shown_in_minutes_or_hours_to_16_hours(vo
   for (const char* written : past60Seconds) {
     turn(meter, 1);
     TEST_ASSERT_EQUAL_STRING(written, screenText(meter).middleLeft.c_str());
-    TEST_ASSERT_EQUAL_STRING((std::string("1 Acros II, 100, ") + written + ", --, ").c_str(),
+    TEST_ASSERT_EQUAL_STRING((std::string("1 Acros II, 100, ") + written + " (highlighted), --, ").c_str(),
                              screenWords(screenText(meter)).c_str());
   }
   turn(meter, 1);
@@ -2330,12 +2330,12 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   click(meter);
   turn(meter, 9);  // compensation +3
   takeReading(meter, lightOf(82.1f));
-  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, 2m 14s, R, ",
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0 (highlighted), 2m 14s, R, ",
                            screenWords(screenText(meter)).c_str());
 
-  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, ..., ",
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0 (highlighted), ..., ",
                            screenWords(waitingText(meter, true)).c_str());
-  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0, no sensor, ",
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, f/256, +3.0 (highlighted), no sensor, ",
                            screenWords(waitingText(meter, false)).c_str());
 
   // A leftover is said after its result, and the reciprocity mark last. With
@@ -2348,8 +2348,48 @@ void test_the_screen_is_given_as_one_line_of_words(void) {
   setTheTime(meter);
   turn(meter, 11);  // 1/125 to 1 s, then 2, 4, 8 and 15 s
   takeReading(meter, lightOf(1724.0f));
-  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s, f/1024, -1.0, R, ",
+  TEST_ASSERT_EQUAL_STRING("1 HP5+, 400, 15s (highlighted), f/1024, -1.0, R, ",
                            screenWords(screenText(meter)).c_str());
+}
+
+// The piece the knob is on is said to be highlighted, as a row of a list is, so
+// that someone who cannot see the screen knows what a turn would change. A
+// click takes it from the set value to compensation, the camera and the ISO.
+void test_the_words_say_which_piece_of_the_main_screen_the_knob_is_on(void) {
+  Meter meter = newMeter();
+  const char* const wanted[] = {
+      "1 Acros II, 100, f/8 (highlighted), --, ",
+      "1 Acros II, 100, f/8, 0.0 (highlighted), --, ",
+      "1 Acros II (highlighted), 100, f/8, --, ",
+      "1 Acros II, 100 (highlighted), f/8, --, ",
+  };
+  for (const char* words : wanted) {
+    TEST_ASSERT_EQUAL_STRING(words, screenWords(screenText(meter)).c_str());
+    click(meter);
+  }
+}
+
+// A failed store is said in words in the same way: after everything else, a
+// low battery included, whoever's turn it is, while a reading is taken too,
+// and not in the settings. Once a store works it is not said.
+void test_a_failed_store_is_said_in_the_same_words_at_either_turn(void) {
+  Meter meter = newMeter();
+  takeReading(meter, lightOf(862.0f));
+  meter.diagnostics.seeStore(false);
+  for (bool warningsTurn : {false, true}) {
+    TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), 1/500, Store failed, ",
+                             screenWords(screenText(meter, warningsTurn)).c_str());
+  }
+  meter.battery.see(3400);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), ..., battery low, Store failed, ",
+                           screenWords(waitingText(meter, true)).c_str());
+  pressSettingsButton(meter);
+  TEST_ASSERT_EQUAL_STRING("Settings, Film Acros II (highlighted), Set aperture, Lock off, ",
+                           screenWords(screenText(meter, true)).c_str());
+  pressSettingsButton(meter);
+  meter.diagnostics.seeStore(true);
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), 1/500, battery low, ",
+                           screenWords(screenText(meter, true)).c_str());
 }
 
 // A low battery is said in words, last on the line, for as long as the main
@@ -2364,18 +2404,18 @@ void test_a_low_battery_is_said_in_the_same_words_whichever_has_the_rated_isos_p
   Meter meter = newMeter();
   takeReading(meter, lightOf(862.0f));
   meter.battery.see(3900);
-  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, ",
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), 1/500, ",
                            screenWords(screenText(meter, true)).c_str());
 
   meter.battery.see(3400);
   for (bool batteryMarksTurn : {false, true}) {
-    TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, battery low, ",
+    TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), 1/500, battery low, ",
                              screenWords(screenText(meter, batteryMarksTurn)).c_str());
   }
-  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, ..., battery low, ",
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8 (highlighted), ..., battery low, ",
                            screenWords(waitingText(meter, true)).c_str());
   clicks(meter, 3);
-  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100, f/8, 1/500, battery low, ",
+  TEST_ASSERT_EQUAL_STRING("1 Acros II, 100 (highlighted), f/8, 1/500, battery low, ",
                            screenWords(screenText(meter, true)).c_str());
 
   pressSettingsButton(meter);
@@ -2584,6 +2624,8 @@ int main(void) {
   RUN_TEST(test_the_battery_mark_never_shows_while_the_knob_is_on_the_rated_iso);
   RUN_TEST(test_the_screen_says_so_while_a_reading_is_taken_or_the_sensor_is_missing);
   RUN_TEST(test_the_screen_is_given_as_one_line_of_words);
+  RUN_TEST(test_the_words_say_which_piece_of_the_main_screen_the_knob_is_on);
+  RUN_TEST(test_a_failed_store_is_said_in_the_same_words_at_either_turn);
   RUN_TEST(test_a_low_battery_is_said_in_the_same_words_whichever_has_the_rated_isos_place);
   RUN_TEST(test_a_list_is_given_as_words_that_say_which_row_the_highlight_is_on);
   RUN_TEST(test_the_custom_films_are_given_as_words);

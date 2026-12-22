@@ -116,7 +116,10 @@ bool drawScreen(u8g2_t* display, const ScreenText& text) {
     mark = kMarkWidth + 2 * kMargin;
   }
 
-  int topLeft = piece(display, kSmall, kTopLine, text.topLeft, false, lit == Piece::TopLeft);
+  // "Store failed", when the screen code gives it, has the top left piece's
+  // place, and that piece is not drawn.
+  int topLeft = piece(display, kSmall, kTopLine, text.storeFailedShows ? kStoreFailed : text.topLeft,
+                      false, lit == Piece::TopLeft);
   // The battery mark, when the screen code gives it, has the top right piece's
   // place, and that piece is not drawn.
   int topRight = text.batteryMark ? batteryMark(display, kTopLine)

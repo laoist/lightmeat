@@ -96,12 +96,12 @@ Saved settingsOf(const Meter& meter) {
   return saved;
 }
 
-// The settings in the memory, as a meter with no calibration: that is in the
-// other block.
-Meter restoreSettings(Parts& parts) {
+// The settings that were stored, as a meter with no calibration: that is in
+// the other block.
+Meter restoreSettings(const std::optional<Saved>& block) {
   Meter meter = newMeter();  // also the answer when the block cannot be used
-  Saved saved;
-  if (parts.load(kSettingsName, &saved, sizeof saved) != sizeof saved) return meter;
+  if (!block) return meter;
+  const Saved& saved = *block;
   if (saved.layout != kLayout || saved.check != checkOf(saved)) return meter;
 
   // From here on each value is checked on its own. `meter` holds a new meter's
@@ -144,31 +144,48 @@ SavedCalibration calibrationOf(float stops) {
   return saved;
 }
 
-Calibration restoreCalibration(Parts& parts) {
-  SavedCalibration saved;
-  if (parts.load(kCalibrationName, &saved, sizeof saved) != sizeof saved) return {};
-  if (saved.check != checkOf(saved)) return {};
-  return Calibration::restored(saved.tenths / kTenthsToAStop);
+Calibration restoreCalibration(const std::optional<SavedCalibration>& saved) {
+  if (!saved || saved->check != checkOf(*saved)) return {};
+  return Calibration::restored(saved->tenths / kTenthsToAStop);
+}
+
+// The block the memory holds under a name, or none if it has none of that
+// size. `unread` is whether it could not be read, and so may be there.
+template <class Block>
+std::optional<Block> loadBlock(Parts& parts, const char* name, bool& unread) {
+  Block block;
+  std::optional<size_t> length = parts.load(name, &block, sizeof block);
+  unread = !length;
+  if (length != sizeof block) return std::nullopt;
+  return block;
 }
 
 // The board's memory wears a little with each write, so a block is written
 // only if it is not what the memory holds under that name already. Answers
 // whether the memory now holds it: it did already, or the store worked.
+// A store that failed leaves it unknown what the memory holds.
 template <class Block>
-bool storeIfChanged(Parts& parts, const char* name, const Block& block) {
-  Block stored;
-  return (parts.load(name, &stored, sizeof stored) == sizeof stored &&
-          std::memcmp(&block, &stored, sizeof block) == 0) ||
-         parts.store(name, &block, sizeof block);
+bool storeIfChanged(Parts& parts, const char* name, std::optional<Block>& held,
+                    const Block& block) {
+  if (held && std::memcmp(&block, &*held, sizeof block) == 0) return true;
+  held.reset();
+  if (!parts.store(name, &block, sizeof block)) return false;
+  held = block;
+  return true;
 }
 }  // namespace
 
 Meter SavedMeter::wake() {
-  unstored_ = false;
   storesFailed_ = 0;
-  Meter meter = restoreSettings(parts_);
-  // Read whatever became of the settings.
-  meter.calibration = restoreCalibration(parts_);
+  settings_ = loadBlock<Saved>(parts_, kSettingsName, settingsUnread_);
+  // With settings unread there is a store to fail, so that the screen says so.
+  unstored_ = settingsUnread_;
+  Meter meter = restoreSettings(settings_);
+  // Read whatever became of the settings. One that could not be read is none
+  // until the next waking. It is not written over unless another is set.
+  bool unread;
+  calibration_ = loadBlock<SavedCalibration>(parts_, kCalibrationName, unread);
+  meter.calibration = restoreCalibration(calibration_);
   return meter;
 }
 
@@ -185,10 +202,11 @@ bool SavedMeter::due(uint32_t leftAloneSinceMs, uint32_t nowMs) const {
 // the calibration is set to another figure: storing a camera's settings,
 // sleeping and switching off never write it.
 bool SavedMeter::store(const Meter& meter, uint32_t nowMs) {
-  bool stored = storeIfChanged(parts_, kSettingsName, settingsOf(meter));
+  bool stored =
+      !settingsUnread_ && storeIfChanged(parts_, kSettingsName, settings_, settingsOf(meter));
   if (std::optional<float> stops = meter.calibration.stops()) {
     // Tried whatever became of the settings: each block is stored by itself.
-    stored = storeIfChanged(parts_, kCalibrationName, calibrationOf(*stops)) && stored;
+    stored = storeIfChanged(parts_, kCalibrationName, calibration_, calibrationOf(*stops)) && stored;
   }
   unstored_ = !stored;
   storesFailed_ = stored ? 0 : storesFailed_ + 1;

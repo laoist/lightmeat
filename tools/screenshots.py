@@ -217,6 +217,9 @@ def main():
         shot("13d-no-sensor")
         page.check("#noStoring")
         page.click("#right")
+        # The store fails 3 seconds after the turn, and "Store failed" first has
+        # its second 3 seconds after that: this is taken half-way through it.
+        shot("13d2-store-failed", wait=6500)
         press_settings()
         turn_to("Diagnostics", back=True)
         click()

@@ -12,6 +12,7 @@
 #include <Wire.h>
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
+#include <nvs.h>
 
 #include <U8g2lib.h>
 
@@ -45,6 +46,7 @@ const uint8_t kBattery = D10;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 Preferences memory;  // the board's flash, which keeps its contents with no battery
+const char* const kMemoryName = "lightmeat";
 
 // The sensor is spoken to directly, with no library between: a command code,
 // and a 16-bit word with its low byte first. What is sent to it, and what its
@@ -194,8 +196,20 @@ class Board final : public Parts {
     oled.sendBuffer();
   }
 
-  size_t load(const char* name, void* bytes, size_t length) override {
-    return memory.getBytes(name, bytes, length);
+  // Asked of the memory itself and not through Preferences, whose getBytes
+  // answers 0 both for no block and for one it could not read (the same core:
+  // libraries/Preferences/src/Preferences.cpp). A block longer than there is
+  // room for is one of another firmware's, and none of the meter's.
+  std::optional<size_t> load(const char* name, void* bytes, size_t length) override {
+    nvs_handle_t opened;
+    esp_err_t answer = nvs_open(kMemoryName, NVS_READONLY, &opened);
+    if (answer == ESP_OK) {
+      answer = nvs_get_blob(opened, name, bytes, &length);
+      nvs_close(opened);
+    }
+    if (answer == ESP_OK) return length;
+    if (answer == ESP_ERR_NVS_NOT_FOUND || answer == ESP_ERR_NVS_INVALID_LENGTH) return 0;
+    return std::nullopt;
   }
   // putBytes answers how many bytes it stored: all of them, or none when the
   // block could not be written or the write could not be made to last, and
@@ -333,13 +347,13 @@ void setup() {
   //
   // memory.begin answers whether the board's memory was opened
   // (libraries/Preferences/src/Preferences.cpp). The memory keeps that answer
-  // itself: unopened, it gives no block and stores none, and says so each
-  // time it is asked. So the meter starts as new, every store answers that it
-  // failed, and the meter does what it does with any store that fails: it
+  // itself: unopened, it stores nothing, and says so each time it is asked.
+  // Opening it to load fails the same way. So the meter starts as new, every
+  // store answers that it failed, and the meter does what it does with any store that fails: it
   // tries again, and its diagnostics screen says "Store failed" (lib/meter).
   Wire.begin();
   oled.begin();
-  memory.begin("lightmeat");
+  memory.begin(kMemoryName);
 
   attachInterrupt(digitalPinToInterrupt(kKnobA), onKnobTurn, CHANGE);
   attachInterrupt(digitalPinToInterrupt(kKnobB), onKnobTurn, CHANGE);

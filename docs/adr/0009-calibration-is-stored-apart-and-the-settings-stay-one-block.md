@@ -29,6 +29,8 @@ Settings are still not carried across a change of layout. With the calibration s
 
 A setting off its scale is moved onto it and a calibration off its scale is none. The two blocks are trusted differently on purpose.
 
+A block that could not be read is not a block that is not there. `load` answers the two apart since 2026-12-22, and settings that could not be read are not stored over until the meter has woken again. Until then a read that failed once would have put a new meter's settings in the place of every camera's.
+
 The calibration's block has no layout number. Its name is its layout: a firmware that kept the figure another way would store it under another name, and would have to read this one first, or every calibrated meter would say "not set".
 
 What the board's memory promises is from Espressif's own account of it [1] and has not been tried on a board: that a block is stored whole or not at all, and that storing one leaves the others. Three things can still take the calibration, each with everything else the meter stores, and each leaves the meter saying "not set" and not a figure:

@@ -319,7 +319,7 @@ void test_the_fake_memory_fails_as_many_stores_as_it_is_told_to_and_only_of_the_
   TEST_ASSERT_TRUE(parts.store("b", &two, 1));
   TEST_ASSERT_FALSE(parts.store("a", &two, 1));
   TEST_ASSERT_FALSE(parts.store("a", &two, 1));
-  TEST_ASSERT_EQUAL(1, parts.load("a", &held, 1));
+  TEST_ASSERT_EQUAL(1, parts.load("a", &held, 1).value_or(0));
   TEST_ASSERT_EQUAL(1, held);
   TEST_ASSERT_EQUAL(2, parts.failedWrites);
   TEST_ASSERT_EQUAL(2, parts.writes);

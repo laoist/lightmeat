@@ -44,7 +44,7 @@ class Chip final : private Parts {
   bool shutSensorDown() override { return parts_.shutSensorDown(); }
   uint16_t batteryPinMillivolts() override { return parts_.batteryPinMillivolts(); }
   void show(const ScreenText& text) override { parts_.show(text); }
-  size_t load(const char* name, void* bytes, size_t length) override {
+  std::optional<size_t> load(const char* name, void* bytes, size_t length) override {
     return parts_.load(name, bytes, length);
   }
   bool store(const char* name, const void* bytes, size_t length) override {

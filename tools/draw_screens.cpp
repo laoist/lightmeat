@@ -31,13 +31,15 @@
 //                 it, which is within a second
 //   battery mark  it is left alone until the battery mark has the rated ISO's
 //                 place, which it has by turns while the battery is low
+//   store failed  it is left alone until "Store failed" has the camera and
+//                 film's place, which it has by turns while the last store failed
 //   shot          print the screen
 //
 // A screen is printed as how many dots wide and tall it is, its rows of dots,
 // "#" lit and "." dark, and then a line for each piece of it that says something: the piece's name, the
 // box of dots it is drawn in (left, top, right, bottom) and its words. The
 // pieces are named as a ScreenText names them, with "mark" for the mark,
-// "batteryMark" for the battery mark and "row1" to "row3" for the rows of a
+// "batteryMark" for the battery mark, "storeFailed" for that and "row1" to "row3" for the rows of a
 // list.
 #include <cstdio>
 #include <cstdlib>
@@ -127,6 +129,8 @@ void printScreen(const ScreenText& shown) {
     // The battery mark has the top right piece's place, and that piece is
     // then not on the screen, whatever it would say.
     if (shown.batteryMark && each.text == &ScreenText::topRight) continue;
+    // Nor is the top left piece, when "Store failed" has its place.
+    if (shown.storeFailedShows && each.text == &ScreenText::topLeft) continue;
     printPiece(each.name, shown.*each.text,
                alone(shown, each.text, each.knobPlace == shown.highlighted));
   }
@@ -139,6 +143,12 @@ void printScreen(const ScreenText& shown) {
     ScreenText one{};
     one.batteryMark = true;
     printPiece("batteryMark", "", one);
+  }
+  if (shown.storeFailedShows) {
+    ScreenText one{};
+    one.highlighted = Piece::TopRight;  // which says nothing
+    one.storeFailedShows = true;
+    printPiece("storeFailed", kStoreFailed, one);
   }
   // A row of a list, whole ("row1"), and then its value alone ("row1Value"),
   // which is what is highlighted once the row is open.
@@ -217,6 +227,8 @@ int main() {
       parts->storesToFail = kEveryStore;
     } else if (line == "battery mark") {
       leaveUntil(*meter, [&] { return parts->shown.batteryMark; }, "the battery mark did not show");
+    } else if (line == "store failed") {
+      leaveUntil(*meter, [&] { return parts->shown.storeFailedShows; }, "Store failed did not show");
     } else if (what == "battery") {
       parts->batteryMillivolts = static_cast<uint16_t>(std::stoul(value));
     } else if (what == "shot") {

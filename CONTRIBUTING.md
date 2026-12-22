@@ -549,6 +549,11 @@ round starts, and showing a screen for the battery mark is no touch.
 picture's steps in `tools/draw_screens.py`, `"battery mark"` leaves the meter
 alone until the battery mark shows.
 
+"Store failed" is made the same way, and has the same turns: `storeFailed` and
+`storeFailedShows` are to it what `batteryLow` and `batteryMark` are to a low
+battery. It stands in the top left piece's place, and `"store failed"` is a
+picture's step that waits for it.
+
 Then put right what says the screen in words: the spec, the glossary, the
 guide and its picture, and the build guide's table of what the screen should
 show.
@@ -557,13 +562,20 @@ show.
 
 Nothing that changes the meter shows the screen. `Showing`, in
 [`lib/meter/showing.h`](lib/meter/showing.h), keeps the screen it last showed,
-and at the end of each look the run has it compare that with the meter as it
-now is: what differs is shown. So a part, a row or a mark that is new on the
-screen needs nothing said about when to show it. The run tells it only what a
-comparison cannot find: that a control was used or a reading is over, which
-show the meter even if nothing on the screen changed, that a reading is being
-taken, that the meter was switched on, and that it is to go dark. Its tests
-are in `test/test_showing/`, on a meter and a screen alone. That a thing which
+and at the end of a look where the meter may have changed it compares that with
+the meter as it now is: what differs is shown. The run says which looks those
+are, in one line at the end of `Run::step`: one that read the battery, one that
+stored the meter, and every one on the diagnostics screen. So a row or a mark
+that is new on the screen, for something the meter has already, needs nothing
+said about when to show it. A part that changes the main screen by itself has
+to be named in that line, or its change waits for the battery's next read, up
+to a second. Comparing at every look would need no such line, but works out the
+exposure each time for nothing: `test/test_idle/` counts how often an idle
+meter does. The run also tells it what a comparison cannot find: that a control
+was used or a reading is over, which begin the four seconds of a warning's
+round again even if nothing on the screen changed, that a reading is being
+taken, that the meter was switched on, and that it is to go dark. Its tests are
+in `test/test_showing/`, on a meter and a screen alone. That a thing which
 happens to the meter reaches the screen is tested in `test/test_run/`.
 
 ## Adding a film

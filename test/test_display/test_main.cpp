@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 #include "display.h"
 #include "driver_unity.h"
@@ -162,6 +163,34 @@ void test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_
   TEST_ASSERT_TRUE(drawScreen(&display, text));
   text.topLeft = "16 characters...";
   TEST_ASSERT_FALSE(drawScreen(&display, text));
+}
+
+// "Store failed" is drawn just as a camera and film of those words would be,
+// and the film it stands in for is not drawn under it. It fits beside the
+// longest rated ISO and beside the battery mark, which can show with it.
+void test_a_failed_store_is_drawn_in_the_films_place_and_fits_beside_the_iso_and_the_battery_mark(
+    void) {
+  for (bool batteryMark : {false, true}) {
+    ScreenText text{};
+    text.highlighted = Piece::MiddleLeft;
+    text.topRight = "6400";
+    text.batteryLow = text.batteryMark = batteryMark;
+    text.topLeft = "Store failed";
+    TEST_ASSERT_TRUE(drawScreen(&display, text));
+    std::vector<bool> wanted;
+    for (int y = 0; y < 64; y++) {
+      for (int x = 0; x < 128; x++) wanted.push_back(lit(x, y));
+    }
+
+    text.topLeft = "4 Fomapan 400";
+    text.storeFailed = text.storeFailedShows = true;
+    bool fits = drawScreen(&display, text);
+    show("a failed store");
+    TEST_ASSERT_TRUE(fits);
+    for (int y = 0; y < 64; y++) {
+      for (int x = 0; x < 128; x++) TEST_ASSERT_EQUAL(wanted[y * 128 + x], lit(x, y));
+    }
+  }
 }
 
 // Every piece keeps one size, so the longest thing each can say has to fit.
@@ -839,6 +868,7 @@ int main(void) {
   RUN_TEST(test_the_screen_text_is_drawn_and_the_highlighted_piece_sits_on_a_lit_block);
   RUN_TEST(test_every_film_fits_the_top_line_at_the_longest_rated_iso);
   RUN_TEST(test_the_battery_mark_is_drawn_in_the_rated_isos_place_and_fits_beside_the_longest_film);
+  RUN_TEST(test_a_failed_store_is_drawn_in_the_films_place_and_fits_beside_the_iso_and_the_battery_mark);
   RUN_TEST(test_the_longest_text_in_each_place_fits);
   RUN_TEST(test_the_main_screen_fits_whatever_became_of_the_reading);
   RUN_TEST(test_every_row_of_the_settings_fits_for_every_film);

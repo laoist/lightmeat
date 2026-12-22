@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,7 @@ struct FakeParts final : Parts {
   // took: a sensor that is not there, or is deaf, takes none.
   int sensorShutDowns = 0;
   int sensorShutDownsTaken = 0;
+  bool sensorOn = false;  // it was set, and has not been shut down since
   // The battery's voltage, in millivolts. The fake's pin reads half of it each
   // time it is sampled, as the real one does behind its two resistors, so an
   // even number here is the voltage the meter makes of it. A new fake's is a
@@ -88,6 +90,8 @@ struct FakeParts final : Parts {
   int storesToFail = 0;
   std::string onlyFailing;
   int failedWrites = 0;  // how many stores were not stored
+  int loads = 0;         // how many times a block was asked for
+  int loadsToFail = 0;   // the next so many cannot be read, and answer so
   bool asleep = false;
   // The last order a sleep was armed for, what of it was armed, and how many
   // orders have been.
@@ -110,6 +114,7 @@ struct FakeParts final : Parts {
   bool hasSensor() override { return sensor; }
   bool setSensor(Sensitivity sensitivity) override {
     if (!sensor || sensorDeaf) return false;
+    sensorOn = true;
     sensitivities.push_back(sensitivity);
     if (sensitivity == Sensitivity{Gain::Eighth, IntegrationTime::Ms100}) readingsBegun++;
     return true;
@@ -134,10 +139,12 @@ struct FakeParts final : Parts {
   }
   bool shutSensorDown() override {
     if (asleep) driverFailed("the sensor was shut down after it was sent to sleep");
-    if (shown.dark == Dark::No) driverFailed("the sensor was shut down before the screen was dark");
     sensorShutDowns++;
     bool taken = sensor && !sensorDeaf;
-    if (taken) sensorShutDownsTaken++;
+    if (taken) {
+      sensorShutDownsTaken++;
+      sensorOn = false;
+    }
     return taken;
   }
   uint16_t batteryPinMillivolts() override {
@@ -160,7 +167,12 @@ struct FakeParts final : Parts {
   // screen holds at one sensitivity counts the same each time, as in no
   // changing light. If that page is to show one, make the counts change.
   uint16_t unsteadyCounts() const { return sensitivities.back().gain == Gain::One ? 3000 : 50; }
-  size_t load(const char* name, void* bytes, size_t length) override {
+  std::optional<size_t> load(const char* name, void* bytes, size_t length) override {
+    loads++;
+    if (loadsToFail > 0) {
+      loadsToFail--;
+      return std::nullopt;
+    }
     auto found = memory.find(name);
     if (found == memory.end()) return 0;
     const std::vector<uint8_t>& block = found->second;

@@ -436,6 +436,23 @@ std::string apertureOf(const Meter& meter) { return screenText(meter).middleLeft
 // not written, and the meter is held all the same: a memory that would refuse
 // every store is not asked. A calibration set to another figure writes its own
 // block and not the settings', and a setting the settings' and not its.
+// The memory is read as the meter wakes and never again while it is awake: what
+// it holds is kept, and a store with nothing changed neither reads nor writes.
+void test_the_memory_is_read_only_at_waking(void) {
+  FakeParts parts;
+  TEST_ASSERT_TRUE(SavedMeter(parts).store(usedMeter(), 0));
+  SavedMeter saved(parts);
+  Meter meter = saved.wake();
+  int loads = parts.loads, writes = parts.writes;
+  TEST_ASSERT_TRUE(saved.store(meter, 0));
+  TEST_ASSERT_EQUAL(writes, parts.writes);
+  meter.sleeps = !meter.sleeps;
+  TEST_ASSERT_TRUE(saved.store(meter, 0));
+  TEST_ASSERT_TRUE(saved.store(meter, 0));
+  TEST_ASSERT_EQUAL(writes + 1, parts.writes);
+  TEST_ASSERT_EQUAL(loads, parts.loads);
+}
+
 void test_only_a_block_that_has_changed_is_written(void) {
   FakeParts parts;
   SavedMeter saved(parts);
@@ -757,7 +774,9 @@ void test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once(void)
     kept.leaveFor(10000);
     TEST_ASSERT_EQUAL_MESSAGE(1, parts.writesTo[one.stored], one.failing);
     TEST_ASSERT_EQUAL_MESSAGE(2, parts.failedWrites, one.failing);
-    TEST_ASSERT_FALSE_MESSAGE(SavedMeter(parts).store(kept.meter, 0), one.failing);
+    SavedMeter another(parts);
+    another.wake();
+    TEST_ASSERT_FALSE_MESSAGE(another.store(kept.meter, 0), one.failing);
 
     parts.storesToFail = 0;
     kept.leaveFor(20000);
@@ -789,6 +808,7 @@ int main(void) {
   RUN_TEST(test_the_lock_is_stored_and_comes_back_for_each_camera_on_its_own);
   RUN_TEST(test_a_block_from_another_layout_gives_a_new_meter);
   RUN_TEST(test_the_tests_copy_of_the_checks_is_the_meters);
+  RUN_TEST(test_the_memory_is_read_only_at_waking);
   RUN_TEST(test_only_a_block_that_has_changed_is_written);
   RUN_TEST(test_on_what_a_firmware_of_another_layout_stored_it_starts_as_new_and_keeps_its_calibration);
   RUN_TEST(test_a_damaged_settings_block_gives_new_settings_and_leaves_the_calibration);

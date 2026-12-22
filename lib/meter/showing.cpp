@@ -6,19 +6,28 @@
 
 namespace {
 const uint32_t kPictureMs = 1000;  // how long the switch-on picture shows
-// While the battery is low the battery mark takes turns with the rated ISO at
-// the right of the main screen's top line (lib/meter/screen): of every round
-// of this long the ISO has the place first, and the battery mark for the last
-// of it. The ISO is one of the things the result is worked out from, so it has
-// most of the round, and a round is short enough that the battery mark is seen
-// in a look of a few seconds (docs/spec-v1.md, "Screen and controls").
-const uint32_t kBatteryRoundMs = 4000;
-const uint32_t kBatteryMarkMs = 1000;
+// While the battery is low, or the last store failed, that takes turns with
+// what is on the main screen's top line (lib/meter/screen): of every round of
+// this long the rated ISO and the camera and film have their places first, and
+// the warnings for the last of it. The result is worked out from what they
+// stand in for, so that has most of the round, and a round is short enough
+// that a warning is seen in a look of a few seconds (docs/spec-v1.md, "Screen
+// and controls").
+const uint32_t kRoundMs = 4000;
+const uint32_t kWarningsMs = 1000;
 }  // namespace
 
 void Showing::switchOnPicture(uint32_t nowMs) { put(switchOnText(), nowMs); }
 
-void Showing::show(const Meter& meter, uint32_t nowMs) { put(screenText(meter), nowMs); }
+void Showing::show(const Meter& meter, uint32_t nowMs) {
+  ScreenText screen = screenText(meter);
+  // Drawing takes far longer than comparing: the whole screen goes over a wire.
+  if (screen == shown_) {
+    shownMs_ = nowMs;
+    return;
+  }
+  put(screen, nowMs);
+}
 
 void Showing::showWaiting(const Meter& meter, bool sensorFound, uint32_t nowMs) {
   put(waitingText(meter, sensorFound), nowMs);
@@ -26,20 +35,20 @@ void Showing::showWaiting(const Meter& meter, bool sensorFound, uint32_t nowMs) 
 
 // Times are subtracted, never compared, so the millisecond count wrapping round
 // to zero after 49 days does no harm.
-void Showing::look(const Meter& meter, uint32_t nowMs) {
+void Showing::look(const Meter& meter, bool mayHaveChanged, uint32_t nowMs) {
   uint32_t shownForMs = nowMs - shownMs_;
   if (pictureShows()) {
     if (shownForMs >= kPictureMs) show(meter, nowMs);
     return;
   }
-  // A change comes before a turn: it starts a round, so it shows with the ISO.
-  bool marksTurn = shown_.batteryMark;
-  if (!(screenText(meter, marksTurn) == shown_)) return show(meter, nowMs);
-  // Only a low battery has turns.
-  if (!shown_.batteryLow) return;
-  if (shownForMs < (marksTurn ? kBatteryMarkMs : kBatteryRoundMs - kBatteryMarkMs)) return;
-  ScreenText next = screenText(meter, !marksTurn);
-  // With the knob on the rated ISO the mark is given no turn.
+  // A change comes before a turn: it starts a round, so no warning is over it.
+  bool warningsTurn = shown_.batteryMark || shown_.storeFailedShows;
+  if (mayHaveChanged && !(screenText(meter, warningsTurn) == shown_)) return show(meter, nowMs);
+  // Only a warning has turns.
+  if (!shown_.batteryLow && !shown_.storeFailed) return;
+  if (shownForMs < (warningsTurn ? kWarningsMs : kRoundMs - kWarningsMs)) return;
+  ScreenText next = screenText(meter, !warningsTurn);
+  // With the knob on what a warning would stand in for, it is given no turn.
   if (!(next == shown_)) put(next, nowMs);
 }
 

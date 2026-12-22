@@ -117,12 +117,16 @@ void Run::step(uint32_t nowMs) {
       }
       // Whatever became of it is the meter's to keep and the screen's to say.
       takeReading(meter_, *reading);
+      parts_.shutSensorDown();
     } else if (nowMs - readingBeganMs_ < kNoSensorMs) {
       return;
     } else {
       takeReading(meter_, Reading::noAnswer());
     }
     reading_ = false;
+    // After the reading that woke the meter there is nothing left to settle:
+    // what is still pressed is spent here, and the next turn or press is new.
+    settling_ = false;
     // A press that began before now does nothing more: a click of the knob
     // would move it off the set value again.
     spendPresses(now);
@@ -147,7 +151,8 @@ void Run::step(uint32_t nowMs) {
     }
     // The switch-on picture gives way to the main screen by the clock, whether
     // or not the controls have settled: a button stuck closed does not keep it up.
-    return showing_.look(meter_, nowMs);
+    // Nothing else changes until they have.
+    return showing_.look(meter_, false, nowMs);
   }
 
   // Each press counts as it begins, and is a touch then. How long it lasts,
@@ -178,7 +183,9 @@ void Run::step(uint32_t nowMs) {
   if (diagnosing) {
     readForDiagnostics(nowMs);
   } else {
-    lightBegun_ = false;  // a reading being taken for that screen is given up when it is left
+    // A reading being taken for that screen is given up when it is left.
+    if (lightBegun_) parts_.shutSensorDown();
+    lightBegun_ = false;
     if (readingPressed && !readingOnlyShown) return beginReading(nowMs);
   }
   // The battery is read here, and never while the light is being read, so
@@ -186,7 +193,8 @@ void Run::step(uint32_t nowMs) {
   // as a reading of the meter's own is being taken, step is over before this.
   // One of the diagnostics screen's is waited out: at the look it comes in
   // at, its counts have been taken, and the battery is read then if it is due.
-  if (!lightBegun_ && nowMs - batteryReadMs_ >= kBatteryEveryMs) readBattery(nowMs);
+  bool batteryDue = !lightBegun_ && nowMs - batteryReadMs_ >= kBatteryEveryMs;
+  if (batteryDue) readBattery(nowMs);
 
   // A meter cannot wait on a memory that does not store: one that never slept
   // would flatten its battery. It is stored as it sleeps, whatever wait a
@@ -196,9 +204,13 @@ void Run::step(uint32_t nowMs) {
     store(nowMs);
     return sleep(now);
   }
-  if (saved_.due(lastTouchedMs_, nowMs)) store(nowMs);
-  // Whatever this look changed is on the screen by its end.
-  showing_.look(meter_, nowMs);
+  bool storeDue = saved_.due(lastTouchedMs_, nowMs);
+  if (storeDue) store(nowMs);
+  // Whatever this look changed is on the screen by its end. A control that was
+  // used has shown the meter already. That leaves the battery, a store, and what
+  // the diagnostics screen is told: the controls and the light. Anything new
+  // that changes the meter by itself is to be named here.
+  showing_.look(meter_, diagnosing || batteryDue || storeDue, nowMs);
 }
 
 // The battery's pin is sampled, one sample straight after another, and the
@@ -301,6 +313,7 @@ void Run::readForDiagnostics(uint32_t nowMs) {
     } else {
       diagnostics.seeNoSensor(nowMs);
     }
+    parts_.shutSensorDown();
     return;
   }
   if (!diagnostics.readingDue(nowMs)) return;
@@ -312,7 +325,7 @@ void Run::readForDiagnostics(uint32_t nowMs) {
   }
 }
 
-// Stores the meter, and tells the diagnostics screen how it went. What is
+// Stores the meter, and keeps how it went, for the screen to say. What is
 // written, and when a store that failed is tried again, are lib/meter/saved's
 // to say.
 void Run::store(uint32_t nowMs) {
@@ -368,7 +381,8 @@ void Run::sleepBy(SleepOrder order) {
   // is put out at every sleep, one the screen was never lit in too, since the
   // board's screen starts again with the board at each waking.
   showing_.goDark(order.switchedOff);
-  // The sensor is shut down, so that it draws nothing through the sleep.
+  // The sensor is shut down, so that it draws nothing through the sleep. It is
+  // after each reading too, so this is for one that missed that.
   // Whether it took that is not looked at: there is nothing left to do about
   // it. The meter sleeps either way, and a sensor that did not answer is
   // found missing at the next reading.

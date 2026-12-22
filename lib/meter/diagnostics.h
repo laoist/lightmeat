@@ -80,6 +80,8 @@ class Diagnostics {
   // of what woke the meter, until one works. A memory that could not be
   // opened stores nothing, so its first store is one that failed.
   void seeStore(bool worked);
+  // Whether the last store failed, which the main screen says too.
+  bool storeFailed() const { return storeFailed_; }
   // Its own readings of the light, one after another for as long as it
   // shows: whether the next is to begin now. The first is due as it opens,
   // and each one after a second after the one before came in, or found no

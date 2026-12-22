@@ -1109,28 +1109,27 @@ void test_before_it_sleeps_it_shows_a_dark_screen_that_says_asleep_or_switched_o
   TEST_ASSERT_EQUAL_STRING("", parts.shown.middleLeft.c_str());
 }
 
-// The sensor is shut down before each sleep, so that it draws no current
-// through it (docs/spec-v1.md, "Power and memory"): the order is sent once,
-// before the sleep and never while the meter is awake, and the fake refuses
-// one sent after the sleep. Switching the meter off is a sleep as well, and
-// has it too.
-void test_the_sensor_is_shut_down_once_before_each_sleep(void) {
+// The sensor is shut down as a reading ends, and once more before each sleep,
+// so that it draws no current through it if it missed the first (docs/spec-v1.md,
+// "Power and memory"). The fake refuses one sent after the sleep. Switching the
+// meter off is a sleep as well, and has it too.
+void test_the_sensor_is_shut_down_after_a_reading_and_before_each_sleep(void) {
   FakeParts parts;
   RunDriver run(parts);
   powerUp(run);
   pressReadingButton(run);
   holdFor(run, kUntouched, 59000);
   TEST_ASSERT_FALSE(parts.asleep);
-  TEST_ASSERT_EQUAL(0, parts.sensorShutDowns);
+  TEST_ASSERT_EQUAL(1, parts.sensorShutDowns);
 
   holdFor(run, kUntouched, 2000);
   TEST_ASSERT_TRUE(parts.asleep);
-  TEST_ASSERT_EQUAL(1, parts.sensorShutDowns);
+  TEST_ASSERT_EQUAL(2, parts.sensorShutDowns);
 
   run.start(Woke::OtherControl);
   holdFor(run, switchedOff(kUntouched), 10);
   TEST_ASSERT_TRUE(parts.asleep);
-  TEST_ASSERT_EQUAL(2, parts.sensorShutDowns);
+  TEST_ASSERT_EQUAL(3, parts.sensorShutDowns);
 }
 
 // A sensor that does not take the order, or is not there to, changes nothing:
@@ -1537,7 +1536,7 @@ void test_with_every_control_closed_it_wakes_in_10_seconds_and_sleeps_again_at_o
   TEST_ASSERT_EQUAL(10, parts.order.wakeAfterSeconds);
   TEST_ASSERT_EQUAL(shows, parts.shows);  // the screen was not lit
   TEST_ASSERT_TRUE(parts.shown.dark == Dark::Asleep);  // and is put out again
-  TEST_ASSERT_EQUAL(2, parts.sensorShutDowns);
+  TEST_ASSERT_EQUAL(3, parts.sensorShutDowns);
   TEST_ASSERT_EQUAL(writes, parts.writes);
 
   // Once one is let go, it wakes.
@@ -2708,6 +2707,45 @@ void test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works
   TEST_ASSERT_EQUAL(shows + 2, parts.shows);
 }
 
+// The main screen says that a store failed, from the look it fails at until one
+// works, so that nobody finds their settings gone with no word of it. Turned a
+// click and left alone, the meter tries 3 seconds later and fails, again 10
+// seconds after that, and the try 20 seconds after that works. "Store failed"
+// takes turns with the camera and film: for the last second of every four, the
+// first of them 3 seconds after the failure. The meter still sleeps 60 seconds
+// after the turn, since showing it is no touch.
+void test_the_main_screen_says_that_the_last_store_failed_until_one_works(void) {
+  FakeParts parts;
+  parts.storesToFail = 2;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  while (parts.failedWrites == 0) {
+    TEST_ASSERT_FALSE(parts.shown.storeFailed);
+    run.look();
+  }
+  TEST_ASSERT_TRUE(parts.shown.storeFailed);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+  holdFor(run, kUntouched, 2990);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+  run.look();
+  TEST_ASSERT_TRUE(parts.shown.storeFailedShows);
+  holdFor(run, kUntouched, 1000);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+
+  while (parts.writes == 0) {
+    TEST_ASSERT_TRUE(parts.shown.storeFailed);
+    run.look();
+  }
+  TEST_ASSERT_EQUAL(2, parts.failedWrites);
+  TEST_ASSERT_FALSE(parts.shown.storeFailed);
+  int shows = parts.shows;
+  holdFor(run, kUntouched, 20000);
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  holdFor(run, kUntouched, 10000);
+  TEST_ASSERT_TRUE(parts.asleep);
+}
+
 // A memory that could not be opened gives no block and stores none, which is
 // how the board's answers (src/main.cpp). The meter that was stored at f/9
 // starts as a new one, at f/8, with no calibration. It is not told why, and
@@ -2730,6 +2768,89 @@ void test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_st
   TEST_ASSERT_EQUAL_STRING("Store", parts.shown.rows[2].name.c_str());
   TEST_ASSERT_EQUAL_STRING("failed", parts.shown.rows[2].value.c_str());
   TEST_ASSERT_EQUAL(2, parts.writes);
+}
+
+// A memory that cannot be read as the meter wakes is not an empty one, and what
+// it holds is not lost (docs/spec-v1.md, "Power and memory"). A meter left at
+// f/9 wakes, its settings cannot be read, and it starts as new at f/8. Left
+// alone and then turned, it says that its store failed and writes nothing. It
+// sleeps, and with the memory read again it wakes at f/9.
+void test_settings_that_could_not_be_read_at_waking_are_never_written_over(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, 1);
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  const auto left = parts.memory;
+
+  parts.asleep = false;
+  parts.loadsToFail = 1;  // the settings, which are read first
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  holdFor(run, kUntouched, 3100);
+  TEST_ASSERT_TRUE(parts.shown.storeFailed);
+  turn(run, 4);
+  holdFor(run, kUntouched, 61000);
+  TEST_ASSERT_TRUE(parts.asleep);
+  TEST_ASSERT_TRUE(parts.memory == left);
+
+  parts.asleep = false;
+  run.start(Woke::OtherControl);
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// A turn at the end of a scale changes nothing, so the screen, which is as it
+// was, is not sent again. It is a touch all the same.
+void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  turn(run, -200);
+  int shows = parts.shows;
+  holdFor(run, kUntouched, 50000);
+  turn(run, -1);
+  TEST_ASSERT_EQUAL(shows, parts.shows);
+  holdFor(run, kUntouched, 50000);
+  TEST_ASSERT_FALSE(parts.asleep);
+  turn(run, 1);
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
+// The reading button wakes the meter, and is still down when the reading in
+// that press is over. A turn made then is new, and counts at the first look
+// after the reading: the meter does not go on waiting for the button.
+void test_a_turn_straight_after_the_reading_that_woke_the_meter_counts(void) {
+  FakeParts parts;
+  parts.now = kReadingButtonDown;
+  RunDriver run(parts);
+  run.start(Woke::ReadingButton);
+  while (parts.shown.large == "...") run.look();
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  parts.now.knobClicks = 1;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
+}
+
+// The sensor counts only while light is being read: it is shut down once a
+// reading is over, between the diagnostics screen's readings, and when one of
+// those is given up as that screen is left.
+void test_the_sensor_is_shut_down_whenever_no_reading_is_being_taken(void) {
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  pressReadingButton(run);
+  while (parts.shown.large == "...") run.look();
+  TEST_ASSERT_EQUAL_STRING("1/500", parts.shown.large.c_str());
+  TEST_ASSERT_FALSE(parts.sensorOn);
+
+  parts.lux = 0.5f;  // its readings now take longer than the second between them
+  openDiagnostics(run);
+  while (!parts.sensorOn) run.look();
+  while (parts.sensorOn) run.look();  // it ends by itself
+  while (!parts.sensorOn) run.look();
+  pressSettingsButton(run);
+  TEST_ASSERT_FALSE(parts.sensorOn);
 }
 
 // A sleep that cannot be armed (docs/spec-v1.md, "Power and memory"). The
@@ -3358,7 +3479,7 @@ int main(void) {
   RUN_TEST(test_a_change_is_stored_3_seconds_after_the_last_touch);
   RUN_TEST(test_it_sleeps_after_60_seconds_untouched);
   RUN_TEST(test_before_it_sleeps_it_shows_a_dark_screen_that_says_asleep_or_switched_off);
-  RUN_TEST(test_the_sensor_is_shut_down_once_before_each_sleep);
+  RUN_TEST(test_the_sensor_is_shut_down_after_a_reading_and_before_each_sleep);
   RUN_TEST(test_a_sensor_that_does_not_take_its_shut_down_does_not_keep_the_meter_awake);
   RUN_TEST(test_with_calibration_open_it_sleeps_after_5_minutes_untouched);
   RUN_TEST(test_with_calibration_highlighted_but_not_open_it_sleeps_after_60_seconds);
@@ -3404,6 +3525,11 @@ int main(void) {
   RUN_TEST(test_a_meter_whose_store_has_not_worked_tries_once_more_as_it_sleeps_and_sleeps);
   RUN_TEST(test_switched_off_with_a_store_that_has_not_worked_it_tries_once_more_and_is_off);
   RUN_TEST(test_the_diagnostics_screen_says_that_the_last_store_failed_until_one_works);
+  RUN_TEST(test_the_main_screen_says_that_the_last_store_failed_until_one_works);
+  RUN_TEST(test_settings_that_could_not_be_read_at_waking_are_never_written_over);
+  RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
+  RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
+  RUN_TEST(test_the_sensor_is_shut_down_whenever_no_reading_is_being_taken);
   RUN_TEST(test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_store_failed);
   RUN_TEST(test_when_the_controls_cannot_be_armed_the_timer_is_armed_in_their_place);
   RUN_TEST(test_a_timed_wake_with_no_control_closed_sleeps_again_at_once_and_stores_nothing);
