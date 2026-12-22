@@ -10,6 +10,14 @@ of the commits since the release before, and lists what is new, fixed or
 faster. How a release is made is in
 [`CONTRIBUTING.md`](CONTRIBUTING.md#making-a-release).
 
+## [0.3.1](https://github.com/laoist/lightmeat/compare/v0.3.0...v0.3.1) (2026-12-22)
+
+
+### Fixed
+
+* give the leftover as exposure where only the time asked for is corrected ([8f21b5b](https://github.com/laoist/lightmeat/commit/8f21b5b744a9323eb0802c99d7c1fdde856315e6fdf9ffd08d2bbc247cd22545))
+* leave an overdue warning until the knob is out of its way ([39a1907](https://github.com/laoist/lightmeat/commit/39a1907b1192e921062310c814191e0f5940938adf161474a66b9f4bdc963b26))
+
 ## [0.3.0](https://github.com/laoist/lightmeat/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
