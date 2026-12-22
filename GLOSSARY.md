@@ -227,7 +227,7 @@ How far through the list of films the highlight is, shown at the right of the li
 _Avoid_: Index, page, counter, scroll bar
 
 **Reciprocity mark**:
-The "R" shown beside a result when reciprocity correction has lengthened the time, by figures the meter can stand behind.
+The "R" shown beside a result when reciprocity correction has lengthened the time, by figures the meter can stand behind. When the time is the set value, this mark, the doubt mark and the shortfall mark are beside the aperture, by the same rules.
 _Avoid_: R flag, correction warning, asterisk
 
 **Doubt mark**:

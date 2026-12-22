@@ -52,7 +52,7 @@ it links, and checks it behaves.
 
 `tools/land.sh` is for whoever may push to `main`: it runs `--all`, pushes,
 waits for the workflows GitHub starts for the commit and prints how each
-ended. Given a commit, it puts that commit on `main` first.
+ended. Given commits, it puts each on `main` first, in the order given.
 
 To have the check run before every commit, and a commit refused whose title
 is not in [the form](#a-commits-title), turn on the hooks once per clone:

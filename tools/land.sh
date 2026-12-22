@@ -3,14 +3,15 @@
 
 # Lands work on main, and says how GitHub's workflows ended for it.
 #
-#   tools/land.sh <commit>   puts that one commit on main, then the rest. A commit that is on
-#                            main already is left where it is, and the rest is done
-#   tools/land.sh            the rest only, for commits made on main already
+#   tools/land.sh <commit>...   puts each commit on main, in the order given, then the rest. A
+#                               commit that is on main already is left where it is
+#   tools/land.sh               the rest only, for commits made on main already
 #
 # The rest: the whole check, a push, and a wait for every workflow GitHub starts for the commit.
 # It stops at the first thing that fails and says which. A commit that does not apply cleanly is
-# taken off again, with the files that clashed named, so that whoever wrote it can rebase it. A
-# commit whose check fails is left on main, unpushed, to be looked at.
+# taken off again, and so is each one put on before it, with the files that clashed named, so that
+# whoever wrote it can rebase it. Commits whose check fails are left on main, unpushed, to be
+# looked at.
 #
 # It signs, pushes and asks GitHub, so where commands run in a sandbox it runs outside it.
 set -e
@@ -19,16 +20,19 @@ if [ "$(git rev-parse --abbrev-ref HEAD)" != main ] || [ -n "$(git status --porc
   echo "land: this is for a clean checkout of main"
   exit 1
 fi
-if [ -n "$1" ]; then
-  if git merge-base --is-ancestor "$1" HEAD 2> /dev/null; then
-    echo "land: $1 is on main already"
-  elif ! git cherry-pick "$1" > /dev/null 2>&1; then
-    echo "land: $1 does not apply to main. It clashes in:"
+start=$(git rev-parse HEAD)
+for commit in "$@"; do
+  if git merge-base --is-ancestor "$commit" HEAD 2> /dev/null; then
+    echo "land: $commit is on main already"
+  elif ! git cherry-pick "$commit" > /dev/null 2>&1; then
+    echo "land: $commit does not apply to main. It clashes in:"
     git diff --name-only --diff-filter=U
     git cherry-pick --abort
+    # --keep moves main back and refuses if that would lose a change to a file, where --hard would not.
+    git reset --quiet --keep "$start"
     exit 1
   fi
-fi
+done
 tools/check.sh --all
 git push --quiet origin main
 commit=$(git rev-parse HEAD)
