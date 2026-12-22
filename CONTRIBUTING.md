@@ -307,6 +307,15 @@ the time, the counts, the byte.
   put on and that is not swept, and the check refuses a warning. A new value
   that is kept while the meter sleeps is a line of what `saved.cpp` holds a
   woken meter to.
+- **Chance has a place of its own.** What the controls do one after another
+  has no range to go through in order, so
+  [`test/test_random/`](test/test_random) works the meter at random: the
+  camera's rules hold wherever that goes, clicks that gathered do what single
+  ones do, and a meter whose parts failed and mended works again. Each walk
+  begins from a fixed number, so it is the same on every run and every
+  computer, and a failure names the number and the step. Whole photographs,
+  from the light to the words on the screen, are in
+  [`test/test_scenarios/`](test/test_scenarios), each worked by hand.
 - **A sweep that fails has found something, and is not loosened to pass.**
   Find the least case that fails, and work out which is wrong, the code or
   the property as it is worded: the spec and the ADRs say what is meant.
