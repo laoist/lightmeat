@@ -2832,6 +2832,20 @@ void test_a_turn_straight_after_the_reading_that_woke_the_meter_counts(void) {
   TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
 }
 
+// A sensor that is there and stops answering for its counts fails the reading,
+// and is told to shut down all the same: it may still be counting.
+void test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails(void) {
+  FakeParts parts;
+  parts.countsSilent = true;
+  RunDriver run(parts);
+  powerUp(run);
+  pressReadingButton(run);
+  while (parts.shown.large == "...") run.look();
+  TEST_ASSERT_EQUAL_STRING("no sensor", parts.shown.large.c_str());
+  TEST_ASSERT_FALSE(parts.sensorOn);
+  TEST_ASSERT_EQUAL(1, parts.sensorShutDownsTaken);
+}
+
 // The sensor counts only while light is being read: it is shut down once a
 // reading is over, between the diagnostics screen's readings, and when one of
 // those is given up as that screen is left.
@@ -3529,6 +3543,7 @@ int main(void) {
   RUN_TEST(test_settings_that_could_not_be_read_at_waking_are_never_written_over);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
+  RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);
   RUN_TEST(test_the_sensor_is_shut_down_whenever_no_reading_is_being_taken);
   RUN_TEST(test_a_meter_whose_memory_could_not_be_opened_starts_as_new_and_says_its_store_failed);
   RUN_TEST(test_when_the_controls_cannot_be_armed_the_timer_is_armed_in_their_place);

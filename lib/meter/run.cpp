@@ -112,6 +112,7 @@ void Run::step(uint32_t nowMs) {
         // missing one does, and says so for as long, from here.
         hasSensor_ = false;
         readingBeganMs_ = nowMs;
+        parts_.shutSensorDown();  // it may be there still, and counting
         showing_.showWaiting(meter_, false, nowMs);
         return;
       }
