@@ -398,7 +398,8 @@ createSim().then((sim) => {
   // The knob itself: scroll to turn, press it as you would the real one.
   knob.addEventListener('wheel', (event) => {
     event.preventDefault();
-    meter.turn(event.deltaY > 0 ? 1 : -1);
+    // A sideways scroll has no way to turn the knob.
+    if (event.deltaY !== 0) meter.turn(event.deltaY > 0 ? 1 : -1);
   }, { passive: false });
   knob.addEventListener('pointerdown', () => meter.holdKnob(true));
   knob.addEventListener('pointerup', () => meter.holdKnob(false));
