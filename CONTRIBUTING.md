@@ -194,6 +194,12 @@ works the meter through it, and so do the page's check, `web/smoke.js`, and
   screen reader says a line each time it is given it, and the screen can
   change with its words as they were, as when the battery mark and the rated
   ISO change places.
+- **What the page's own controls mean is the driver's too.** `pressKey` says
+  which keys the meter has, and which are left to a slider, a button or a link
+  that has the focus. `light` says which the light is when the page has it both
+  flooded and unsteady. The driver holds the power switch, and tells the page
+  each time it moves. The page passes its events on and draws, and decides
+  none of it, since no check runs the page's own script.
 - **Make a part fail through the page's parts.** `meter.noSensor(true)`
   takes the sensor away and `meter.noStoring(true)` has the memory refuse to
   store. `meter.unsteady(true)` is no failed part: it makes the light one that

@@ -11,7 +11,8 @@
 // the built simulator, as createSim() gives it.
 //
 //   const meter = createDriver(sim);        on a page: the clock is the browser's,
-//   meter.start({ changed, said, turned }); and the meter is looked at from here on
+//   meter.start({ changed, said, turned,    and the meter is looked at from here on
+//                 switched });
 //
 //   const meter = createDriver(sim, 3000);  in a check: the clock is the driver's own. It
 //   meter.wait(900);                        starts at that time and moves only at a look
@@ -45,7 +46,7 @@ function createDriver(sim, startMs) {
   let ahead = 0;        // how far pass() has put a page's meter ahead of the browser's clock
   const now = () => (ownClock ? clock : performance.now() + ahead);
 
-  let page = { changed() {}, said() {}, turned() {} };  // what the page asked to be told, in start()
+  let page = { changed() {}, said() {}, turned() {}, switched() {} };  // what the page asked to be told, in start()
   let said;               // the screen's words, as the page was last told them
   // The last press of each control: it is closed from the one time until the other.
   const noPress = { from: -Infinity, until: -Infinity };
@@ -88,7 +89,14 @@ function createDriver(sim, startMs) {
     const now = words();
     if (now === said) return;
     said = now;
-    page.said(now);
+    page.said(now, switchedOff);
+  }
+
+  // Puts the power switch at one of its ends, and tells the page if it moved.
+  function putPowerSwitch(off) {
+    if (off === switchedOff) return;
+    switchedOff = off;
+    page.switched(off);
   }
 
   // Leaves the controls as they are for that long by the meter's clock, looked
@@ -226,6 +234,17 @@ function createDriver(sim, startMs) {
     // make a battery of 0.02 V. battery() undoes it.
     noBattery() { setBattery(20); },
 
+    // Sets the light as a page's controls have it: a scene, as an EV, and
+    // whether the sensor is flooded or the light never holds steady. Answers
+    // which of the three the light is, 'scene', 'flooded' or 'unsteady'. A
+    // flooded sensor is no scene, and a light that keeps changing is neither.
+    light({ ev, flooded, unsteady }) {
+      meter.unsteady(unsteady);
+      if (flooded) meter.flood();
+      else meter.scene(ev);
+      return unsteady ? 'unsteady' : flooded ? 'flooded' : 'scene';
+    },
+
     // Two parts that fail, and a light no reading can be taken of. Each is set
     // with true and put right with false, and is made in what the page's
     // parts answer (sim.cpp): what the meter does about it is the meter's own
@@ -272,8 +291,28 @@ function createDriver(sim, startMs) {
     // Moves the power switch to its other end, where it stays. Answers
     // whether it is now at off.
     flipPowerSwitch() {
-      switchedOff = !switchedOff;
+      putPowerSwitch(!switchedOff);
       return switchedOff;
+    },
+
+    // A key pressed on a page, as the browser's event has it, with what has
+    // the focus: 'slider', 'button' for a button or a link, or anything else.
+    // Answers whether the key was the meter's.
+    //
+    // A key is left alone where what has the focus uses it: Enter on a button
+    // or a link, the arrows on a slider. The letters are nobody's, so they
+    // work straight after a click on a button. Every key is left alone while
+    // it repeats, and with Ctrl, Cmd or Alt, which make it the browser's own.
+    pressKey({ key, repeat, ctrlKey, metaKey, altKey }, focus) {
+      if (repeat || ctrlKey || metaKey || altKey) return false;
+      if (key === 'ArrowLeft' && focus !== 'slider') turn(-1);
+      else if (key === 'ArrowRight' && focus !== 'slider') turn(1);
+      else if (key === 'Enter' && focus !== 'button') meter.click();
+      else if (key === 's' || key === 'S') meter.pressSettingsButton();
+      else if (key === 'r' || key === 'R') meter.pressReadingButton();
+      else if (key === 'p' || key === 'P') meter.flipPowerSwitch();
+      else return false;
+      return true;
     },
 
     // Turns the knob, a click at a time, until the highlight is on the row of
@@ -313,8 +352,10 @@ function createDriver(sim, startMs) {
     // `toTell.changed()` is called when the screen has changed, a screen
     // going dark among them, and `toTell.turned(clicks)` whenever the knob is
     // turned, by the page or by turnTo, so that the page can show both.
-    // `toTell.said(words)` is called with the screen's words, for a screen
-    // reader: now, and from then on only when they are new ones.
+    // `toTell.said(words, off)` is called with the screen's words, for a
+    // screen reader, and whether the power switch is at off: now, and from
+    // then on only when the words are new ones. `toTell.switched(off)` is
+    // called whenever the power switch moves, by the page or by pickScene.
     start(toTell) {
       if (ownClock) throw new Error('start() looks by the browser\'s clock, and this driver keeps its own');
       page = toTell;
@@ -365,10 +406,10 @@ function createDriver(sim, startMs) {
       if (!scene) throw new Error(`there is no scene named "${name}"`);
       read = push = settings = noPress;
       knobHeld = false;
-      switchedOff = true;
+      putPowerSwitch(true);
       pass(lookMs);
       forget();
-      switchedOff = false;
+      putPowerSwitch(false);
       // Two looks: the meter starts at the first, and at the second finds every control let go.
       pass(2 * lookMs);
       scene.camera();

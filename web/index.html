@@ -297,13 +297,12 @@ createSim().then((sim) => {
   // sight, except while the power switch is at off: the meter then says that
   // it is off, and that is shown, so that a dark screen is not taken for a
   // meter that is asleep or broken.
-  function say(words) {
+  function say(words, switchedOff) {
     const spoken = document.getElementById('spoken');
     spoken.textContent = words;
     spoken.classList.toggle('hidden', !switchedOff);
   }
 
-  let switchedOff = false;   // the power switch, which stays where it is put
   let angle = 0;
 
   // The knob's picture turns with the knob, whatever turned it.
@@ -312,12 +311,9 @@ createSim().then((sim) => {
     knob.style.transform = 'rotate(' + angle + 'deg)';
   }
   const power = document.getElementById('power');
-  const flipSwitch = () => {
-    switchedOff = meter.flipPowerSwitch();
-    power.setAttribute('aria-checked', String(!switchedOff));
-  };
+  const switched = (off) => power.setAttribute('aria-checked', String(!off));
 
-  meter.start({ changed: draw, said: say, turned });
+  meter.start({ changed: draw, said: say, turned, switched });
 
   const scenes = [[0, 'night, by moonlight'], [4, 'street lights at night'], [7, 'a lit room'],
                   [10, 'just after sunset'], [12, 'heavy overcast'], [13, 'cloudy bright'],
@@ -326,32 +322,26 @@ createSim().then((sim) => {
   const unsteady = document.getElementById('unsteady');
   function sceneChanged() {
     const ev = Number(scene.value);
-    // A flooded sensor is no scene the slider has, so the slider waits. A
-    // light that keeps changing is no scene at all, so both wait for that.
-    flood.disabled = unsteady.checked;
-    scene.disabled = flood.checked || unsteady.checked;
+    const light = meter.light({ ev, flooded: flood.checked, unsteady: unsteady.checked });
+    // A control that the light does not go by waits.
+    flood.disabled = light === 'unsteady';
+    scene.disabled = light !== 'scene';
     for (const button of sceneButtons.children) button.disabled = scene.disabled;
-    meter.unsteady(unsteady.checked);
-    if (flood.checked) meter.flood();
-    else meter.scene(ev);
-    document.getElementById('sceneText').textContent = unsteady.checked
+    document.getElementById('sceneText').textContent = light === 'unsteady'
       ? 'A light that keeps changing, whatever the scene'
-      : flood.checked
+      : light === 'flooded'
         ? 'More light than the sensor can count: brighter than any scene'
         : 'EV ' + ev.toFixed(1) + ': ' + scenes.find((s) => ev <= s[0])[1];
   }
   // The scenes with a name. One is a press and not a state: it moves the
   // slider, which says what the light is from then on, and is done. What the
   // scenes are, and how the meter is set up for one, is the driver's to say.
-  // It switches the meter on to do it, so the switch is moved first if it is
-  // at off.
   const sceneButtons = document.getElementById('sceneButtons');
   for (const { name, ev } of meter.scenes) {
     const button = document.createElement('button');
     button.className = 'plain';
     button.textContent = name;
     button.addEventListener('click', () => {
-      if (switchedOff) flipSwitch();
       scene.value = ev;
       sceneChanged();
       meter.pickScene(name);
@@ -393,7 +383,7 @@ createSim().then((sim) => {
   document.getElementById('click').addEventListener('click', meter.click);
   document.getElementById('settings').addEventListener('click', meter.pressSettingsButton);
   document.getElementById('read').addEventListener('click', meter.pressReadingButton);
-  power.addEventListener('click', flipSwitch);
+  power.addEventListener('click', meter.flipPowerSwitch);
 
   // The knob itself: scroll to turn, press it as you would the real one.
   knob.addEventListener('wheel', (event) => {
@@ -405,21 +395,10 @@ createSim().then((sim) => {
   knob.addEventListener('pointerleave', () => meter.holdKnob(false));
 
   document.addEventListener('keydown', (event) => {
-    // Leave a key alone where the control that has the focus uses it: Enter
-    // on a button or a link, the arrows on a slider. The letters are nobody's, so they
-    // work straight after a click on a button. And leave every key alone with
-    // Ctrl, Cmd or Alt, which make it the browser's own.
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    const onSlider = event.target.closest('input[type="range"]');
-    const onControl = event.target.closest('button, a');
-    if (event.key === 'ArrowLeft' && !onSlider) meter.turn(-1);
-    else if (event.key === 'ArrowRight' && !onSlider) meter.turn(1);
-    else if (event.key === 'Enter' && !onControl) meter.click();
-    else if (event.key === 's' || event.key === 'S') meter.pressSettingsButton();
-    else if (event.key === 'r' || event.key === 'R') meter.pressReadingButton();
-    else if (event.key === 'p' || event.key === 'P') flipSwitch();
-    else return;
-    event.preventDefault();
+    // Which keys the meter has, and when, is the driver's to say.
+    const focus = event.target.closest('input[type="range"]') ? 'slider'
+      : event.target.closest('button, a') ? 'button' : 'other';
+    if (meter.pressKey(event, focus)) event.preventDefault();
   });
 
   sceneChanged();

@@ -189,6 +189,79 @@ test('the power switch stays where it is put, and says where that is', () => {
   assert.deepStrictEqual(each(sim, switchedOff), [0, 1, 1, 0]);
 });
 
+// A page shows the power switch where it is, so it is told of every move, and
+// is told with the words whether the switch is at off, which is when it shows
+// them. A scene picked with the switch at off leaves it at on. Picking one
+// switches the meter off and on whatever it was, and the page hears of both.
+test('a page is told whenever the power switch moves, by a scene too', (t) => {
+  const pass = browsersClock(t);
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim);
+  const moved = [];
+  const saidAtOff = [];
+  meter.start({ changed() {}, said: (words, off) => saidAtOff.push(off), turned() {},
+                switched: (off) => moved.push(off) });
+  assert.deepStrictEqual(moved, [], 'it starts at on');
+  meter.flipPowerSwitch();
+  assert.deepStrictEqual(moved, [true]);
+  meter.turn(1);  // which gives the made-up meter's screen new words
+  pass(10);
+  assert.deepStrictEqual(saidAtOff, [false, true]);
+  meter.pickScene('A street in daylight');
+  assert.deepStrictEqual(moved, [true, false], 'at off already, it only moves to on');
+  meter.pickScene('A street in daylight');
+  assert.deepStrictEqual(moved, [true, false, true, false]);
+});
+
+// The page's keys, as it lists them: the arrows turn the knob, Enter clicks it,
+// R is the reading button, S the settings button and P the power switch. A
+// control of the page's that has the focus keeps the keys it uses itself: a
+// slider the arrows, and a button or a link Enter.
+test('each key works its control, but where what has the focus uses that key', () => {
+  const does = (key, focus, held = {}) => {
+    const sim = madeUpMeter(settingsRows);
+    const meter = createDriver(sim, 0);
+    const used = meter.pressKey({ key, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...held }, focus);
+    meter.wait(10);
+    const did = sim.looks[0].slice(1).join(' ');
+    assert.strictEqual(used, did !== '0 0 0 0 0', `${key} on ${focus}: used as it says`);
+    return did;
+  };
+  // The reading button, the knob's push, its clicks, the settings button, the switch.
+  const nothing = '0 0 0 0 0';
+  const keys = { ArrowLeft: '0 0 -1 0 0', ArrowRight: '0 0 1 0 0', Enter: '0 1 0 0 0', r: '1 0 0 0 0',
+                 R: '1 0 0 0 0', s: '0 0 0 1 0', S: '0 0 0 1 0', p: '0 0 0 0 1', P: '0 0 0 0 1', x: nothing };
+  const kept = { slider: ['ArrowLeft', 'ArrowRight'], button: ['Enter'], other: [] };
+  for (const [focus, itsOwn] of Object.entries(kept)) {
+    for (const [key, did] of Object.entries(keys)) {
+      assert.strictEqual(does(key, focus), itsOwn.includes(key) ? nothing : did, `${key} on ${focus}`);
+    }
+  }
+  for (const held of ['repeat', 'ctrlKey', 'metaKey', 'altKey']) {
+    assert.strictEqual(does('r', 'other', { [held]: true }), nothing, held);
+  }
+});
+
+// A light that never holds steady is no scene, and is one whether or not the
+// sensor is flooded. A flooded sensor is no scene the slider has. Whichever
+// goes, the light is then what the page's other controls say.
+test('of a page\'s light, unsteady comes before flooded, and flooded before the scene', () => {
+  const sim = madeUpMeter(settingsRows);
+  let scene, unsteady;
+  const calls = { sim_scene: (ev) => { scene = ev; }, sim_unsteady: (on) => { unsteady = on; } };
+  const cwrap = sim.cwrap;
+  sim.cwrap = (name) => calls[name] || cwrap(name);
+  const meter = createDriver(sim, 0);
+  assert.strictEqual(meter.light({ ev: 15, flooded: true, unsteady: true }), 'unsteady');
+  assert.strictEqual(unsteady, 1);
+  assert.strictEqual(meter.light({ ev: 15, flooded: true, unsteady: false }), 'flooded');
+  assert.strictEqual(unsteady, 0);
+  assert.ok(scene > 17 + 10, `a flooded sensor is a scene of EV ${scene}`);
+  assert.strictEqual(meter.light({ ev: 15, flooded: false, unsteady: false }), 'scene');
+  assert.strictEqual(scene, 15);
+  assert.strictEqual(meter.light({ ev: 15, flooded: false, unsteady: true }), 'unsteady');
+});
+
 test('the scene is passed on, and the dots are the screen\'s 1024 bytes', () => {
   const sim = madeUpMeter(settingsRows);
   let scene;
@@ -339,7 +412,7 @@ test('a page\'s clock is the browser\'s: it is looked at every 10 ms, and told w
   const sim = madeUpMeter(settingsRows);
   const meter = createDriver(sim);
   const heard = [];
-  meter.start({ changed: () => heard.push('changed'), said() {}, turned: (clicks) => heard.push(clicks) });
+  meter.start({ changed: () => heard.push('changed'), said() {}, turned: (clicks) => heard.push(clicks), switched() {} });
   pass(10);
   assert.deepStrictEqual(heard, [], 'nothing has happened yet');
   meter.turn(1);
@@ -378,7 +451,7 @@ test('a page\'s meter that has stopped is not looked at again', (t) => {
       throw new Error('Aborted()');
     }),
   };
-  createDriver(stopped).start({ changed() {}, said() {}, turned() {} });
+  createDriver(stopped).start({ changed() {}, said() {}, turned() {}, switched() {} });
   assert.throws(() => pass(10), /Aborted/, 'the look that met it throws');
   pass(100);
   assert.strictEqual(sim.looks.length, 1, 'and no look follows it');
@@ -394,7 +467,7 @@ test('on a page a picked scene is set at once, with the meter\'s clock put ahead
   const pass = browsersClock(t);
   const sim = madeUpMeter(settingsRows);
   const meter = createDriver(sim);
-  meter.start({ changed() {}, said() {}, turned() {} });
+  meter.start({ changed() {}, said() {}, turned() {}, switched() {} });
   pass(10);
   meter.pickScene('A street in daylight');
   const picked = sim.looks.length;
@@ -422,7 +495,7 @@ test('a page is told the screen\'s words as it starts, and then only when they a
   sim.cwrap = (name) => (name === 'sim_step' ? (...controls) => { step(...controls); return 1; } : cwrap(name));
   const meter = createDriver(sim);
   const heard = [];
-  meter.start({ changed: () => heard.push('changed'), said: (words) => heard.push(words), turned() {} });
+  meter.start({ changed: () => heard.push('changed'), said: (words) => heard.push(words), turned() {}, switched() {} });
   const onFilm = meter.words();
   assert.match(onFilm, /Film Acros II \(highlighted\)/);
   assert.deepStrictEqual(heard, [onFilm], 'the words as the page starts');
