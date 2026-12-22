@@ -39,6 +39,9 @@ function createDriver(sim, startMs) {
   const pressMs = 150;  // a press lasts this long. The meter does the same whatever the length
   const letGoMs = 50;   // a control is open this long between two presses of it, so that the meter sees two
   const scrollPx = 100;      // a scroll turns the knob a click for each of these: a notch of most wheels
+  // How many px a scroll of 1 is, by the event's deltaMode: px, lines, pages.
+  // A notch in lines is 3 of them, and one in pages is a page.
+  const pxPerUnit = [1, scrollPx / 3, scrollPx];
   const scrollPauseMs = 150;  // a scroll is a new one after a pause this long
 
   const ownClock = startMs !== undefined;
@@ -119,9 +122,11 @@ function createDriver(sim, startMs) {
 
   // The row of a list that the highlight is on, as the screen's words give it:
   // its name and then its value, if it has one. Undefined on a screen with the
-  // highlight on no row.
+  // highlight on no row, as on the main screen, whose words begin with the
+  // camera's number and whose highlight is on one of its values.
   const highlightWords = ' (highlighted)';  // what the words put after that row (docs/spec-v1.md)
   function highlightedRow() {
+    if (/^\d /.test(words())) return undefined;
     const row = words().split(', ').find((piece) => piece.endsWith(highlightWords));
     return row && row.slice(0, -highlightWords.length);
   }
@@ -269,11 +274,13 @@ function createDriver(sim, startMs) {
 
     turn,
 
-    // Turns the knob for a scroll over it, `px` down the page, or up it if
-    // under 0. It turns a click as the scroll begins, so that a slow notch of
-    // any wheel is one, and then by how far the scroll goes: a trackpad sends
-    // dozens of small ones for a swipe.
-    scroll(px) {
+    // Turns the knob for a scroll over it, `delta` down the page, or up it if
+    // under 0, in the `unit` the wheel event's deltaMode names. It turns a
+    // click as the scroll begins, so that a slow notch of any wheel is one, and
+    // then by how far the scroll goes: a trackpad sends dozens of small ones
+    // for a swipe.
+    scroll(delta, unit = 0) {
+      const px = delta * pxPerUnit[unit];
       if (px === 0) return;  // a sideways scroll has no way to turn the knob
       const at = now();
       if (at - scrolledAt > scrollPauseMs) {

@@ -388,7 +388,9 @@ createSim().then((sim) => {
   // The knob itself: scroll to turn, press it as you would the real one.
   knob.addEventListener('wheel', (event) => {
     event.preventDefault();
-    meter.scroll(event.deltaY);
+    // The unit is read first: Firefox gives the scroll in px to a page that has not asked for it.
+    const { deltaMode, deltaY } = event;
+    meter.scroll(deltaY, deltaMode);
   }, { passive: false });
   knob.addEventListener('pointerdown', () => meter.holdKnob(true));
   knob.addEventListener('pointerup', () => meter.holdKnob(false));

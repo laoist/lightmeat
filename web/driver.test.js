@@ -157,6 +157,26 @@ test('a scroll turns the knob a click as it begins, and then a click for each 10
   assert.strictEqual(scrolled([0, 0], 300), 0, 'a sideways scroll');
 });
 
+// A browser may give a scroll in lines or in pages (WheelEvent.deltaMode, 1
+// and 2; 0 is px). A notch is then 3 lines, or one page, and each is a click
+// however quickly the next follows, as a notch of 100 px is.
+test('a scroll in lines or in pages turns the knob as far as the same scroll in px', () => {
+  const scrolled = (deltas, unit) => {
+    const sim = madeUpMeter(settingsRows);
+    const meter = createDriver(sim, 0);
+    for (const delta of deltas) {
+      meter.scroll(delta, unit);
+      meter.wait(50);
+    }
+    return each(sim, knobClicks).reduce((sum, clicks) => sum + clicks, 0);
+  };
+  assert.strictEqual(scrolled([100, 100, 100, 100, 100], 0), 5, 'five quick notches in px');
+  assert.strictEqual(scrolled([3, 3, 3, 3, 3], 1), 5, 'in lines');
+  assert.strictEqual(scrolled([-3, -3, -3, -3, -3], 1), -5, 'and back');
+  assert.strictEqual(scrolled([1, 1, 1, 1], 1), 2, 'four single lines: 1, and 1 for the 3 after it');
+  assert.strictEqual(scrolled([1, 1, 1, 1, 1], 2), 5, 'in pages');
+});
+
 test('the knob is pushed for as long as it is held', () => {
   const sim = madeUpMeter(settingsRows);
   const meter = createDriver(sim, 0);
