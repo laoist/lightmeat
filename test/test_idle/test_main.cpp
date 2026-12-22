@@ -67,9 +67,51 @@ void test_with_a_low_battery_it_is_worked_out_for_the_marks_turns_too(void) {
   TEST_ASSERT_EQUAL(10 + 4, exposuresInTenIdleSeconds(3300));
 }
 
+// A warning is given no turn while the knob is on what it would stand in for.
+// Its turn is then not asked about at every look: once in three seconds, which
+// is at 3, 6 and 9, besides each read of the battery. First a low battery with
+// the knob on the rated ISO, three clicks on from the set value. The clicks have
+// the meter stored, 3 seconds after the last, and it is worked out then too.
+void test_a_low_battery_with_the_knob_on_the_iso_is_not_worked_out_at_every_look(void) {
+  FakeParts parts;
+  parts.batteryMillivolts = 3300;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 1200);
+  pressReadingButton(run);
+  for (int i = 0; i < 3; i++) click(run);
+  TEST_ASSERT_TRUE(parts.shown.batteryLow);
+  exposures = 0;
+  holdFor(run, kUntouched, 10000);
+  TEST_ASSERT_FALSE(parts.shown.batteryMark);
+  TEST_ASSERT_EQUAL(10 + 3 + 1, exposures);
+}
+
+// And a failed store with the knob on the camera, two clicks on. The store is
+// tried 3 and 13 seconds after the last click, and the ten seconds are the ones
+// from 13.5, between the second try and the third.
+void test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_look(void) {
+  FakeParts parts;
+  parts.storesToFail = kEveryStore;
+  RunDriver run(parts);
+  run.start(Woke::OtherControl);
+  holdFor(run, kUntouched, 1200);
+  pressReadingButton(run);
+  for (int i = 0; i < 2; i++) click(run);
+  holdFor(run, kUntouched, 13500);
+  TEST_ASSERT_EQUAL(2, parts.failedWrites);
+  TEST_ASSERT_TRUE(parts.shown.storeFailed);
+  exposures = 0;
+  holdFor(run, kUntouched, 10000);
+  TEST_ASSERT_FALSE(parts.shown.storeFailedShows);
+  TEST_ASSERT_EQUAL(10 + 3, exposures);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_result_left_alone_is_worked_out_only_when_the_battery_is_read);
   RUN_TEST(test_with_a_low_battery_it_is_worked_out_for_the_marks_turns_too);
+  RUN_TEST(test_a_low_battery_with_the_knob_on_the_iso_is_not_worked_out_at_every_look);
+  RUN_TEST(test_a_failed_store_with_the_knob_on_the_camera_is_not_worked_out_at_every_look);
   return UNITY_END();
 }

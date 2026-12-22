@@ -48,8 +48,13 @@ void Showing::look(const Meter& meter, bool mayHaveChanged, uint32_t nowMs) {
   if (!shown_.batteryLow && !shown_.storeFailed) return;
   if (shownForMs < (warningsTurn ? kWarningsMs : kRoundMs - kWarningsMs)) return;
   ScreenText next = screenText(meter, !warningsTurn);
-  // With the knob on what a warning would stand in for, it is given no turn.
-  if (!(next == shown_)) put(next, nowMs);
+  // With the knob on what a warning would stand in for, it is given no turn,
+  // and the round starts again, so that this is not worked out at every look.
+  if (next == shown_) {
+    shownMs_ = nowMs;
+    return;
+  }
+  put(next, nowMs);
 }
 
 void Showing::goDark(bool switchedOff) {
