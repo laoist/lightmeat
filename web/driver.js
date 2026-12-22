@@ -36,6 +36,9 @@ function createDriver(sim, startMs) {
 
   const lookMs = 10;    // the controls are looked at this often
   const pressMs = 150;  // a press lasts this long. The meter does the same whatever the length
+  const letGoMs = 50;   // a control is open this long between two presses of it, so that the meter sees two
+  const scrollPx = 100;      // a scroll turns the knob a click for each of these: a notch of most wheels
+  const scrollPauseMs = 150;  // a scroll is a new one after a pause this long
 
   const ownClock = startMs !== undefined;
   let clock = startMs;  // the driver's own clock: the time of its last look
@@ -44,21 +47,32 @@ function createDriver(sim, startMs) {
 
   let page = { changed() {}, said() {}, turned() {} };  // what the page asked to be told, in start()
   let said;               // the screen's words, as the page was last told them
-  let readUntil = 0;      // a press of the reading button lasts until then
-  let pushUntil = 0;      // the same for a press of the knob
-  let settingsUntil = 0;  // and for the settings button
+  // The last press of each control: it is closed from the one time until the other.
+  const noPress = { from: -Infinity, until: -Infinity };
+  let read = noPress, push = noPress, settings = noPress;
   let knobHeld = false;   // the knob is held down, for as long as it is
   let clicks = 0;         // turns of the knob not yet passed on
   let switchedOff = false;
+  let scrolledAt = -Infinity;  // when the knob was last scrolled
+  let scrolled = 0;            // how far since, in px, that has not turned it yet
+
+  // A press from now on. One made while the one before it lasts, as a double
+  // click makes, ends that one early and lets go first.
+  function pressAfter(last) {
+    const at = now();
+    const from = Math.max(at, Math.min(at, last.until) + letGoMs);
+    return { from, until: from + pressMs };
+  }
 
   // One look at the controls as they are. The driver's own clock moves on by
   // the time between two looks at each.
   function look() {
     if (ownClock) clock += lookMs;
     const at = now();
+    const closed = (press) => at >= press.from && at < press.until;
     // Each control is 1 while it is closed, and the power switch while it is at off.
-    const changed = step(at, at < readUntil ? 1 : 0, knobHeld || at < pushUntil ? 1 : 0, clicks,
-                         at < settingsUntil ? 1 : 0, switchedOff ? 1 : 0);
+    const changed = step(at, closed(read) ? 1 : 0, knobHeld || closed(push) ? 1 : 0, clicks,
+                         closed(settings) ? 1 : 0, switchedOff ? 1 : 0);
     clicks = 0;
     if (changed) {
       page.changed();
@@ -226,15 +240,34 @@ function createDriver(sim, startMs) {
 
     // One press of a control, which is let go by itself. A click is a press
     // of the knob.
-    pressReadingButton() { readUntil = now() + pressMs; },
-    click() { pushUntil = now() + pressMs; },
-    pressSettingsButton() { settingsUntil = now() + pressMs; },
+    pressReadingButton() { read = pressAfter(read); },
+    click() { push = pressAfter(push); },
+    pressSettingsButton() { settings = pressAfter(settings); },
 
     // Holds the knob down, or lets it go: a press that lasts as long as a
     // finger does.
     holdKnob(held) { knobHeld = held; },
 
     turn,
+
+    // Turns the knob for a scroll over it, `px` down the page, or up it if
+    // under 0. It turns a click as the scroll begins, so that a slow notch of
+    // any wheel is one, and then by how far the scroll goes: a trackpad sends
+    // dozens of small ones for a swipe.
+    scroll(px) {
+      if (px === 0) return;  // a sideways scroll has no way to turn the knob
+      const at = now();
+      if (at - scrolledAt > scrollPauseMs) {
+        scrolled = 0;
+        turn(Math.sign(px));
+      } else {
+        scrolled += px;
+        const by = Math.trunc(scrolled / scrollPx);
+        scrolled -= by * scrollPx;
+        if (by !== 0) turn(by);
+      }
+      scrolledAt = at;
+    },
 
     // Moves the power switch to its other end, where it stays. Answers
     // whether it is now at off.
@@ -330,7 +363,7 @@ function createDriver(sim, startMs) {
     pickScene(name) {
       const scene = scenes.find((one) => one.name === name);
       if (!scene) throw new Error(`there is no scene named "${name}"`);
-      readUntil = pushUntil = settingsUntil = 0;
+      read = push = settings = noPress;
       knobHeld = false;
       switchedOff = true;
       pass(lookMs);

@@ -122,6 +122,41 @@ test('a press holds its own control closed for 150 ms, and no other', () => {
   }
 });
 
+// The meter takes a control as let go only once it has been open for 20 ms
+// (lib/input/input.cpp). So a second press made before the first is over, as a
+// double click makes, has to let go first, or the two are one long press.
+test('a press made while the one before it lasts lets go first, so that the two are two', () => {
+  const sim = madeUpMeter(settingsRows);
+  const meter = createDriver(sim, 0);
+  meter.click();
+  meter.wait(100);
+  meter.click();
+  meter.wait(300);
+  // The first is closed from 10 to 100 ms. The control is then open for 50 ms, and
+  // closed for the second's 150: the looks at 150 to 290 ms.
+  assert.deepStrictEqual(each(sim, knobPush),
+                         [...Array(10).fill(1), ...Array(4).fill(0), ...Array(15).fill(1), ...Array(11).fill(0)]);
+});
+
+// A notch of a mouse's wheel is one event of about 100 px, or of a few px on a
+// Mac. A trackpad's swipe is a stream of small ones, 16 ms or so apart.
+test('a scroll turns the knob a click as it begins, and then a click for each 100 px', () => {
+  const scrolled = (events, apartMs) => {
+    const sim = madeUpMeter(settingsRows);
+    const meter = createDriver(sim, 0);
+    for (const px of events) {
+      meter.scroll(px);
+      meter.wait(apartMs);
+    }
+    return each(sim, knobClicks).reduce((sum, clicks) => sum + clicks, 0);
+  };
+  assert.strictEqual(scrolled(Array(30).fill(2), 20), 1, 'a swipe of 60 px');
+  assert.strictEqual(scrolled(Array(51).fill(-10), 20), -6, 'a swipe back of 510 px: 1, and 5 for the 500 after it');
+  assert.strictEqual(scrolled(Array(5).fill(100), 50), 5, 'five quick notches of a wheel');
+  assert.strictEqual(scrolled(Array(3).fill(4), 300), 3, 'three slow notches on a Mac');
+  assert.strictEqual(scrolled([0, 0], 300), 0, 'a sideways scroll');
+});
+
 test('the knob is pushed for as long as it is held', () => {
   const sim = madeUpMeter(settingsRows);
   const meter = createDriver(sim, 0);
