@@ -212,7 +212,13 @@ void Run::step(uint32_t nowMs) {
   // would flatten its battery. It is stored as it sleeps, whatever wait a
   // failed store was in, and sleeps whether or not that worked. It then wakes
   // as it was last stored.
-  if (meter_.sleeps && nowMs - lastTouchedMs_ >= secondsBeforeSleep(meter_) * 1000u) {
+  //
+  // A press that has begun and has yet to count is waited for. Slept on, it
+  // would be lost, and its button left out of what can wake the meter.
+  bool pressBeginning =
+      readingButton_.mayBePress() || knobPush_.mayBePress() || settingsButton_.mayBePress();
+  if (meter_.sleeps && !pressBeginning &&
+      nowMs - lastTouchedMs_ >= secondsBeforeSleep(meter_) * 1000u) {
     store(nowMs);
     return sleep(now);
   }

@@ -2988,6 +2988,23 @@ void test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flicke
   TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
 }
 
+// A button pressed in the last moment before the meter would sleep, too late
+// to have counted by then: the press is taken, and the meter stays awake for
+// it. It used to sleep on it, with that button left out of what could wake it.
+void test_a_press_just_before_the_meter_would_sleep_is_taken(void) {
+  for (uint32_t before = 0; before <= 40; before += 10) {
+    FakeParts parts;
+    RunDriver run(parts);
+    powerUp(run);
+    turn(run, 1);
+    holdFor(run, kUntouched, 59990 - before);
+    TEST_ASSERT_FALSE(parts.asleep);
+    holdFor(run, kReadingButtonDown, 100);
+    TEST_ASSERT_FALSE(parts.asleep);
+    TEST_ASSERT_EQUAL(1, parts.readingsBegun);
+  }
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3735,6 +3752,7 @@ int main(void) {
   RUN_TEST(test_a_push_contact_that_only_bounces_loses_no_turn);
   RUN_TEST(test_a_button_held_through_a_reading_takes_one_though_its_contact_flickers);
   RUN_TEST(test_a_push_that_woke_the_meter_does_nothing_more_though_its_contact_flickers);
+  RUN_TEST(test_a_press_just_before_the_meter_would_sleep_is_taken);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);
