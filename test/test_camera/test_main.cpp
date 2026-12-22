@@ -86,20 +86,44 @@ void test_a_set_time_turns_as_far_as_the_cameras_fastest_speed_and_no_further(vo
 }
 
 // 1/125 turned three speeds faster is 1/1000: 1/250, 1/500, 1/1000. Five
-// speeds slower than 1/8000 is 1/250, which the set time follows down. A
-// fastest speed turned back up leaves the set time where it is.
-void test_a_slower_fastest_speed_brings_the_set_time_down_and_a_faster_one_leaves_it(void) {
+// speeds slower than 1/8000 is 1/250, which the set time follows down. The
+// time that was chosen is kept behind it, so the fastest speed turned back
+// brings it back, on a locked camera and on one that is not. It never goes
+// faster than was chosen.
+void test_a_set_time_follows_a_slower_fastest_speed_down_and_comes_back_with_it(void) {
+  for (bool locked : {false, true}) {
+    CameraSlot camera = cameraWithItsTimeSet();
+    camera.turnSetValue(-3);
+    if (locked) camera.flipLock();
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 1000.0f, camera.values().seconds);
+
+    camera.turnFastest(5);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, camera.values().fastestSeconds);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, camera.values().seconds);
+
+    camera.turnFastest(-1);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 500.0f, camera.values().seconds);
+    camera.turnFastest(-4);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, camera.values().fastestSeconds);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f / 1000.0f, camera.values().seconds);
+  }
+}
+
+// Held at 1/250, a turn that changes the time chooses it anew: 1/125, and the
+// fastest speed turned back leaves it there. One against the end changes
+// nothing, and the time chosen before is still the one that comes back.
+void test_a_turn_of_a_time_held_at_the_fastest_speed_chooses_it_anew(void) {
   CameraSlot camera = cameraWithItsTimeSet();
   camera.turnSetValue(-3);
+  camera.turnFastest(5);
+  camera.turnSetValue(-1);
+  camera.turnFastest(-5);
   TEST_ASSERT_EQUAL_FLOAT(1.0f / 1000.0f, camera.values().seconds);
 
   camera.turnFastest(5);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, camera.values().fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, camera.values().seconds);
-
+  camera.turnSetValue(1);
   camera.turnFastest(-5);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8000.0f, camera.values().fastestSeconds);
-  TEST_ASSERT_EQUAL_FLOAT(1.0f / 250.0f, camera.values().seconds);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, camera.values().seconds);
 }
 
 // While the aperture is set the camera still has a time, its last one, which
@@ -448,7 +472,8 @@ void test_a_stored_number_off_its_scale_is_moved_onto_it(void) {
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_set_time_turns_as_far_as_the_cameras_fastest_speed_and_no_further);
-  RUN_TEST(test_a_slower_fastest_speed_brings_the_set_time_down_and_a_faster_one_leaves_it);
+  RUN_TEST(test_a_set_time_follows_a_slower_fastest_speed_down_and_comes_back_with_it);
+  RUN_TEST(test_a_turn_of_a_time_held_at_the_fastest_speed_chooses_it_anew);
   RUN_TEST(test_the_time_a_camera_keeps_while_its_aperture_is_set_follows_the_fastest_speed_down);
   RUN_TEST(test_a_result_faster_than_the_fastest_speed_becomes_the_fastest_speed_as_the_set_time);
   RUN_TEST(test_a_stored_set_time_faster_than_the_stored_fastest_speed_is_brought_to_it);

@@ -188,7 +188,7 @@ A result that would be faster stops at the camera's fastest speed, and the lefto
 
 The leftover is what there is to lose. Turn the set value to a smaller aperture, or fit a filter and turn the compensation to match it, until the leftover is gone. The result follows each click. Here four stops down from f/5.6 is f/22, where 1/500 is right and nothing is owed.
 
-When the time is the set value, it cannot be turned faster than the camera's fastest speed, and making the fastest speed slower than the set time brings the set time down to it. The Fastest row works on a locked camera as on any other, and a locked camera's set time follows it down too.
+When the time is the set value, it cannot be turned faster than the camera's fastest speed, and making the fastest speed slower than the set time brings the set time down to it. Turn the fastest speed back and the time you chose comes back. The Fastest row works on a locked camera as on any other, and a locked camera's set time follows it in the same way.
 
 A time over a second is exact whatever the fastest speed is: only a shutter speed can stop there.
 

@@ -792,6 +792,20 @@ void test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once(void)
   }
 }
 
+// The time that was chosen is what is stored, and not the one it is held at.
+// 1/125 with the fastest speed ten slower than 1/8000, 1/8: it wakes at 1/8,
+// and the fastest speed turned back gives 1/125 again.
+void test_a_time_held_at_the_fastest_speed_is_still_the_one_chosen_after_waking(void) {
+  Meter meter = newMeter();
+  meter.cameras[0].turnFastest(10);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8.0f, meter.cameras[0].values().seconds);
+
+  Meter woken = wokenOn(settingsStoredBy(meter));
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 8.0f, woken.cameras[0].values().seconds);
+  woken.cameras[0].turnFastest(-10);
+  TEST_ASSERT_EQUAL_FLOAT(1.0f / 125.0f, woken.cameras[0].values().seconds);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_a_meter_wakes_as_it_was_with_the_knob_back_on_the_set_value);
@@ -819,5 +833,6 @@ int main(void) {
   RUN_TEST(test_the_wait_between_tries_stops_doubling_at_30_days);
   RUN_TEST(test_a_touch_while_a_failed_store_waits_does_not_bring_the_next_try_forward);
   RUN_TEST(test_one_block_that_fails_is_tried_again_and_the_other_is_stored_once);
+  RUN_TEST(test_a_time_held_at_the_fastest_speed_is_still_the_one_chosen_after_waking);
   return UNITY_END();
 }

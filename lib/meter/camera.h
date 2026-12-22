@@ -13,7 +13,9 @@
 // A camera has four rules. What each does to a camera's values is written
 // here and nowhere else:
 //
-//   1. Its set time is never faster than its fastest speed.
+//   1. Its set time is never faster than its fastest speed. The time that was
+//      chosen is kept behind it, and is the set time again once the fastest
+//      speed lets it be.
 //   2. Its rated ISO starts at the box speed of the film that is loaded, and
 //      goes back there when a different film is loaded. When a custom film's
 //      box speed is changed it goes along, if that is what it was.
@@ -53,6 +55,9 @@ class CameraSlot {
   // for the film's reciprocity correction, which is the film's and is filled
   // in when a result is worked out.
   const Camera& values() const { return values_; }
+  // The time that was chosen for it, which is what is stored. Its set time is
+  // this, or its fastest speed where that is slower.
+  float chosenSeconds() const { return chosenSeconds_; }
   LoadedFilm film() const { return film_; }
   bool locked() const { return locked_; }
 
@@ -93,11 +98,12 @@ class CameraSlot {
   void followBoxSpeed(const Film* customFilms);
 
  private:
-  void setTime(float seconds, int clicks);
+  void chooseTime(float seconds);
   void setFastest(float seconds);
   void rateAtBoxSpeed(const Film* customFilms);
 
   Camera values_{};
+  float chosenSeconds_ = 0.0f;
   LoadedFilm film_;
   bool locked_ = false;
 };

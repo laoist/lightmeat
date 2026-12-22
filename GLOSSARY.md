@@ -171,7 +171,7 @@ A camera's aperture as a whole f-number from f/32 to f/1024, where the apertures
 _Avoid_: Pinhole aperture, custom aperture, fine aperture, true aperture
 
 **Fastest speed**:
-The fastest shutter speed a camera has: one of the shutter speeds on the meter's scale, set for each camera. For that camera the scale ends there, so a result that would be faster is given as the fastest speed with the rest as its leftover, and the camera's time is never set faster.
+The fastest shutter speed a camera has: one of the shutter speeds on the meter's scale, set for each camera. For that camera the scale ends there, so a result that would be faster is given as the fastest speed with the rest as its leftover, and the camera's time is never set faster: a faster one that was chosen before is held there, and comes back if the fastest speed does.
 _Avoid_: Top speed, maximum speed, shutter limit, speed cap
 
 **Result**:

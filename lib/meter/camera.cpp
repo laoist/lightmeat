@@ -4,21 +4,22 @@
 
 #include "scales.h"
 
-// Rule 1 is these two functions, the one place a camera's time is written and
-// the one place its fastest speed is.
+// Rule 1 is these two functions, the one place a camera's time is chosen and
+// the one place its fastest speed is written.
 //
-// The time is put on its scale, moved by `clicks`, and held within the
+// The time is put on its scale, and the set time is that, held within the
 // camera's fastest speed. A time that is no time at all leaves the camera's own.
-void CameraSlot::setTime(float seconds, int clicks) {
-  values_.seconds = stepSetSeconds(onScale(Scale::SetSeconds, seconds, values_.seconds), clicks,
-                                   values_.fastestSeconds);
+void CameraSlot::chooseTime(float seconds) {
+  chosenSeconds_ = onScale(Scale::SetSeconds, seconds, chosenSeconds_);
+  values_.seconds = stepSetSeconds(chosenSeconds_, 0, values_.fastestSeconds);
 }
 
-// The fastest speed is one of the shutter speeds, and the camera's time
-// follows a slower one down. One that is no speed at all leaves the camera's own.
+// The fastest speed is one of the shutter speeds. The camera's time follows a
+// slower one down, and a faster one back as far as the time that was chosen.
+// One that is no speed at all leaves the camera's own.
 void CameraSlot::setFastest(float seconds) {
   values_.fastestSeconds = onScale(Scale::FastestSeconds, seconds, values_.fastestSeconds);
-  setTime(values_.seconds, 0);
+  chooseTime(chosenSeconds_);
 }
 
 // Rule 2, and the one place a rated ISO is taken from a film: it is the box
@@ -33,7 +34,7 @@ CameraSlot::CameraSlot() {
   // Each camera has the whole shutter scale until its fastest speed is set.
   // It has no time yet for that to bring down: its time comes next.
   values_.fastestSeconds = kShutterFastEndSeconds;
-  setTime(1.0f / 125.0f, 0);
+  chooseTime(1.0f / 125.0f);
   // The first film is a built-in one, so no custom film is asked for.
   rateAtBoxSpeed(nullptr);
 }
@@ -46,7 +47,7 @@ CameraSlot CameraSlot::restored(const Camera& stored, bool locked,
   camera.locked_ = locked;
   values.fNumber = onScale(Scale::Aperture, stored.fNumber, values.fNumber);
   camera.setFastest(stored.fastestSeconds);
-  camera.setTime(stored.seconds, 0);
+  camera.chooseTime(stored.seconds);
   // A film that is not known leaves the new camera's: the first film, at its
   // box speed.
   if (film) {
@@ -62,7 +63,9 @@ void CameraSlot::turnSetValue(int clicks) {
   if (values_.set == Set::Aperture) {
     values_.fNumber = stepAperture(values_.fNumber, clicks);
   } else {
-    setTime(values_.seconds, clicks);
+    float turned = stepSetSeconds(values_.seconds, clicks, values_.fastestSeconds);
+    // A turn against the end of the scale changes nothing, the time chosen among it.
+    if (turned != values_.seconds) chooseTime(turned);
   }
 }
 
@@ -90,7 +93,7 @@ void CameraSlot::swapSet(const std::optional<Exposure>& result) {
       // A result that stopped at the camera's fastest speed gives that speed,
       // and one past the longest time that can be set, too long to give or
       // not, gives that time.
-      setTime(result->correctedSeconds, 0);
+      chooseTime(result->correctedSeconds);
     }
   }
   values_.set = values_.set == Set::Aperture ? Set::Time : Set::Aperture;

@@ -82,7 +82,7 @@ Saved settingsOf(const Meter& meter) {
     to.locked = slot.locked();
     storeFilm(slot.film(), to.film);
     to.fNumber = camera.fNumber;
-    to.seconds = camera.seconds;
+    to.seconds = slot.chosenSeconds();
     to.fastestSeconds = camera.fastestSeconds;
     to.ratedIso = camera.ratedIso;
     to.compensationStops = camera.compensationStops;

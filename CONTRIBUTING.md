@@ -389,9 +389,10 @@ screen, the rows of the settings and the stored block each change a camera
 through one of its operations, and every operation leaves the camera as its
 four rules have it:
 
-1. Its set time is never faster than its fastest speed. One function writes a
-   camera's time, `setTime`, and one its fastest speed, `setFastest`, and the
-   rule is those two.
+1. Its set time is never faster than its fastest speed. One function chooses a
+   camera's time, `chooseTime`, and one writes its fastest speed,
+   `setFastest`, and the rule is those two. The time that was chosen is kept
+   and stored, and the set time is worked out from it.
 2. Its rated ISO starts at the box speed of the film that is loaded, and goes
    back there when a different film is loaded. When a custom film's box speed
    is changed it goes along, if it was the box speed as the changing began.
