@@ -162,7 +162,13 @@ void Run::step(uint32_t nowMs) {
   bool readingPressed = readingButton_.update(now.readingButton, nowMs);
   bool settingsPressed = settingsButton_.update(now.settingsButton, nowMs);
   bool wasDiagnosing = meter_.settings.where() == Where::Diagnostics;
-  if (now.knobClicks != 0) turn(meter_, now.knobClicks);
+  // A push of the knob is of what the screen showed as it began, so what the
+  // knob turned from there until the push counts is dropped. If it was bounce
+  // and no push, those turns are made after all.
+  int clicks = turnedAsPushed_ + now.knobClicks;
+  turnedAsPushed_ = knobPush_.mayBePress() ? clicks : 0;
+  if (clicked || knobPush_.mayBePress()) clicks = 0;
+  if (clicks != 0) turn(meter_, clicks);
   if (clicked) click(meter_);
   if (settingsPressed) pressSettingsButton(meter_);
 
@@ -174,7 +180,7 @@ void Run::step(uint32_t nowMs) {
   // first seen together.
   bool diagnosing = meter_.settings.where() == Where::Diagnostics;
   bool readingOnlyShown = readingPressed && (wasDiagnosing || diagnosing);
-  bool touched = now.knobClicks != 0 || clicked || settingsPressed || readingOnlyShown;
+  bool touched = clicks != 0 || clicked || settingsPressed || readingOnlyShown;
   if (diagnosing) meter_.diagnostics.seeControls(now);
   if (touched) {
     lastTouchedMs_ = nowMs;
@@ -230,6 +236,7 @@ void Run::readBattery(uint32_t nowMs) {
 void Run::spendPresses(const ControlStates& now) {
   readingButton_ = Switch(now.readingButton);
   knobPush_ = Switch(now.knobPush);
+  turnedAsPushed_ = 0;
   settingsButton_ = Switch(now.settingsButton);
 }
 

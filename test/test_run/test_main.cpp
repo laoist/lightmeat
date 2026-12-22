@@ -2907,6 +2907,50 @@ void test_a_lost_calibration_a_failed_store_and_a_silent_sensor_are_all_said_at_
   }
 }
 
+// A push of the knob takes 20 ms to count, and a knob being turned fast is
+// still turning then. The push is of what the screen showed as it began: turns
+// from there until it counts are dropped, in the list of films, where one more
+// would load another film, and on the main screen.
+void test_turns_made_as_the_knob_is_pushed_do_not_change_what_is_being_confirmed(void) {
+  ControlStates pushedAndTurned = kKnobPushed;
+  pushedAndTurned.knobClicks = 1;
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  pressSettingsButton(run);
+  click(run);
+  turnTo(run, "HP5+");
+  holdFor(run, pushedAndTurned, 10);
+  holdFor(run, pushedAndTurned, 10);
+  holdFor(run, pushedAndTurned, 10);
+  holdFor(run, kKnobPushed, 70);
+  holdFor(run, kUntouched, 100);
+  TEST_ASSERT_EQUAL_STRING("1 HP5+", parts.shown.topLeft.c_str());
+
+  // The set value, f/8, is as it was and the knob is on the compensation. A
+  // turn made once the push has counted is one of that.
+  holdFor(run, pushedAndTurned, 10);
+  holdFor(run, kKnobPushed, 90);
+  TEST_ASSERT_EQUAL_STRING("f/8", parts.shown.middleLeft.c_str());
+  TEST_ASSERT_EQUAL_STRING("0.0", parts.shown.middleRight.c_str());
+  holdFor(run, pushedAndTurned, 10);
+  TEST_ASSERT_EQUAL_STRING("+0.3", parts.shown.middleRight.c_str());
+}
+
+// A contact that closes for a moment and is no push costs no turn: the clicks
+// made meanwhile count once it has stayed open for 20 ms. f/8, f/9, f/10.
+void test_a_push_contact_that_only_bounces_loses_no_turn(void) {
+  ControlStates pushedAndTurned = kKnobPushed;
+  pushedAndTurned.knobClicks = 1;
+  FakeParts parts;
+  RunDriver run(parts);
+  powerUp(run);
+  holdFor(run, pushedAndTurned, 10);
+  turn(run, 1);
+  holdFor(run, kUntouched, 30);
+  TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
+}
+
 // A turn at the end of a scale changes nothing, so the screen, which is as it
 // was, is not sent again. It is a touch all the same.
 void test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again(void) {
@@ -3650,6 +3694,8 @@ int main(void) {
   RUN_TEST(test_settings_that_could_not_be_read_at_waking_are_never_written_over);
   RUN_TEST(test_a_calibration_that_cannot_be_got_back_is_warned_of_from_waking);
   RUN_TEST(test_a_lost_calibration_a_failed_store_and_a_silent_sensor_are_all_said_at_once);
+  RUN_TEST(test_turns_made_as_the_knob_is_pushed_do_not_change_what_is_being_confirmed);
+  RUN_TEST(test_a_push_contact_that_only_bounces_loses_no_turn);
   RUN_TEST(test_a_turn_at_the_end_of_a_scale_does_not_draw_the_screen_again);
   RUN_TEST(test_a_turn_straight_after_the_reading_that_woke_the_meter_counts);
   RUN_TEST(test_a_sensor_whose_counts_cannot_be_read_is_shut_down_as_the_reading_fails);

@@ -161,6 +161,7 @@ class Run {
   Showing showing_;   // what is on the screen
   Meter meter_;
   Switch readingButton_, knobPush_, settingsButton_;
+  int turnedAsPushed_ = 0;  // clicks turned since a push of the knob began that has yet to count
   bool settling_;  // just woken: nothing counts until every control is let go
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;

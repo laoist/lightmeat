@@ -20,9 +20,13 @@ class Switch {
   // long a switch is kept pressed. Contact bounce is ignored.
   bool update(bool pressed, uint32_t nowMs);
 
+  // It has closed, and is not yet known to be a press: it may be bounce.
+  bool mayBePress() const { return !down_ && !settled_; }
+
  private:
   bool raw_;   // as last read
   bool down_;  // once it has stayed that way
+  bool settled_ = true;  // it has stayed as last read for long enough to count
   uint32_t changedMs_ = 0;
 };
 

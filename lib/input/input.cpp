@@ -12,8 +12,11 @@ bool Switch::update(bool pressed, uint32_t nowMs) {
   if (pressed != raw_) {
     raw_ = pressed;
     changedMs_ = nowMs;
+    settled_ = false;
   }
-  if (raw_ == down_ || nowMs - changedMs_ < kBounceMs) return false;
+  if (!settled_ && nowMs - changedMs_ < kBounceMs) return false;
+  settled_ = true;
+  if (raw_ == down_) return false;
   down_ = raw_;
   return down_;
 }
