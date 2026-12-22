@@ -41,10 +41,16 @@ for commit in "$@"; do
     exit 1
   fi
 done
-tools/check.sh --all
-git push --quiet origin main
+# What is pushed is what was checked, by its hash. The check takes minutes, and somebody may commit
+# or change a file meanwhile: then it is not known what the check was of, and nothing is pushed.
 commit=$(git rev-parse HEAD)
-echo "land: pushed $(git log --oneline -1)"
+tools/check.sh --all
+if [ "$(git rev-parse HEAD)" != "$commit" ] || [ -n "$(git status --porcelain)" ]; then
+  echo "land: main or a file changed while the check ran, so nothing was pushed. Land again"
+  exit 1
+fi
+git push --quiet origin "$commit:refs/heads/main"
+echo "land: pushed $(git log --oneline -1 "$commit")"
 
 # Each workflow that starts on a push has to be seen to pass: one GitHub has not started yet is not
 # in its list, and the rest passing says nothing of it.
