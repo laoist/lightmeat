@@ -101,9 +101,9 @@ bool operator==(const ScreenText& one, const ScreenText& other);
 
 // The screen as the meter is. On the main screen a low battery is said by the
 // battery mark, which takes turns with the rated ISO at the right of the top
-// line. Whose turn it is comes from the run, which keeps the clock
-// (lib/meter/run), and with no turn named it is the ISO's. Whether the battery
-// mark then shows is said here.
+// line. Whose turn it is comes from what keeps the turns by the clock
+// (lib/meter/showing), and with no turn named it is the ISO's. Whether the
+// battery mark then shows is said here.
 ScreenText screenText(const Meter& meter, bool batteryMarksTurn = false);
 
 // What the screen shows while a reading is being taken, which takes about two

@@ -72,16 +72,14 @@ class Diagnostics {
   //
   // What woke the meter, as the run was told when it started.
   void wokenBy(Woke woke) { woke_ = woke; }
-  // How the controls are, at each look while it shows. Answers whether what
-  // it shows has changed. The knob's clicks are not counted here: they come
-  // as turns.
-  bool seeControls(const ControlStates& now);
+  // How the controls are, at each look while it shows. The knob's clicks are
+  // not counted here: they come as turns.
+  void seeControls(const ControlStates& now);
   // How a store of the meter went: whether the board's memory now holds the
   // meter as it is. One that failed is said on the first page, in the place
-  // of what woke the meter, until one works. Answers whether what it shows
-  // has changed. A memory that could not be opened stores nothing, so its
-  // first store is one that failed.
-  bool seeStore(bool worked);
+  // of what woke the meter, until one works. A memory that could not be
+  // opened stores nothing, so its first store is one that failed.
+  void seeStore(bool worked);
   // Its own readings of the light, one after another for as long as it
   // shows: whether the next is to begin now. The first is due as it opens,
   // and each one after a second after the one before came in, or found no
@@ -101,10 +99,9 @@ class Diagnostics {
   bool wantsWhiteCounts() const { return page_ == Page::Sensor; }
   // One of those readings has come in, whatever became of it, or there was
   // no sensor to take it, which is looked for again when the next is due.
-  // seeNoSensor answers whether what the screen shows has changed. Neither is
-  // the held reading, which stays as it was.
+  // Neither is the held reading, which stays as it was.
   void seeLight(const SensorFigures& figures, uint32_t nowMs);
-  bool seeNoSensor(uint32_t nowMs);
+  void seeNoSensor(uint32_t nowMs);
 
   // What the screen shows: the page it is on. The EV of its light has the
   // meter's calibration in it, as an EV has everywhere. The battery's page

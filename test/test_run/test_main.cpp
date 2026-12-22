@@ -1654,6 +1654,24 @@ void test_on_the_diagnostics_screen_each_control_shows_as_it_is(void) {
   TEST_ASSERT_EQUAL_STRING("-2", parts.shown.rows[1].value.c_str());
 }
 
+// A turn of the knob there is counted and closes a turning contact, both seen
+// in one look: they are shown together, and the screen is drawn once for them.
+void test_on_the_diagnostics_screen_a_control_that_is_used_shows_the_screen_once(void) {
+  FakeParts parts;
+  parts.sensor = false;
+  RunDriver run(parts);
+  powerUp(run);
+  openDiagnostics(run);
+  int shows = parts.shows;
+  ControlStates turning = closed({&ControlStates::knobA});
+  turning.knobClicks = 1;
+  parts.now = turning;
+  run.look();
+  TEST_ASSERT_EQUAL_STRING("Push - A * B -", parts.shown.rows[1].name.c_str());
+  TEST_ASSERT_EQUAL_STRING("+1", parts.shown.rows[1].value.c_str());
+  TEST_ASSERT_EQUAL(shows + 1, parts.shows);
+}
+
 // A control that is shown there changes nothing of the meter's. The reading
 // button takes no reading of the meter's own: the held reading stays, the
 // knob is not put back where it rests, and the screen stays. A click of the
@@ -3139,62 +3157,6 @@ void test_the_batterys_page_shows_what_the_parts_report_and_is_shown_again_when_
   TEST_ASSERT_EQUAL_STRING("3.42 V", parts.shown.rows[0].value.c_str());
 }
 
-// A low battery on the main screen (docs/spec-v1.md, "Screen and controls"):
-// the battery mark takes turns with the rated ISO at the right of the top
-// line, and has the ISO's place for the last second of every four, counted
-// from when the meter last showed a screen.
-//
-// The meter is woken with a cell at 3.30 V, which is under the 3.50 V at which
-// a battery is low. For its first second it does not know: the battery has not
-// been read, and the screen is as a meter with a good battery shows it. At a
-// second the battery is read and found low, and the screen is shown again, to
-// say so in words, with the ISO still in its place. That showing starts the
-// round: the battery mark comes 3 seconds after it and stays for 1, and then
-// the ISO has its 3 seconds again, round after round. Each change of place is
-// one showing of the screen, and nothing else on it is different.
-void test_a_low_battery_puts_the_battery_mark_in_the_rated_isos_place_for_the_last_second_of_every_four(
-    void) {
-  FakeParts parts;
-  parts.batteryMillivolts = 3300;
-  RunDriver run(parts);
-  run.start(Woke::OtherControl);
-  holdFor(run, kUntouched, 990);
-  TEST_ASSERT_FALSE(parts.shown.batteryLow);
-  TEST_ASSERT_EQUAL(1, parts.shows);
-  const ScreenText good = parts.shown;
-
-  run.look();  // a second after waking
-  TEST_ASSERT_TRUE(parts.shown.batteryLow);
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  TEST_ASSERT_EQUAL(2, parts.shows);
-  const ScreenText isosTurn = parts.shown;
-
-  for (int round = 0; round < 3; round++) {
-    holdFor(run, kUntouched, 2990);
-    TEST_ASSERT_TRUE(parts.shown == isosTurn);
-    TEST_ASSERT_EQUAL(2 + 2 * round, parts.shows);
-    run.look();  // 3 seconds into the round
-    TEST_ASSERT_TRUE(parts.shown.batteryMark);
-    TEST_ASSERT_EQUAL(3 + 2 * round, parts.shows);
-    ScreenText batteryMarksTurn = parts.shown;
-
-    holdFor(run, kUntouched, 990);
-    TEST_ASSERT_TRUE(parts.shown.batteryMark);
-    TEST_ASSERT_EQUAL(3 + 2 * round, parts.shows);
-    run.look();  // 4 seconds into it: the next round
-    TEST_ASSERT_TRUE(parts.shown == isosTurn);
-    TEST_ASSERT_EQUAL(4 + 2 * round, parts.shows);
-
-    // The battery mark's screen is the ISO's but for the battery mark, and the
-    // ISO's is a good battery's but for saying that this one is low.
-    batteryMarksTurn.batteryMark = false;
-    TEST_ASSERT_TRUE(batteryMarksTurn == isosTurn);
-  }
-  ScreenText said = isosTurn;
-  said.batteryLow = false;
-  TEST_ASSERT_TRUE(said == good);
-}
-
 // A meter whose battery is not low shows its main screen once and leaves it:
 // nothing takes turns, and nothing is shown again by the clock. A cell at
 // 3.90 V, left alone for 20 seconds after a reading.
@@ -3245,73 +3207,6 @@ void test_with_a_low_battery_the_meter_still_sleeps_60_seconds_after_the_last_to
   TEST_ASSERT_TRUE(parts.asleep);
   TEST_ASSERT_EQUAL(31, parts.shows);
   TEST_ASSERT_EQUAL(1, parts.writes);
-}
-
-// While the knob is on the rated ISO the battery mark never has its place:
-// the ISO is being changed, and stays where it is, highlighted. The knob goes
-// from the set value to compensation, the camera and the rated ISO, so the
-// ISO is three clicks on. Ten seconds there, which is two rounds and more,
-// show nothing again. The fourth click takes the knob off the ISO, back to
-// the set value, and shows the screen, which starts the round: the click
-// counts 30 ms into its press, and the press and its letting go take 200 ms,
-// so the battery mark comes 2.83 s after the click is over.
-void test_the_battery_mark_never_comes_while_the_knob_is_on_the_rated_iso(void) {
-  FakeParts parts;
-  parts.batteryMillivolts = 3300;
-  RunDriver run(parts);
-  run.start(Woke::OtherControl);
-  holdFor(run, kUntouched, 1000);
-  TEST_ASSERT_TRUE(parts.shown.batteryLow);
-  click(run);
-  click(run);
-  click(run);
-  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::TopRight);
-  int shows = parts.shows;
-
-  holdFor(run, kUntouched, 10000);
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  TEST_ASSERT_TRUE(parts.shown.batteryLow);
-  TEST_ASSERT_EQUAL(shows, parts.shows);
-
-  click(run);
-  TEST_ASSERT_TRUE(parts.shown.highlighted == Piece::MiddleLeft);
-  holdFor(run, kUntouched, 3000 - (2 * kPressMs - kPressCountsMs) - 10);
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  run.look();
-  TEST_ASSERT_TRUE(parts.shown.batteryMark);
-}
-
-// The round is counted from when the meter last showed a screen, so the rated
-// ISO is what shows first after anything that shows one, for 3 seconds. A turn
-// of the knob 2 seconds into a round shows the new aperture, f/9, and the
-// battery mark comes 3 seconds after the turn, not a second after it. A turn
-// made while the battery mark shows puts the ISO back at once, with f/10, for
-// 3 seconds more.
-void test_a_low_batterys_round_starts_again_whenever_the_meter_shows_a_screen(void) {
-  FakeParts parts;
-  parts.batteryMillivolts = 3300;
-  RunDriver run(parts);
-  run.start(Woke::OtherControl);
-  holdFor(run, kUntouched, 1000);
-  TEST_ASSERT_TRUE(parts.shown.batteryLow);
-
-  holdFor(run, kUntouched, 2000);
-  turn(run, 1);
-  TEST_ASSERT_EQUAL_STRING("f/9", parts.shown.middleLeft.c_str());
-  holdFor(run, kUntouched, 2990);
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  run.look();
-  TEST_ASSERT_TRUE(parts.shown.batteryMark);
-
-  holdFor(run, kUntouched, 500);
-  TEST_ASSERT_TRUE(parts.shown.batteryMark);
-  turn(run, 1);
-  TEST_ASSERT_EQUAL_STRING("f/10", parts.shown.middleLeft.c_str());
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  holdFor(run, kUntouched, 2990);
-  TEST_ASSERT_FALSE(parts.shown.batteryMark);
-  run.look();
-  TEST_ASSERT_TRUE(parts.shown.batteryMark);
 }
 
 // No battery mark comes while a reading is taken, and a reading begun while
@@ -3399,34 +3294,6 @@ void test_no_battery_mark_comes_while_the_controls_settle_after_a_wake(void) {
   TEST_ASSERT_FALSE(parts.shown.batteryMark);
   run.look();
   TEST_ASSERT_TRUE(parts.shown.batteryMark);
-}
-
-// The millisecond count wraps round to zero after 49 days, which must not
-// bring the battery mark early or keep it away. The meter is woken 5.5 s
-// before the wrap, and then 4.5 s before it. The battery is found low a second
-// after waking, so the battery mark shows from 4 to 5 s and from 8 to 9 s: the
-// wrap comes in the rated ISO's second turn the first time, and in the middle
-// of the battery mark's first turn the second time.
-void test_the_battery_mark_keeps_its_turns_when_the_millisecond_count_wraps(void) {
-  for (uint32_t beforeTheWrap : {5500u, 4500u}) {
-    FakeParts parts;
-    parts.batteryMillivolts = 3300;
-    RunDriver run(parts);
-    run.nowMs = 0u - beforeTheWrap;
-    run.start(Woke::OtherControl);
-    holdFor(run, kUntouched, 1000);
-    TEST_ASSERT_TRUE(parts.shown.batteryLow);
-    for (int round = 0; round < 2; round++) {
-      holdFor(run, kUntouched, 2990);
-      TEST_ASSERT_FALSE(parts.shown.batteryMark);
-      run.look();
-      TEST_ASSERT_TRUE(parts.shown.batteryMark);
-      holdFor(run, kUntouched, 990);
-      TEST_ASSERT_TRUE(parts.shown.batteryMark);
-      run.look();
-      TEST_ASSERT_FALSE(parts.shown.batteryMark);
-    }
-  }
 }
 
 // Whether the battery is low is worked out afresh at each waking, and nothing
@@ -3517,6 +3384,7 @@ int main(void) {
   RUN_TEST(test_switched_off_it_stores_what_has_changed_and_sleeps_so_that_only_the_switch_wakes_it);
   RUN_TEST(test_started_while_switched_off_it_is_off_at_once_and_lights_nothing);
   RUN_TEST(test_on_the_diagnostics_screen_each_control_shows_as_it_is);
+  RUN_TEST(test_on_the_diagnostics_screen_a_control_that_is_used_shows_the_screen_once);
   RUN_TEST(test_on_the_diagnostics_screen_no_control_changes_anything_of_the_meters);
   RUN_TEST(test_on_the_diagnostics_screen_the_settings_button_is_shown_and_leaves);
   RUN_TEST(test_the_reading_button_pressed_as_the_diagnostics_screen_is_left_or_opened_takes_no_reading);
@@ -3551,15 +3419,11 @@ int main(void) {
   RUN_TEST(test_the_battery_is_read_each_second_from_a_second_after_starting_and_never_during_a_reading);
   RUN_TEST(test_the_battery_is_not_read_while_the_diagnostics_screen_reads_the_light);
   RUN_TEST(test_the_batterys_page_shows_what_the_parts_report_and_is_shown_again_when_that_changes);
-  RUN_TEST(test_a_low_battery_puts_the_battery_mark_in_the_rated_isos_place_for_the_last_second_of_every_four);
   RUN_TEST(test_with_a_battery_that_is_not_low_the_main_screen_is_never_shown_again_by_the_clock);
   RUN_TEST(test_with_a_low_battery_the_meter_still_sleeps_60_seconds_after_the_last_touch);
-  RUN_TEST(test_the_battery_mark_never_comes_while_the_knob_is_on_the_rated_iso);
-  RUN_TEST(test_a_low_batterys_round_starts_again_whenever_the_meter_shows_a_screen);
   RUN_TEST(test_no_battery_mark_comes_while_a_reading_is_taken);
   RUN_TEST(test_a_low_battery_leaves_the_switch_on_picture_its_second);
   RUN_TEST(test_no_battery_mark_comes_while_the_controls_settle_after_a_wake);
-  RUN_TEST(test_the_battery_mark_keeps_its_turns_when_the_millisecond_count_wraps);
   RUN_TEST(test_whether_the_battery_is_low_is_worked_out_afresh_at_each_waking);
   RUN_TEST(test_when_nothing_can_be_armed_it_restarts_and_does_not_sleep);
   RUN_TEST(test_an_answer_of_armed_for_a_way_that_was_not_asked_for_is_no_refusal);

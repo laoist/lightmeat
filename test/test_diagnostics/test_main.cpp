@@ -64,8 +64,7 @@ Sensitivity heldAt(const Meter& meter) {
 // turned. The last line says what woke the meter. As it opens nothing has
 // been seen: every control is open and no click is counted.
 //
-// It is told how the controls are, and answers whether that changes what it
-// shows: the same states a second time change nothing.
+// It is told how the controls are, and shows them so.
 void test_it_shows_each_control_open_or_closed(void) {
   Meter meter = newMeter();
   openDiagnostics(meter);
@@ -78,26 +77,25 @@ void test_it_shows_each_control_open_or_closed(void) {
   TEST_ASSERT_TRUE(screen.highlighted == Piece::MiddleLeft);
   TEST_ASSERT_EQUAL_STRING("", screen.middleLeft.c_str());
 
-  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::readingButton})));
+  diagnostics.seeControls(closed({&ControlStates::readingButton}));
   assertRow("Read *", "Settings -", screenText(meter).rows[0]);
   assertRow("Push - A - B -", "0", screenText(meter).rows[1]);
-  TEST_ASSERT_FALSE(diagnostics.seeControls(closed({&ControlStates::readingButton})));
 
-  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::settingsButton})));
+  diagnostics.seeControls(closed({&ControlStates::settingsButton}));
   assertRow("Read -", "Settings *", screenText(meter).rows[0]);
-  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobPush})));
+  diagnostics.seeControls(closed({&ControlStates::knobPush}));
   assertRow("Read -", "Settings -", screenText(meter).rows[0]);
   assertRow("Push * A - B -", "0", screenText(meter).rows[1]);
   // A knob left between clicks has a turning contact closed, and no click.
-  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobA})));
+  diagnostics.seeControls(closed({&ControlStates::knobA}));
   assertRow("Push - A * B -", "0", screenText(meter).rows[1]);
-  TEST_ASSERT_TRUE(diagnostics.seeControls(closed({&ControlStates::knobB})));
+  diagnostics.seeControls(closed({&ControlStates::knobB}));
   assertRow("Push - A - B *", "0", screenText(meter).rows[1]);
 
-  TEST_ASSERT_TRUE(diagnostics.seeControls(kAllClosed));
+  diagnostics.seeControls(kAllClosed);
   assertRow("Read *", "Settings -", screenText(meter).rows[0]);
   assertRow("Push * A * B *", "0", screenText(meter).rows[1]);
-  TEST_ASSERT_TRUE(diagnostics.seeControls(kUntouched));
+  diagnostics.seeControls(kUntouched);
   TEST_ASSERT_EQUAL_STRING("..., Read - Settings -, Push - A - B - 0, Woken by power-up, ",
                            screenWords(screenText(meter)).c_str());
 }
@@ -187,10 +185,9 @@ void test_it_shows_the_light_in_lux_and_the_ev_it_makes(void) {
   TEST_ASSERT_EQUAL_STRING("--", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("unsteady", screenText(meter).topRight.c_str());
 
-  TEST_ASSERT_TRUE(diagnostics.seeNoSensor(0));
+  diagnostics.seeNoSensor(0);
   TEST_ASSERT_EQUAL_STRING("no sensor", screenText(meter).topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screenText(meter).topRight.c_str());
-  TEST_ASSERT_FALSE(diagnostics.seeNoSensor(0));  // told again, nothing on the screen changes
 
   TEST_ASSERT_FALSE(meter.reading.has_value());
   pressSettingsButton(meter);
@@ -232,7 +229,7 @@ void test_it_says_what_woke_the_meter(void) {
 // A meter whose last store failed says so, where a builder will see it: in
 // the first page's last line, in place of what woke the meter, for as long as
 // that is so (docs/spec-v1.md, "Screen and controls"). The screen is told how
-// each store went, and answers whether that changes what it shows. A store
+// each store went. A store
 // that worked changes nothing on a meter that had none fail. One that failed
 // puts "Store failed" there, and a second that failed changes nothing more.
 // Opening the screen again keeps it, as it keeps what woke the meter. The
@@ -242,12 +239,12 @@ void test_it_says_what_woke_the_meter(void) {
 void test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter(void) {
   Meter meter = newMeter();
   openDiagnostics(meter);
-  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  meter.diagnostics.seeStore(true);
   assertRow("Woken by", "power-up", screenText(meter).rows[2]);
 
-  TEST_ASSERT_TRUE(meter.diagnostics.seeStore(false));
+  meter.diagnostics.seeStore(false);
   assertRow("Store", "failed", screenText(meter).rows[2]);
-  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(false));
+  meter.diagnostics.seeStore(false);
 
   pressSettingsButton(meter);
   click(meter);  // opened again
@@ -255,12 +252,12 @@ void test_it_says_that_the_last_store_failed_in_place_of_what_woke_the_meter(voi
 
   click(meter);  // the sensor's page
   assertRow("By rule", "...", screenText(meter).rows[2]);
-  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  meter.diagnostics.seeStore(true);
   assertRow("By rule", "...", screenText(meter).rows[2]);
   click(meter);  // the battery's page, which has no last line
-  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(false));
+  meter.diagnostics.seeStore(false);
   assertRow("", "", screenText(meter).rows[2]);
-  TEST_ASSERT_FALSE(meter.diagnostics.seeStore(true));
+  meter.diagnostics.seeStore(true);
   click(meter);  // and round to the first
   assertRow("Woken by", "power-up", screenText(meter).rows[2]);
 }
@@ -586,7 +583,7 @@ void test_with_no_sensor_the_sensors_page_says_so_and_shows_no_figures(void) {
   Meter meter = newMeter();
   openDiagnostics(meter);
   click(meter);
-  TEST_ASSERT_TRUE(meter.diagnostics.seeNoSensor(0));
+  meter.diagnostics.seeNoSensor(0);
   ScreenText screen = screenText(meter);
   TEST_ASSERT_EQUAL_STRING("no sensor", screen.topLeft.c_str());
   TEST_ASSERT_EQUAL_STRING("", screen.topRight.c_str());

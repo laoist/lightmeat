@@ -11,15 +11,17 @@
 #include "saved.h"
 #include "screen.h"
 #include "sensor.h"
+#include "showing.h"
 
 // Runs the meter: the order of waking, taking a reading, storing and sleeping,
 // and what each control does meanwhile. It calls out: it drives the real parts
 // itself, through Parts, so that the order is written once and tested
-// (docs/adr/0004). The one part it does not call is the board's memory, which
-// lib/meter/saved does when the run tells it to. The board supplies its own Parts,
-// and the tests, the simulator's page and the tool that draws the guide's
-// pictures share a fake (lib/meter/fake_parts.h). The controls' states and
-// what woke the meter, which cross that seam, are in lib/meter/controls.h.
+// (docs/adr/0004). Two parts it does not call: the board's memory, which
+// lib/meter/saved does when the run tells it to, and the screen, which
+// lib/meter/showing does. The board supplies its own Parts, and the tests, the
+// simulator's page and the tool that draws the guide's pictures share a fake
+// (lib/meter/fake_parts.h). The controls' states and what woke the meter, which
+// cross that seam, are in lib/meter/controls.h.
 
 // Which controls may wake the meter from this sleep. The settings button never
 // does, so it is not here.
@@ -125,7 +127,7 @@ class Parts {
 
 class Run {
  public:
-  explicit Run(Parts& parts) : parts_(parts), saved_(parts) {}
+  explicit Run(Parts& parts) : parts_(parts), saved_(parts), showing_(parts) {}
 
   // The meter has just woken, been switched on or been powered up, and is
   // told everything the chip says woke it: which of them it goes by is its
@@ -139,8 +141,6 @@ class Run {
   void step(uint32_t nowMs);
 
  private:
-  void show(const ScreenText& text, uint32_t nowMs);
-  void changePlaces(uint32_t nowMs);
   void beginReading(uint32_t nowMs);
   void readForDiagnostics(uint32_t nowMs);
   void beginSensorReading(const SensorReading& reading);
@@ -155,10 +155,10 @@ class Run {
 
   Parts& parts_;
   SavedMeter saved_;  // the meter as the board's memory holds it
+  Showing showing_;   // what is on the screen
   Meter meter_;
   Switch readingButton_, knobPush_, settingsButton_;
   bool settling_;  // just woken: nothing counts until every control is let go
-  bool picture_;   // the switch-on picture is showing
   uint32_t wokeMs_;
   uint32_t lastTouchedMs_;
   bool reading_;    // a reading is in progress
@@ -172,8 +172,4 @@ class Run {
   bool resting_;    // and its rest there has begun
   uint32_t restBeganMs_;
   uint32_t batteryReadMs_;  // when the battery was last read, or the meter started
-  // When whichever of the rated ISO and the battery mark has the place at the
-  // right of the main screen's top line took it: at each showing of a screen.
-  uint32_t placeTakenMs_;
-  bool batteryMarkShown_;  // the screen last shown has the battery mark on it
 };

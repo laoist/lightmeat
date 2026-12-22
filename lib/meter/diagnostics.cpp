@@ -115,25 +115,9 @@ void Diagnostics::turn(int clicks) {
   }
 }
 
-bool Diagnostics::seeControls(const ControlStates& now) {
-  // The five the screen shows. Whole clicks reach it as turns, and the power
-  // switch is at on for as long as anything shows.
-  bool changed = now.readingButton != controls_.readingButton ||
-                 now.settingsButton != controls_.settingsButton ||
-                 now.knobPush != controls_.knobPush || now.knobA != controls_.knobA ||
-                 now.knobB != controls_.knobB;
-  controls_ = now;
-  // Only the first page shows them.
-  return changed && page_ == Page::Controls;
-}
+void Diagnostics::seeControls(const ControlStates& now) { controls_ = now; }
 
-bool Diagnostics::seeStore(bool worked) {
-  bool failed = !worked;
-  bool changed = failed != storeFailed_;
-  storeFailed_ = failed;
-  // Only the first page says it.
-  return changed && page_ == Page::Controls;
-}
+void Diagnostics::seeStore(bool worked) { storeFailed_ = !worked; }
 
 // Times are subtracted, never compared, so the millisecond count wrapping
 // round to zero does no harm.
@@ -151,10 +135,8 @@ void Diagnostics::seeLight(const SensorFigures& figures, uint32_t nowMs) {
   lightMs_ = nowMs;
 }
 
-bool Diagnostics::seeNoSensor(uint32_t nowMs) {
-  bool changed = !figures_ || figures_->reading.kind() != Reading::Kind::NoAnswer;
+void Diagnostics::seeNoSensor(uint32_t nowMs) {
   seeLight({Reading::noAnswer(), 0, {}, 0}, nowMs);
-  return changed;
 }
 
 // Each page has up to four lines and no name, to have room for them, in the

@@ -535,16 +535,29 @@ the parts that read it.
 The main screen says that the battery is low with the battery mark, which
 takes turns with the rated ISO. Three modules each have one part of that.
 `lib/meter/screen` says whether the battery mark may show, given whose turn it
-is, and what a low battery is in words. `lib/meter/run` keeps the turns by the
-clock: every screen the meter shows while it is awake goes through its one
-`show`, which is where a round starts, and showing a screen for the battery
-mark is no touch. `lib/display` draws the battery mark in the top right
-piece's place. In a picture's steps in `tools/draw_screens.py`,
-`"battery mark"` leaves the meter alone until the battery mark shows.
+is, and what a low battery is in words. `lib/meter/showing` keeps the turns by
+the clock: every screen the meter shows goes through it, which is where a
+round starts, and showing a screen for the battery mark is no touch.
+`lib/display` draws the battery mark in the top right piece's place. In a
+picture's steps in `tools/draw_screens.py`, `"battery mark"` leaves the meter
+alone until the battery mark shows.
 
 Then put right what says the screen in words: the spec, the glossary, the
 guide and its picture, and the build guide's table of what the screen should
 show.
+
+### When the screen is shown again
+
+Nothing that changes the meter shows the screen. `Showing`, in
+[`lib/meter/showing.h`](lib/meter/showing.h), keeps the screen it last showed,
+and at the end of each look the run has it compare that with the meter as it
+now is: what differs is shown. So a part, a row or a mark that is new on the
+screen needs nothing said about when to show it. The run tells it only what a
+comparison cannot find: that a control was used or a reading is over, which
+show the meter even if nothing on the screen changed, that a reading is being
+taken, that the meter was switched on, and that it is to go dark. Its tests
+are in `test/test_showing/`, on a meter and a screen alone. That a thing which
+happens to the meter reaches the screen is tested in `test/test_run/`.
 
 ## Adding a film
 
