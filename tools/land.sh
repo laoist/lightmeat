@@ -50,14 +50,15 @@ echo "land: pushed $(git log --oneline -1)"
 sleep 60
 waited=60
 while :; do
+  # A question GitHub does not answer is asked again: the commit is pushed, and the wait goes on.
   runs=$(gh run list --commit "$commit" --json name,status,conclusion \
-    --jq '.[] | "\(.name): \(if .status == "completed" then .conclusion else .status end)"')
+    --jq '.[] | "\(.name): \(if .status == "completed" then .conclusion else .status end)"') || runs=""
   if [ -n "$runs" ] && ! echo "$runs" | grep -qvE ": (success|failure|cancelled|skipped|timed_out|neutral|action_required|startup_failure)$"; then
     break
   fi
   if [ "$waited" -ge 1500 ]; then
     echo "$runs"
-    echo "land: still running after 25 minutes"
+    echo "land: not known to have passed after 25 minutes: still running, or GitHub did not answer"
     exit 1
   fi
   sleep 20

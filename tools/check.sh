@@ -136,8 +136,11 @@ fi
 # GCC already, as on GitHub, there is nothing more to learn.
 if ! c++ --version 2> /dev/null | grep -q "Free Software Foundation"; then
   gcc=""
+  newest=0
   for candidate in /opt/homebrew/bin/g++-[0-9]* /usr/local/bin/g++-[0-9]*; do
-    if [ -x "$candidate" ]; then gcc=$candidate; fi
+    # The newest, by its number: by its name g++-9 comes after g++-16.
+    version=${candidate##*-}
+    if [ -x "$candidate" ] && [ "$version" -gt "$newest" ]; then gcc=$candidate newest=$version; fi
   done
   if [ -n "$gcc" ]; then
     includes=""

@@ -40,9 +40,14 @@ printed_parts() {
 # does. The real build should take the colour from tools/brand.py; a trial
 # need not.
 picture() {
-  openscad -o "$1/$2.png" --imgsize=1400,1000 --render=true --backend=manifold \
-    --autocenter --viewall --camera="$3" --colorscheme=Tomorrow -D "part=\"$4\"" "$1/$1.scad" 2>&1 |
-    grep -E "CASE CHECK|SIZE|is set by|LEAD|ISO 518" | sed -e 's/^ECHO: "//' -e 's/"$//' -e 's/^ERROR: .*failed: "//' || true
+  # A picture that was not drawn stops the run, or the old one would be taken for it.
+  if ! said=$(openscad -o "$1/$2.png" --imgsize=1400,1000 --render=true --backend=manifold \
+    --autocenter --viewall --camera="$3" --colorscheme=Tomorrow -D "part=\"$4\"" "$1/$1.scad" 2>&1); then
+    echo "$said" >&2
+    echo "build: OpenSCAD did not draw $1/$2.png" >&2
+    exit 1
+  fi
+  echo "$said" | grep -E "CASE CHECK|SIZE|is set by|LEAD|ISO 518" | sed -e 's/^ECHO: "//' -e 's/"$//' -e 's/^ERROR: .*failed: "//' || true
   magick "$1/$2.png" -fill "#f3efe7" -opaque "#f8f8f8" "$1/$2.png"
 }
 for trial in $trials; do

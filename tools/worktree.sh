@@ -17,8 +17,12 @@ if [ "$main" != "$(pwd)" ] && [ ! -d .pio/libdeps ]; then
     echo "worktree: $main has no fetched libraries; run tools/check.sh there once"
     exit 1
   fi
+  # Copied beside its place and then moved there, so that a copy cut short is not taken for a whole one.
   mkdir -p .pio
-  cp -R "$main/.pio/libdeps" .pio/
+  part=$(mktemp -d .pio/copying.XXXXXX)
+  cp -R "$main/.pio/libdeps" "$part/"
+  mv "$part/libdeps" .pio/
+  rmdir "$part"
 fi
 behind=$(git rev-list --count HEAD..main)
 if [ "$behind" != 0 ] && [ "$(git rev-list --count main..HEAD)" = 0 ]; then
