@@ -862,8 +862,9 @@ the commits' titles, in the Release workflow:
    number. Its change list is there to read first.
 3. **The workflow runs again, for the merge.** release-please tags the merged
    commit, as `v0.3.0`, and writes the release on GitHub with the change list.
-   The firmware is then built from that commit, as the Tests workflow builds
-   it, and its `firmware.bin` is attached to the release, with `LICENSE` and
+   The whole Tests workflow is then run on that commit, which tests it and
+   builds its firmware. Only if all of that passed is its `firmware.bin`
+   attached to the release, with `LICENSE` and
    [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md): a built firmware is
    given out with its licence and with the notices of what it is built from.
    The source of the Arduino core that is in the firmware is attached beside
@@ -915,8 +916,10 @@ Things to know:
   `THIRD-PARTY-NOTICES.md` and `platformio-build.py` with
   `gh release upload`, and with them the Arduino core's source, fetched and
   checked as the workflow's `core-source` job does it.
-- **If the build or the attaching fails**, the release is already made. Run
-  the failed jobs again from the run's page, and the file is attached then.
+- **If the tests, the build or the attaching fails**, the release is already
+  made, with no firmware on it. Run the failed jobs again from the run's page,
+  and the file is attached once they pass. If a test fails for a fault in the
+  code, fix it and release again: the release before stays without firmware.
 - **0.1.0 was made by hand**, on the commit that began releases: its entry in
   `CHANGELOG.md` says what the firmware did then, and its tag and its release
   on GitHub were made by hand. release-please gathers from there on.

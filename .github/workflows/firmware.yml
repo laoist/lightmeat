@@ -4,8 +4,8 @@ name: Firmware
 
 # Builds the firmware for the board and keeps it with the run. It does not
 # start by itself: the Tests workflow calls it for every push and pull request,
-# and the Release workflow for a release, so that a released firmware is built
-# as a tested one is.
+# and the Release workflow calls that for a release, so that a released firmware
+# is built as a tested one is.
 #
 # It builds the commit the calling workflow runs for, and takes nothing that
 # could name another: no caller can point it at other code.

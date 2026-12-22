@@ -4,8 +4,8 @@ name: Release
 
 # Keeps the release pull request up to date with what has landed on main and,
 # once that pull request is merged, makes the release: release-please tags the
-# commit and writes the GitHub release, and the firmware built from that commit
-# is attached to it, with its licence, the notices of what it is built from,
+# commit and writes the GitHub release, that commit is tested, and the firmware
+# built from it is attached if every test passed, with its licence, the notices of what it is built from,
 # the source of the Arduino core that is in it, and the script PlatformIO built
 # that core with. How a release is made is in CONTRIBUTING.md, and what
 # release-please is told is in release-please-config.json.
@@ -51,7 +51,7 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a  # v5.0.2
 
-  # The firmware workflow builds the commit this run is for, so the release
+  # The Tests workflow tests and builds the commit this run is for, so the release
   # has to be of that commit. It is, when the run is the one started by merging
   # the release pull request. If an earlier run failed and a later one made the
   # release, the two differ: this stops, and nothing is attached.
@@ -77,13 +77,15 @@ jobs:
             exit 1
           fi
 
-  firmware:
-    name: Firmware for the release
+  # The whole Tests workflow: the tests, plainly and under the sanitizers, and the firmware's
+  # build. The Tests run that the push started is another run, which this one cannot wait for.
+  tested-firmware:
+    name: Tests and firmware for the release
     needs: [release-please, same-commit]
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
-    uses: ./.github/workflows/firmware.yml
+    uses: ./.github/workflows/test.yml
 
   # The firmware holds the Arduino core, whose licence, the LGPL, asks for the
   # core's source to be offered from the place the firmware is. So each release
@@ -124,7 +126,8 @@ jobs:
 
   attach:
     name: Attach the firmware
-    needs: [release-please, firmware, core-source]
+    # Skipped if any of these failed, so firmware that did not pass its tests is never attached.
+    needs: [release-please, tested-firmware, core-source]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # To add a file to the release. This job builds nothing, fetches nothing

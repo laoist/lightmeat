@@ -17,13 +17,15 @@ on:
       - version.txt
       - .release-please-manifest.json
   workflow_dispatch:
+  workflow_call:  # the Release workflow, which attaches the firmware only if all of this passed
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces the run before it. Runs on main all finish.
+# A newer push to a pull request replaces the run before it. Runs on main all finish. Called by the
+# Release workflow, github.workflow is that one's name, so the two never wait on or replace each other.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -55,4 +57,4 @@ jobs:
 
   board:
     name: Firmware build
-    uses: ./.github/workflows/firmware.yml  # the Release workflow builds with it too
+    uses: ./.github/workflows/firmware.yml
