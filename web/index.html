@@ -406,12 +406,12 @@ createSim().then((sim) => {
 
   document.addEventListener('keydown', (event) => {
     // Leave a key alone where the control that has the focus uses it: Enter
-    // on a button, the arrows on the slider. The letters are nobody's, so they
+    // on a button or a link, the arrows on the slider. The letters are nobody's, so they
     // work straight after a click on a button. And leave every key alone with
     // Ctrl, Cmd or Alt, which make it the browser's own.
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const onInput = event.target.closest('input');
-    const onControl = onInput || event.target.closest('button');
+    const onControl = onInput || event.target.closest('button, a');
     if (event.key === 'ArrowLeft' && !onInput) meter.turn(-1);
     else if (event.key === 'ArrowRight' && !onInput) meter.turn(1);
     else if (event.key === 'Enter' && !onControl) meter.click();
