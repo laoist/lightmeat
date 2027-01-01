@@ -49,7 +49,7 @@ jobs:
       # It uses the job's own token, so nothing it makes starts another
       # workflow: the release pull request has no checks on it.
       - id: release
-        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a  # v5.0.2
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc  # v5.0.4
 
   # The Tests workflow tests and builds the commit this run is for, so the release
   # has to be of that commit. It is, when the run is the one started by merging
